@@ -152,6 +152,8 @@ The read endpoints under `/api/ric/v1` - `records`, `records/{slug}` and `record
 
 Integrations that harvested this API before v1.167.38 may hold records that are now refused; they receive 404 for those records from that version on.
 
+**SPARQL.** Use Heratio's own endpoint, `/api/sparql`, which applies the same access rules. Since 29 November 2026 the older `/sparql` address on heratio.org and atom.theahg.co.za answers 403: it passed queries unfiltered to a separate triple store.
+
 ## Quick Reference
 
 ### Access Points
