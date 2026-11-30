@@ -15,6 +15,7 @@ for i in {1..60}; do
         echo "[entrypoint] MySQL up after ${i}s"
         break
     fi
+    [ "$i" = 60 ] && echo "[entrypoint] WARNING: MySQL did not answer in 60 tries, continuing" >&2
     sleep 1
 done
 
@@ -26,6 +27,7 @@ if [ -n "${ELASTICSEARCH_HOST:-}" ]; then
             echo "[entrypoint] ES up after ${i}s"
             break
         fi
+        [ "$i" = 60 ] && echo "[entrypoint] WARNING: $ELASTICSEARCH_HOST did not answer in 60 tries, continuing (heratio-init will not touch the index)" >&2
         sleep 1
     done
 fi

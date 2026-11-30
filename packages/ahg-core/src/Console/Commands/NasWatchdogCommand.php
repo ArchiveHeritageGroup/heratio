@@ -185,7 +185,7 @@ class NasWatchdogCommand extends Command
             // a slow mount hold the probe for twice as long as configured.
             $remaining = $timeout - (microtime(true) - $start);
             $report['archive_subdir'] = $remaining > 0.1
-                ? BoundedFsCheck::isDir(rtrim($path, '/') . '/archive', $remaining)
+                ? BoundedFsCheck::isDir($this->canary($path), $remaining)
                 : null;
         } catch (Throwable $e) {
             Log::warning('NasWatchdog probe threw: ' . $e->getMessage());
@@ -196,6 +196,19 @@ class NasWatchdogCommand extends Command
         $report['state'] = $this->classify($report);
 
         return $report;
+    }
+
+    /**
+     * The sub-tree that must exist: the uploads folder when it lies on the probed
+     * mount, else archive/. Installs that mount the NAS straight onto the uploads
+     * folder have no archive/ below it and were reported down on every tick.
+     */
+    private function canary(string $path): string
+    {
+        $path = rtrim($path, '/');
+        $uploads = rtrim((string) config('heratio.uploads_path'), '/');
+
+        return $uploads !== '' && str_starts_with($uploads . '/', $path . '/') ? $uploads : $path . '/archive';
     }
 
     /**

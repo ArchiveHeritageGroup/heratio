@@ -25,7 +25,8 @@ echo "php $*" >> "$STUB_LOG"
 if [[ "$*" == *key:generate* ]]; then sed -i "s/^APP_KEY=$/APP_KEY=base64:NEW$RANDOM/" .env; fi
 if [[ "$*" == -r* ]]; then echo hash; fi
 SH
-printf '#!/bin/bash\nexit 1\n' > "$T/bin/curl"
+printf '#!/bin/bash\nprintf "%%s" "${STUB_ES_CODE:-000}"; [ "${STUB_ES_CODE:-000}" != 000 ]\n' > "$T/bin/curl"
+printf '#!/bin/bash\necho "as $1" >> "$STUB_LOG"; shift; exec "$@"\n' > "$T/bin/gosu"
 printf '#!/bin/bash\nexit 0\n' > "$T/bin/chown"
 chmod +x "$T/bin/"*
 
@@ -73,5 +74,22 @@ rm -rf "$T/app" "$T/state/.heratio-installed"
 rc=$(run db-down STUB_DB_FAIL=1)
 check "db unreachable: exits non-zero" '[ "$rc" != 0 ]'
 check "db unreachable: does NOT load the schema" '[ "$(loads)" = 0 ]'
+
+# 5. Search index: only a 404 creates it, and nothing ever drops it
+for code in 000 503 401 200; do
+    rm -rf "$T/app"
+    rc=$(run "es-$code" STUB_DB_TABLES=1 STUB_ES_CODE=$code ELASTICSEARCH_HOST=http://es ES_CHECK_TRIES=2 ES_CHECK_DELAY=0)
+    check "ES $code: exits 0" '[ "$rc" = 0 ]'
+    check "ES $code: index is not rebuilt" '! grep -q es-reindex "$T/log"'
+done
+rm -rf "$T/app"
+rc=$(run es-404 STUB_DB_TABLES=1 STUB_ES_CODE=404 ELASTICSEARCH_HOST=http://es ES_CHECK_DELAY=0)
+check "ES 404: creates the index" 'grep -q es-reindex "$T/log"'
+check "ES 404: without --drop" '! grep -q -- --drop "$T/log"'
+
+# 6. Artisan never runs as root
+check "every artisan call runs as www-data" '[ "$(grep -c "^php artisan" "$T/log")" = "$(grep -c "^as www-data" "$T/log")" ]'
+# 7. No recursive chown, uploads mounts and the cache tree skipped
+check "no chown -R" '! grep -vE "^[[:space:]]*#" "$HERE/init.sh" | grep -q "chown -R"'
 
 exit $fail

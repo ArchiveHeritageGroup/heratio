@@ -32,7 +32,14 @@ First boot runs `docker/init.sh` which:
 6. Drops + recreates the `heratio_*` Elasticsearch indices
 
 A marker at `/var/lib/heratio-state/.heratio-installed` makes subsequent boots skip the
-schema/seed work - they only re-run pass-2 (idempotent) and verify ES is up.
+schema/seed work - they only re-run pass-2 (idempotent) and check the search index.
+
+A restart never deletes or rebuilds an existing index. The index is created only
+when a running search server reports it missing (HTTP 404). If search is down or
+still recovering, startup waits (about two minutes at most), logs
+`search server answered ... - index left untouched`, and the site starts without
+search. Startup does not walk the mounted uploads or the file cache, so a large
+NAS or cache does not delay it. Artisan runs as `www-data` during startup.
 
 `.env` (with `APP_KEY`) and that marker live on the `heratio-state` volume, so a
 rebuild or recreate keeps them. If the marker is ever missing, init checks the

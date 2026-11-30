@@ -174,3 +174,7 @@ When migrating from an existing installation:
 ---
 
 *Part of the Heratio AHG Framework*
+
+## The storage check every five minutes
+
+Where storage is on a NAS, Heratio checks every five minutes that the storage path is mounted, that it can be read, and that the uploads folder exists. If the NAS is mounted directly as the uploads folder, no `archive` folder is needed inside it. Administrators are notified when storage goes down and when it recovers. Set `NAS_WATCHDOG_ENABLED=false` on an installation that keeps its storage on the local disk.

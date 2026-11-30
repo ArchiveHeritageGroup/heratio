@@ -57,6 +57,27 @@ mysql_run() {
           "${DB_DATABASE:-heratio}" "$@"
 }
 
+# Hand writable paths to www-data, touching only entries that are not already
+# theirs. -xdev keeps out of the mounted uploads/backups (a NAS can hold millions
+# of files) and storage/framework/cache/data is left to the background pass at the
+# end: chown -R over both kept one site on 502 for half an hour (30 Nov 2026).
+own_writable() {
+    find storage bootstrap/cache public/css public/vendor/ahg-theme-b5/css -xdev \
+         -path storage/framework/cache/data -prune -o \
+         ! -user www-data -exec chown -h www-data:www-data {} + 2>/dev/null || true
+}
+
+# Artisan runs as the php-fpm user, so it cannot leave root-owned cache, view or
+# log files behind that php-fpm then fails to write (H07).
+artisan() { gosu www-data php artisan "$@"; }
+
+mkdir -p "${HERATIO_STORAGE_PATH:-storage/uploads}" \
+         "${HERATIO_BACKUPS_PATH:-storage/backups}" \
+         storage/framework/{sessions,views,cache,testing} \
+         storage/logs storage/app/public \
+         bootstrap/cache
+own_writable
+
 # ─── Stage 4: .env ────────────────────────────────────────────────────────────
 if [ ! -f .env ]; then
     echo "[init] generating .env from compose env-vars"
@@ -91,19 +112,15 @@ HERATIO_BACKUPS_PATH=${HERATIO_BACKUPS_PATH:-/var/www/heratio/storage/backups}
 AHG_CENTRAL_API_URL=${AHG_CENTRAL_API_URL:-https://central.theahg.co.za/api/v1}
 AHG_CENTRAL_API_KEY=${AHG_CENTRAL_API_KEY:-}
 EOF
-    php artisan key:generate --force --no-interaction
+    chown www-data .env
+    artisan key:generate --force --no-interaction
 fi
+chown root:www-data .env && chmod 640 .env   # the restored copy is 0600 root
 # Persist .env on first boot, and for containers that predate $STATE_DIR.
 if [ ! -f "$STATE_DIR/.env" ]; then
     cp .env "$STATE_DIR/.env" && chmod 600 "$STATE_DIR/.env"
 fi
 
-mkdir -p "${HERATIO_STORAGE_PATH:-storage/uploads}" \
-         "${HERATIO_BACKUPS_PATH:-storage/backups}" \
-         storage/framework/{sessions,views,cache,testing} \
-         storage/logs storage/app/public \
-         bootstrap/cache
-chown -R www-data:www-data storage bootstrap/cache public/css public/vendor/ahg-theme-b5/css 2>/dev/null || true
 
 # ─── Stage 6-7: schema (only first boot) ─────────────────────────────────────
 # Fail closed: never load the core schema over a database that already holds a
@@ -134,10 +151,10 @@ if [ ! -f "$MARKER" ]; then
     done
 
     echo "[init] running heratio:install-bootstrap pass 1"
-    php artisan heratio:install-bootstrap --pass=1 --no-interaction 2>&1 | tail -5 || true
+    artisan heratio:install-bootstrap --pass=1 --no-interaction 2>&1 | tail -5 || true
 
     echo "[init] running heratio:install-bootstrap pass 2"
-    php artisan heratio:install-bootstrap --pass=2 --no-interaction 2>&1 | tail -5 || true
+    artisan heratio:install-bootstrap --pass=2 --no-interaction 2>&1 | tail -5 || true
 
     # ── Stage 8: seeds ───────────────────────────────────────────────────────
     echo "[init] loading seeds"
@@ -150,7 +167,7 @@ if [ ! -f "$MARKER" ]; then
 
     # ── Help Center ingest (mirrors bin/install) ─────────────────────────────
     echo "[init] ingesting help articles from docs/help/"
-    php artisan ahg:help-ingest-all --no-interaction 2>&1 | tail -2 || true
+    artisan ahg:help-ingest-all --no-interaction 2>&1 | tail -2 || true
 
     # ── Stage 9: admin user ──────────────────────────────────────────────────
     echo "[init] creating admin user (${ADMIN_EMAIL:-admin@heratio.test})"
@@ -180,39 +197,50 @@ SQL
     echo "[init] schema loaded - marker written to $MARKER"
 else
     echo "[init] schema already loaded (marker present) - running pass-2 only"
-    php artisan heratio:install-bootstrap --pass=2 --no-interaction 2>&1 | tail -3 || true
+    artisan heratio:install-bootstrap --pass=2 --no-interaction 2>&1 | tail -3 || true
 fi
 
 # heratio#1547: migrations (migration-only schema, idempotent) and the
 # hierarchy closure tables, as bin/install Stage 9b does. Without them the
 # container ran a schema no other install has.
 echo "[init] running migrations"
-php artisan migrate --force --no-interaction 2>&1 | tail -3 || true
+artisan migrate --force --no-interaction 2>&1 | tail -3 || true
 echo "[init] building closure tables"
-php artisan ahg:build-closure --all 2>&1 | tail -3 || true
+artisan ahg:build-closure --all 2>&1 | tail -3 || true
 # heratio#1598: write fuseki_sync_enabled only when missing - on if Fuseki
 # answers, off if not - so a stack without Fuseki does not fail nightly RiC jobs.
-php artisan ahg:ric:fuseki-sync-default --no-interaction 2>&1 | tail -1 || true
+artisan ahg:ric:fuseki-sync-default --no-interaction 2>&1 | tail -1 || true
 
 # ─── Stage 11: Elasticsearch indices ─────────────────────────────────────────
+# Only a 404 from a running server means "index missing". Anything else (no answer,
+# 503 while it recovers, 401) is left alone: treating it as missing would rebuild a
+# live index. No --drop here, ever: es-reindex creates a missing index without it.
 if [ -n "${ELASTICSEARCH_HOST:-}" ]; then
-    if curl -fsS "$ELASTICSEARCH_HOST/heratio_qubitinformationobject" -o /dev/null 2>/dev/null; then
-        echo "[init] ES indices present"
-    else
-        echo "[init] creating ES indices"
-        php artisan ahg:es-reindex --drop --no-interaction 2>&1 | tail -3 || \
-            echo "[init] ES create failed - try manually: php artisan ahg:es-reindex --drop"
-    fi
+    ES_INDEX="$ELASTICSEARCH_HOST/${ELASTICSEARCH_PREFIX:-heratio_}qubitinformationobject"
+    for _i in $(seq 1 "${ES_CHECK_TRIES:-12}"); do
+        ES_CODE=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$ES_INDEX" 2>/dev/null) || ES_CODE=000
+        case "$ES_CODE" in 200|404) break ;; esac
+        sleep "${ES_CHECK_DELAY:-5}"
+    done
+    case "$ES_CODE" in
+        200) echo "[init] ES indices present" ;;
+        404)
+            echo "[init] creating ES indices"
+            artisan ahg:es-reindex --no-interaction 2>&1 | tail -3 || \
+                echo "[init] ES create failed - try manually: php artisan ahg:es-reindex"
+            ;;
+        *)  echo "[init] WARNING: search server answered $ES_CODE - index left untouched." ;;
+    esac
 fi
 
 # ─── Laravel cache warming ───────────────────────────────────────────────────
-php artisan config:cache  --no-interaction 2>/dev/null || true
-php artisan route:cache   --no-interaction 2>/dev/null || true
-php artisan view:cache    --no-interaction 2>/dev/null || true
+artisan config:cache  --no-interaction 2>/dev/null || true
+artisan route:cache   --no-interaction 2>/dev/null || true
+artisan view:cache    --no-interaction 2>/dev/null || true
 
-# Every artisan step above ran as root and left root-owned cache, view and log
-# files behind; php-fpm runs as www-data and could not write them, so the first
-# sign-in failed with a 500 (H07). Hand the tree back as the last step.
-chown -R www-data:www-data storage bootstrap/cache public/css public/vendor/ahg-theme-b5/css 2>/dev/null || true
+own_writable
+# Cache entries left by older versions that ran artisan as root. In the background:
+# this tree can be very large and the site must not wait for it.
+( find storage/framework/cache/data ! -user www-data -exec chown -h www-data:www-data {} + >/dev/null 2>&1 || true ) &
 
 echo "[init] === Heratio bootstrap complete ==="
