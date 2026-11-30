@@ -141,7 +141,7 @@ Access via: **Admin → RiC Management** or `/admin/ric`
 
 ## The RiC linked-data API: what each caller receives
 
-The read endpoints under `/api/ric/v1` - `records`, `records/{slug}` and `records/{slug}/export` - are public, so they follow the same disclosure rule as the public record pages and the RiC explorer.
+The read endpoints under `/api/ric/v1` are public, so they follow the same disclosure rule as the public record pages and the RiC explorer. That covers `records`, `records/{slug}` and `records/{slug}/export`, and also `graph`, `relations`, `relations-for/{id}`, `hierarchy/{id}`, `records/{id}/entities`, `entities/{id}/info`, `{type}/{id}/revisions`, `thumbnail/{id}`, `autocomplete` (record titles and file names) and the OAI-PMH sets list.
 
 | Caller | What they receive |
 |---|---|
@@ -150,7 +150,7 @@ The read endpoints under `/api/ric/v1` - `records`, `records/{slug}` and `record
 | API key without a signed-in session | The same as a visitor. |
 | Contributor, editor, administrator | Everything, including restricted records; a restricted record's community-protocol labels are included in its JSON-LD. |
 
-Integrations that harvested this API before v1.167.38 may hold records that are now refused; they receive 404 for those records from that version on.
+Integrations that harvested this API before v1.167.38 (records, list, export) or v1.167.44 (the other endpoints) may hold records that are now refused; they receive 404 for those records, and the records drop out of graphs, relations and search, from those versions on.
 
 **SPARQL.** Use Heratio's own endpoint, `/api/sparql`, which applies the same access rules. Since 29 November 2026 the older `/sparql` address on heratio.org and atom.theahg.co.za answers 403: it passed queries unfiltered to a separate triple store.
 

@@ -992,6 +992,12 @@ class RicEntityService
                 ->where('information_object.id', '!=', 1); // skip root
             // Guests must not see draft (unpublished) descriptions.
             \AhgCore\Services\AclService::addFilterDraftsCriteria($ioQuery, 'information_object.id');
+            // Nor, for anyone who is not staff, records the shared gate withholds.
+            if (! \AhgRic\Support\RicDisclosure::seesAll()) {
+                $gate = app(\AhgCore\Services\DisclosureGate::class);
+                $gate->wherePublished($ioQuery, 'information_object');
+                $gate->excludeRestricted($ioQuery, 'information_object.id');
+            }
             $results = $results->merge(
                 $ioQuery
                     ->select(['information_object.id', I18nFallback::col('information_object_i18n', 'title', 'label'), DB::raw("'Record' as type")])
@@ -1005,6 +1011,13 @@ class RicEntityService
                 DB::table('digital_object')
                     ->where('digital_object.name', 'like', $q)
                     ->whereNull('digital_object.parent_id') // master file, not derivatives
+                    // File names of records the visitor may not see stay hidden too.
+                    ->when(! \AhgRic\Support\RicDisclosure::seesAll(), function ($dq) {
+                        $gate = app(\AhgCore\Services\DisclosureGate::class);
+                        $dq->join('information_object as dio', 'dio.id', '=', 'digital_object.object_id');
+                        $gate->wherePublished($dq, 'dio');
+                        $gate->excludeRestricted($dq, 'dio.id');
+                    })
                     ->select(['digital_object.id', 'digital_object.name as label', DB::raw("'DigitalObject' as type")])
                     ->limit($limit)
                     ->get()

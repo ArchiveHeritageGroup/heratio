@@ -2,6 +2,19 @@
 
 > Version Control keeps an automatic, snapshot-based history of every archival description and authority record: each save stores a full canonical snapshot, so staff can browse past versions, compare any two, and restore an earlier state, with retention pruning and clearance-aware permission gating throughout.
 
+
+## File versions (replacing a master file)
+
+Descriptions are versioned by the snapshots below; files are versioned separately. Open the record, then **More > Edit digital object** in the action buttons (or the edit icon on the digital object panel). On that page, **Replace master file** keeps the file it replaces instead of overwriting it:
+
+- The first replacement records the original as version 1.0. Each later replacement is a **minor** change (1.1, 1.2) or, if you tick major, the next **major** version (2.0). You can add a note saying why.
+- Every kept version is listed on the edit page with its number, date, note and original file name, and staff can download any of them. Kept versions are stored outside the public web folder.
+- **Restore** makes an older version the current master again. It does not rewind history: the file being replaced is itself kept as a new version, so nothing is lost.
+- A kept version cannot be edited or overwritten. To change the file, replace the current master; the history only ever grows.
+- A master that someone has checked out cannot be replaced until it is checked back in.
+- Each replacement and restore is recorded as a preservation (PREMIS) event.
+- Deleting a digital object respects legal holds, and its kept versions are not deleted with it.
+
 ## Overview
 
 The Version Control module (`ahg-version-control`) captures a complete JSON snapshot of an information object or actor each time it is saved. Snapshots are written by Eloquent observers, recorded as numbered versions in the `information_object_version` and `actor_version` tables, and exposed through a version-history UI for listing, viewing, comparing (diff) and restoring. A snapshot builder produces a deterministic, byte-equivalent capture covering the base row, all translations, access points, events, relations, physical objects and custom fields.

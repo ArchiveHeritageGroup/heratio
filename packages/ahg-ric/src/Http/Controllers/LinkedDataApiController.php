@@ -831,6 +831,7 @@ class LinkedDataApiController extends Controller
                     ? (int) $lastSegment
                     : (int) \DB::table('slug')->where('slug', $lastSegment)->value('object_id');
                 if ($recordId) {
+                    \AhgRic\Support\RicDisclosure::guard($recordId);
                     $graph = $ricController->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
                 }
                 break;
@@ -900,6 +901,8 @@ class LinkedDataApiController extends Controller
         if (!$graph || empty($graph['nodes'])) {
             return response()->json(['error' => "no entity found for uri {$uri}"], 404);
         }
+        // Records the visitor may not see are dropped from every graph, with their edges.
+        $graph = \AhgRic\Support\RicDisclosure::graph($graph);
 
         // Per graph-primitives.md §6 invariant 1: openric:root MUST appear in nodes.
         // buildGraphFromDatabase always places the root node first, so its id is
@@ -1446,6 +1449,17 @@ class LinkedDataApiController extends Controller
             });
         }
 
+        if (! \AhgRic\Support\RicDisclosure::seesAll()) {
+            $gate = app(\AhgCore\Services\DisclosureGate::class);
+            foreach (['r.subject_id', 'r.object_id'] as $col) {
+                $gate->excludeRestricted($query, $col);
+                // ... and drafts: a related information object must be published.
+                $query->where(fn ($w) => $w->whereNotExists(fn ($e) => $e->select(DB::raw(1))->from('information_object as hio')->whereColumn('hio.id', $col))
+                    ->orWhereExists(fn ($e) => $e->select(DB::raw(1))->from('status as hst')->whereColumn('hst.object_id', $col)
+                        ->where('hst.type_id', 158)->where('hst.status_id', 160)));
+            }
+        }
+
         $total = (clone $query)->count();
         $items = $query->forPage($page, $perPage)->get();
 
@@ -1464,7 +1478,10 @@ class LinkedDataApiController extends Controller
      */
     public function relationsFor(int $id): JsonResponse
     {
+        \AhgRic\Support\RicDisclosure::guard($id);
         $relations = $this->entities->getRelationsForEntity($id);
+        $hidden = \AhgRic\Support\RicDisclosure::hidden($relations->pluck('target_id')->all());
+        $relations = $relations->reject(fn ($r) => isset($hidden[(int) $r->target_id]))->values();
         $grouped = $relations->groupBy('direction');
         return response()->json([
             'entity_id' => $id,
@@ -1480,6 +1497,7 @@ class LinkedDataApiController extends Controller
      */
     public function hierarchy(int $id, Request $request): JsonResponse
     {
+        \AhgRic\Support\RicDisclosure::guard($id);
         $include = array_filter(explode(',', $request->get('include', 'parent,children,siblings')));
 
         // Find entity class_name to route the query.
@@ -1531,6 +1549,8 @@ class LinkedDataApiController extends Controller
                 ->whereIn('m.dropdown_code', ['has_part', 'includes', 'is_superior_of'])
                 ->select('r.object_id as id', 'o.class_name as class', 'm.dropdown_code')
                 ->get();
+            $hidden = \AhgRic\Support\RicDisclosure::hidden($result['children']->pluck('id')->all());
+            $result['children'] = $result['children']->reject(fn ($c) => isset($hidden[(int) $c->id]))->values();
         }
         if (in_array('parent', $include)) {
             $result['parent'] = DB::table('relation as r')
@@ -1540,6 +1560,9 @@ class LinkedDataApiController extends Controller
                 ->whereIn('m.dropdown_code', ['is_part_of', 'is_included_in'])
                 ->select('r.object_id as id', 'o.class_name as class', 'm.dropdown_code')
                 ->first();
+            if ($result['parent'] && isset(\AhgRic\Support\RicDisclosure::hidden([(int) $result['parent']->id])[(int) $result['parent']->id])) {
+                $result['parent'] = null;
+            }
         }
         return response()->json($result);
     }
@@ -1601,6 +1624,7 @@ class LinkedDataApiController extends Controller
      */
     public function entitiesForRecord(int $id, Request $request): JsonResponse
     {
+        \AhgRic\Support\RicDisclosure::guard($id);
         $types = array_filter(explode(',', $request->get('types', 'place,rule,activity,instantiation')));
 
         // Find outgoing relations whose object is one of the requested types.
@@ -1648,6 +1672,7 @@ class LinkedDataApiController extends Controller
      */
     public function entityInfo(int $id): JsonResponse
     {
+        \AhgRic\Support\RicDisclosure::guard($id);
         $className = DB::table('object')->where('id', $id)->value('class_name');
         if (!$className) {
             return response()->json(['error' => 'Not found'], 404);
@@ -1748,6 +1773,7 @@ class LinkedDataApiController extends Controller
      */
     public function entityRevisions(string $type, int $id, Request $request): JsonResponse
     {
+        \AhgRic\Support\RicDisclosure::guard($id);
         $limit = min((int) $request->query('limit', 50), 200);
         // Audit rows store the singular form (place, record, …); accept the
         // plural URL segment (places, records, …) and normalise here.
@@ -2284,8 +2310,12 @@ class LinkedDataApiController extends Controller
      */
     public function thumbnail(Request $request, int $id): \Symfony\Component\HttpFoundation\Response
     {
-        $row = DB::table('digital_object')->where('id', $id)->first(['path', 'mime_type']);
+        $row = DB::table('digital_object')->where('id', $id)->first(['path', 'mime_type', 'object_id']);
         if (!$row) return response()->json(['error' => 'not_found'], 404);
+        // A file of a record the visitor may not see is refused like the record.
+        if ($row->object_id && isset(\AhgRic\Support\RicDisclosure::hidden([(int) $row->object_id])[(int) $row->object_id])) {
+            return response()->json(['error' => 'not_found'], 404);
+        }
 
         $sourceAbs = storage_path('app/uploads/' . $row->path);
         if (!file_exists($sourceAbs)) return response()->json(['error' => 'source_missing'], 404);

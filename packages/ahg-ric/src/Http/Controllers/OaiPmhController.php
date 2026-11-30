@@ -143,6 +143,9 @@ XML;
                 $j->on('io.id', '=', 'i18n.id')->where('i18n.culture', 'en');
             })
             ->whereNull('io.parent_id')
+            // Sets are public: only published, unrestricted fonds (ListRecords and GetRecord apply the same gate).
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->wherePublished($q, 'io'))
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'))
             ->select('io.id', 'i18n.title')
             ->orderBy('io.id')
             ->limit(500)
