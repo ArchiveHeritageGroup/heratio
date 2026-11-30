@@ -5,6 +5,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import requests
 import uuid
+import os
 
 app = Flask(__name__)
 CORS(app)
@@ -12,7 +13,8 @@ CORS(app)
 FUSEKI_ENDPOINT = "http://192.168.0.112:3030/ric"
 FUSEKI_QUERY = f"{FUSEKI_ENDPOINT}/query"
 FUSEKI_UPDATE = f"{FUSEKI_ENDPOINT}/update"
-FUSEKI_AUTH = ('admin', 'admin123')
+# Login from the environment, never in the file (the repo is public).
+FUSEKI_AUTH = (os.environ.get('FUSEKI_USERNAME', 'admin'), os.environ.get('FUSEKI_PASSWORD', ''))
 BASE_URI = "https://archives.theahg.co.za/ric/standalone"
 
 PREFIXES = """

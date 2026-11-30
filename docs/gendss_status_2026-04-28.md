@@ -104,7 +104,7 @@ The **Heratio port is not a faithful translation** of the AtoM plugin:
 
 ### 2.1 Fuseki (RiC-O)
 
-* **Local instance:** Apache Jena Fuseki 5.1.0 in Docker container `fuseki` (image `stain/jena-fuseki`), exposed on `0.0.0.0:3030`. Auth: `admin:admin123` (`ADMIN_PASSWORD` in container env).
+* **Local instance:** Apache Jena Fuseki 5.1.0 in Docker container `fuseki` (image `stain/jena-fuseki`), exposed on `0.0.0.0:3030`. Auth: `admin:<FUSEKI_PASSWORD>` (`ADMIN_PASSWORD` in container env).
 * **Datasets:** one - `/ric` (services: `query`, `sparql`, `update`, GSP-r, GSP-rw).
 * **Endpoint used by code:** `http://192.168.0.112:3030/ric` (`ahg_settings.fuseki_endpoint`); `PageIndexService` and `RicSyncService` POST SPARQL to `/query` or `/sparql`.
 

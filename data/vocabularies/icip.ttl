@@ -4,7 +4,7 @@
 # Loaded into Fuseki via:
 #   php artisan ahg:vocabulary-import data/vocabularies/icip.ttl \
 #       --vocabulary=icip --format=turtle \
-#       --fuseki-user=admin --fuseki-password=admin123
+#       --fuseki-user=admin --fuseki-password=<FUSEKI_PASSWORD>
 #
 # Languages covered: en (source) · af · zu · fr · es · de · pt
 #

@@ -269,12 +269,12 @@ Settings are stored in the `ahg_settings` table (setting_group = 'fuseki'):
 # Run Fuseki with Docker
 docker run -d --name fuseki \
   -p 3030:3030 \
-  -e ADMIN_PASSWORD=admin123 \
+  -e ADMIN_PASSWORD=<FUSEKI_PASSWORD> \
   -v fuseki-data:/fuseki \
   stain/jena-fuseki
 
 # Create dataset
-curl -u admin:admin123 -X POST \
+curl -u admin:<FUSEKI_PASSWORD> -X POST \
   'http://localhost:3030/$/datasets' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   -d 'dbName=ric&dbType=tdb2'

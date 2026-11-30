@@ -8,6 +8,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import requests
 import uuid
+import os
 from datetime import datetime
 
 app = Flask(__name__)
@@ -96,7 +97,7 @@ def sparql_query(query):
 
 def sparql_update(update):
     try:
-        r = requests.post(FUSEKI_UPDATE, data=PREFIXES + update, auth=('admin', 'admin123'),
+        r = requests.post(FUSEKI_UPDATE, data=PREFIXES + update, auth=(os.environ.get('FUSEKI_USERNAME', 'admin'), os.environ.get('FUSEKI_PASSWORD', '')),
             headers={'Content-Type': 'application/sparql-update'})
         return r.ok
     except Exception as e:
