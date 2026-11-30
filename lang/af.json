@@ -11292,5 +11292,12 @@
     "Checked in": "Ingeteken",
     "Under review": "In hersiening",
     "Declined": "Van die hand gewys",
-    ":count researcher|:count researchers": ":count navorser|:count navorsers"
+    ":count researcher|:count researchers": ":count navorser|:count navorsers",
+    "Testing...": "Toets...",
+    "No Fuseki endpoint is set.": "Geen Fuseki-eindpunt is gestel nie.",
+    "Fuseki could not be reached at :url.": "Fuseki kon nie by :url bereik word nie.",
+    "Fuseki answered, but refused the username or password.": "Fuseki het geantwoord, maar die gebruikersnaam of wagwoord geweier.",
+    "Fuseki answered with HTTP :code.": "Fuseki het met HTTP :code geantwoord.",
+    "Login accepted, but there is no dataset named :ds.": "Aanmelding aanvaar, maar daar is geen datastel met die naam :ds nie.",
+    "Connected: login accepted and dataset :ds found.": "Gekoppel: aanmelding aanvaar en datastel :ds gevind."
 }

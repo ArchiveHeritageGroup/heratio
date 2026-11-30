@@ -103,6 +103,7 @@ Route::middleware('admin')->group(function () {
     Route::match(['get', 'post'], '/admin/ahgSettings/ftp', [SettingsController::class, 'ftpSettings'])->name('settings.ahg.ftp');
     Route::match(['get', 'post'], '/admin/ahgSettings/sharepoint', [SettingsController::class, 'sharePointSettings'])->name('settings.ahg.sharepoint');
     Route::match(['get', 'post'], '/admin/ahgSettings/fuseki', [SettingsController::class, 'fusekiSettings'])->name('settings.ahg.fuseki');
+    Route::post('/admin/ahgSettings/fuseki/test', [SettingsController::class, 'fusekiTest'])->name('settings.ahg.fuseki.test');
     Route::match(['get', 'post'], '/admin/ahgSettings/icipSettings', [SettingsController::class, 'icipSettings'])->name('settings.icip-settings');
     Route::match(['get', 'post'], '/admin/ahgSettings/iiif', [SettingsController::class, 'iiifGroupSettings'])->name('settings.ahg.iiif');
     Route::match(['get', 'post'], '/admin/ahgSettings/levels', [SettingsController::class, 'levels'])->name('settings.levels');

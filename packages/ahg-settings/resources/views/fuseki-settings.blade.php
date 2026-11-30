@@ -66,9 +66,11 @@
           </div>
           <div class="col-md-4">
             <label class="form-label">&nbsp;</label>
-            <button type="button" class="btn btn-outline-secondary d-block w-100" id="test-fuseki-btn" disabled>
-              <i class="fas fa-plug me-1"></i>{{ __('Test Connection') }}
+            <button type="button" class="btn btn-outline-secondary d-block w-100" id="test-fuseki-btn"
+                    data-url="{{ route('settings.ahg.fuseki.test') }}" data-testing="{{ __('Testing...') }}">
+              <i class="fas fa-plug me-1"></i><span>{{ __('Test Connection') }}</span>
             </button>
+            <div id="test-fuseki-result" class="form-text" role="status" aria-live="polite"></div>
           </div>
           <div class="col-md-6">
             <label for="fuseki_username" class="form-label fw-bold">{{ __('Username') }}</label>
@@ -213,3 +215,26 @@
     </div>
   </form>
 @endsection
+
+@push('js')
+<script>
+// Test Connection: checks the address and login in the form (or the saved ones) against Fuseki.
+(function () {
+  var b = document.getElementById('test-fuseki-btn'), out = document.getElementById('test-fuseki-result');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    var f = b.closest('form'), data = new FormData();
+    ['_token', 'fuseki_endpoint', 'fuseki_username', 'fuseki_password'].forEach(function (n) {
+      var el = f.querySelector('[name="' + n + '"]'); if (el) data.append(n, el.value);
+    });
+    var label = b.querySelector('span'), was = label.textContent;
+    b.disabled = true; label.textContent = b.dataset.testing; out.className = 'form-text'; out.textContent = '';
+    fetch(b.dataset.url, { method: 'POST', body: data, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { out.className = 'form-text ' + (j.ok ? 'text-success' : 'text-danger'); out.textContent = j.message; })
+      .catch(function () { out.className = 'form-text text-danger'; out.textContent = 'Error'; })
+      .finally(function () { b.disabled = false; label.textContent = was; });
+  });
+})();
+</script>
+@endpush

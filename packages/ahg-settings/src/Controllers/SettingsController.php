@@ -4060,6 +4060,48 @@ class SettingsController extends Controller
         return view('ahg-settings::fuseki-settings', compact('menu', 'settings'));
     }
 
+    /**
+     * Test Connection on the Fuseki page (the button was drawn disabled with nothing behind it).
+     * Uses what is in the form, falling back to the saved settings (FusekiEndpoint decrypts the
+     * saved password), and asks Fuseki's admin API for its datasets: that answers only to a valid
+     * login, so it proves the address, the login and the dataset in one call. Never echoes the password.
+     */
+    public function fusekiTest(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $saved = class_exists(\AhgRic\Support\FusekiEndpoint::class)
+            ? app(\AhgRic\Support\FusekiEndpoint::class)->resolve()
+            : ['url' => null, 'dataset' => null, 'user' => null, 'pass' => null];
+        $url = $saved['url'];
+        $dataset = $saved['dataset'];
+        $endpoint = trim((string) $request->input('fuseki_endpoint', ''));
+        if ($endpoint !== '' && ($p = parse_url($endpoint)) && ! empty($p['host'])) {
+            $url = ($p['scheme'] ?? 'http').'://'.$p['host'].(isset($p['port']) ? ':'.$p['port'] : '');
+            $dataset = trim((string) ($p['path'] ?? ''), '/') ?: $dataset;
+        }
+        $user = trim((string) $request->input('fuseki_username', '')) ?: (string) $saved['user'];
+        $pass = (string) $request->input('fuseki_password', '') ?: (string) $saved['pass'];
+        if (! $url) {
+            return response()->json(['ok' => false, 'message' => __('No Fuseki endpoint is set.')]);
+        }
+        try {
+            $r = \Illuminate\Support\Facades\Http::withBasicAuth($user, $pass)->timeout(5)->acceptJson()->get(rtrim($url, '/').'/$/datasets');
+        } catch (\Throwable $e) {
+            return response()->json(['ok' => false, 'message' => __('Fuseki could not be reached at :url.', ['url' => $url])]);
+        }
+        if (in_array($r->status(), [401, 403], true)) {
+            return response()->json(['ok' => false, 'message' => __('Fuseki answered, but refused the username or password.')]);
+        }
+        if (! $r->successful()) {
+            return response()->json(['ok' => false, 'message' => __('Fuseki answered with HTTP :code.', ['code' => $r->status()])]);
+        }
+        $names = array_map(fn ($d) => ltrim((string) ($d['ds.name'] ?? ''), '/'), $r->json('datasets') ?? []);
+        if ($dataset && ! in_array($dataset, $names, true)) {
+            return response()->json(['ok' => false, 'message' => __('Login accepted, but there is no dataset named :ds.', ['ds' => $dataset])]);
+        }
+
+        return response()->json(['ok' => true, 'message' => __('Connected: login accepted and dataset :ds found.', ['ds' => $dataset ?: '-'])]);
+    }
+
     // ─── Auto-generated dedicated settings methods ─────────────────
 
     private function buildGroupSettings(Request $request, string $group, string $viewName, string $title, array $checkboxKeys = []): mixed

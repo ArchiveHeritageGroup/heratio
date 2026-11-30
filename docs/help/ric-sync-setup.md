@@ -79,6 +79,12 @@ The Python RiC extractor historically read `ATOM_DB_HOST`, `ATOM_DB_USER`, `ATOM
 
 ---
 
+### Testing the connection
+
+**Test Connection** on the same page checks the endpoint, username and password in the form - or the saved ones when the password field is left blank - by asking Fuseki for its list of datasets. It reports one of: connected (login accepted, dataset found), login refused, no such dataset, or Fuseki not reachable. The password is never shown.
+
+After changing the Fuseki password on a site that is reset from a snapshot (such as the public demo, reset every Sunday), retake the snapshot, or the reset brings the old password back.
+
 ### Showing or hiding the RiC Tools menu
 
 The RiC Tools menu in the main navigation can be hidden without switching RiC off. Go to **Settings > Fuseki / RIC Triplestore** (`/admin/ahgSettings/fuseki`) and clear **Show RiC Tools in the main menu** in the Main navigation card, then save. Sync, the RiC views on records and `/admin/ric` keep working; only the menu entry goes. The switch is on by default.
