@@ -3,6 +3,7 @@
 use AhgRecordsManage\Controllers\ClassificationController;
 use AhgRecordsManage\Controllers\ComplianceController;
 use AhgRecordsManage\Controllers\DisposalController;
+use AhgRecordsManage\Controllers\DisposalManifestController;
 use AhgRecordsManage\Controllers\EmailCaptureController;
 use AhgRecordsManage\Controllers\FilePlanController;
 use AhgRecordsManage\Controllers\RetentionController;
@@ -35,6 +36,23 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/records/export/{ioId}', [RetentionController::class, 'exportRecord'])->name('records.export')->where('ioId', '[0-9]+');
 
     // Disposal Workflow (P2.2-P2.3)
+    // Disposal manifests (the list an outside authority must approve)
+    Route::get('/admin/records/manifests', [DisposalManifestController::class, 'index'])->name('records.manifests.index');
+    Route::get('/admin/records/manifests/due', [DisposalManifestController::class, 'due'])->name('records.manifests.due');
+    Route::post('/admin/records/manifests', [DisposalManifestController::class, 'store'])->name('records.manifests.store');
+    Route::prefix('/admin/records/manifests/{id}')->where(['id' => '[0-9]+', 'n' => '[0-9]+'])->group(function () {
+        Route::get('/', [DisposalManifestController::class, 'show'])->name('records.manifests.show');
+        Route::get('/csv', [DisposalManifestController::class, 'csv'])->name('records.manifests.csv');
+        Route::get('/pdf', [DisposalManifestController::class, 'pdf'])->name('records.manifests.pdf');
+        Route::get('/letter/{n}', [DisposalManifestController::class, 'letter'])->name('records.manifests.letter');
+        Route::post('/remove/{n}', [DisposalManifestController::class, 'removeItem'])->name('records.manifests.remove');
+        Route::post('/submit', [DisposalManifestController::class, 'submit'])->name('records.manifests.submit');
+        Route::post('/cancel', [DisposalManifestController::class, 'cancel'])->name('records.manifests.cancel');
+        Route::post('/decide', [DisposalManifestController::class, 'decide'])->name('records.manifests.decide');
+        Route::post('/clear', [DisposalManifestController::class, 'clear'])->name('records.manifests.clear');
+        Route::post('/execute', [DisposalManifestController::class, 'execute'])->name('records.manifests.execute');
+    });
+
     Route::get('/admin/records/disposal/queue', [DisposalController::class, 'queue'])->name('records.disposal.queue');
     Route::get('/admin/records/disposal/history', [DisposalController::class, 'history'])->name('records.disposal.history');
     Route::get('/admin/records/disposal/initiate/{ioId}', [DisposalController::class, 'initiate'])->name('records.disposal.initiate')->where('ioId', '[0-9]+');

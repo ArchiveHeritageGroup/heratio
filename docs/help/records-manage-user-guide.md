@@ -14,6 +14,7 @@ The module is built around eight feature areas, each reachable from the dashboar
 - **Retention schedules** - versioned, approvable schedules that group disposal classes.
 - **Disposal classes** - the retention rule attached to a part of the file plan.
 - **Disposal workflow** - the multi-stage process that takes a record from "pending review" to "verified destroyed/transferred".
+- **Disposal manifests** - numbered lists of records due for disposal that an outside authority (for example a national archives) must approve, with its decision and authority number per record. See the Records Disposal: Step by Step guide.
 - **Reviews** - a queue of records due for periodic review with recorded decisions.
 - **Email capture** - ingesting emails as records.
 - **Compliance** - standards-based assessments (ISO 15489, ISO 16175, MoReq2010, DoD 5015.2, ISO 30300, ISO 23081).

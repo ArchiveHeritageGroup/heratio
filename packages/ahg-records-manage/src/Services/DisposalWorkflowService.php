@@ -18,11 +18,17 @@ class DisposalWorkflowService
      * @throws \RuntimeException if the IO (or an aggregation above it) is under
      *                           legal hold, or a destruction has no reason
      */
-    public function initiateDisposal(int $ioId, int $disposalClassId, string $actionType, int $userId, ?string $reason = null): int
+    public function initiateDisposal(int $ioId, int $disposalClassId, string $actionType, int $userId, ?string $reason = null, ?int $manifestId = null): int
     {
         // heratio#1740: a hold on the file or series above the record counts too.
         if (LegalHoldGuard::isHeld($ioId)) {
             throw new \RuntimeException(__('Cannot initiate disposal: the record, or a file or series it belongs to, is under an active legal hold.'));
+        }
+
+        // A record waiting for an authority's answer is not put forward a second way.
+        $open = DisposalManifestService::openManifestFor($ioId);
+        if ($open && (int) $open->id !== (int) $manifestId) {
+            throw new \RuntimeException(__('Cannot initiate disposal: the record is on manifest :number, which waits for a decision.', ['number' => $open->manifest_number]));
         }
 
         // heratio#1740: destruction is irreversible, so its justification is mandatory.
@@ -431,7 +437,7 @@ class DisposalWorkflowService
             ->leftJoin('destruction_certificate as dc', 'dc.id', '=', 'da.certificate_id')
             ->where('da.information_object_id', $ioId)->where('da.status', 'executed')
             ->whereIn('da.action_type', ['destroy', 'transfer_archives', 'transfer_external'])
-            ->orderByDesc('da.executed_at')->first(['da.action_type', 'da.executed_at', 'dc.certificate_number']);
+            ->orderByDesc('da.executed_at')->first(['da.*', 'dc.certificate_number']);
     }
 
     /**

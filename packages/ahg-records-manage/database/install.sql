@@ -114,6 +114,8 @@ CREATE TABLE IF NOT EXISTS `rm_disposal_action` (
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `checks` json DEFAULT NULL,
   `failures` json DEFAULT NULL,
+  `manifest_id` bigint unsigned DEFAULT NULL,
+  `authority_number` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_da_io` (`information_object_id`),
   KEY `idx_da_status` (`status`),
@@ -123,6 +125,54 @@ CREATE TABLE IF NOT EXISTS `rm_disposal_action` (
 -- =============================================================================
 -- P2.4 - Review triggers + scheduled review queue (NEW)
 -- =============================================================================
+
+CREATE TABLE IF NOT EXISTS `rm_disposal_manifest` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `manifest_number` varchar(50) NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `action_type` varchar(30) NOT NULL DEFAULT 'destroy',
+  `status` varchar(30) NOT NULL DEFAULT 'draft',
+  `authority_name` varchar(255) DEFAULT NULL,
+  `authority_number` varchar(100) DEFAULT NULL,
+  `transfer_destination` varchar(255) DEFAULT NULL,
+  `content_hash` varchar(64) DEFAULT NULL,
+  `letters` json DEFAULT NULL,
+  `created_by` int NOT NULL,
+  `submitted_by` int DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `decided_by` int DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `decision_date` date DEFAULT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_manifest_number` (`manifest_number`),
+  KEY `idx_dm_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `rm_disposal_manifest_item` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `manifest_id` bigint unsigned NOT NULL,
+  `information_object_id` int NOT NULL,
+  `disposal_class_id` bigint unsigned DEFAULT NULL,
+  `reference` varchar(255) DEFAULT NULL,
+  `title` varchar(1024) DEFAULT NULL,
+  `record_dates` varchar(255) DEFAULT NULL,
+  `class_ref` varchar(255) DEFAULT NULL,
+  `schedule_ref` varchar(255) DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `file_count` int unsigned NOT NULL DEFAULT '0',
+  `decision` varchar(30) NOT NULL DEFAULT 'pending',
+  `decision_reason` text,
+  `authority_number` varchar(100) DEFAULT NULL,
+  `disposal_action_id` bigint unsigned DEFAULT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_manifest_record` (`manifest_id`,`information_object_id`),
+  KEY `idx_dmi_io` (`information_object_id`),
+  KEY `idx_dmi_action` (`disposal_action_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `rm_review_schedule` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,

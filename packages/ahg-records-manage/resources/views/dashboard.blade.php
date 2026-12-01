@@ -76,6 +76,18 @@
     </a>
   </div>
 
+  {{-- Disposal manifests --}}
+  <div class="col-md-4">
+    <a href="{{ route('records.manifests.index') }}" class="text-decoration-none">
+      <div class="card h-100 border-danger">
+        <div class="card-body">
+          <h5 class="card-title text-danger"><i class="fas fa-list-check me-1"></i> {{ __('Disposal Manifests') }}</h5>
+          <p class="card-text text-muted small">{{ __('Records due for disposal, sent to the approving authority as a numbered list.') }}</p>
+        </div>
+      </div>
+    </a>
+  </div>
+
   {{-- Reviews --}}
   <div class="col-md-4">
     <a href="{{ route('records.reviews.index') }}" class="text-decoration-none">

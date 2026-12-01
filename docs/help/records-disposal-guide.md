@@ -4,11 +4,11 @@
 
 This guide covers the whole disposal process, from a record falling due to what stays behind afterwards. It includes the case where an outside authority must approve disposal first, such as the National Archives and Records Service of South Africa (NARSSA). Other countries have their own authority; the steps are the same.
 
-Some steps are done outside Heratio today. They are marked **outside Heratio**.
+Two steps are done outside Heratio. They are marked **outside Heratio**.
 
 ## The process at a glance
 
-<div style="overflow-x:auto;margin:1rem 0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 566" role="img" aria-labelledby="disp-t disp-d" style="min-width:600px;max-width:100%;height:auto;font-family:Arial,sans-serif"><title id="disp-t">Records disposal process</title><desc id="disp-d">Steps 1 to 4 are done in Heratio: assign a class, find records due, initiate, recommend. Steps 5 to 7 are done outside Heratio: prepare the list, send it to the authority, the authority decides. Approved records continue in Heratio: approve, clear legal, execute, verify. Refused records are rejected. A record, certificate and audit entry remain.</desc><defs><marker id="da" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#10373E"/></marker></defs><rect width="740" height="566" fill="#FFFFFF"/><rect x="15" y="10" width="22" height="16" fill="#10373E"/><text x="44" y="23" font-size="13" fill="#262626">Done in Heratio</text><rect x="165" y="10" width="22" height="16" fill="#FFF4D6" stroke="#10373E" stroke-dasharray="4 3"/><text x="194" y="23" font-size="13" fill="#262626">Done outside Heratio</text><rect x="15" y="46" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="120.0" y="75" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">1. Assign class</text><text x="120.0" y="93" text-anchor="middle" font-size="14" fill="#FFFFFF">disposal class on record</text><rect x="265" y="46" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="370.0" y="75" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">2. Find records due</text><text x="370.0" y="93" text-anchor="middle" font-size="14" fill="#FFFFFF">check dates and lists</text><rect x="515" y="46" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620.0" y="75" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">3. Initiate</text><text x="620.0" y="93" text-anchor="middle" font-size="14" fill="#FFFFFF">one action per record</text><rect x="15" y="156" width="210" height="66" rx="6" fill="#FFF4D6" stroke="#10373E" stroke-width="1.5" stroke-dasharray="6 4"/><text x="120.0" y="185" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">6. Send to authority</text><text x="120.0" y="203" text-anchor="middle" font-size="14" fill="#262626">for example NARSSA</text><rect x="265" y="156" width="210" height="66" rx="6" fill="#FFF4D6" stroke="#10373E" stroke-width="1.5" stroke-dasharray="6 4"/><text x="370.0" y="185" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">5. Prepare the list</text><text x="370.0" y="203" text-anchor="middle" font-size="14" fill="#262626">the manifest</text><rect x="515" y="156" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620.0" y="185" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">4. Recommend</text><text x="620.0" y="203" text-anchor="middle" font-size="14" fill="#FFFFFF">optional</text><rect x="15" y="266" width="210" height="66" rx="6" fill="#FFF4D6" stroke="#10373E" stroke-width="1.5" stroke-dasharray="6 4"/><text x="120.0" y="295" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">7. Authority decides</text><text x="120.0" y="313" text-anchor="middle" font-size="14" fill="#262626">all, some or none</text><rect x="265" y="266" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="370.0" y="295" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">8. Approve</text><text x="370.0" y="313" text-anchor="middle" font-size="14" fill="#FFFFFF">enter authority number</text><rect x="515" y="266" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620.0" y="295" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">9. Clear legal</text><text x="620.0" y="313" text-anchor="middle" font-size="14" fill="#FFFFFF">no active legal hold</text><rect x="15" y="376" width="210" height="66" rx="6" fill="#FBE3E1" stroke="#10373E" stroke-width="1.5"/><text x="120.0" y="405" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">Reject</text><text x="120.0" y="423" text-anchor="middle" font-size="14" fill="#262626">with the reason; kept</text><rect x="265" y="376" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="370.0" y="405" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">11. Verify</text><text x="370.0" y="423" text-anchor="middle" font-size="14" fill="#FFFFFF">seven checks</text><rect x="515" y="376" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620.0" y="405" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">10. Execute</text><text x="620.0" y="423" text-anchor="middle" font-size="14" fill="#FFFFFF">destroy, transfer, retain</text><rect x="265" y="486" width="210" height="66" rx="6" fill="#E6F2EC" stroke="#10373E" stroke-width="1.5"/><text x="370.0" y="515" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">12. What remains</text><text x="370.0" y="533" text-anchor="middle" font-size="14" fill="#262626">record, certificate, audit</text><polyline points="225,79.0 263,79.0" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="475,79.0 513,79.0" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="620,112 620,154" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="515,189.0 477,189.0" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="265,189.0 227,189.0" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="120,222 120,264" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="225,299.0 263,299.0" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="475,299.0 513,299.0" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="620,332 620,374" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="515,409.0 477,409.0" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="370,442 370,484" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="120,332 120,374" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><text x="244" y="291.0" font-size="13" fill="#262626" text-anchor="middle">yes</text><text x="134" y="357" font-size="13" fill="#262626" text-anchor="middle">no</text></svg></div>
+<div style="overflow-x:auto;margin:1rem 0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 456" role="img" aria-labelledby="disp-t disp-d" style="min-width:600px;max-width:100%;height:auto;font-family:Arial,sans-serif"><title id="disp-t">Records disposal process</title><desc id="disp-d">In Heratio: assign a class, find records due, create a manifest, mark it as sent. Outside Heratio: send the list, and the authority decides. Back in Heratio: record the decision, clear legal, execute and verify. A stub, certificate and audit entry remain. Refused records return to the due list; records held back wait for a later answer.</desc><defs><marker id="da" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#10373E"/></marker></defs><rect width="740" height="456" fill="#FFFFFF"/><rect x="15" y="10" width="22" height="16" fill="#10373E"/><text x="44" y="23" font-size="13" fill="#262626">Done in Heratio</text><rect x="165" y="10" width="22" height="16" fill="#FFF4D6" stroke="#10373E" stroke-dasharray="4 3"/><text x="194" y="23" font-size="13" fill="#262626">Done outside Heratio</text><rect x="15" y="46" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="120" y="75" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">1. Assign class</text><text x="120" y="93" text-anchor="middle" font-size="14" fill="#FFFFFF">disposal class on record</text><rect x="265" y="46" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="370" y="75" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">2. Find records due</text><text x="370" y="93" text-anchor="middle" font-size="14" fill="#FFFFFF">the due list</text><rect x="515" y="46" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620" y="75" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">3. Create manifest</text><text x="620" y="93" text-anchor="middle" font-size="14" fill="#FFFFFF">numbered list</text><rect x="515" y="156" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620" y="185" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">4. Mark as sent</text><text x="620" y="203" text-anchor="middle" font-size="14" fill="#FFFFFF">list is fixed</text><rect x="265" y="156" width="210" height="66" rx="6" fill="#FFF4D6" stroke="#10373E" stroke-width="1.5" stroke-dasharray="6 4"/><text x="370" y="185" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">5. Send the list</text><text x="370" y="203" text-anchor="middle" font-size="14" fill="#262626">for example to NARSSA</text><rect x="15" y="156" width="210" height="66" rx="6" fill="#FFF4D6" stroke="#10373E" stroke-width="1.5" stroke-dasharray="6 4"/><text x="120" y="185" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">6. Authority decides</text><text x="120" y="203" text-anchor="middle" font-size="14" fill="#262626">all, some or none</text><rect x="15" y="266" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="120" y="295" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">7. Record decision</text><text x="120" y="313" text-anchor="middle" font-size="14" fill="#FFFFFF">per record, with number</text><rect x="265" y="266" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="370" y="295" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">8. Clear legal</text><text x="370" y="313" text-anchor="middle" font-size="14" fill="#FFFFFF">no active legal hold</text><rect x="515" y="266" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620" y="295" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">9. Execute</text><text x="620" y="313" text-anchor="middle" font-size="14" fill="#FFFFFF">destroy or transfer</text><rect x="515" y="376" width="210" height="66" rx="6" fill="#10373E" stroke="#10373E" stroke-width="1.5"/><text x="620" y="405" text-anchor="middle" font-size="14" fill="#FFFFFF" font-weight="700">10. Verify</text><text x="620" y="423" text-anchor="middle" font-size="14" fill="#FFFFFF">seven checks</text><rect x="265" y="376" width="210" height="66" rx="6" fill="#E6F2EC" stroke="#10373E" stroke-width="1.5"/><text x="370" y="405" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">11. What remains</text><text x="370" y="423" text-anchor="middle" font-size="14" fill="#262626">stub, certificate, audit</text><rect x="15" y="376" width="210" height="66" rx="6" fill="#FBE3E1" stroke="#10373E" stroke-width="1.5"/><text x="120" y="405" text-anchor="middle" font-size="14" fill="#262626" font-weight="700">Refused or held back</text><text x="120" y="423" text-anchor="middle" font-size="14" fill="#262626">refused: due list again</text><polyline points="225,79 263,79" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="475,79 513,79" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="620,112 620,154" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="515,189 477,189" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="265,189 227,189" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="120,222 120,264" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="225,299 263,299" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="475,299 513,299" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="620,332 620,374" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="515,409 477,409" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><polyline points="120,332 120,374" fill="none" stroke="#10373E" stroke-width="2" marker-end="url(#da)"/><text x="244" y="291" font-size="13" fill="#262626" text-anchor="middle">yes</text><text x="134" y="357" font-size="13" fill="#262626">no</text></svg></div>
 
 ## Before you start
 
@@ -17,9 +17,9 @@ Some steps are done outside Heratio today. They are marked **outside Heratio**.
 
 | Step | Who may not do it |
 | --- | --- |
-| Approve | The person who initiated the action |
-| Clear legal | The person who approved it |
-| Execute a destruction | The person who approved it, or the person who cleared it. It must be an administrator |
+| Record the decision (or approve) | The person who sent the manifest (or initiated the action) |
+| Clear legal | The person who recorded the decision (or approved) |
+| Execute a destruction | The person who recorded the decision (or approved), or the person who cleared it. It must be an administrator |
 
 - **A retention schedule.** Add it at `/admin/records/schedules`, with its disposal classes, and approve it. The schedule has a **Disposal authority number** field for a standing authority.
 
@@ -33,53 +33,59 @@ Some steps are done outside Heratio today. They are marked **outside Heratio**.
 
 ## Step 2: Find the records that are due
 
-- **Disposal dates** are shown on each record's class page. They do not yet appear in one list.
-- **Eligible list** at `/integrity/disposition`. A scheduled scan adds records that are past the retention policy set up under Integrity, and leaves out records with their own legal hold. This is a separate rule from the disposal class date, and a record on this list is not yet in the disposal queue.
+Open **Disposal Manifests** on the Records Management page, then **Records due for disposal** (`/admin/records/manifests/due`). It lists records whose disposal class date has passed and that are not already put forward, for one action at a time: destroy, transfer to archives, or transfer to another body.
 
-Check both, then decide which records to put forward.
+A record on legal hold, or inside a file or series on hold, is marked and cannot be selected. A record the authority refused before shows the earlier manifest number and the reason.
 
-## Step 3: Initiate
+The **eligible list** at `/integrity/disposition` is a separate rule, based on the retention policies set up under Integrity. Records on it are not on the due list unless their disposal class date has passed too.
 
-1. Open `/admin/records/disposal/initiate/{record number}`.
-2. Choose the action: destroy, transfer to archives, transfer to another body, retain permanently, or review.
-3. Enter the reason. It is required for destruction and is kept on the certificate.
-4. Select **Initiate Disposal**. The action joins the queue at `/admin/records/disposal/queue` as **Pending**.
+## Step 3: Create the manifest
 
-Each record gets its own action. A record on legal hold, or inside a file or series on hold, is refused.
+1. Select the records, enter a title and select **Create manifest**. Up to 200 records fit on one manifest.
+2. Heratio gives it a number (DM-year-number) and keeps each record's reference, title, dates, schedule, disposal class, due date and number of files.
+3. Remove any record that should not be on it. You can do this only while it is a draft.
 
-## Step 4: Recommend (optional)
+A record on a manifest cannot be put forward in another way until its decision is recorded or the manifest is cancelled.
 
-Open the action and select **Recommend**. You can add a comment.
+## Step 4: Mark it as sent
 
-## Step 5: Prepare the list for the authority (outside Heratio)
+Enter the approving authority and select **Mark as sent**. Holds are checked again, the list is fixed, and Heratio takes a checksum of it. If the list is changed later, the page says that it no longer matches.
 
-Heratio does not yet make the disposal manifest. Prepare it from the queue, for example in a spreadsheet. Include the reference, title, dates, disposal class, schedule, disposal action number and number of files. Give the list its own number and keep a copy.
+## Step 5: Send the list (outside Heratio)
 
-## Step 6: Send the list (outside Heratio)
+Download the **PDF** or **CSV** and send it to the authority in the way it requires.
 
-Send the list to the authority in the way it requires. Keep a note of the date. Do not approve any of the actions while you wait.
-
-## Step 7: The authority decides (outside Heratio)
+## Step 6: The authority decides (outside Heratio)
 
 The authority may approve all, some or none of the records. Keep its letter and the disposal authority number.
 
-## Step 8: Record the decision
+## Step 7: Record the decision
 
-Open each action and record what the authority decided:
+Someone other than the person who marked the manifest as sent does this.
 
-- **Approved:** enter the authority number, the date of the letter and your list number in the comment, then select **Approve**.
-- **Refused:** select **Reject** and enter the authority's reason. The action is kept. You can initiate a new one later.
-- **No answer yet:** leave it as it is.
+1. Enter the disposal authority number and the date of the letter, and attach the letter.
+2. Choose a decision for each record. **Mark all approved** fills in the rest for you to change:
 
-The comment is kept in the action's notes and the audit log. It is not kept on the destruction certificate.
+| Decision | What happens |
+| --- | --- |
+| Approved | The record gets an approved disposal action with the authority number. Enter a different number on the line if that record has its own |
+| Refused | A reason is required. The record goes back to the due list |
+| Held back | The record stays on the manifest. Record its answer later in the same way |
+| Waiting | Nothing is recorded yet |
 
-## Step 9: Clear legal
+3. Select **Record decision**. Nothing is saved if one line is incomplete.
 
-A different person selects **Clear Legal**. This confirms that there is no active legal hold. It does not remove a hold: release a hold at `/integrity/holds` first, if you are allowed to.
+The authority number is kept on the disposal action, on the destruction certificate and in the notice on the record page.
 
-## Step 10: Execute
+## Step 8: Clear legal
 
-Select **Execute**. The legal hold is checked again before a destruction or transfer.
+A third person selects **Clear legal** on the manifest. It clears every approved record that has no active hold. It does not remove a hold: release a hold at `/integrity/holds` first, if you are allowed to.
+
+## Step 9: Execute
+
+Select **Execute**. A destruction needs an administrator who neither recorded the decision nor cleared the records. Only approved and cleared records are carried out. A long manifest is done in parts: select **Execute** again until none are left. If one record fails, the others continue and the page shows the reason.
+
+When every record is finished, the manifest becomes **Completed**.
 
 | Action | What happens |
 | --- | --- |
@@ -90,9 +96,9 @@ Select **Execute**. The legal hold is checked again before a destruction or tran
 
 A destruction is refused if a file is still used by another system that shares the same storage. It is also refused if a file cannot be read or removed, or if the file storage cannot be reached. In each case nothing is destroyed. Destruction acts on the selected record only, not on the records below it.
 
-## Step 11: Verify
+## Step 10: Verify
 
-After a destruction, open the verification page from the action. It checks that:
+After a destruction, open the record's action from the manifest, then its verification page. It checks that:
 
 1. the certificate exists;
 2. its number is valid;
@@ -104,9 +110,10 @@ After a destruction, open the verification page from the action. It checks that:
 
 **Verified** means all seven passed. If one failed, the page says which. A record without any files fails the checksum check.
 
-## Step 12: What stays behind
+## Step 11: What stays behind
 
-- **The record's description**, as the stub. It is kept in full, with its usual access rules. The file entries are removed, so the record page no longer offers a file.
+- **The record's description**, as the stub. It is kept in full, with its usual access rules. The file entries are removed, so the record page no longer offers a file. The page says that the record was destroyed or transferred, with the date, certificate number and disposal authority number.
+- **The manifest**, with every record's decision and the authority's letter.
 - **The disposal action**, with who did each step and when, at `/admin/records/disposal/history`.
 - **The destruction certificate**, with the reason, the files deleted and their checksums, the file history (earlier checksums and fixity checks), and what else was removed.
 - **The audit log entries.**
@@ -115,14 +122,20 @@ Some copies are not touched by a destruction: preservation packages, files still
 
 Records destroyed before version 1.167.47 may still have their text and file entries. Verifying such an action again shows what is left.
 
+## One record, without a manifest
+
+If no outside authority has to approve, open `/admin/records/disposal/initiate/{record number}`, choose the action and give the reason. Then follow **Recommend** (optional), **Approve**, **Clear Legal** and **Execute** on the action's own page. This is also the way to retain a record permanently or send it for review. The rules about who may do each step are the same.
+
 ## Transfer packages for NARSSA
 
-For records that are transferred rather than destroyed, a command can build a transfer package with an inventory, descriptions and checksums. See the Transfer Packaging (NARSSA) guide. It does not make the list in step 5, and it does not pick up actions from the disposal queue by itself.
+For records that are transferred rather than destroyed, a command can build a transfer package with an inventory, descriptions and checksums. See the Transfer Packaging (NARSSA) guide. It does not pick up manifests or disposal actions by itself.
 
 ## If something goes wrong
 
 | What you see | What to do |
 | --- | --- |
+| A record is not on the due list | Check its disposal class and date, whether it has an open disposal action, and whether it is on another manifest |
+| You cannot record the decision | Someone other than the sender must record it |
 | Approve does not work | Someone other than the initiator must approve |
 | Clear Legal does not work | Someone other than the approver must clear, and there may be no active hold |
 | Destruction is refused | Use an administrator who neither approved nor cleared it, and read the message for a hold or shared file |

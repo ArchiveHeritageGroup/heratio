@@ -5,6 +5,6 @@
   <div class="alert alert-secondary" role="note">
     <strong>{{ $disposal->action_type === 'destroy' ? __('This record has been destroyed.') : __('This record has been transferred.') }}</strong>
     {{ __('This description is kept as evidence.') }}
-    {{ __('Date:') }} {{ \Carbon\Carbon::parse($disposal->executed_at)->format('Y-m-d') }}@if ($disposal->certificate_number). {{ __('Certificate:') }} {{ $disposal->certificate_number }}@endif
+    {{ __('Date:') }} {{ \Carbon\Carbon::parse($disposal->executed_at)->format('Y-m-d') }}@if ($disposal->certificate_number). {{ __('Certificate:') }} {{ $disposal->certificate_number }}@endif @if (! empty($disposal->authority_number)). {{ __('Disposal authority number:') }} {{ $disposal->authority_number }}@endif
   </div>
 @endif

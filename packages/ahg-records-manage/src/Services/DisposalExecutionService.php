@@ -147,6 +147,8 @@ class DisposalExecutionService
                         // heratio#1740: the certificate carries the justification and
                         // the four-eyes chain, so it stands on its own as evidence.
                         'reason' => $action->reason,
+                        'authority_number' => $action->authority_number ?? null,
+                        'manifest_id' => $action->manifest_id ?? null,
                         'disposal_class_id' => $action->disposal_class_id,
                         'initiated_by' => $action->initiated_by,
                         'initiated_at' => $action->initiated_at,

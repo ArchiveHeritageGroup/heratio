@@ -91,3 +91,15 @@ INSERT IGNORE INTO `ahg_dropdown` (`taxonomy`, `taxonomy_label`, `taxonomy_secti
   ('rm_email_capture_source', 'Email Capture Source', 'records', 'smtp_drop','SMTP dropbox',     20, 1),
   ('rm_email_capture_source', 'Email Capture Source', 'records', 'eml_upload','EML file upload', 30, 1),
   ('rm_email_capture_source', 'Email Capture Source', 'records', 'msg_upload','MSG file upload', 40, 1);
+
+-- Disposal manifests (list sent to the approving authority). Also seeded by migration 2026_12_01_150000.
+INSERT IGNORE INTO `ahg_dropdown` (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_active`) VALUES
+  ('rm_manifest_status', 'Disposal manifest status', 'records', 'draft', 'Draft', 10, 1),
+  ('rm_manifest_status', 'Disposal manifest status', 'records', 'submitted', 'Sent to the authority', 20, 1),
+  ('rm_manifest_status', 'Disposal manifest status', 'records', 'decided', 'Decided', 30, 1),
+  ('rm_manifest_status', 'Disposal manifest status', 'records', 'completed', 'Completed', 40, 1),
+  ('rm_manifest_status', 'Disposal manifest status', 'records', 'cancelled', 'Cancelled', 50, 1),
+  ('rm_manifest_decision', 'Disposal manifest decision', 'records', 'pending', 'Waiting', 10, 1),
+  ('rm_manifest_decision', 'Disposal manifest decision', 'records', 'approved', 'Approved', 20, 1),
+  ('rm_manifest_decision', 'Disposal manifest decision', 'records', 'refused', 'Refused', 30, 1),
+  ('rm_manifest_decision', 'Disposal manifest decision', 'records', 'held', 'Held back', 40, 1);
