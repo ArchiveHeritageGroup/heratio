@@ -420,6 +420,20 @@ class DisposalWorkflowService
         return $timeline;
     }
 
+    /** The executed disposal a record page must mention, or null. */
+    public static function disposedNotice(int $ioId): ?object
+    {
+        if ($ioId <= 0 || ! Schema::hasTable('rm_disposal_action')) {
+            return null;
+        }
+
+        return DB::table('rm_disposal_action as da')
+            ->leftJoin('destruction_certificate as dc', 'dc.id', '=', 'da.certificate_id')
+            ->where('da.information_object_id', $ioId)->where('da.status', 'executed')
+            ->whereIn('da.action_type', ['destroy', 'transfer_archives', 'transfer_external'])
+            ->orderByDesc('da.executed_at')->first(['da.action_type', 'da.executed_at', 'dc.certificate_number']);
+    }
+
     /**
      * Get disposal statistics.
      */

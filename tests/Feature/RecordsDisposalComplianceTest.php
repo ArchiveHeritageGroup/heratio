@@ -29,6 +29,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -40,6 +41,9 @@ class RecordsDisposalComplianceTest extends TestCase
 
     private int $item;
 
+    /** What the (faked) search service answers for the record. */
+    private array $searchDoc = ['hasDigitalObject' => false];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -48,6 +52,9 @@ class RecordsDisposalComplianceTest extends TestCase
                 $this->markTestSkipped("$t not present in this database.");
             }
         }
+        // Never reach the real search or vector service from a test.
+        Http::preventStrayRequests();
+        Http::fake(['*/_doc/*' => fn () => Http::response(['_source' => $this->searchDoc], 200), '*' => Http::response([], 200)]);
         $this->series = $this->io(null);
         $this->item = $this->io($this->series);
     }
@@ -191,6 +198,116 @@ class RecordsDisposalComplianceTest extends TestCase
             }
         }
         shell_exec('rm -rf '.escapeshellarg($root));
+    }
+
+    /** A master with OCR, a transcript with a subtitle file, and a reviewed transcript property. */
+    private function fileWithText(string $root): array
+    {
+        mkdir($root.'/archive/r/'.$this->item, 0777, true);
+        config(['heratio.uploads_path' => $root.'/archive', 'heratio.storage_path' => $root]);
+        $file = $root.'/archive/r/'.$this->item.'/m.tif';
+        $vtt = $root.'/archive/r/'.$this->item.'/m.vtt';
+        file_put_contents($file, 'MASTER');
+        file_put_contents($vtt, 'WEBVTT');
+        $do = $this->objectRow('QubitDigitalObject');
+        DB::table('digital_object')->insert(['id' => $do, 'object_id' => $this->item, 'usage_id' => 140, 'name' => 'm.tif', 'path' => '/uploads/r/'.$this->item.'/', 'checksum' => 'abc']);
+        DB::table('iiif_ocr_text')->insert(['digital_object_id' => $do, 'object_id' => $this->item, 'full_text' => 'Secret words', 'format' => 'plain', 'created_at' => now()]);
+        DB::table('media_transcription')->insert(['digital_object_id' => $do, 'object_id' => $this->item, 'language' => 'en', 'full_text' => 'Spoken words', 'vtt_path' => $vtt, 'created_at' => now()]);
+        $prop = $this->objectRow('QubitProperty');
+        DB::table('property')->insert(['id' => $prop, 'object_id' => $do, 'name' => 'transcript', 'source_culture' => 'en']);
+        DB::table('property_i18n')->insert(['id' => $prop, 'culture' => 'en', 'value' => 'Reviewed words']);
+
+        return [$do, $file, $vtt, $prop];
+    }
+
+    /** @return array{0:int,1:array} the action id and what executeDestroy answered */
+    private function destroyNow(): array
+    {
+        $executor = $this->admin();
+        $this->actingAs($executor);
+        $id = $this->clearedAction('destroy', $this->admin()->id, $this->admin()->id, $this->admin()->id);
+
+        return [$id, app(DisposalExecutionService::class)->executeDestroy($id, $executor->id)];
+    }
+
+    public function test_destruction_removes_the_text_the_file_entry_and_the_search_text(): void
+    {
+        $root = sys_get_temp_dir().'/ahg-rdc-'.uniqid();
+        [$do, $file, $vtt, $prop] = $this->fileWithText($root);
+        [$id, $result] = $this->destroyNow();
+
+        $this->assertTrue($result['success'], $result['error'] ?? '');
+        $this->assertFileDoesNotExist($file);
+        $this->assertFileDoesNotExist($vtt, 'the subtitle file made from the recording goes too');
+        $this->assertSame(['.', '..'], scandir(dirname($file)), 'nothing is left set aside');
+        foreach (['iiif_ocr_text' => 'digital_object_id', 'media_transcription' => 'digital_object_id', 'digital_object' => 'id', 'property' => 'object_id', 'object' => 'id'] as $t => $c) {
+            $this->assertFalse(DB::table($t)->where($c, $do)->exists(), $t);
+        }
+        $this->assertFalse(DB::table('property_i18n')->where('id', $prop)->exists());
+        $this->assertSame('RDC record '.$this->item, DB::table('information_object_i18n')->where('id', $this->item)->value('title'), 'the stub stays');
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'qubitinformationobject/_update/'.$this->item) && str_contains($r['script']['source'], "remove('transcript')"));
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/points/delete') && $r['filter']['must'][0]['match']['value'] === DB::connection()->getDatabaseName());
+
+        $meta = json_decode(DB::table('destruction_certificate')->where('id', $result['certificate_id'])->value('metadata'), true);
+        $this->assertSame('abc', $meta['file_history']['digital_object'][0]['checksum'], 'the certificate keeps what the file entry recorded');
+        $this->assertSame(1, $meta['content_removed']['iiif_ocr_text']);
+
+        $this->assertTrue(app(DisposalExecutionService::class)->verifyDestruction($id)['verified']);
+        $html = view('ahg-records::partials._disposed-notice', ['ioId' => $this->item])->render();
+        $this->assertStringContainsString('This record has been destroyed.', $html);
+        $this->assertStringContainsString($result['certificate_number'], $html);
+        $this->assertSame('', trim(view('ahg-records::partials._disposed-notice', ['ioId' => $this->series])->render()));
+        $this->searchDoc = ['hasDigitalObject' => true, 'transcript' => 'Secret words'];
+        $this->assertFalse(app(DisposalExecutionService::class)->verifyDestruction($id)['verified'], 'text left in search fails verification');
+        shell_exec('rm -rf '.escapeshellarg($root));
+    }
+
+    public function test_a_file_that_cannot_be_removed_stops_the_whole_destruction(): void
+    {
+        $root = sys_get_temp_dir().'/ahg-rdc-'.uniqid();
+        [$do, $file] = $this->fileWithText($root);
+        chmod(dirname($file), 0555);
+        [$id, $result] = $this->destroyNow();
+        chmod(dirname($file), 0777);
+
+        $this->assertFalse($result['success']);
+        $this->assertFileExists($file);
+        $this->assertTrue(DB::table('iiif_ocr_text')->where('digital_object_id', $do)->exists());
+        $this->assertSame('cleared', DB::table('rm_disposal_action')->where('id', $id)->value('status'));
+        $this->assertSame(0, DB::table('destruction_certificate')->where('information_object_id', $this->item)->count());
+        shell_exec('rm -rf '.escapeshellarg($root));
+    }
+
+    public function test_a_database_failure_puts_the_files_back(): void
+    {
+        $root = sys_get_temp_dir().'/ahg-rdc-'.uniqid();
+        [$do, $file, $vtt] = $this->fileWithText($root);
+        DB::listen(function ($q) {
+            if (str_contains($q->sql, 'insert into `destruction_certificate`')) {
+                throw new \RuntimeException('database gone');
+            }
+        });
+        [$id, $result] = $this->destroyNow();
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('MASTER', file_get_contents($file));
+        $this->assertFileExists($vtt);
+        $this->assertTrue(DB::table('digital_object')->where('id', $do)->exists());
+        $this->assertSame('cleared', DB::table('rm_disposal_action')->where('id', $id)->value('status'));
+        shell_exec('rm -rf '.escapeshellarg($root));
+    }
+
+    public function test_the_form_offers_disposal_classes_not_integrity_policies(): void
+    {
+        $admin = $this->admin();
+        $schedule = (int) DB::table('rm_retention_schedule')->insertGetId(['schedule_ref' => 'RDC-S-'.$this->item, 'title' => 'Schedule', 'created_by' => $admin->id]);
+        $class = (int) DB::table('rm_disposal_class')->insertGetId(['retention_schedule_id' => $schedule, 'class_ref' => 'RDC-C', 'title' => 'Minutes', 'disposal_action' => 'destroy', 'created_by' => $admin->id]);
+        DB::table('rm_record_disposal_class')->insert(['information_object_id' => $this->item, 'disposal_class_id' => $class, 'assigned_by' => $admin->id]);
+
+        $this->actingAs($admin)->get(route('records.disposal.initiate', $this->item))->assertOk()
+            ->assertSee('RDC-S-'.$this->item.' / RDC-C - Minutes')->assertSee('<option value="'.$class.'" selected>', false);
+        $this->actingAs($admin)->post(route('records.disposal.initiate.store'), ['information_object_id' => $this->item, 'action_type' => 'review', 'disposal_class_id' => 999999999])
+            ->assertSessionHasErrors('disposal_class_id');
     }
 
     public function test_a_record_exports_with_its_metadata_and_audit_history(): void

@@ -54,6 +54,18 @@ class DisposalExecutionService
             $targets[] = [$do, DigitalObjectService::resolveDiskPath($do)];
         }
 
+        $ioId = (int) $action->information_object_id;
+        $doIds = array_map(fn ($t) => (int) $t[0]->id, $targets);
+        foreach (DisposalContentPurger::derivedFiles($ioId, $doIds) as $file) {
+            $targets[] = [(object) ['id' => null, 'path' => dirname($file).'/', 'name' => basename($file)], $file];
+        }
+
+        // If the storage is not there, every file looks "already gone": refuse
+        // rather than certify a destruction that did not happen.
+        if ($targets !== [] && ! is_readable((string) config('heratio.uploads_path'))) {
+            return ['success' => false, 'error' => __('Cannot execute destruction: the file storage cannot be read.')];
+        }
+
         // A file another system's catalogue still uses (shared uploads folder)
         // is never deleted. Refuse the whole destruction before touching anything.
         foreach ($targets as [$do, $file]) {
@@ -62,117 +74,151 @@ class DisposalExecutionService
             }
         }
 
-        return DB::transaction(function () use ($action, $disposalActionId, $userId, $targets) {
-            $ioId = $action->information_object_id;
-            $filesDeleted = [];
-            $contentHashes = [];
-
-            foreach ($targets as [$do, $filePath]) {
-                // Compute final content hash before deletion
-                $hash = null;
-                if ($filePath && file_exists($filePath)) {
-                    $hash = hash_file('sha256', $filePath);
-                    $contentHashes[] = $hash;
-
-                    // Log the file path before deleting
-                    \Log::info("Disposal destruction: deleting file [{$filePath}] for IO [{$ioId}], hash [{$hash}]");
-
-                    // Delete the physical file
-                    unlink($filePath);
-
-                    $filesDeleted[] = [
-                        'digital_object_id' => $do->id,
-                        'path' => $filePath,
-                        'hash' => $hash,
-                    ];
-                } else {
+        // Set every file aside first (a rename in its own folder). Nothing is lost
+        // yet: if one cannot be moved, or the database work fails, all go back.
+        $filesDeleted = [];
+        $contentHashes = [];
+        $aside = [];
+        $putBack = function () use (&$aside) {
+            foreach ($aside as $from => $to) {
+                @rename($to, $from);
+            }
+        };
+        foreach ($targets as [$do, $filePath]) {
+            if (! $filePath || isset($aside[$filePath])) {
+                if (! $filePath) {
                     \Log::warning("Disposal destruction: file not found [{$do->path}{$do->name}] for IO [{$ioId}]");
-                    $filesDeleted[] = [
-                        'digital_object_id' => $do->id,
-                        'path' => $do->path.$do->name,
-                        'hash' => null,
-                        'note' => 'File not found on disk',
-                    ];
+                    $filesDeleted[] = ['digital_object_id' => $do->id, 'path' => $do->path.$do->name, 'hash' => null, 'note' => 'File not found on disk'];
                 }
+
+                continue;
             }
+            $hash = @hash_file('sha256', $filePath) ?: null;
+            $to = $filePath.'.disposing-'.$disposalActionId;
+            if ($hash === null || ! @rename($filePath, $to)) {
+                $putBack();
 
-            // Generate combined content hash for certificate
-            $combinedHash = ! empty($contentHashes) ? hash('sha256', implode('', $contentHashes)) : null;
+                return ['success' => false, 'error' => __('Cannot execute destruction: the file :file could not be read or removed. Nothing was destroyed.', ['file' => $do->name])];
+            }
+            $aside[$filePath] = $to;
+            $contentHashes[] = $hash;
+            $filesDeleted[] = ['digital_object_id' => $do->id, 'path' => $filePath, 'hash' => $hash];
+        }
 
-            // Generate destruction certificate
-            $certificateNumber = $this->generateCertificateNumber();
+        try {
+            $result = DB::transaction(function () use ($disposalActionId, $userId, $ioId, $doIds, $filesDeleted, $contentHashes) {
+                // Two people pressing Execute at once: only the first may go on.
+                $action = DB::table('rm_disposal_action')->where('id', $disposalActionId)->lockForUpdate()->first();
+                if (! $action || $action->status !== 'cleared') {
+                    throw new \RuntimeException(__('This disposal action has already been executed or changed.'));
+                }
+                $history = DisposalContentPurger::snapshot($doIds);
+                $leftovers = DisposalContentPurger::leftovers($ioId, $doIds);
+                $contentRemoved = DisposalContentPurger::purgeRows($ioId, $doIds);
 
-            $user = DB::table('user')
-                ->leftJoin('actor_i18n', function ($join) {
-                    $join->on('user.id', '=', 'actor_i18n.id')
-                        ->where('actor_i18n.culture', '=', 'en');
-                })
-                ->where('user.id', $userId)
-                ->select('user.username', 'actor_i18n.authorized_form_of_name')
-                ->first();
+                // Generate combined content hash for certificate
+                $combinedHash = ! empty($contentHashes) ? hash('sha256', implode('', $contentHashes)) : null;
 
-            $authorizedBy = $user->authorized_form_of_name ?? $user->username ?? 'User #'.$userId;
+                // Generate destruction certificate
+                $certificateNumber = $this->generateCertificateNumber();
 
-            $certificateId = DB::table('destruction_certificate')->insertGetId([
-                'information_object_id' => $ioId,
-                'certificate_number' => $certificateNumber,
-                'destruction_date' => Carbon::now(),
-                'destruction_method' => 'file_deletion', // the files are unlinked, not overwritten: say so on the certificate
-                'authorized_by' => $authorizedBy,
-                'content_hash' => $combinedHash,
-                'metadata' => json_encode([
-                    'files_deleted' => $filesDeleted,
-                    'disposal_action_id' => $disposalActionId,
-                    'action_type' => $action->action_type,
-                    // heratio#1740: the certificate carries the justification and
-                    // the four-eyes chain, so it stands on its own as evidence.
-                    'reason' => $action->reason,
-                    'disposal_class_id' => $action->disposal_class_id,
-                    'initiated_by' => $action->initiated_by,
-                    'initiated_at' => $action->initiated_at,
-                    'recommended_by' => $action->recommended_by,
-                    'approved_by' => $action->approved_by,
-                    'approved_at' => $action->approved_at,
-                    'legal_cleared_by' => $action->legal_cleared_by,
-                    'legal_cleared_at' => $action->legal_cleared_at,
+                $user = DB::table('user')
+                    ->leftJoin('actor_i18n', function ($join) {
+                        $join->on('user.id', '=', 'actor_i18n.id')
+                            ->where('actor_i18n.culture', '=', 'en');
+                    })
+                    ->where('user.id', $userId)
+                    ->select('user.username', 'actor_i18n.authorized_form_of_name')
+                    ->first();
+
+                $authorizedBy = $user->authorized_form_of_name ?? $user->username ?? 'User #'.$userId;
+
+                $certificateId = DB::table('destruction_certificate')->insertGetId([
+                    'information_object_id' => $ioId,
+                    'certificate_number' => $certificateNumber,
+                    'destruction_date' => Carbon::now(),
+                    'destruction_method' => 'file_deletion', // the files are unlinked, not overwritten: say so on the certificate
+                    'authorized_by' => $authorizedBy,
+                    'content_hash' => $combinedHash,
+                    'metadata' => json_encode([
+                        'files_deleted' => $filesDeleted,
+                        'disposal_action_id' => $disposalActionId,
+                        'action_type' => $action->action_type,
+                        // heratio#1740: the certificate carries the justification and
+                        // the four-eyes chain, so it stands on its own as evidence.
+                        'reason' => $action->reason,
+                        'disposal_class_id' => $action->disposal_class_id,
+                        'initiated_by' => $action->initiated_by,
+                        'initiated_at' => $action->initiated_at,
+                        'recommended_by' => $action->recommended_by,
+                        'approved_by' => $action->approved_by,
+                        'approved_at' => $action->approved_at,
+                        'legal_cleared_by' => $action->legal_cleared_by,
+                        'legal_cleared_at' => $action->legal_cleared_at,
+                        'executed_by' => $userId,
+                        // What went besides the files, what the file entries recorded,
+                        // and the copies this destruction did not touch.
+                        'content_removed' => $contentRemoved,
+                        'file_history' => $history,
+                        'not_destroyed' => $leftovers,
+                    ], JSON_INVALID_UTF8_SUBSTITUTE),
+                    'created_at' => Carbon::now(),
+                ]);
+
+                // Update disposal action
+                DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
+                    'status' => 'executed',
                     'executed_by' => $userId,
-                ]),
-                'created_at' => Carbon::now(),
-            ]);
+                    'executed_at' => Carbon::now(),
+                    'certificate_id' => $certificateId,
+                    'updated_at' => Carbon::now(),
+                ]);
 
-            // Update disposal action
-            DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
-                'status' => 'executed',
-                'executed_by' => $userId,
-                'executed_at' => Carbon::now(),
-                'certificate_id' => $certificateId,
-                'updated_at' => Carbon::now(),
-            ]);
+                // Update record_declaration if exists
+                if (Schema::hasTable('record_declaration')) {
+                    DB::table('record_declaration')
+                        ->where('information_object_id', $ioId)
+                        ->update([
+                            'status' => 'destroyed',
+                            'updated_at' => Carbon::now(),
+                        ]);
+                }
 
-            // Update record_declaration if exists
-            if (Schema::hasTable('record_declaration')) {
-                DB::table('record_declaration')
-                    ->where('information_object_id', $ioId)
-                    ->update([
-                        'status' => 'destroyed',
-                        'updated_at' => Carbon::now(),
-                    ]);
+                // Audit log
+                $this->auditLog($userId, 'delete', 'rm_disposal_action', $disposalActionId, 'Disposal executed: destruction', [
+                    'certificate_number' => $certificateNumber,
+                    'files_deleted' => count($filesDeleted),
+                    'content_removed' => $contentRemoved,
+                    'information_object_id' => $ioId,
+                ]);
+
+                return [
+                    'success' => true,
+                    'certificate_id' => $certificateId,
+                    'certificate_number' => $certificateNumber,
+                    'files_deleted' => $filesDeleted,
+                ];
+            });
+        } catch (\Throwable $e) {
+            $putBack();
+            \Log::error("Disposal destruction of IO [{$ioId}] rolled back: ".$e->getMessage());
+
+            return ['success' => false, 'error' => __('The destruction could not be completed, and nothing was destroyed.')];
+        }
+
+        // Committed: now the files really go. A file that will not go is logged,
+        // and verification reports it.
+        foreach ($aside as $from => $to) {
+            if (@unlink($to)) {
+                \Log::info("Disposal destruction: deleted file [{$from}] for IO [{$ioId}]");
+            } else {
+                \Log::error("Disposal destruction: file [{$to}] for IO [{$ioId}] could not be deleted");
             }
+        }
+        $result['search'] = DisposalContentPurger::scrubSearch($ioId);
+        $result['vectors'] = DisposalContentPurger::scrubVectors($ioId);
 
-            // Audit log
-            $this->auditLog($userId, 'delete', 'rm_disposal_action', $disposalActionId, 'Disposal executed: destruction', [
-                'certificate_number' => $certificateNumber,
-                'files_deleted' => count($filesDeleted),
-                'information_object_id' => $ioId,
-            ]);
-
-            return [
-                'success' => true,
-                'certificate_id' => $certificateId,
-                'certificate_number' => $certificateNumber,
-                'files_deleted' => $filesDeleted,
-            ];
-        });
+        return $result;
     }
 
     /**
@@ -372,7 +418,31 @@ class DisposalExecutionService
                 $failures[] = 'File still exists on disk: '.$file;
             }
         }
+
+        // The file entries are removed with the files, so the certificate says which files to look for.
+        $meta = json_decode((string) ($certificate->metadata ?? ''), true) ?: [];
+        foreach ($meta['files_deleted'] ?? [] as $f) {
+            foreach ([$f['path'] ?? '', ($f['path'] ?? '').'.disposing-'.$disposalActionId] as $p) {
+                if (($f['hash'] ?? null) !== null && is_file($p)) {
+                    $allFilesGone = false;
+                    $failures[] = 'File still exists on disk: '.$p;
+                }
+            }
+        }
         $checks[] = ['name' => 'Digital object files removed from disk', 'passed' => $allFilesGone];
+
+        // The text read from the files, the files' entries and the search entry
+        $doIds = array_values(array_unique(array_filter(array_column($meta['files_deleted'] ?? [], 'digital_object_id'))));
+        $left = DisposalContentPurger::remainingRows((int) $action->information_object_id, $doIds);
+        $checks[] = ['name' => 'Text and data read from the files removed', 'passed' => $left === []];
+        if ($left !== []) {
+            $failures[] = 'Content is still held in: '.implode(', ', array_keys($left));
+        }
+        $clean = DisposalContentPurger::searchIsClean((int) $action->information_object_id);
+        $checks[] = ['name' => 'File text removed from search', 'passed' => $clean === true];
+        if ($clean !== true) {
+            $failures[] = $clean === null ? 'The search service could not be checked.' : 'The search entry still holds file text.';
+        }
 
         // 5. Check: ahg_audit_log has deletion entry
         $auditEntryExists = false;
@@ -432,6 +502,7 @@ class DisposalExecutionService
         $lastCert = DB::table('destruction_certificate')
             ->where('certificate_number', 'LIKE', $prefix.'%')
             ->orderBy('certificate_number', 'desc')
+            ->lockForUpdate() // two destructions at once must not read the same last number
             ->value('certificate_number');
 
         if ($lastCert) {

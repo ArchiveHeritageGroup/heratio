@@ -67,14 +67,17 @@ class DisposalController extends Controller
             abort(404, 'Information object not found.');
         }
 
-        // Get disposal classes if available
+        // The disposal classes of the retention schedules, the record's own first.
+        // (This list used to show integrity policies, which are not disposal classes.)
         $disposalClasses = [];
-        if (Schema::hasTable('integrity_retention_policy')) {
-            $disposalClasses = DB::table('integrity_retention_policy')
-                ->where('is_enabled', 1)
-                ->orderBy('name')
-                ->get()
-                ->toArray();
+        $recordClassId = null;
+        if (Schema::hasTable('rm_disposal_class')) {
+            $recordClassId = DB::table('rm_record_disposal_class')->where('information_object_id', $ioId)->value('disposal_class_id');
+            $disposalClasses = DB::table('rm_disposal_class as dc')
+                ->join('rm_retention_schedule as rs', 'rs.id', '=', 'dc.retention_schedule_id')
+                ->where(fn ($q) => $q->where('dc.is_active', 1)->orWhere('dc.id', $recordClassId))
+                ->orderBy('rs.schedule_ref')->orderBy('dc.sort_order')->orderBy('dc.class_ref')
+                ->get(['dc.id', 'dc.class_ref', 'dc.title', 'rs.schedule_ref'])->all();
         }
 
         // Check legal hold status (the record or a file/series above it)
@@ -83,6 +86,7 @@ class DisposalController extends Controller
         return view('ahg-records::disposal.initiate', [
             'io' => $io,
             'disposalClasses' => $disposalClasses,
+            'recordClassId' => $recordClassId,
             'hasLegalHold' => $hasLegalHold,
             'actionTypes' => DisposalActionTypes::offered(),
         ]);
@@ -97,7 +101,7 @@ class DisposalController extends Controller
             'information_object_id' => 'required|integer',
             // heratio#1740: the types come from the Dropdown Manager (rm_disposal_action_type).
             'action_type' => ['required', 'string', \Illuminate\Validation\Rule::in(DisposalActionTypes::codes())],
-            'disposal_class_id' => 'nullable|integer',
+            'disposal_class_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('rm_disposal_class', 'id')],
             // heratio#1740: destruction must say why.
             'reason' => 'nullable|required_if:action_type,destroy|string|max:2000',
             'transfer_destination' => 'nullable|string|max:255',

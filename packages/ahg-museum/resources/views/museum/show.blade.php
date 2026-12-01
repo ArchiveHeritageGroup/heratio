@@ -263,6 +263,7 @@
   </h1>
   {{-- #1731 cultural notices, TK/BC labels, staff restriction note --}}
   @include('icip::partials.record-notices', ['ioId' => (int) $museum->id])
+  @includeIf('ahg-records::partials._disposed-notice', ['ioId' => (int) $museum->id])
 
   {{-- Breadcrumb trail --}}
   @if($museum->parent_id != 1 && !empty($breadcrumbs))

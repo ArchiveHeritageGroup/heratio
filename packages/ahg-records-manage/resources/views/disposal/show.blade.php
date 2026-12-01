@@ -234,6 +234,19 @@
         </div>
     @endif
 
+    {{-- Copies the destruction did not touch --}}
+    @php $notDestroyed = json_decode((string) ($action->certificate->metadata ?? ''), true)['not_destroyed'] ?? []; @endphp
+    @if ($notDestroyed)
+        <div class="alert alert-warning">
+            <strong>{{ __('Copies not removed by this destruction') }}</strong>
+            <ul class="mb-0">
+                @foreach ($notDestroyed as $kind => $n)
+                    <li>{{ ['preservation_packages' => __('Preservation packages'), 'files_in_preservation_packages' => __('Files in preservation packages'), 'files_in_oais_packages' => __('Files in OAIS packages'), 'files_in_the_trash' => __('Entries in the trash'), '3d_models' => __('3D models')][$kind] ?? $kind }}: {{ $n }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     {{-- Verification Button --}}
     @if ($action->status === 'executed' && $action->action_type === 'destroy')
         <div class="card mb-3">

@@ -179,6 +179,7 @@
   </h1>
   {{-- #1731 cultural notices, TK/BC labels, staff restriction note --}}
   @include('icip::partials.record-notices', ['ioId' => (int) $artwork->id])
+  @includeIf('ahg-records::partials._disposed-notice', ['ioId' => (int) $artwork->id])
 
   @if(!empty($breadcrumbs))
     <nav aria-label="{{ __('Hierarchy') }}">

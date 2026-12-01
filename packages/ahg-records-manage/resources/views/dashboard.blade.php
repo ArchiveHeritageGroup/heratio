@@ -150,8 +150,4 @@
   <a href="{{ route('records.schedules.create') }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus me-1"></i>{{ __('New retention schedule') }}</a>
   <a href="{{ route('records.disposal.history') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-history me-1"></i>{{ __('Disposal history') }}</a>
 </div>
-
-<div class="mt-4 small text-muted">
-  {!! __('Status badges marked :phases indicate roadmap phases. Database tables exist; UI and services are pending. See the README roadmap for full status.', ['phases' => '<em>(P2.4)</em>, <em>(P2.6)</em>, <em>(P2.8)</em>, <em>(P4.2)</em>']) !!}
-</div>
 @endsection
