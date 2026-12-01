@@ -42,7 +42,7 @@ A controlled, auditable progression. The statuses (`rm_disposal_status`) run `pe
 - **Initiate** a disposal action against a record.
 - **Recommend** it for disposal.
 - **Approve** the recommendation.
-- **Clear legal** (lift a legal hold).
+- **Clear legal** (confirm there is no active legal hold).
 - **Reject** the action.
 - **Execute** the disposal (destroy / transfer).
 - **Verify** the executed disposal, with a destruction-certificate step.
@@ -88,9 +88,11 @@ A controlled, auditable progression. The statuses (`rm_disposal_status`) run `pe
 2. To see what class a record currently has, open `/admin/records/record-class/{ioId}`.
 
 ### Run a disposal action
-1. Start from a record and choose **Initiate disposal** (`/admin/records/disposal/initiate/{ioId}`), or work the **queue** at `/admin/records/disposal/queue`.
+For the whole process with a diagram, including approval by an outside authority, see **Records Disposal: Step by Step**.
+
+1. Open `/admin/records/disposal/initiate/{ioId}` for the record, or work the **queue** at `/admin/records/disposal/queue`.
 2. Move the action through the stages using the buttons on its detail page (`/admin/records/disposal/{id}`): **Recommend**, then **Approve**.
-3. If a record is under legal hold, use **Clear legal** before approval; use **Reject** to stop an action.
+3. After approval, a different person uses **Clear legal**. A record on legal hold cannot be cleared: release the hold first. Use **Reject** to stop an action.
 4. Use **Execute** to carry out the destroy / transfer, then **Verify** (`/admin/records/disposal/{id}/verify`) to confirm completion and capture the destruction certificate.
 5. Review completed actions under **History** (`/admin/records/disposal/history`).
 
