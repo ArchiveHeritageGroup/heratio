@@ -212,6 +212,7 @@ class AhgCoreServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \AhgCore\Console\Commands\SchemaCacheClearCommand::class,
+                \AhgCore\Console\Commands\CachePruneCommand::class,
                 \AhgCore\Console\Commands\NasWatchdogCommand::class,
                 \AhgCore\Console\Commands\TrashPurgeCommand::class,
                 \AhgCore\Console\Commands\RecordsArchiveCommand::class,

@@ -237,6 +237,12 @@ class DisposalExecutionService
             return ['success' => false, 'error' => 'Disposal action must be in "cleared" status to execute. Current status: '.$action->status];
         }
 
+        // A transfer takes the record out of custody, so it needs a third person
+        // too: the same separation of duties as a destruction (#1374).
+        if (in_array((int) $userId, [(int) $action->approved_by, (int) $action->legal_cleared_by], true)) {
+            return ['success' => false, 'error' => __('Separation of duties: a transfer must be executed by someone other than the approver or legal-clearer.')];
+        }
+
         // heratio#1740: a held record may not leave custody either.
         if (LegalHoldGuard::isHeld((int) $action->information_object_id)) {
             return ['success' => false, 'error' => __('Cannot execute transfer: the record, or a file or series it belongs to, is under an active legal hold.')];

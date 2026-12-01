@@ -1915,6 +1915,12 @@ class DisplayController extends Controller
      */
     protected function getLiveFacet(string $dimension): array
     {
+        // A crawler gets no sidebar counts. It follows every filter combination
+        // once, so nothing it caused to be counted or saved was ever used again:
+        // at ANC (30 Nov 2026) it left 2.9 million cache files a day.
+        if (! $this->isAuthenticated && \AhgCore\Services\DeliveryLog::isCrawler()) {
+            return [];
+        }
         $ttl = \AhgCore\Services\AhgSettingsService::getInt('ahg_display_count_cache_ttl', 300);
         $key = 'ahg_display:facet:'.md5(serialize([$dimension, app()->getLocale(), $this->viewerIsStaff(), $this->typeFilter,
             \Illuminate\Support\Arr::except(request()->query(), ['page', 'sort', 'sortDir', 'dir', 'view', 'limit'])]));
@@ -2177,7 +2183,8 @@ class DisplayController extends Controller
     protected function cachedCount($query): int
     {
         $ttl = \AhgCore\Services\AhgSettingsService::getInt('ahg_display_count_cache_ttl', 300);
-        if ($ttl <= 0) {
+        // A crawler's total is counted but not saved (see getLiveFacet).
+        if ($ttl <= 0 || \AhgCore\Services\DeliveryLog::isCrawler()) {
             return (int) $query->count();
         }
 
@@ -2340,7 +2347,7 @@ class DisplayController extends Controller
         // they have just edited is found. The ids are taken before the
         // publication, tenant and protocol filters, which still apply
         // downstream, so sharing them shows a visitor nothing extra.
-        $ttl = $this->isAuthenticated ? 0 : \AhgCore\Services\AhgSettingsService::getInt('ahg_display_count_cache_ttl', 300);
+        $ttl = $this->isAuthenticated || \AhgCore\Services\DeliveryLog::isCrawler() ? 0 : \AhgCore\Services\AhgSettingsService::getInt('ahg_display_count_cache_ttl', 300);
         if ($ttl > 0) {
             try {
                 return self::$textMatchIdCache[$cacheKey] = Cache::remember('ahg_display:textids:'.md5($cacheKey.'|es'.(int) $this->searchUsesEs()), $ttl, fn () => $this->scanTextMatchIds($terms));

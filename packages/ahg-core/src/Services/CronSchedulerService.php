@@ -574,6 +574,8 @@ class CronSchedulerService
             ],
             'Digital Preservation' => [
                 ['slug' => 'preservation-scheduler', 'name' => 'Preservation Scheduler', 'description' => 'Execute due preservation actions from the scheduler queue.', 'artisan_command' => 'ahg:preservation-scheduler', 'cron_expression' => '*/5 * * * *', 'duration_hint' => 'medium', 'log_file' => 'logs/preservation-scheduler.log'],
+                // The file cache never deletes an expired entry nobody asks for again; it filled a disk.
+                ['slug' => 'cache-prune', 'name' => 'Prune Expired Cache Files', 'description' => 'Delete expired entries of the file cache. Does nothing when another cache store is used.', 'artisan_command' => 'ahg:cache-prune', 'cron_expression' => '20 * * * *', 'duration_hint' => 'medium', 'log_file' => 'logs/cache-prune.log'],
                 // heratio#1742: built-in monitoring - website, disk, database, search, queue.
                 ['slug' => 'monitor', 'name' => 'System Monitor', 'description' => 'Check the website, disk space, database, search engine and job queue every 5 minutes; alert administrators and monitoring_alert_email on a problem and on recovery.', 'artisan_command' => 'ahg:monitor', 'cron_expression' => '*/5 * * * *', 'duration_hint' => 'short', 'log_file' => 'logs/monitor.log'],
                 // heratio#1760: no-op until records_archive_after_days is set.

@@ -297,6 +297,18 @@ class RecordsDisposalComplianceTest extends TestCase
         shell_exec('rm -rf '.escapeshellarg($root));
     }
 
+    public function test_the_approver_and_the_clearer_cannot_execute_a_transfer(): void
+    {
+        [$initiator, $approver, $clearer, $executor] = [$this->admin(), $this->admin(), $this->admin(), $this->admin()];
+        $id = $this->clearedAction('transfer_external', $initiator->id, $approver->id, $clearer->id);
+        $service = app(DisposalExecutionService::class);
+        foreach ([$approver, $clearer] as $u) {
+            $this->assertStringContainsString('Separation of duties', $service->executeTransfer($id, 'Another archive', $u->id)['error']);
+        }
+        $this->assertSame('cleared', DB::table('rm_disposal_action')->where('id', $id)->value('status'));
+        $this->assertTrue($service->executeTransfer($id, 'Another archive', $executor->id)['success']);
+    }
+
     public function test_the_form_offers_disposal_classes_not_integrity_policies(): void
     {
         $admin = $this->admin();

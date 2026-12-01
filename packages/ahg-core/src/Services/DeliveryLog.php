@@ -119,6 +119,16 @@ class DeliveryLog
         ]);
     }
 
+    /** Is this request from a crawler? Same test the statistics use; never throws. */
+    public static function isCrawler(?string $ua = null): bool
+    {
+        try {
+            return self::botName((string) ($ua ?? request()->userAgent())) !== null;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     /** The bot list name matching this user agent, or null for a person. */
     private static function botName(string $ua): ?string
     {

@@ -19,7 +19,7 @@ Two steps are done outside Heratio. They are marked **outside Heratio**.
 | --- | --- |
 | Record the decision (or approve) | The person who sent the manifest (or initiated the action) |
 | Clear legal | The person who recorded the decision (or approved) |
-| Execute a destruction | The person who recorded the decision (or approved), or the person who cleared it. It must be an administrator |
+| Execute a destruction or transfer | The person who recorded the decision (or approved), or the person who cleared it. For a destruction it must be an administrator |
 
 - **A retention schedule.** Add it at `/admin/records/schedules`, with its disposal classes, and approve it. The schedule has a **Disposal authority number** field for a standing authority.
 
@@ -83,7 +83,7 @@ A third person selects **Clear legal** on the manifest. It clears every approved
 
 ## Step 9: Execute
 
-Select **Execute**. A destruction needs an administrator who neither recorded the decision nor cleared the records. Only approved and cleared records are carried out. A long manifest is done in parts: select **Execute** again until none are left. If one record fails, the others continue and the page shows the reason.
+Select **Execute**. Whoever does this may not have recorded the decision or cleared the records. A destruction also needs an administrator. Only approved and cleared records are carried out. A long manifest is done in parts: select **Execute** again until none are left. If one record fails, the others continue and the page shows the reason.
 
 When every record is finished, the manifest becomes **Completed**.
 

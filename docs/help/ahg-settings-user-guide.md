@@ -45,7 +45,7 @@ The dashboard displays tiles for all available settings pages, grouped by functi
 | Carousel Settings | `/admin/ahgSettings/carousel` | 18 | Homepage collection, viewer type, appearance |
 | Compliance | `/admin/ahgSettings/compliance` | Dynamic | Regulatory compliance settings |
 | Condition Photos | `/admin/ahgSettings/photos` | 9 | Upload path, thumbnails, JPEG quality, EXIF |
-| Cron Jobs | `/admin/ahgSettings/cronJobs` | Per-job | Toggle, schedule, run now, output view |
+| Cron Jobs | `/admin/ahgSettings/cronJobs` | Per-job | Toggle, schedule, run now, output view. Prune Expired Cache Files runs hourly and deletes expired entries when the cache is kept in files |
 | Data Ingest | `/admin/ahgSettings/ingest` | 22 | AI processing defaults, output, service availability |
 | Data Protection | `/admin/ahgSettings/dataProtection` | 7+ | POPIA/GDPR, consent, notification |
 | E-Commerce | `/admin/ahgSettings/ecommerce` | 11 | Currency, VAT, PayFast, product pricing |
