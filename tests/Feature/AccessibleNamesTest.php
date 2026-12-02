@@ -1,0 +1,48 @@
+<?php
+
+/**
+ * heratio#1788: controls that axe found without a name keep one, and link
+ * badges are left out of the theme link colour.
+ */
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class AccessibleNamesTest extends TestCase
+{
+    public function test_help_search_buttons_have_a_name(): void
+    {
+        $html = $this->get('/help')->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, 'class="btn atom-btn-white" aria-label="Search"'));
+    }
+
+    public function test_library_catalogue_sort_list_has_a_name(): void
+    {
+        $this->get('/opac')->assertOk()->assertSee('<select name="sort" aria-label="Sort by"', false);
+    }
+
+    public function test_register_progress_bar_has_a_name(): void
+    {
+        $this->get('/user/register')->assertOk()->assertSee('role="progressbar" aria-label="Password strength:"', false);
+    }
+
+    public function test_media_player_controls_have_names(): void
+    {
+        $src = file_get_contents(base_path('packages/ahg-theme-b5/resources/views/components/media-player.blade.php'));
+        $this->assertStringContainsString('-speed" aria-label=', $src);
+        $this->assertStringContainsString('-vol" aria-label=', $src);
+    }
+
+    public function test_the_statement_makes_no_screen_reader_test_claim(): void
+    {
+        $this->get('/accessibility-statement')->assertOk()->assertSee('Testing with a screen reader by a person');
+        $this->assertStringNotContainsString('tested with NVDA', file_get_contents(base_path('docs/Heratio_Accessibility_Statement.md')));
+    }
+
+    public function test_link_badges_keep_their_text_colour(): void
+    {
+        $css = file_get_contents(public_path('vendor/ahg-theme-b5/css/custom.css'));
+        $this->assertStringContainsString('a.badge.bg-primary', $css);
+    }
+}

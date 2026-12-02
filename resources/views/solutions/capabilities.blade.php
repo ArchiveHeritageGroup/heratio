@@ -30,6 +30,7 @@
     @if($section)
       <section class="mb-4" id="{{ $slug }}">
         <h2 class="h4"><a href="{{ route('solutions.show', $slug) }}" class="text-decoration-none">{{ __($title) }}</a></h2>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="{{ __($title) }}">
         <table class="table table-sm align-top">
           <thead>
             <tr>
@@ -57,6 +58,7 @@
             @endforeach
           </tbody>
         </table>
+        </div>
       </section>
     @endif
   @endforeach

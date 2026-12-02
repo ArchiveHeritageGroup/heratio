@@ -171,7 +171,7 @@ class AccessibilityStatementService
         $candidates = [
             [
                 'label'  => 'Keyboard navigation',
-                'detail' => 'The core browse, search, and record pages can be operated with a keyboard alone, with a visible focus indicator.',
+                'detail' => 'The core browse, search, and record pages are built to be operated with a keyboard alone, with a visible focus indicator. Scripted checks found no keyboard traps; a person has not yet tested them.',
                 'route'  => null,
             ],
             [
@@ -181,7 +181,7 @@ class AccessibilityStatementService
             ],
             [
                 'label'  => 'Text alternatives for images',
-                'detail' => 'Human-authored descriptions are curated for catalogue images through an ongoing alt-text programme, so screen-reader users get a meaningful description rather than a file name.',
+                'detail' => 'Staff can write descriptions for catalogue images, so screen-reader users get a meaningful description rather than a file name. Not every image has one yet.',
                 'route'  => 'alt-text.index',
             ],
             [
@@ -215,6 +215,8 @@ class AccessibilityStatementService
     private function knownLimitations(): array
     {
         return [
+            'Automated checks find only part of what WCAG covers. Testing with a screen reader by a person, and an independent audit, have not been done.',
+            'Some video and audio recordings do not yet have captions or a transcript.',
             'Some legacy scanned material (older documents, registers, and photographs) does not yet have full searchable text or a complete text alternative. We add descriptions and transcriptions over time, prioritising the most-used material.',
             'Deep-zoom image viewers and 3D / point-cloud viewers are interactive, visual tools provided in part by third-party components. They may not be fully operable with a keyboard or screen reader. Where one is used, a non-visual alternative (a description or a downloadable file) is provided wherever possible.',
             'User-contributed content (comments, tags, and uploaded descriptions) is created by visitors and may not always meet the same accessibility standard as our own content. We review and improve it where we can.',

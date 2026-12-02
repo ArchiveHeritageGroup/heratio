@@ -41,6 +41,13 @@ const PAGES = [
   { name: 'browse', path: '/glam/browse' },
   { name: 'login', path: '/login' },
   { name: 'accessibility statement', path: '/accessibility-statement' },
+  { name: 'advanced search', path: '/search/advanced' },
+  { name: 'help', path: '/help' },
+  { name: 'register', path: '/user/register' },
+  { name: 'library catalogue', path: '/opac' },
+  { name: 'heritage', path: '/heritage' },
+  { name: 'capabilities', path: '/solutions/capabilities' },
+  { name: 'browse with digital objects', path: '/glam/browse?hasDigital=1' },
 ];
 
 async function scan(page, name: string) {
@@ -88,6 +95,9 @@ test.describe('Accessibility (WCAG 2.2 AA, automated), staff pages', () => {
     // Signed in means a way to sign out, not merely "not on /login": a failed
     // login that lands elsewhere would scan the public pages instead.
     const signedIn = await page.locator('a[href*="logout"], form[action*="logout"]').count();
+    // With an account configured, a failed sign-in is a failure: a skip hid the
+    // staff scans for weeks (heratio#1788).
+    if (process.env.TEST_ADMIN_EMAIL) expect(signedIn, 'the configured administrator could not sign in').toBeGreaterThan(0);
     test.skip(signedIn === 0, 'test administrator could not sign in on this host');
   });
 

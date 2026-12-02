@@ -464,3 +464,21 @@ a.text-success {
 
 /* Title links in result cards get a 24px target (WCAG 2.5.8). */
 .card-title > a { display: inline-block; min-height: 24px; padding-block: 2px; }
+
+/* --- Accessibility: WCAG 2.1 AA (heratio#1788) ------------------------------
+   A badge that is a link keeps its badge text colour: the theme link colour put
+   dark green on orange and purple (1.8:1 and 1.3:1). Repeated here because saved
+   theme stylesheets are only rewritten when the theme is next saved. */
+a.badge.bg-primary, a.badge.bg-secondary, a.badge.bg-danger, a.badge.bg-dark,
+a.badge.bg-purple, a.badge.bg-success { color: #fff !important; }
+
+/* Reflow at 320px (1.4.10): long file names wrap and button rows do not push
+   the page sideways. */
+#main-column h1, #treeview-container a, #treeview-card a { overflow-wrap: anywhere; max-width: 100%; }
+@media (max-width: 575.98px) {
+  #treeview-tree { column-count: 1 !important; }
+  .card-header.d-flex, .card-header .btn-group { flex-wrap: wrap; }
+}
+
+/* 24px targets (2.5.8, WCAG 2.2): tree links and the proof links. */
+#treeview-tree a, section[id] .table td.small a { display: inline-block; min-height: 24px; min-width: 24px; }

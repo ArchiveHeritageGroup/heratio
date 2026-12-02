@@ -44,10 +44,10 @@ Login, registration and password-reset forms declare their input purpose with `a
 
 axe-core runs through Playwright with the WCAG 2.0, 2.1 and 2.2 A and AA rule sets, every night and on demand. It scans:
 
-- the public pages: home, browse, login, a published record and the accessibility statement;
+- the public pages: home, browse, browse with digital objects, advanced search, login, register, help, the library catalogue, the heritage landing page, capabilities, a published record and the accessibility statement;
 - the staff pages, signed in: browse, authority browse, settings, export, data migration, the error log and the dropdown manager.
 
-The run fails on any new critical or serious violation. On 27 October 2026 every scanned page had none. To run it yourself:
+The run fails on any new critical or serious violation. Without a working administrator account the staff pages are skipped; set `TEST_ADMIN_EMAIL` and `TEST_ADMIN_PASSWORD` so that a failed sign-in fails the run instead. In CI these come from the secrets `A11Y_ADMIN_EMAIL` and `A11Y_ADMIN_PASSWORD`. To run it yourself:
 
 ```bash
 HERATIO_URL=https://your-heratio npx playwright test tests/e2e/05-ui-components/accessibility.spec.ts --project=chromium
@@ -56,6 +56,7 @@ HERATIO_URL=https://your-heratio npx playwright test tests/e2e/05-ui-components/
 ## Known limitations
 
 - Pages outside the scans, particularly less-used admin screens, have not been checked.
+- Some recordings have no captions or transcript.
 - No manual audit yet: keyboard-only and screen-reader walkthroughs, zoom and reflow, and the quality of alternative text are not assessed.
 - Third-party viewers (IIIF, 3D, video) and the Google Translate widget have their own limitations.
 - PDF documents may not be fully accessible; alternative formats are available on request.

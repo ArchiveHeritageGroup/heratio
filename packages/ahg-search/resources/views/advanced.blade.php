@@ -109,7 +109,7 @@
 
       </div>
 
-      <div class="card-footer d-flex gap-2">
+      <div class="card-footer d-flex flex-wrap gap-2">
         <button type="submit" class="btn atom-btn-outline-success">
           <i class="fas fa-search" aria-hidden="true"></i>
           {{ __('Search') }}

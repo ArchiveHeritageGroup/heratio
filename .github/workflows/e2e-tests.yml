@@ -315,6 +315,9 @@ jobs:
       # heratio#1532: WCAG 2.2 AA axe scans of the main public pages. Fails on a
       # regression against tests/e2e/05-ui-components/a11y-baseline.json.
       - name: Run Accessibility Scans
+        env:
+          TEST_ADMIN_EMAIL: ${{ secrets.A11Y_ADMIN_EMAIL }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.A11Y_ADMIN_PASSWORD }}
         run: npx playwright test tests/e2e/05-ui-components/accessibility.spec.ts --project=chromium --reporter=list
 
       - name: Upload workflow test results

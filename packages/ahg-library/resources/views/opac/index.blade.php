@@ -99,7 +99,7 @@
                 </div>
             </div>
             <div class="col-auto">
-                <select name="sort" class="form-select" onchange="document.getElementById('opac-search-form').submit()">
+                <select name="sort" aria-label="{{ __('Sort by') }}" class="form-select" onchange="document.getElementById('opac-search-form').submit()">
                     @foreach($sortOptions as $val => $label)
                         <option value="{{ $val }}" {{ $sort === $val ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach

@@ -114,7 +114,7 @@
           </div>
           {{-- mobile quick-launch: walking is hard on touch, so offer a big "play the tour" button --}}
           <div id="wtTourQuick" style="position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:8;display:none;text-align:center;width:90%;max-width:360px;">
-            <select id="wtTourQuickSel" class="form-select form-select-sm mb-2 d-none"></select>
+            <select id="wtTourQuickSel" aria-label="{{ __('Guided tour') }}" class="form-select form-select-sm mb-2 d-none"></select>
             <button type="button" id="wtTourQuickBtn" class="btn btn-success btn-lg rounded-pill shadow w-100"><i class="fas fa-play me-2"></i>{{ __('Start guided tour') }}</button>
           </div>
           <div id="wtPeople" class="bg-dark text-white p-2 rounded small" style="position:absolute;top:46px;right:8px;z-index:8;width:240px;display:none;box-shadow:0 4px 16px rgba(0,0,0,.5);">

@@ -40,6 +40,9 @@ body:has(.heritage-landing) .container-xxl {
     padding: 0 !important;
 }
 
+/* The site footer keeps its padding: its row hung 11px over the edge at 320px. */
+body:has(.heritage-landing) .ahg-site-footer > .container { padding-inline: .75rem !important; }
+
 /* Fallback for browsers without :has() support */
 .heritage-landing-page #content,
 .heritage-landing-page #main-column,
@@ -77,7 +80,7 @@ body:has(.heritage-landing) .container-xxl {
 .heritage-hero {
     position: relative;
     height: 100vh;
-    width: 100vw;
+    width: 100%; /* 100vw pushed the page sideways at 320px */
     overflow: hidden;
     margin: 0;
     padding: 0;
@@ -189,7 +192,13 @@ body:has(.heritage-landing) .container-xxl {
 }
 
 .heritage-search-box input::placeholder {
-    color: #adb5bd;
+    color: #6c757d;
+}
+
+/* The input drops its own outline, so the box shows the focus. */
+.heritage-search-box:focus-within {
+    outline: 3px solid #fff;
+    box-shadow: 0 0 0 6px #212529;
 }
 
 .heritage-search-box button {
@@ -519,23 +528,25 @@ body:has(.heritage-landing) .container-xxl {
 }
 
 .heritage-carousel-dot {
-    width: 10px;
-    height: 10px;
+    /* A 10px dot in a 24px target (WCAG 2.5.8). */
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     border: none;
-    background: var(--heritage-border);
+    background-color: var(--heritage-border);
+    background-clip: content-box;
     cursor: pointer;
-    padding: 0;
+    padding: 7px;
     transition: all 0.3s ease;
 }
 
 .heritage-carousel-dot:hover {
-    background: var(--heritage-gray);
+    background-color: var(--heritage-gray);
     transform: scale(1.2);
 }
 
 .heritage-carousel-dot.active {
-    background: var(--heritage-primary);
+    background-color: var(--heritage-primary);
     transform: scale(1.2);
 }
 
@@ -906,7 +917,7 @@ body:has(.heritage-landing) .container-xxl {
 }
 
 .heritage-footer-links a {
-    color: rgba(255,255,255,0.7);
+    color: rgba(255,255,255,0.85) !important; /* the theme link colour was 1.8:1 here */
     text-decoration: none;
     transition: color 0.2s ease;
 }

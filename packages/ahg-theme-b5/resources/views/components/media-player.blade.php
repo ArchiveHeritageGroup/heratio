@@ -288,7 +288,7 @@
             </button>
             <div class="ms-3 d-flex align-items-center gap-1">
                 <span class="text-white small">{{ __('Speed:') }}</span>
-                <select id="{{ $playerId }}-speed" class="form-select form-select-sm" style="width:70px;background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">
+                <select id="{{ $playerId }}-speed" aria-label="{{ __('Speed') }}" class="form-select form-select-sm" style="width:70px;background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">
                     <option value="0.5">0.5x</option>
                     <option value="0.75">0.75x</option>
                     <option value="1" selected>1x</option>
@@ -299,7 +299,7 @@
             </div>
             <div class="ms-2 d-flex align-items-center gap-1">
                 <i class="fas fa-volume-up text-white" style="opacity:0.7;"></i>
-                <input type="range" id="{{ $playerId }}-vol" class="form-range" style="width:80px;" min="0" max="1" step="0.05" value="1">
+                <input type="range" id="{{ $playerId }}-vol" aria-label="{{ __('Volume') }}" class="form-range" style="width:80px;" min="0" max="1" step="0.05" value="1">
             </div>
             @if($__isVideo)
                 <button type="button" class="btn btn-sm btn-outline-light ms-2" id="{{ $playerId }}-pip" title="{{ __('Picture-in-Picture') }}">

@@ -65,7 +65,7 @@
                 <input type="password" name="password" id="password" class="form-control"
                        {{ $user ? '' : 'required' }} autocomplete="new-password">
                 <div class="progress mt-1" style="height: 5px;" id="passwordStrengthBar">
-                  <div class="progress-bar" role="progressbar" style="width: 0%;" id="passwordStrengthFill"></div>
+                  <div class="progress-bar" role="progressbar" aria-label="{{ __('Password strength:') }}" style="width: 0%;" id="passwordStrengthFill"></div>
                 </div>
                 <div class="form-text" id="passwordStrengthText">
                   @if($user) {{ __('Leave blank to keep current password.') }} @endif
