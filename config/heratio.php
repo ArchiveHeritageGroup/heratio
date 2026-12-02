@@ -73,6 +73,10 @@ return [
     // serves; empty = <uploads_path>/.trash.
     'trash_path' => env('HERATIO_TRASH_PATH'),
 
+    // More folders below /uploads/ whose files are public, comma separated. Files
+    // in folders the upload gate does not know are for staff only.
+    'public_upload_folders' => array_values(array_filter(array_map('trim', explode(',', (string) env('HERATIO_PUBLIC_UPLOAD_FOLDERS', ''))))),
+
     // Outbound EDI files for partners on the MANUAL transport (#1475). Must be
     // writable by the web worker, which cannot write inside the application tree.
     'ill_edi_outbound_path' => env('HERATIO_ILL_EDI_OUTBOUND_PATH', storage_path('app/library-edi/outbound')),

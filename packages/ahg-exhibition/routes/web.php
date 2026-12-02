@@ -67,11 +67,6 @@ Route::middleware('auth')->prefix('exhibition')->group(function () {
 // heratio#146 - exhibition space (front-of-house space allocation, sibling of strongroom)
 Route::get('/exhibition-space/browse', [ExhibitionSpaceController::class, 'browse'])->name('exhibition-space.browse');
 
-// Public demo: these four pages are viewable without login (builder/plan/analytics/forecast). All
-// edit/save/delete POST actions stay inside the auth+acl group below, and the edit controls in the
-// views are @auth-gated, so a guest can explore but cannot change anything.
-Route::get('/exhibition-space/{slug}/builder', [ExhibitionSpaceController::class, 'builder'])->name('exhibition-space.builder');
-Route::get('/exhibition-space/{slug}/plan', [ExhibitionSpaceController::class, 'plan'])->name('exhibition-space.plan');
 // heratio#1217 - building-scale twin, first slice: read-only 2D top-down wayfinding
 // floor plan + "take me to X" object directory (deep-links into the walkthrough).
 // Public, multi-segment so it stays clear of the single-segment /{slug} catch-all.
@@ -79,10 +74,15 @@ Route::get('/exhibition-space/{slug}/wayfinding', [ExhibitionSpaceController::cl
 // Printable / PDF-ready exhibition catalogue (the classic museum deliverable).
 // Public, read-only, multi-segment so it stays clear of the single-segment /{slug} catch-all.
 Route::get('/exhibition-space/{slug}/catalogue', [ExhibitionSpaceController::class, 'catalogue'])->name('exhibition-space.catalogue');
-Route::get('/exhibition-space/{slug}/forecast', [ExhibitionSpaceController::class, 'forecast'])->name('exhibition-space.forecast');
-Route::get('/exhibition-space/{slug}/analytics', [ExhibitionSpaceController::class, 'analytics'])->name('exhibition-space.analytics');
 
 Route::middleware('auth')->group(function () {
+    // Staff pages: the builder, building plan, analytics and forecast show unpublished
+    // layout, visitor figures and conservation data, so they need edit rights.
+    Route::get('/exhibition-space/{slug}/builder', [ExhibitionSpaceController::class, 'builder'])->name('exhibition-space.builder')->middleware('acl:update');
+    Route::get('/exhibition-space/{slug}/plan', [ExhibitionSpaceController::class, 'plan'])->name('exhibition-space.plan')->middleware('acl:update');
+    Route::get('/exhibition-space/{slug}/forecast', [ExhibitionSpaceController::class, 'forecast'])->name('exhibition-space.forecast')->middleware('acl:update');
+    Route::get('/exhibition-space/{slug}/analytics', [ExhibitionSpaceController::class, 'analytics'])->name('exhibition-space.analytics')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/annotation/{id}/delete', [ExhibitionSpaceController::class, 'annotationDeleteAjax'])->name('exhibition-space.annotation.delete')->middleware('acl:update')->whereNumber('id');
     // heratio#1186 - generative exhibitions: theme -> AI-curated draft (rooms + objects + labels)
     Route::get('/exhibition-space/generate', [GenerativeController::class, 'index'])->name('exhibition-space.generate');
     Route::post('/exhibition-space/generate/suggest', [GenerativeController::class, 'suggestAjax'])->name('exhibition-space.generate.suggest')->middleware('acl:create');
@@ -97,7 +97,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/exhibition-space/add', [ExhibitionSpaceController::class, 'create'])->name('exhibition-space.create');
     Route::post('/exhibition-space/add', [ExhibitionSpaceController::class, 'store'])->name('exhibition-space.store')->middleware('acl:create');
-    Route::get('/exhibition-space/{slug}/edit', [ExhibitionSpaceController::class, 'edit'])->name('exhibition-space.edit');
+    Route::get('/exhibition-space/{slug}/edit', [ExhibitionSpaceController::class, 'edit'])->name('exhibition-space.edit')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/edit', [ExhibitionSpaceController::class, 'update'])->name('exhibition-space.update')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/place', [ExhibitionSpaceController::class, 'placePlacement'])->name('exhibition-space.place')->middleware('acl:update');
     // heratio#1277 federated twin: borrow a peer institution's object into this space (read-only)
@@ -128,7 +128,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/exhibition-space/{slug}/sensor/regenerate', [ExhibitionSpaceController::class, 'regenerateSensorTokenAjax'])->name('exhibition-space.sensor.regenerate')->middleware('acl:update');   // #1188
     // heratio#1149 - precompute AI recommendations (admin)
     Route::post('/exhibition-space/{slug}/recommend/generate', [ExhibitionSpaceController::class, 'generateRecommendationsAjax'])->name('exhibition-space.recommend.generate')->middleware('acl:update');
-    // heratio#1147 forecast + #1148 analytics: GET views are public (see above).
     Route::post('/exhibition-space/{slug}/plan/image-rect', [ExhibitionSpaceController::class, 'planImageRectAjax'])->name('exhibition-space.plan.image-rect')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/plan/corridor-add', [ExhibitionSpaceController::class, 'corridorAddAjax'])->name('exhibition-space.plan.corridor-add')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/plan/corridor-move', [ExhibitionSpaceController::class, 'corridorMoveAjax'])->name('exhibition-space.plan.corridor-move')->middleware('acl:update');
@@ -153,7 +152,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/exhibition-space/{slug}/builder/furniture-asset-delete', [ExhibitionSpaceController::class, 'deleteFurnitureAssetAjax'])->name('exhibition-space.builder.furniture-asset-delete')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/walls', [ExhibitionSpaceController::class, 'saveWallsAjax'])->name('exhibition-space.builder.walls')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/wall', [ExhibitionSpaceController::class, 'updateWallAjax'])->name('exhibition-space.builder.wall')->middleware('acl:update');
-    Route::get('/exhibition-space/{slug}/builder/placements', [ExhibitionSpaceController::class, 'placementsJson'])->name('exhibition-space.builder.placements');
+    Route::get('/exhibition-space/{slug}/builder/placements', [ExhibitionSpaceController::class, 'placementsJson'])->name('exhibition-space.builder.placements')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/wall-place', [ExhibitionSpaceController::class, 'placeWallAjax'])->name('exhibition-space.builder.wall-place')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/wall-pos', [ExhibitionSpaceController::class, 'updateWallPosAjax'])->name('exhibition-space.builder.wall-pos')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/floorplan', [ExhibitionSpaceController::class, 'uploadFloorplan'])->name('exhibition-space.builder.floorplan')->middleware('acl:update');
@@ -174,7 +173,7 @@ Route::middleware('auth')->group(function () {
 
     // heratio#1192 - live virtual openings: admin schedule + manage (multi-segment URLs
     // so they never collide with the single-segment /exhibition-space/{slug} catch-all).
-    Route::get('/exhibition-space/{slug}/openings', [ExhibitionEventController::class, 'index'])->name('exhibition-space.openings');
+    Route::get('/exhibition-space/{slug}/openings', [ExhibitionEventController::class, 'index'])->name('exhibition-space.openings')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/openings', [ExhibitionEventController::class, 'store'])->name('exhibition-space.openings.store')->middleware('acl:create');
     Route::post('/exhibition-space/{slug}/openings/{eventId}/status', [ExhibitionEventController::class, 'updateStatus'])->name('exhibition-space.openings.status')->middleware('acl:update')->whereNumber('eventId');
     Route::post('/exhibition-space/{slug}/openings/{eventId}/delete', [ExhibitionEventController::class, 'destroy'])->name('exhibition-space.openings.delete')->middleware('acl:delete')->whereNumber('eventId');
@@ -224,23 +223,22 @@ Route::get('/exhibition-space/{slug}/walkthrough-next', [ExhibitionSpaceControll
 // heratio#1149 - in-twin recommendations (public, read-only) for the walkthrough
 Route::get('/exhibition-space/{slug}/recommend', [ExhibitionSpaceController::class, 'recommendAjax'])->name('exhibition-space.recommend');
 // AI-describe an object with no metadata (walkthrough T=talk docent, public)
-Route::get('/exhibition-space/object/{ioId}/describe', [ExhibitionSpaceController::class, 'describeObjectAjax'])->name('exhibition-space.describe')->whereNumber('ioId');
+Route::get('/exhibition-space/object/{ioId}/describe', [ExhibitionSpaceController::class, 'describeObjectAjax'])->name('exhibition-space.describe')->whereNumber('ioId')->middleware('throttle:60,1');
 // heratio#1185 - AI docent: grounded Q&A about an object (public, read-only)
-Route::get('/exhibition-space/object/{ioId}/ask', [ExhibitionSpaceController::class, 'askObjectAjax'])->name('exhibition-space.ask')->whereNumber('ioId');
+Route::get('/exhibition-space/object/{ioId}/ask', [ExhibitionSpaceController::class, 'askObjectAjax'])->name('exhibition-space.ask')->whereNumber('ioId')->middleware('throttle:60,1');
 // heratio#1185 - AI docent: grounded Q&A about the whole ROOM / exhibition + suggested questions (public, read-only)
-Route::get('/exhibition-space/{slug}/ask-room', [ExhibitionSpaceController::class, 'askRoomAjax'])->name('exhibition-space.ask-room');
+Route::get('/exhibition-space/{slug}/ask-room', [ExhibitionSpaceController::class, 'askRoomAjax'])->name('exhibition-space.ask-room')->middleware('throttle:60,1');
 Route::get('/exhibition-space/{slug}/room-questions', [ExhibitionSpaceController::class, 'roomQuestionsAjax'])->name('exhibition-space.room-questions');
 // heratio#1185 - conversational (multi-turn) room docent; POST so the transcript fits the body
-Route::post('/exhibition-space/{slug}/converse', [ExhibitionSpaceController::class, 'converseRoomAjax'])->name('exhibition-space.converse');
-Route::post('/exhibition-space/tts', [ExhibitionSpaceController::class, 'ttsAjax'])->name('exhibition-space.tts');   // #1168 neural TTS via the gateway (public; walkthrough narration)
+Route::post('/exhibition-space/{slug}/converse', [ExhibitionSpaceController::class, 'converseRoomAjax'])->name('exhibition-space.converse')->middleware('throttle:60,1');
+Route::post('/exhibition-space/tts', [ExhibitionSpaceController::class, 'ttsAjax'])->name('exhibition-space.tts')->middleware('throttle:120,1');   // #1168 neural TTS via the gateway (public; walkthrough narration)
 // heratio#1188 - IoT sensor/gateway ingest, authenticated by a per-space token (no session/CSRF)
-Route::post('/exhibition-space/sensor/ingest', [ExhibitionSpaceController::class, 'sensorIngestAjax'])->name('exhibition-space.sensor.ingest');
+Route::post('/exhibition-space/sensor/ingest', [ExhibitionSpaceController::class, 'sensorIngestAjax'])->name('exhibition-space.sensor.ingest')->middleware('throttle:120,1');
 // heratio#1150 - multi-user presence (public; docent role gated server-side on auth)
 Route::post('/exhibition-space/{slug}/presence/beat', [ExhibitionSpaceController::class, 'presenceBeatAjax'])->name('exhibition-space.presence.beat');
 Route::post('/exhibition-space/{slug}/presence/leave', [ExhibitionSpaceController::class, 'presenceLeaveAjax'])->name('exhibition-space.presence.leave');
 // heratio#1165 - wall graffiti / annotations (public, walkthrough)
-Route::post('/exhibition-space/{slug}/annotation', [ExhibitionSpaceController::class, 'annotationAddAjax'])->name('exhibition-space.annotation');
-Route::post('/exhibition-space/{slug}/annotation/{id}/delete', [ExhibitionSpaceController::class, 'annotationDeleteAjax'])->name('exhibition-space.annotation.delete')->whereNumber('id');
+Route::post('/exhibition-space/{slug}/annotation', [ExhibitionSpaceController::class, 'annotationAddAjax'])->name('exhibition-space.annotation')->middleware('throttle:20,1');
 // heratio#1173 - visitor analytics event (public, walkthrough)
 Route::post('/exhibition-space/{slug}/visit-event', [ExhibitionSpaceController::class, 'visitEventAjax'])->name('exhibition-space.visit-event');
 // heratio#1151 - open-standard interoperability exports (public, read-only, CORS *)

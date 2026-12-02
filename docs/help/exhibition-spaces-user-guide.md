@@ -56,7 +56,7 @@ When a placement is rejected for over-capacity, the system tells you the date ra
 
 ## Removing a placement
 
-From the space's detail page, each placement row has a delete button (visible to logged-in users). Removing a placement frees up the capacity immediately for that date range.
+From the space's detail page, each placement row has a delete button (shown to users with edit rights). Removing a placement frees up the capacity immediately for that date range.
 
 ## Digital Twin Builder (visual layout)
 
@@ -71,7 +71,7 @@ Every space has a **Digital Twin Builder** (the **Digital Twin Builder** button 
 
 ## 3D Walkthrough (virtual gallery)
 
-The **Walkthrough** button (`/exhibition-space/{slug}/walkthrough`, public — no login) opens a first-person 3D gallery built from your layout:
+The **Walkthrough** button (`/exhibition-space/{slug}/walkthrough`, public, no login) opens a first-person 3D gallery built from your layout:
 
 - The floorplan is the floor; 3D objects load as **real interactive models** (GLB/GLTF/OBJ/STL/PLY), 2D objects hang as **framed pictures on the walls**, and PDFs render their first page.
 - **Desktop:** click to enter, **W A S D** / arrows to walk, **mouse** to look, **mouse-wheel** forward/back, **click** an object for details, **right-click** to free the mouse and scroll the panel, **V** to open the full record, **left-click / Esc** to close, **H** for the on-screen controls.
@@ -87,6 +87,16 @@ The browse page (`/exhibition-space/browse`) shows every space with:
 
 The progress bar turns amber at 70% and red at 90% of capacity, so you can spot pressure at a glance.
 
+## What visitors can see
+
+Rooms are public pages. A visitor meets only records that are published and not restricted (embargo, security class, cultural protocol or rights policy). A draft you place in a room is visible to administrators, editors and contributors while you build, and appears to visitors once you publish the record. The same rule covers the walkthrough, the tours, the printable catalogue, the exports and the AI guide. The room itself, with its name and notes, is public as soon as you create it.
+
+### Who sees which page
+
+Visitors, signed in or not, can open the room page, the walkthrough, the accessible tour, the wayfinding plan, the printable catalogue and the exports, and can ask the AI guide questions. The builder, the building plan, analytics, forecast, live openings and the edit page need edit rights (administrator, editor or contributor); anyone else is sent to sign in or refused. Their buttons are hidden from visitors, and so are the Edit, Delete and placement controls on the room page.
+
+Only staff with edit rights can delete a note a visitor left on a wall. Only staff can force a fresh AI description of an object; visitors get the saved one. The AI guide, spoken narration, wall notes and sensor readings are rate-limited per address, so one visitor cannot run up AI use. A school group on one network shares that limit, which is set well above normal use.
+
 ## Deleting an exhibition space
 
 You can delete an empty space (no placements). A space with placements is blocked — remove the placements first. This is a safety check, not a deletion of placement history per se; you can always delete the placements then the space.
@@ -100,7 +110,7 @@ You can delete an empty space (no placements). A space with placements is blocke
 ## Quick links
 
 - **Browse all spaces** — `/exhibition-space/browse`
-- **Add a space** — `/exhibition-space/add` (requires login)
-- **Digital Twin Builder** — `/exhibition-space/{slug}/builder` (requires login)
-- **3D Walkthrough** — `/exhibition-space/{slug}/walkthrough` (public)
+- **Add a space** - `/exhibition-space/add` (edit rights)
+- **Digital Twin Builder** - `/exhibition-space/{slug}/builder` (edit rights)
+- **3D Walkthrough** - `/exhibition-space/{slug}/walkthrough` (public)
 - **Strongrooms** (sibling module for back-of-house storage) — `/strongroom/browse`

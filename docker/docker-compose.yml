@@ -50,6 +50,7 @@ services:
       HERATIO_STORAGE_PATH:    /var/www/heratio/storage/uploads
       HERATIO_UPLOADS_PATH:    /var/www/heratio/storage/uploads
       HERATIO_BACKUPS_PATH:    /var/www/heratio/storage/backups
+      HERATIO_PUBLIC_UPLOAD_FOLDERS: ${HERATIO_PUBLIC_UPLOAD_FOLDERS:-}
       ADMIN_EMAIL:             ${ADMIN_EMAIL:-admin@heratio.test}
       ADMIN_PASSWORD:          ${ADMIN_PASSWORD:-admin-please-change}
     ports:

@@ -904,11 +904,12 @@ class ExhibitionSpaceController extends Controller
     }
 
     /** Public: AI-describe an object (walkthrough "T = talk" docent). ?fresh=1 forces a
-     *  brand-new AI description even when one is cached (heratio#1167). */
+     *  brand-new AI description even when one is cached (heratio#1167); staff only, so a
+     *  visitor cannot make every request a new AI call. */
     public function describeObjectAjax(Request $request, int $ioId)
     {
-        if ($request->boolean('fresh')) {
-            \Illuminate\Support\Facades\Cache::forget('exh_ai_desc_'.$ioId);
+        if ($request->boolean('fresh') && \AhgCore\Services\AclService::hasPermission(auth()->id(), 'update')) {
+            \Illuminate\Support\Facades\Cache::forget('exh_ai_desc_v2_'.$ioId);
         }
         $desc = $this->service->aiDescribeObject($ioId);
 

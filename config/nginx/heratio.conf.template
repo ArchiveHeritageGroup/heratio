@@ -50,22 +50,48 @@ server {
     add_header X-XSS-Protection         "1; mode=block"                    always;
 
     # ------------------------------------------------------------------
-    # Uploaded media — alias to HERATIO_STORAGE_PATH. The ^~ prefix is
-    # critical so the static-file regex below doesn't intercept tile
-    # / image requests.
+    # Uploaded media. The ^~ prefix is critical so the static-file regex
+    # below doesn't intercept tile / image requests.
     #
-    # SECURITY: served as-is, this block hands out the unredacted original
-    # of any file under visual redaction (GHSA-wpfv-ccw6-g9jg). Once the
-    # site is up and on its final scheme (after certbot), replace it with
-    # config/nginx/heratio-uploads-gate.conf.snippet, which runs each
-    # upload past /privacy/file-check. Not done at render time because
-    # the gate URL depends on that final scheme and port.
+    # SECURITY: every file goes past Heratio's file gate, which refuses files
+    # of draft, restricted and redacted records and the working folders of
+    # staff features (GHSA-wpfv-ccw6-g9jg). Do not replace this block with a
+    # plain alias. A busy site can cache the verdict for thumbnails: see
+    # config/nginx/heratio-uploads-gate.conf.snippet.
     # ------------------------------------------------------------------
     location ^~ /uploads/ {
+        auth_request /_heratio_upload_gate;
+        set $heratio_gate_path $uri;
         alias {{UPLOADS_PATH}}/;
-        expires 30d;
         access_log off;
+        add_header Cache-Control "private, max-age=300" always;
         add_header Access-Control-Allow-Origin "*" always;
+    }
+    location ^~ /uploads/ar/ {
+        internal;
+        alias {{UPLOADS_PATH}}/ar/;
+    }
+
+    # The gate asks PHP directly. The HTTP_X_ORIGINAL_* values replace anything
+    # a client sends under those names.
+    location = /_heratio_upload_gate {
+        internal;
+        fastcgi_pass unix:{{PHP_FPM_SOCK}};
+        fastcgi_pass_request_body off;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param REQUEST_URI /privacy/file-check;
+        fastcgi_param REQUEST_METHOD GET;
+        fastcgi_param QUERY_STRING "";
+        fastcgi_param CONTENT_LENGTH "";
+        fastcgi_param SERVER_PROTOCOL $server_protocol;
+        fastcgi_param SERVER_NAME $host;
+        fastcgi_param SERVER_PORT $server_port;
+        fastcgi_param REMOTE_ADDR $remote_addr;
+        fastcgi_param HTTPS $https if_not_empty;
+        fastcgi_param HTTP_HOST $http_host;
+        fastcgi_param HTTP_X_ORIGINAL_URI $request_uri;
+        fastcgi_param HTTP_X_ORIGINAL_PATH $heratio_gate_path;
     }
 
     # ------------------------------------------------------------------

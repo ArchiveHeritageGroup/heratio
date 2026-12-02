@@ -36,6 +36,50 @@ class ExhibitionSpaceService
 
     // -------- Read --------
 
+    private ?\AhgCore\Services\DisclosureGate $gate = null;
+
+    private function gate(): \AhgCore\Services\DisclosureGate
+    {
+        return $this->gate ??= app(\AhgCore\Services\DisclosureGate::class);
+    }
+
+    /**
+     * SECURITY: rooms, walkthroughs, tours and their exports are public, so a
+     * visitor only meets records that are published and not restricted.
+     * Administrators, editors and contributors see every placed record. A
+     * borrowed object has no local record and is kept.
+     */
+    private function onlyVisible($query, string $col = 'ep.information_object_id')
+    {
+        if (\AhgCore\Services\MediaProtection::isStaff()) {
+            return $query;
+        }
+        $restricted = $this->gate()->restrictedIds();
+
+        return $query->where(function ($w) use ($col, $restricted) {
+            $w->whereNull($col)->orWhere($col, 0)->orWhere(function ($p) use ($col, $restricted) {
+                $p->whereNotIn($col, $restricted)->whereExists(function ($s) use ($col) {
+                    $s->select(DB::raw(1))->from('status as ex_pub')
+                        ->whereColumn('ex_pub.object_id', $col)
+                        ->where('ex_pub.type_id', \AhgCore\Services\DisclosureGate::STATUS_TYPE_PUBLICATION)
+                        ->where('ex_pub.status_id', \AhgCore\Services\DisclosureGate::STATUS_PUBLISHED);
+                });
+            });
+        });
+    }
+
+    /** May this viewer see this record? Same rule as onlyVisible(). */
+    public function recordVisible(int $ioId): bool
+    {
+        return \AhgCore\Services\MediaProtection::isStaff() || $this->gate()->allows($ioId);
+    }
+
+    /** @param int[] $ids  @return int[] the ids this viewer may see */
+    private function visibleIds(array $ids): array
+    {
+        return \AhgCore\Services\MediaProtection::isStaff() ? array_map('intval', $ids) : $this->gate()->filterIds($ids);
+    }
+
     public function getBySlug(string $slug): ?object
     {
         return DB::table('ahg_exhibition_space')->where('slug', $slug)->first();
@@ -193,6 +237,7 @@ class ExhibitionSpaceService
                 $j->on('ioi.id', '=', 'ep.information_object_id')->where('ioi.culture', '=', 'en');
             })
             ->where('ep.exhibition_space_id', $exhibitionSpaceId)
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->orderBy('ep.starts_at')
             ->select(
                 'ep.id', 'ep.information_object_id', 'ep.exhibition_id',
@@ -532,6 +577,7 @@ class ExhibitionSpaceService
                 $j->on('ioi.id', '=', 'ep.information_object_id')->where('ioi.culture', '=', 'en');
             })
             ->where('ep.exhibition_space_id', $exhibitionSpaceId)
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->where(function ($q) {   // corridor objects are building-level, not per-room
                 $q->whereNull('ep.wall_or_zone')->orWhere('ep.wall_or_zone', '!=', 'corridor');
             })
@@ -1535,6 +1581,7 @@ class ExhibitionSpaceService
             ->leftJoin('slug as sl', 'sl.object_id', '=', 'ep.information_object_id')
             ->whereIn('ep.exhibition_space_id', $ids)
             ->where('ep.wall_or_zone', 'corridor')
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->select('ep.id', 'ep.information_object_id', 'ep.pos_x', 'ep.pos_y', 'ep.rotation_deg', 'ep.scale',
                 'ep.model_tilt_x', 'ep.model_tilt_z', 'ioi.title as title', 'ioi.scope_and_content as description', 'sl.slug as slug')
             ->get();
@@ -2114,6 +2161,7 @@ class ExhibitionSpaceService
                 $j->on('ioi.id', '=', 'ep.information_object_id')->where('ioi.culture', '=', 'en');
             })
             ->whereIn('ep.exhibition_space_id', $ids)
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->where(function ($q) { $q->whereNull('ep.wall_or_zone')->orWhere('ep.wall_or_zone', '!=', 'corridor'); })
             ->select('ep.id as placement_id', 'ep.information_object_id as io_id', 'ep.pos_x', 'ep.pos_y',
                 'sp.id as room_id', 'sp.name as room_name', 'ioi.title as title')
@@ -2137,6 +2185,7 @@ class ExhibitionSpaceService
         $rows = DB::table('ahg_exhibition_placement as ep')
             ->leftJoin('information_object_i18n as ioi', function ($j) { $j->on('ioi.id', '=', 'ep.information_object_id')->where('ioi.culture', '=', 'en'); })
             ->whereIn('ep.exhibition_space_id', $this->buildingSpaceIds($space))->whereNotNull('ep.recommendations_json')
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->select('ep.information_object_id as src_io', 'ep.recommendations_json as recs', 'ioi.title as src_title')->get();
         $seen = [];
         $out = [];
@@ -2147,7 +2196,7 @@ class ExhibitionSpaceService
             }
             foreach ($recs as $rec) {
                 $rid = (int) ($rec['io_id'] ?? 0);
-                if ($rid <= 0 || isset($seen[$rid])) {
+                if ($rid <= 0 || isset($seen[$rid]) || ! $this->recordVisible($rid)) {
                     continue;
                 }
                 $seen[$rid] = 1;
@@ -2207,6 +2256,7 @@ class ExhibitionSpaceService
             })
             ->leftJoin('slug as sl', 'sl.object_id', '=', 'ep.information_object_id')
             ->whereIn('ep.exhibition_space_id', $ids)
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->whereNotNull('ep.information_object_id')
             ->where(function ($q) { $q->whereNull('ep.wall_or_zone')->orWhere('ep.wall_or_zone', '!=', 'corridor'); })
             ->orderBy('sp.building_seq')->orderBy('sp.id')->orderBy('ep.id')
@@ -3061,7 +3111,10 @@ class ExhibitionSpaceService
      */
     public function aiDescribeObject(int $ioId): ?string
     {
-        return \Illuminate\Support\Facades\Cache::remember('exh_ai_desc_'.$ioId, now()->addDays(30), function () use ($ioId) {
+        if (! $this->recordVisible($ioId)) {
+            return null;   // checked before the cache: an answer made for staff is not for visitors
+        }
+        return \Illuminate\Support\Facades\Cache::remember('exh_ai_desc_v2_'.$ioId, now()->addDays(30), function () use ($ioId) {
             $io = DB::table('information_object as io')
                 ->leftJoin('information_object_i18n as i', function ($j) { $j->on('i.id', '=', 'io.id')->where('i.culture', '=', 'en'); })
                 ->where('io.id', $ioId)
@@ -3069,7 +3122,8 @@ class ExhibitionSpaceService
             if (!$io) {
                 return null;
             }
-            $parent = DB::table('information_object as io')
+            $parentId = (int) DB::table('information_object')->where('id', $ioId)->value('parent_id');
+            $parent = ! $this->gate()->allows($parentId) ? null : DB::table('information_object as io')
                 ->leftJoin('information_object_i18n as i', function ($j) { $j->on('i.id', '=', 'io.parent_id')->where('i.culture', '=', 'en'); })
                 ->where('io.id', $ioId)->value('i.title');
             $title = $io->title ?: ($io->identifier ?: ('object #'.$ioId));
@@ -3095,6 +3149,9 @@ class ExhibitionSpaceService
      */
     public function aiAnswerAboutObject(int $ioId, string $question, ?string $locale = null): ?string
     {
+        if (! $this->recordVisible($ioId)) {
+            return null;   // checked before the cache: an answer made for staff is not for visitors
+        }
         $q = trim($question);
         if ($q === '') {
             return null;
@@ -3102,7 +3159,7 @@ class ExhibitionSpaceService
         $q = mb_substr($q, 0, 300);
         $locale = $locale ?? app()->getLocale();   // #1208/#1211: answer in the visitor's language
 
-        return \Illuminate\Support\Facades\Cache::remember('exh_ai_ask_'.$ioId.'_'.$locale.'_'.md5(mb_strtolower($q)), now()->addDays(7), function () use ($ioId, $q, $locale) {
+        return \Illuminate\Support\Facades\Cache::remember('exh_ai_ask_v2_'.$ioId.'_'.$locale.'_'.md5(mb_strtolower($q)), now()->addDays(7), function () use ($ioId, $q, $locale) {
             $io = DB::table('information_object as io')
                 ->leftJoin('information_object_i18n as i', function ($j) { $j->on('i.id', '=', 'io.id')->where('i.culture', '=', 'en'); })
                 ->where('io.id', $ioId)
@@ -3110,7 +3167,8 @@ class ExhibitionSpaceService
             if (! $io) {
                 return null;
             }
-            $parent = DB::table('information_object as io')
+            $parentId = (int) DB::table('information_object')->where('id', $ioId)->value('parent_id');
+            $parent = ! $this->gate()->allows($parentId) ? null : DB::table('information_object as io')
                 ->leftJoin('information_object_i18n as i', function ($j) { $j->on('i.id', '=', 'io.parent_id')->where('i.culture', '=', 'en'); })
                 ->where('io.id', $ioId)->value('i.title');
 
@@ -3157,7 +3215,8 @@ class ExhibitionSpaceService
         $q = mb_substr($q, 0, 300);
         $locale = $locale ?? app()->getLocale();   // #1208/#1211: answer in the visitor's language
 
-        $key = 'exh_ai_room_'.($space->building_id ?: $space->slug).'_'.$locale.'_'.md5(mb_strtolower($q));
+        // Staff answers may draw on drafts, so they are cached apart from visitors'.
+        $key = 'exh_ai_room_v2_'.(\AhgCore\Services\MediaProtection::isStaff() ? 's_' : 'p_').($space->building_id ?: $space->slug).'_'.$locale.'_'.md5(mb_strtolower($q));
 
         return \Illuminate\Support\Facades\Cache::remember($key, now()->addDays(7), function () use ($space, $q, $locale) {
             $objects = $this->roomGroundingObjects($space, 60);
@@ -3337,6 +3396,7 @@ class ExhibitionSpaceService
                 $j->on('ioi.id', '=', 'ep.information_object_id')->where('ioi.culture', '=', 'en');
             })
             ->whereIn('ep.exhibition_space_id', $ids)
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->whereNotNull('ep.information_object_id')
             ->where(function ($qq) { $qq->whereNull('ep.wall_or_zone')->orWhere('ep.wall_or_zone', '!=', 'corridor'); })
             ->orderBy('sp.building_seq')->orderBy('sp.id')->orderBy('ep.id')
@@ -3532,7 +3592,12 @@ class ExhibitionSpaceService
         // heratio#1187 - also bank per-object dwell from the object the visitor currently
         // has open (cur_object), so the heatmap can shade individual objects by attention.
         $curObject = (isset($in['cur_object']) && $in['cur_object']) ? (int) $in['cur_object'] : null;
-        $this->recordVisitBeat($space, $token, $in['device'] ?? null, $row['room_id'], $curObject);
+        // Visitor statistics must never stop the walkthrough itself.
+        try {
+            $this->recordVisitBeat($space, $token, $in['device'] ?? null, $row['room_id'], $curObject);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[exhibition] visit not recorded: '.$e->getMessage());
+        }
 
         return [
             'peers' => $peers->map(function ($p) {
@@ -3655,7 +3720,7 @@ class ExhibitionSpaceService
         $top = DB::table('ahg_exhibition_visit_event')->where('building_id', $building)->where('type', 'object')
             ->where('created_at', '>=', $since)->whereNotNull('object_id')
             ->select('object_id', DB::raw('COUNT(*) as c'))->groupBy('object_id')->orderByDesc('c')->limit(10)->get();
-        $oids = $top->pluck('object_id')->all();
+        $oids = $this->visibleIds($top->pluck('object_id')->all());
         $titles = $oids ? DB::table('information_object_i18n')->whereIn('id', $oids)->where('culture', 'en')->pluck('title', 'id')->all() : [];
         $topObjects = $top->map(function ($r) use ($titles, $objSecs) {
             return [
@@ -3824,14 +3889,15 @@ class ExhibitionSpaceService
                 }
             }
         }
+        $visible = array_flip($this->visibleIds($ids));
         $titles = $ids ? DB::table('information_object_i18n')->whereIn('id', $ids)->where('culture', 'en')
             ->pluck('title', 'id')->all() : [];
         $out = [];
         foreach ($raw as $t) {
             $stops = [];
             foreach (($t['stops'] ?? []) as $s) {
-                if (empty($s['io_id'])) {
-                    continue;
+                if (empty($s['io_id']) || ! isset($visible[(int) $s['io_id']])) {
+                    continue;   // not published, or restricted: the curator's script goes with it
                 }
                 $id = (int) $s['io_id'];
                 $stops[] = ['io_id' => $id, 'title' => $titles[$id] ?? ('#'.$id), 'narration' => (string) ($s['narration'] ?? ''), 'dwell' => (int) ($s['dwell'] ?? 6), 'audio' => (string) ($s['audio'] ?? '')];
@@ -4102,6 +4168,7 @@ class ExhibitionSpaceService
             })
             ->leftJoin('slug as sl', 'sl.object_id', '=', 'ep.information_object_id')
             ->where('ep.exhibition_space_id', $exhibitionSpaceId)
+            ->tap(fn ($q) => $this->onlyVisible($q))
             ->where(function ($q) {   // corridor objects render at building level, not in this room
                 $q->whereNull('ep.wall_or_zone')->orWhere('ep.wall_or_zone', '!=', 'corridor');
             })

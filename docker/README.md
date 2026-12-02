@@ -65,7 +65,13 @@ Once healthy, point your browser at `http://<host>:8088/` and log in with the
 admin credentials from `.env.docker`.
 
 The container's nginx serves uploaded files (images and their thumbnails) from
-the storage volume at `/uploads/`, and the theme's CSS and JS from
+the storage volume at `/uploads/`. Each request is first checked by Heratio:
+files of draft or restricted records, and working folders that share the
+volume, are refused. Installs from v1.167.15 to v1.167.49 did not have this
+check: rebuild the image to get it. If your pages use files from a folder of
+your own below `/uploads/`, name it in `HERATIO_PUBLIC_UPLOAD_FOLDERS`.
+
+The container's nginx also serves the theme's CSS and JS from
 `public/vendor/`. On every boot `init.sh` gives the web server write access to
 `public/css` and `public/vendor/ahg-theme-b5/css`, so saving Admin > Settings >
 Themes can regenerate the theme CSS. Before v1.167.15, images and the theme

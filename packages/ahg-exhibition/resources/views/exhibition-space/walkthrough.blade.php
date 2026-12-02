@@ -1267,7 +1267,7 @@
     // room's loads finish well before it can be disposed and rooms do not thrash on the edge.
     var SHELL_BUILD_R2 = 70 * 70, DISPOSE_R2 = 120 * 120;
     function buildNearShells() {
-      var p = controls.object.position;
+      var p = camera.position;   // the camera IS controls.object; this first runs before the controls exist
       for (var i = 0; i < ROOMS.length; i++) {
         var rm = ROOMS[i], rg = roomGroups[rm.id];
         if (rg && rg.shellBuilt) { continue; }

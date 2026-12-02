@@ -509,6 +509,10 @@ class PrivacyController extends Controller
             return response()->json(['allowed' => false]);
         }
 
+        if ($identifier !== '' && \AhgCore\Services\UploadFolders::refuses($plain) && !app(RedactionRenderService::class)->knowsIdentifier($identifier)) {
+            return response()->json(['allowed' => false]);
+        }
+
         $denied = $identifier !== ''
             && \Schema::hasTable('privacy_visual_redaction')
             && app(RedactionRenderService::class)->isRedactedIdentifier($identifier);
@@ -599,6 +603,13 @@ class PrivacyController extends Controller
         // "unaffected" by every check below. Applies to every viewer.
         if ($plain !== '' && preg_match('#^uploads/r/(?![0-9]+/)#', $plain)
             && !app(RedactionRenderService::class)->knowsIdentifier($path)) {
+            return true;
+        }
+
+        // Working folders of staff features can sit inside the served uploads
+        // folder. A file the catalogue knows is judged by its record below; any
+        // other file is served only from a folder meant for the public.
+        if (\AhgCore\Services\UploadFolders::refuses($plain) && !app(RedactionRenderService::class)->knowsIdentifier($path)) {
             return true;
         }
 

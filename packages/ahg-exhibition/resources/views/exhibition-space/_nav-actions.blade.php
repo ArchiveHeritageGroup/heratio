@@ -6,6 +6,7 @@
   Params:
     $space   - space/row object (needs ->slug, ->building_id)
     $current - active page key to highlight/disable (browse|builder|plan|walkthrough|analytics|forecast|show)
+    Builder, plan, analytics, forecast and live openings show only to staff with edit rights.
     $compact - true for tight icon-only buttons (browse rows)
 --}}
 @php
@@ -25,8 +26,14 @@
       ['key' => 'forecast',    'url' => route('exhibition-space.forecast',    ['slug' => $space->slug]),    'icon' => 'fa-chart-area',       'label' => __('Forecast'),      'style' => 'btn-outline-primary'],
       ['key' => 'show',        'url' => route('exhibition-space.show',        ['slug' => $space->slug]),    'icon' => 'fa-eye',              'label' => __('Open'),          'style' => 'btn-outline-primary'],
   ];
+  // Builder, plan, analytics and forecast need edit rights (see routes), so visitors
+  // do not see buttons that only lead to a sign-in page.
+  $canEdit = auth()->check() && \AhgCore\Services\AclService::hasPermission(auth()->id(), 'update');
+  if (! $canEdit) {
+      $navBtns = array_values(array_filter($navBtns, fn ($b) => ! in_array($b['key'], ['builder', 'plan', 'analytics', 'forecast'], true)));
+  }
   // heratio#1192 - live virtual openings: admin-only page, so only surface for staff.
-  if (auth()->check()) {
+  if ($canEdit) {
       array_splice($navBtns, 7, 0, [[
           'key' => 'openings', 'url' => route('exhibition-space.openings', ['slug' => $space->slug]),
           'icon' => 'fa-calendar-day', 'label' => __('Live openings'), 'style' => 'btn-outline-primary',

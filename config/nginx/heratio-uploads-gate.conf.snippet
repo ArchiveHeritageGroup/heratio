@@ -6,8 +6,7 @@
 # links the thumbnail, and the master sits in the same directory.
 #
 # REPLACE the plain `location ^~ /uploads/ { alias ...; }` block of the vhost
-# with the two blocks below. This is the exact form running on heratio-dev and
-# heratio.org since 2026-09-28; keep the details marked below.
+# with the two blocks below. Keep the details marked below.
 #
 # Placeholders:
 #   {{UPLOADS_PARENT}} - the directory CONTAINING `uploads/`
@@ -23,7 +22,7 @@
 # every upload.
 #
 #   curl -sk -o /dev/null -w '%{http_code}\n' -H 'Host: <site>' \
-#        -H 'X-Original-URI: /uploads/x' {{GATE_URL}}        # expect 204
+#        -H 'X-Original-URI: /uploads/logos/x.png' {{GATE_URL}}        # expect 204
 # =============================================================================
 
 location ^~ /uploads/ {
@@ -31,17 +30,13 @@ location ^~ /uploads/ {
     # by the nested thumbnail location, which alias handling makes fragile.
     root {{UPLOADS_PARENT}};
     auth_request /_heratio_upload_gate;
+    # The path nginx will serve, so the gate judges exactly that file.
+    set $heratio_gate_path $uri;
     add_header Access-Control-Allow-Origin "*" always;
 
-    # Thumbnails stay public (redaction policy: too small to carry redactable
-    # content) and ungated. Both namings exist - legacy <name>_142.ext and
-    # newer thumbnail_<name> - and missing one costs a full Laravel boot
-    # (about 0.85 s on prod) per tile on every browse page.
-    # A nested add_header REPLACES the parent's, so repeat any headers here.
-    location ~ (_142\.[A-Za-z0-9]+|/thumbnail_[^/]+)$ {
-        auth_request off;
-        add_header Access-Control-Allow-Origin "*" always;
-    }
+    # Thumbnails are judged too: a draft or restricted record's thumbnail is
+    # refused, as is one in a working folder. On a busy site cache the verdict
+    # (docker/nginx.conf shows how) rather than exempting them.
 }
 
 location = /_heratio_upload_gate {
@@ -54,4 +49,5 @@ location = /_heratio_upload_gate {
     # with the subrequest, which is how administrators are recognised.
     proxy_set_header Host $http_host;
     proxy_set_header X-Original-URI $request_uri;
+    proxy_set_header X-Original-Path $heratio_gate_path;
 }

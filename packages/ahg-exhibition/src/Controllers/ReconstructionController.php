@@ -49,7 +49,8 @@ class ReconstructionController extends Controller
     public function gallery()
     {
         return view('ahg-exhibition::reconstruction.gallery', [
-            'reconstructions' => $this->reconstructions->all(),
+            // A lost place whose record is draft or restricted stays off the public gallery.
+            'reconstructions' => array_values(array_filter($this->reconstructions->all(), fn ($r) => $this->spaces->recordVisible((int) $r->information_object_id))),
         ]);
     }
 
@@ -142,7 +143,7 @@ class ReconstructionController extends Controller
     public function show(int $id)
     {
         $reconstruction = $this->reconstructions->getById($id);
-        if (! $reconstruction) {
+        if (! $reconstruction || ! $this->spaces->recordVisible((int) $reconstruction->information_object_id)) {
             abort(404);
         }
 
@@ -231,7 +232,7 @@ class ReconstructionController extends Controller
 
         $response = new BinaryFileResponse($path);
         $response->headers->set('Content-Type', 'image/svg+xml');
-        $response->headers->set('Cache-Control', 'public, max-age=86400');
+        $response->headers->set('Cache-Control', 'private, max-age=86400');
 
         return $response;
     }
@@ -245,6 +246,10 @@ class ReconstructionController extends Controller
     {
         $stage = $this->reconstructions->getStage($id);
         if (! $stage || empty($stage->image_path)) {
+            abort(404);
+        }
+        $recon = $this->reconstructions->getById((int) $stage->reconstruction_id);
+        if (! $recon || ! $this->spaces->recordVisible((int) $recon->information_object_id)) {
             abort(404);
         }
 

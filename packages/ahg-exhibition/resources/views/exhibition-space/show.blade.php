@@ -5,13 +5,14 @@
 @section('body-class', 'show exhibition-space')
 
 @section('content')
+  @php $canEditSpace = auth()->check() && \AhgCore\Services\AclService::hasPermission(auth()->id(), 'update'); @endphp
   <div class="d-flex flex-wrap align-items-baseline mb-3 gap-2">
     <h1 class="mb-0 flex-grow-1">
       <i class="fas fa-palette me-2"></i>{{ $space->name }}
       <span class="badge bg-secondary ms-2">{{ ucwords(str_replace('_', ' ', $space->space_type)) }}</span>
     </h1>
     @include('ahg-exhibition::exhibition-space._nav-actions', ['space' => $space, 'current' => 'show'])
-    @auth
+    @if($canEditSpace)
       <a href="{{ route('exhibition-space.edit', ['slug' => $space->slug]) }}" class="btn btn-outline-primary"><i class="fas fa-edit me-1"></i>{{ __('Edit') }}</a>
       @if(Route::has('exhibition-space.sync-ric'))
         <form method="POST" action="{{ route('exhibition-space.sync-ric', ['slug' => $space->slug]) }}" class="d-inline">
@@ -20,7 +21,7 @@
         </form>
       @endif
       <a href="{{ route('exhibition-space.confirmDelete', ['slug' => $space->slug]) }}" class="btn btn-outline-danger"><i class="fas fa-trash me-1"></i>{{ __('Delete') }}</a>
-    @endauth
+    @endif
   </div>
 
   @if(session('success'))<div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
@@ -102,7 +103,7 @@
                     <th>{{ __('Starts') }}</th>
                     <th>{{ __('Ends') }}</th>
                     <th>{{ __('Notes') }}</th>
-                    @auth <th></th> @endauth
+                    @if($canEditSpace) <th></th> @endif
                   </tr>
                 </thead>
                 <tbody>
@@ -127,14 +128,14 @@
                       <td>{{ $p->starts_at ?: '-' }}</td>
                       <td>{{ $p->ends_at ?: '-' }}</td>
                       <td><small class="text-muted">{{ $p->notes }}</small></td>
-                      @auth
+                      @if($canEditSpace)
                       <td>
                         <form method="POST" action="{{ route('exhibition-space.placement.remove', $p->id) }}" class="d-inline" onsubmit="return confirm('{{ __('Remove this placement?') }}');">
                           @csrf
                           <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-times"></i></button>
                         </form>
                       </td>
-                      @endauth
+                      @endif
                     </tr>
                   @endforeach
                 </tbody>
@@ -144,7 +145,7 @@
         </div>
       </div>
 
-      @auth
+      @if($canEditSpace)
       <div class="card mt-3">
         <div class="card-header"><strong>{{ __('Add a placement') }}</strong></div>
         <div class="card-body">
@@ -179,7 +180,7 @@
           </form>
         </div>
       </div>
-      @endauth
+      @endif
     </div>
   </div>
 

@@ -432,3 +432,13 @@ sudo fail2ban-client status atom-login
 - [CSRF_POLICY.md](CSRF_POLICY.md) — Cross-site request forgery protection
 - [OUTBOUND_HTTP_POLICY.md](OUTBOUND_HTTP_POLICY.md) — SSRF prevention
 - [SHELL_EXECUTION_POLICY.md](SHELL_EXECUTION_POLICY.md) — Shell command safety
+
+## Uploaded files
+
+Every request below `/uploads/` must pass Heratio's file check (`auth_request` to `/privacy/file-check`). The installer's web server file and the Docker stack do this; an older site with a plain `alias` block must replace it with `config/nginx/heratio-uploads-gate.conf.snippet`.
+
+The check serves a file only from a folder meant for the public, and only while its record is public. Working folders (file versions, privacy exports, captured mail, research files, the trash) are never served by address. Files in other folders are for staff. To open a folder of your own, list it in `.env`:
+
+```
+HERATIO_PUBLIC_UPLOAD_FOLDERS=our-banners,newsletters
+```
