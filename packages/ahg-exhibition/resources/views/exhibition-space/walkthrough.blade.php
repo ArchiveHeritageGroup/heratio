@@ -179,6 +179,7 @@
               <li>{{ __('Exit gallery: Esc') }}</li>
               <li class="mt-1 text-info">{{ __('Touch: drag to look, pinch to zoom, tap an object, tap a numbered button to travel') }}</li>
               <li class="text-info">{{ __('Touch: hold an arrow on the round pad (bottom left) to walk') }}</li>
+              <li class="mt-1">{{ __('Books: open an album or scrapbook, then choose Open the book to turn its pages') }}</li>
             </ul>
             <div class="mt-2" id="wtTourPick" style="display:none;">
               <label class="form-label mb-1"><i class="fas fa-route me-1"></i>{{ __('Guided tour') }}</label>
@@ -194,6 +195,7 @@
             <button type="button" id="inlayClose" class="btn-close btn-close-white" style="position:absolute;top:8px;right:10px;" aria-label="{{ __('Close') }}"></button>
             <h6 id="inlayTitle" class="fw-bold mb-1 pe-4"></h6>
             <p id="inlayDesc" class="small mb-2" style="max-height:22vh;overflow:auto;"></p>
+            <button type="button" id="inlayBook" class="btn btn-sm btn-warning me-1" style="display:none"><i class="fas fa-book-open me-1"></i>{{ __('Open the book') }}</button>
             <a id="inlayRec" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-light"><i class="fas fa-external-link-alt me-1"></i>{{ __('View full record') }} <span class="badge bg-secondary ms-1">V</span></a>
             {{-- #1193 scene-scale Gaussian splats: open the standalone framed viewer (with controls) --}}
             <a id="inlaySplat" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-info ms-1" style="display:none"><i class="fas fa-cube me-1"></i>{{ __('View in 3D') }}</a>
@@ -212,6 +214,35 @@
             </div>
           </div>
           {{-- #1142 full-record overlay: view the record inside the walkthrough; Back returns to the gallery. --}}
+          {{-- Book reader: turn the pages of a placed scrapbook or album. Two pages side by side on wide screens, one on phones. --}}
+          <style>
+            #wtBook{position:absolute;inset:0;z-index:19;display:none;background:rgba(10,12,15,.94);color:#fff;flex-direction:column;align-items:center;justify-content:center;padding:44px 8px 8px;}
+            #wtBook .bk-stage{position:relative;perspective:2200px;touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+            #wtBook .bk-page,#wtBook .bk-face{position:absolute;top:0;height:100%;background:#f3ecdc;overflow:hidden;}
+            #wtBook .bk-page img,#wtBook .bk-face img{width:100%;height:100%;object-fit:contain;display:block;}
+            #wtBook .bk-l{left:0;width:50%;box-shadow:inset -18px 0 24px -14px rgba(0,0,0,.45);}
+            #wtBook .bk-r{left:50%;width:50%;box-shadow:inset 18px 0 24px -14px rgba(0,0,0,.45);}
+            #wtBook.single .bk-l{display:none}#wtBook.single .bk-r,#wtBook.single .bk-leaf{left:0;width:100%;}
+            #wtBook .bk-leaf{position:absolute;top:0;left:50%;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d;display:none;}
+            #wtBook .bk-leaf.go{transition:transform .7s ease-in-out;}
+            #wtBook .bk-face{left:0;width:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+            #wtBook .bk-back{transform:rotateY(180deg);}
+            #wtBook .bk-blank{background:#2b2620;}
+            #wtBook .bk-bar{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap;font-size:.85rem;}
+            #wtBook .bk-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;border-radius:50%;width:44px;height:44px;padding:0;opacity:.85;}
+          </style>
+          <div id="wtBook" role="dialog" aria-modal="true" aria-label="{{ __('Book reader') }}">
+            <button type="button" id="bkClose" class="btn btn-sm btn-light" style="position:absolute;top:8px;right:8px;"><i class="fas fa-times me-1"></i>{{ __('Close the book') }}</button>
+            <div id="bkTitle" class="fw-bold small text-truncate" style="position:absolute;top:12px;left:12px;right:150px;"></div>
+            <div class="bk-stage" id="bkStage">
+              <div class="bk-page bk-l" id="bkL"></div><div class="bk-page bk-r" id="bkR"></div>
+              <div class="bk-leaf" id="bkLeaf"><div class="bk-face" id="bkFront"></div><div class="bk-face bk-back" id="bkBack"></div></div>
+              <button type="button" id="bkPrev" class="btn btn-dark bk-nav" style="left:-6px;" aria-label="{{ __('Previous page') }}"><i class="fas fa-chevron-left"></i></button>
+              <button type="button" id="bkNext" class="btn btn-dark bk-nav" style="right:-6px;" aria-label="{{ __('Next page') }}"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <div class="bk-bar"><span id="bkCount" aria-live="polite"></span><a id="bkPageRec" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light py-0">{{ __('This page\'s record') }}</a><a id="bkBookRec" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light py-0">{{ __('The whole book') }}</a></div>
+            <div class="small text-white-50 mt-1">{{ __('Swipe, tap the arrows or use the arrow keys to turn the pages. Esc closes the book.') }}</div>
+          </div>
           <div id="recOverlay" style="position:absolute;inset:0;z-index:20;display:none;background:rgba(10,12,15,.96);">
             <div style="position:absolute;top:8px;right:10px;z-index:21;display:flex;gap:6px;">
               <a id="recOpenTab" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-light" title="{{ __('Open in new tab') }}"><i class="fas fa-external-link-alt"></i></a>
@@ -2457,6 +2488,7 @@
       var _ai = document.getElementById('wtAskInput'); if (_ai) _ai.value = '';
       var rec = document.getElementById('inlayRec');
       if (s.record_url) { rec.href = s.record_url; rec.style.display = ''; } else { rec.style.display = 'none'; }
+      var bkb = document.getElementById('inlayBook'); if (bkb) bkb.style.display = s.book ? '' : 'none';
       var sv = document.getElementById('inlaySplat');   // #1193 "View in 3D" for scene-scale splats
       if (sv) { if (s.splat_view_url) { sv.href = s.splat_view_url; sv.style.display = ''; } else { sv.style.display = 'none'; } }
       inlay.style.display = 'block';
@@ -2503,6 +2535,103 @@
       if (ov) ov.style.display = 'none';
       if (fr) fr.src = 'about:blank';   // stop the record loading/playing behind the gallery
     }
+    // ===== Book reader: turn the pages of a placed scrapbook or album (its child records) =====
+    var BOOK_BASE = '{{ route('exhibition-space.book', ['slug' => $space->slug, 'placement' => 0]) }}'.replace(/0$/, '');
+    var bk = { el: document.getElementById('wtBook'), pages: [], i: 0, busy: false, single: false, open: false };
+    function bkSet(id, n) {   // put page n (0-based) on a page or leaf face; outside the book = blank
+      var e = document.getElementById(id), p = bk.pages[n];
+      e.innerHTML = '';
+      e.classList.toggle('bk-blank', !p);
+      if (p) { var im = document.createElement('img'); im.src = p.image_url; im.alt = p.title || ''; e.appendChild(im); }
+    }
+    function bkLR(v) { return bk.single ? [-1, v] : [2 * v - 1, 2 * v]; }   // [left, right] page numbers of view v
+    function bkMax() { return bk.single ? bk.pages.length - 1 : Math.floor(bk.pages.length / 2); }
+    function bkShow() {
+      var lr = bkLR(bk.i), n = bk.pages.length;
+      bkSet('bkL', lr[0]); bkSet('bkR', lr[1]);
+      var vis = lr.filter(function (k) { return k >= 0 && k < n; }).map(function (k) { return k + 1; });
+      document.getElementById('bkCount').textContent = (vis.length > 1 ? '{{ __('Pages') }} ' + vis[0] + '-' + vis[1] : '{{ __('Page') }} ' + vis[0]) + ' {{ __('of') }} ' + n;
+      var cur = bk.pages[lr[1]] || bk.pages[lr[0]], pr = document.getElementById('bkPageRec');
+      if (cur && cur.record_url) { pr.href = cur.record_url; pr.style.display = ''; } else { pr.style.display = 'none'; }
+      document.getElementById('bkPrev').disabled = bk.i <= 0;
+      document.getElementById('bkNext').disabled = bk.i >= bkMax();
+      [bk.i - 1, bk.i + 1].forEach(function (v) { bkLR(v).forEach(function (k) { if (bk.pages[k]) { (new Image()).src = bk.pages[k].image_url; } }); });   // preload the next turn
+    }
+    function bkTurn(dir) {
+      var to = bk.i + dir;
+      if (bk.busy || to < 0 || to > bkMax()) return;
+      var a = bkLR(bk.i), b = bkLR(to), leaf = document.getElementById('bkLeaf');
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { bk.i = to; bkShow(); return; }
+      bk.busy = true;
+      var from, end;   // the leaf hinges on the spine: forward it carries the old right page over, back it brings the new one in
+      if (dir > 0) { bkSet('bkL', a[0]); bkSet('bkR', b[1]); bkSet('bkFront', a[1]); bkSet('bkBack', b[0]); from = 0; end = -180; }
+      else { bkSet('bkL', b[0]); bkSet('bkR', a[1]); bkSet('bkFront', b[1]); bkSet('bkBack', a[0]); from = -180; end = 0; }
+      leaf.classList.remove('go'); leaf.style.transform = 'rotateY(' + from + 'deg)'; leaf.style.display = 'block';
+      void leaf.offsetWidth;
+      leaf.classList.add('go'); leaf.style.transform = 'rotateY(' + end + 'deg)';
+      var done = false, fin = function () { if (done) return; done = true; leaf.style.display = 'none'; leaf.classList.remove('go'); bk.i = to; bk.busy = false; bkShow(); };
+      leaf.addEventListener('transitionend', fin, { once: true }); setTimeout(fin, 900);
+    }
+    function bkFit() {   // size the book to the walkthrough box: two pages side by side, or one on a narrow or upright screen
+      bk.single = bk.el.clientWidth < 700 || bk.el.clientHeight > bk.el.clientWidth;
+      bk.el.classList.toggle('single', bk.single);
+      var ratio = bk.single ? 0.71 : 1.42, w = Math.max(120, Math.min(bk.el.clientWidth - 40, (bk.el.clientHeight - 120) * ratio)), st = document.getElementById('bkStage');
+      st.style.width = w + 'px'; st.style.height = (w / ratio) + 'px';
+    }
+    window.addEventListener('resize', function () {
+      if (!bk.open || bk.busy) return;
+      var first = bkLR(bk.i).filter(function (k) { return k >= 0; })[0] || 0, was = bk.single;
+      bkFit();
+      if (was !== bk.single && bk.pages.length) { bk.i = bk.single ? first : Math.floor((first + 1) / 2); bkShow(); }   // keep the same page in view
+    });
+    function bookOpen(s) {
+      if (!s || !s.id || !bk.el) return;
+      bk.pages = []; bk.i = 0; bk.busy = false; bk.open = true;
+      bk.el.style.display = 'flex';
+      bkFit();
+      document.getElementById('bkTitle').textContent = s.title || '';
+      document.getElementById('bkCount').textContent = '{{ __('Opening the book...') }}';
+      document.getElementById('bkPageRec').style.display = 'none'; document.getElementById('bkBookRec').style.display = 'none';
+      bkSet('bkL', -1); bkSet('bkR', -1);
+      fetch(BOOK_BASE + s.id, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!bk.open) return;
+        if (!d || !d.pages || !d.pages.length) { document.getElementById('bkCount').textContent = '{{ __('This book has no pages to show.') }}'; return; }
+        bk.pages = d.pages;
+        if (d.title) document.getElementById('bkTitle').textContent = d.title;
+        var br = document.getElementById('bkBookRec'); if (d.record_url) { br.href = d.record_url; br.style.display = ''; }
+        bkShow();
+      }).catch(function () { if (bk.open) document.getElementById('bkCount').textContent = '{{ __('The book could not be opened.') }}'; });
+      try { document.getElementById('bkNext').focus({ preventScroll: true }); } catch (e) {}
+    }
+    function bookClose() {
+      if (!bk.el) return;
+      bk.open = false; bk.el.style.display = 'none';
+      var ib = document.getElementById('inlayBook'); if (ib && ib.offsetParent) { try { ib.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    (function () {
+      if (!bk.el) return;
+      var on = function (id, fn) { var e = document.getElementById(id); if (e) e.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); }); };
+      on('inlayBook', function () { bookOpen(currentStop); });
+      on('bkClose', bookClose); on('bkPrev', function () { bkTurn(-1); }); on('bkNext', function () { bkTurn(1); });
+      // While the book is open it owns the keyboard: arrows turn pages, Esc closes it, nothing walks.
+      window.addEventListener('keydown', function (e) {
+        if (!bk.open) return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); bkTurn(1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); bkTurn(-1); }
+        else if (e.key === 'Escape') { e.preventDefault(); bookClose(); }
+        else if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') { return; }
+        e.stopImmediatePropagation();
+      }, true);
+      // Swipe to turn; a tap on the right half turns forward, on the left half back.
+      var stage = document.getElementById('bkStage'), sx = null;
+      stage.addEventListener('pointerdown', function (e) { if (!e.target.closest('.bk-nav')) sx = e.clientX; });
+      stage.addEventListener('pointerup', function (e) {
+        if (sx === null) return;
+        var dx = e.clientX - sx, r = stage.getBoundingClientRect(); sx = null;
+        if (Math.abs(dx) > 40) bkTurn(dx < 0 ? 1 : -1);
+        else if (Math.abs(dx) < 8) bkTurn(e.clientX > r.left + r.width / 2 ? 1 : -1);
+      });
+    })();
     function viewFullDetails() {
       // #1277 a borrowed peer record lives on another origin (likely un-iframeable) - open it in a
       // new tab; a local record still shows in the in-walkthrough overlay.

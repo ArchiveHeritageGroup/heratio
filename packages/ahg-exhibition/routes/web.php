@@ -212,6 +212,8 @@ Route::get('/exhibition-space/opening/{token}/join', [ExhibitionEventController:
 
 // heratio#1138 - digital twin: 2.5D pannable walkthrough (Phase 2, visitor-facing/public)
 Route::get('/exhibition-space/{slug}/walkthrough', [ExhibitionSpaceController::class, 'walkthrough'])->name('exhibition-space.walkthrough');
+// Book reader: page images of a placed scrapbook or album, for turning its pages in the walkthrough
+Route::get('/exhibition-space/{slug}/book/{placement}', [ExhibitionSpaceController::class, 'bookPages'])->name('exhibition-space.book')->where('placement', '[0-9]+');
 // heratio#1191 - on-site AR companion (first slice): mobile-first phone page opened in the
 // gallery via QR; twin-sourced object cards + room AI docent. Geo/marker AR anchoring is a later slice.
 Route::get('/exhibition-space/{slug}/companion', [ExhibitionSpaceController::class, 'companion'])->name('exhibition-space.companion');

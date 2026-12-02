@@ -78,6 +78,17 @@ The **Walkthrough** button (`/exhibition-space/{slug}/walkthrough`, public, no l
 - **Mobile / touch:** drag to look, pinch to zoom, tap an object for details, and tap a numbered **walk-to** button to travel to it. To walk, hold an arrow on the round pad in the bottom-left corner: up walks forward the way you are facing, down walks back, and left and right step sideways. Walls stop you as they do on a PC. The pad shows only on touch screens.
 - A rotating preview of 3D objects appears in the details panel.
 
+### Books you can open and page through
+
+An album, scrapbook or folio placed in a room can be opened and read in the walkthrough. When a visitor clicks it, the details panel shows an **Open the book** button. The book opens over the room, with two pages side by side on a wide screen and one page at a time on a phone. Visitors turn the pages by swiping, by tapping the right or left half of the page, with the arrow buttons, or with the arrow keys. **Esc** or **Close the book** returns to the room. Under the book, **This page's record** and **The whole book** open the records.
+
+An object opens as a book in either of two cases:
+
+- Its own record has child records (the pages) with images.
+- It is linked as a **related description** to such a record. Use this when the object on display is one page or one photograph of the book, such as a newspaper lying open in a scrapbook on a desk. Link the object's record to the scrapbook record, and the button appears.
+
+The pages are the child records in their archival order, up to 400. Visitors see only published pages that they are allowed to see, so a draft page stays hidden until it is published.
+
 ## Browsing your spaces
 
 The browse page (`/exhibition-space/browse`) shows every space with:

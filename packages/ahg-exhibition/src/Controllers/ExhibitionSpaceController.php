@@ -2246,6 +2246,22 @@ class ExhibitionSpaceController extends Controller
     }
 
     /**
+     * Book reader: the page images of one placed object (a scrapbook or album on a desk), as
+     * JSON for the walkthrough. Only answers for a placement in this space's building that the visitor
+     * may see, and only lists pages the visitor may see (ExhibitionSpaceService::getBookPages).
+     */
+    public function bookPages(string $slug, int $placement)
+    {
+        $space = $this->service->getBySlug($slug);
+        $book = $space ? $this->service->getBookPages($space, $placement) : null;
+        if (! $book) {
+            abort(404);
+        }
+
+        return response()->json($book);
+    }
+
+    /**
      * heratio#1153 - WebGPU renderer SPIKE (proof page, not the live walkthrough).
      * A minimal first-person room renderer built on modern three.js ES modules +
      * WebGPURenderer (which auto-falls-back to WebGL2 where WebGPU is unavailable),

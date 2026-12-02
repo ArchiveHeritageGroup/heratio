@@ -74,6 +74,72 @@ class ExhibitionSpaceService
         return \AhgCore\Services\MediaProtection::isStaff() || $this->gate()->allows($ioId);
     }
 
+    /**
+     * Book reader: the record whose child records are the pages of a placed object.
+     * That is the object's own record when it has at least two visible children with a
+     * digital object, otherwise the first related description (relation type 176, either
+     * direction) that does. So a curator turns a desk object into a book by linking it to
+     * the scrapbook or album record. Null when there is no such record.
+     */
+    public function bookRecordId(int $ioId): ?int
+    {
+        if ($ioId <= 0) {
+            return null;
+        }
+        $related = DB::table('relation')->where('type_id', 176)
+            ->where(fn ($q) => $q->where('subject_id', $ioId)->orWhere('object_id', $ioId))
+            ->get(['subject_id', 'object_id'])
+            ->map(fn ($r) => (int) ($r->subject_id == $ioId ? $r->object_id : $r->subject_id));
+        foreach (collect([$ioId])->merge($related)->unique() as $cand) {
+            if ($cand > 1 && $this->recordVisible($cand) && $this->bookPageQuery($cand)->limit(2)->count() >= 2) {
+                return $cand;
+            }
+        }
+
+        return null;
+    }
+
+    /** Visible child records of $bookId that have a digital object, in archival order. */
+    private function bookPageQuery(int $bookId)
+    {
+        return $this->onlyVisible(
+            DB::table('information_object as pg')->where('pg.parent_id', $bookId)
+                ->whereExists(fn ($s) => $s->select(DB::raw(1))->from('digital_object as pdo')->whereColumn('pdo.object_id', 'pg.id')),
+            'pg.id'
+        );
+    }
+
+    /**
+     * Pages for the book reader of one placement, or null when the placement is not in
+     * this space's building (the walkthrough shows every room of it), not visible, or not
+     * a book. Capped at 400 pages.
+     *
+     * @return array{title:string,record_url:?string,pages:array<int,array{title:string,image_url:string,record_url:?string}>}|null
+     */
+    public function getBookPages(object $space, int $placementId): ?array
+    {
+        $pl = $this->onlyVisible(DB::table('ahg_exhibition_placement as ep')
+            ->where('ep.id', $placementId)->whereIn('ep.exhibition_space_id', $this->buildingSpaceIds($space)))
+            ->first(['ep.information_object_id']);
+        $bookId = $pl ? $this->bookRecordId((int) $pl->information_object_id) : null;
+        if (! $bookId) {
+            return null;
+        }
+        $culture = app()->getLocale();
+        $title = fn ($id) => DB::table('information_object_i18n')->where('id', $id)
+            ->whereIn('culture', [$culture, 'en'])->orderByRaw('culture = ? desc', [$culture])->value('title');
+        $slug = fn ($id) => ($s = DB::table('slug')->where('object_id', $id)->value('slug')) ? '/'.$s : null;
+        $pages = [];
+        foreach ($this->bookPageQuery($bookId)->orderBy('pg.lft')->limit(400)->pluck('pg.id') as $pid) {
+            $img = $this->bestImageUrl((int) $pid);
+            if ($img) {
+                $pages[] = ['title' => (string) ($title($pid) ?: '#'.$pid), 'image_url' => $img, 'record_url' => $slug($pid)];
+            }
+        }
+
+        return ['title' => (string) ($title($bookId) ?: ''), 'record_url' => $slug($bookId), 'pages' => $pages];
+    }
+
     /** @param int[] $ids  @return int[] the ids this viewer may see */
     private function visibleIds(array $ids): array
     {
@@ -4231,6 +4297,7 @@ class ExhibitionSpaceService
                 'doc_url' => $media['doc_url'] ?? null,
                 'thumb_url' => $media['image_url'] ?? $this->thumbnailUrl((int) $r->information_object_id),
                 'record_url' => $r->slug ? '/'.$r->slug : null,
+                'book' => $this->bookRecordId((int) $r->information_object_id) !== null,   // book reader: has pages to turn
             ];
             // #1155 federated twin: a placement with no local IO but a remote_payload is a
             // borrowed peer object - render it read-only from the payload (peer media URLs,
@@ -4251,6 +4318,7 @@ class ExhibitionSpaceService
                     $stop['record_url'] = $rp['record_url'] ?? null;   // links back to the owning institution's record
                     $stop['splat_url'] = null;
                     $stop['doc_url'] = null;
+                    $stop['book'] = false;
                     $stop['remote'] = true;                            // read-only marker for the viewer (no download / reproduce)
                     $stop['remote_peer'] = trim((string) ($rp['peer_name'] ?? ''));
                     if ($stop['remote_peer'] !== '') {
