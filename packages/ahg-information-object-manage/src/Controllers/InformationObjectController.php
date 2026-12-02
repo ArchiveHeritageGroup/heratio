@@ -195,6 +195,13 @@ class InformationObjectController extends Controller
             $params['hasDigital'] = $params['onlyMedia'];
             unset($params['onlyMedia']);
         }
+        // The record page's "Search within" box sends its term as subquery; GLAM browse reads query.
+        if (array_key_exists('subquery', $params)) {
+            if (trim((string) ($params['query'] ?? '')) === '') {
+                $params['query'] = $params['subquery'];
+            }
+            unset($params['subquery']);
+        }
         return redirect()->route('glam.browse', $params);
     }
 

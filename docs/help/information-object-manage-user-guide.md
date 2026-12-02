@@ -87,6 +87,10 @@ The plugin also supplements ISAD(G) with optional sidebar panels (visible when t
 Method A — at IO creation: include `digitalObjectURI` in the CSV manifest.
 Method B — after the fact: open the IO show page and use **Edit digital object** in the right sidebar (when `ahgInformationObjectManagePlugin` and `ahgDigitalObject` features are wired). Or just upload via `/ftpUpload/index` and link via CSV.
 
+### Search within a description
+
+The **Search within** box in the sidebar of a description searches that description and everything below it. Type a word and press the search button. The results page lists only the matching records under that description, not the whole catalogue. Earlier versions dropped the word and listed every record below the description.
+
 ### Move/reparent
 
 Use `/<slug>/move`. The MPTT lft/rgt of the entire subtree is recalculated server-side. Cheap for small subtrees, costly (~seconds) for fonds with thousands of descendants — runs as a background job for very large moves.
