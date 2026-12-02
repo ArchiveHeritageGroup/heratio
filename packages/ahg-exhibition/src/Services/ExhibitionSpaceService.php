@@ -585,7 +585,7 @@ class ExhibitionSpaceService
                 'ep.id', 'ep.information_object_id',
                 'ep.pos_x', 'ep.pos_y', 'ep.rotation_deg', 'ep.scale', 'ep.z_order',
                 'ep.wall_or_zone', 'ep.label_visible', 'ep.size_units_used',
-                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor',
+                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor', 'ep.lay_flat',
                 'ep.view_x', 'ep.view_y',
                 'ep.remote_peer_id', 'ep.remote_ref', 'ep.remote_payload',   // #1277 borrowed peer objects
                 'ioi.title as information_object_title'
@@ -622,7 +622,7 @@ class ExhibitionSpaceService
                     'wall_u' => $r->wall_u !== null ? (float) $r->wall_u : null,
                     'wall_v' => $r->wall_v !== null ? (float) $r->wall_v : null,
                     'spotlight' => (int) ($r->spotlight ?? 0),
-                    'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0),
+                    'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'lay_flat' => (int) ($r->lay_flat ?? 0),
                     'thumb_url' => $rp['image_url'] ?? null,
                     // F3 federation twin (heratio#1246): cryptographic-trust provenance
                     // so the builder badges a reloaded unverified borrowed object too.
@@ -655,7 +655,7 @@ class ExhibitionSpaceService
                 'wall_u' => $r->wall_u !== null ? (float) $r->wall_u : null,
                 'wall_v' => $r->wall_v !== null ? (float) $r->wall_v : null,
                 'spotlight' => (int) ($r->spotlight ?? 0),
-                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0),   // #1174
+                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'lay_flat' => (int) ($r->lay_flat ?? 0),   // #1174
                 'thumb_url' => $media['image_url'] ?? $this->thumbnailUrl((int) $r->information_object_id),
             ];
         })->all();
@@ -1117,6 +1117,14 @@ class ExhibitionSpaceService
         return DB::table('ahg_exhibition_placement')
             ->where('id', $placementId)->where('exhibition_space_id', $exhibitionSpaceId)
             ->update(['display_case' => $on ? 1 : 0, 'updated_at' => now()]) > 0;
+    }
+
+    /** Toggle whether a picture lies flat (in its case, on a table, or on the floor) instead of upright. */
+    public function updatePlacementLayFlat(int $exhibitionSpaceId, int $placementId, bool $on): bool
+    {
+        return DB::table('ahg_exhibition_placement')
+            ->where('id', $placementId)->where('exhibition_space_id', $exhibitionSpaceId)
+            ->update(['lay_flat' => $on ? 1 : 0, 'updated_at' => now()]) > 0;
     }
 
     /** Toggle whether a 3D model stands directly on the floor (no pedestal). */
@@ -4175,7 +4183,7 @@ class ExhibitionSpaceService
             ->select(
                 'ep.id', 'ep.information_object_id', 'ep.pos_x', 'ep.pos_y',
                 'ep.rotation_deg', 'ep.scale', 'ep.size_units_used', 'ep.wall_or_zone',
-                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor',
+                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor', 'ep.lay_flat',
                 // #1139: the column has existed since #1138 and the Builder has always
                 // written it, but the walkthrough never selected it, so the flag governed
                 // nothing. Needed for the on-wall label cards.
@@ -4218,7 +4226,7 @@ class ExhibitionSpaceService
                 'wall_v' => $r->wall_v !== null ? (float) $r->wall_v : null,
                 'label_visible' => (int) ($r->label_visible ?? 1),   // #1139 on-wall label card
                 'spotlight' => (int) ($r->spotlight ?? 0),
-                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0),   // #1174 proximity spotlight
+                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'lay_flat' => (int) ($r->lay_flat ?? 0),   // #1174 proximity spotlight
                 'image_url' => $media['image_url'],
                 'doc_url' => $media['doc_url'] ?? null,
                 'thumb_url' => $media['image_url'] ?? $this->thumbnailUrl((int) $r->information_object_id),

@@ -101,6 +101,10 @@ Only staff with edit rights can delete a note a visitor left on a wall. Only sta
 
 You can delete an empty space (no placements). A space with placements is blocked — remove the placements first. This is a safety check, not a deletion of placement history per se; you can always delete the placements then the space.
 
+## Laying a picture flat
+
+Select a picture or document in the builder and choose **Lay flat**. In the walkthrough it then lies on a table instead of hanging, under low glass if **Case** is also on, or on the floor if **On floor** is on (Case wins when both are set). The table and glass grow with the display scale. **Prop up the far edge** tilts the picture towards the visitor by up to 60 degrees; 15 to 30 reads best from eye height. 3D models keep their own orientation controls.
+
 ## What this doesn't (yet) do
 
 - **No best-fit allocator** — the system tells you when a placement won't fit, but doesn't suggest alternatives.

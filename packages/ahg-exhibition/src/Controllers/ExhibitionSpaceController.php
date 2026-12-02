@@ -1675,6 +1675,19 @@ class ExhibitionSpaceController extends Controller
         return response()->json(['ok' => $ok]);
     }
 
+    /** AJAX: lay a picture flat (in its case, on a table, or on the floor). */
+    public function updateLayFlatAjax(Request $request, string $slug)
+    {
+        $space = $this->service->getBySlug($slug);
+        if (! $space) {
+            return response()->json(['ok' => false], 404);
+        }
+        $data = $request->validate(['placement_id' => 'required|integer|min:1', 'on' => 'required|boolean']);
+        $ok = $this->service->updatePlacementLayFlat((int) $space->id, (int) $data['placement_id'], (bool) $data['on']);
+
+        return response()->json(['ok' => $ok]);
+    }
+
     /** AJAX: set/clear the curator viewing spot for a placement (room-local fraction; null clears). */
     public function updatePlacementViewAjax(Request $request, string $slug)
     {

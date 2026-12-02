@@ -1742,6 +1742,36 @@
       grp.traverse(function (n) { n.userData.stop = s; }); grp.userData.stop = s;
       addToRoom(rm, grp); pickables.push(grp);
     }
+    // A picture lying flat: on the floor, else on a table, under low glass when it is in a case.
+    // The table and glass grow with the picture, so the display scale works here too. tilt_x
+    // (0-60 degrees) props up the far edge, like a lectern, so it reads well from eye height.
+    function layFlatImage(rm, x, z, s, tex, aspect) {
+      var onFloor = !!s.on_floor && !s.display_case;
+      var size = (onFloor ? 1.5 : 0.8) * (s.scale || 1), a = aspect || 1;
+      var w = a >= 1 ? size : size * a, d = a >= 1 ? size / a : size;
+      var t = Math.max(0, Math.min(60, +s.tilt_x || 0)) * Math.PI / 180;
+      var rise = d * Math.sin(t), run = d * Math.cos(t), top = onFloor ? 0 : 0.78;
+      var grp = new THREE.Group();
+      if (!onFloor) {
+        var table = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, top, run + 0.16), new THREE.MeshStandardMaterial({ color: 0x5a4634, roughness: 0.7 }));
+        table.position.y = top / 2; grp.add(table);
+      }
+      var sheet = new THREE.Group();
+      var mount = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, d + 0.04, 0.012), new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.9 }));
+      var pic = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+      pic.position.z = 0.009;
+      sheet.add(mount); sheet.add(pic);
+      sheet.rotation.x = t - Math.PI / 2;   // the picture's top edge points away from the viewer
+      sheet.position.y = top + 0.012 + rise / 2; grp.add(sheet);
+      if (s.display_case) {
+        var gh = rise + 0.22;
+        var glass = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, gh, run + 0.12), glassMat);
+        glass.position.y = top + gh / 2; grp.add(glass);
+      }
+      grp.position.set(x, 0, z); grp.rotation.y = (s.rotation_deg || 0) * Math.PI / 180;
+      grp.traverse(function (n) { n.userData.stop = s; }); grp.userData.stop = s;
+      addToRoom(rm, grp); pickables.push(grp);
+    }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
     // Hang a framed picture flat on the nearest wall (pictures on walls, not pedestals).
@@ -2031,14 +2061,16 @@
       } else if (s.image_url) {
         loadTex(s.image_url, function (tex) {
           var aspect = (tex.image && tex.image.width ? tex.image.width : 1) / (tex.image && tex.image.height ? tex.image.height : 1);
-          if (s.display_case) { var phc = addDisplayCase(wp.x, wp.z, s._room); addCaseImage(s._room, wp.x, wp.z, phc, s, tex, aspect); }   // item shown inside a glass case
+          if (s.lay_flat) { layFlatImage(s._room, wp.x, wp.z, s, tex, aspect); }
+          else if (s.display_case) { var phc = addDisplayCase(wp.x, wp.z, s._room); addCaseImage(s._room, wp.x, wp.z, phc, s, tex, aspect); }   // item shown inside a glass case
           else if (s.on_floor || (s._room && s._room.is_outdoor)) { freeStandImage(wp.x, wp.z, s, tex, aspect); }   // On floor / outdoor: stand the picture free on the ground instead of hanging it
           else { hangOnWall(wp, s, tex, aspect); }
           doneOne();
         }, undefined, function () { addPlaceholder(wp, s, addPedestal(wp.x, wp.z, 0.4, s._room)); doneOne(); });
       } else if (s.kind === 'pdf' && s.doc_url) {
         renderPdfTexture(s.doc_url, function (tex, aspect) {
-          hangOnWall(wp, s, tex, aspect); doneOne();
+          if (s.lay_flat) { layFlatImage(s._room, wp.x, wp.z, s, tex, aspect); } else { hangOnWall(wp, s, tex, aspect); }
+          doneOne();
         }, function () { addPlaceholder(wp, s, addPedestal(wp.x, wp.z, 0.4, s._room)); doneOne(); });
       } else {
         var ph3 = addPedestal(wp.x, wp.z, 0.4, s._room);

@@ -72,8 +72,13 @@
               <button type="button" class="btn btn-outline-warning" data-act="spot" id="spotBtn" title="{{ __('Spotlight: click to cycle off / light on approach / always-on. All modes dim the surroundings as you walk closer.') }}"><i class="fas fa-lightbulb me-1"></i>{{ __('Spot off') }}</button>
               <button type="button" class="btn btn-outline-info" data-act="case" id="caseBtn" title="{{ __('Show this item inside a glass display case on a plinth') }}"><i class="fas fa-box-open me-1"></i>{{ __('Case') }}</button>
               <button type="button" class="btn btn-outline-success" data-act="floor" id="floorBtn" title="{{ __('Stand this 3D model directly on the floor (no pedestal)') }}"><i class="fas fa-down-long me-1"></i>{{ __('On floor') }}</button>
+              <button type="button" class="btn btn-outline-primary d-none" data-act="flat" id="flatBtn" aria-pressed="false" title="{{ __('Lay this picture flat: in its case, on a table, or on the floor when On floor is set') }}"><i class="fas fa-layer-group me-1"></i>{{ __('Lay flat') }}</button>
               <button type="button" class="btn btn-outline-secondary" data-act="front" title="{{ __('Bring to front') }}"><i class="fas fa-arrow-up"></i></button>
               <button type="button" class="btn btn-outline-secondary" data-act="back" title="{{ __('Send to back') }}"><i class="fas fa-arrow-down"></i></button>
+            </div>
+            <div id="flatTiltRow" class="d-none mb-2">
+              <label for="flatTilt" class="form-label small mb-1">{{ __('Prop up the far edge (degrees, 0 to 60)') }}</label>
+              <input type="number" id="flatTilt" class="form-control form-control-sm" min="0" max="60" step="5">
             </div>
             {{-- heratio#1139 - numeric display scale. The Bigger/Smaller buttons above
                  still work and remain the quick way to nudge; this is for when you know
@@ -462,6 +467,7 @@
       tilt: '{{ route('exhibition-space.builder.tilt', ['slug' => $space->slug]) }}',
       spotlight: '{{ route('exhibition-space.builder.spotlight', ['slug' => $space->slug]) }}',
       displayCase: '{{ route('exhibition-space.builder.display-case', ['slug' => $space->slug]) }}',
+      layFlat: '{{ route('exhibition-space.builder.lay-flat', ['slug' => $space->slug]) }}',
       onFloor: '{{ route('exhibition-space.builder.on-floor', ['slug' => $space->slug]) }}',
       viewSpot: '{{ route('exhibition-space.builder.view-spot', ['slug' => $space->slug]) }}',
       zorder: '{{ route('exhibition-space.builder.zorder', ['slug' => $space->slug]) }}',
@@ -672,8 +678,18 @@
       setSpotBtn((+g.getAttr('spotlight')) || 0);
       var cb = document.getElementById('caseBtn'); if (cb) { var con = !!g.getAttr('displayCase'); cb.classList.toggle('btn-info', con); cb.classList.toggle('btn-outline-info', !con); }
       var fb = document.getElementById('floorBtn'); if (fb) { var fon = !!g.getAttr('onFloor'); fb.classList.toggle('btn-success', fon); fb.classList.toggle('btn-outline-success', !fon); }
+      setFlatBtn(g);
       layer.draw();
       if (typeof loadRecs === 'function') loadRecs();   // #1149 filter suggestions to this object
+    }
+    // Lay flat is for pictures and documents; a 3D model has its own orientation controls.
+    function setFlatBtn(g) {
+      var kind = g.getAttr('objKind'), on = !!g.getAttr('layFlat'), can = kind !== '3d' && !g.getAttr('isSplat');
+      var b = document.getElementById('flatBtn');
+      b.classList.toggle('d-none', !can); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('btn-primary', on); b.classList.toggle('btn-outline-primary', !on);
+      document.getElementById('flatTiltRow').classList.toggle('d-none', !(can && on));
+      document.getElementById('flatTilt').value = (+g.getAttr('tiltX')) || 0;
     }
     // ---- heratio#1139 numeric display scale ----
     // The walkthrough renders a wall piece at (WT_BASE_H * display scale) metres
@@ -753,6 +769,7 @@
       g.setAttr('spotlight', (+p.spotlight) || 0);
       g.setAttr('displayCase', (+p.display_case) || 0);
       g.setAttr('onFloor', (+p.on_floor) || 0);
+      g.setAttr('layFlat', (+p.lay_flat) || 0);
       g.setAttr('zOrder', p.z_order || 0);
       g.setAttr('viewX', (p.view_x === null || p.view_x === undefined) ? null : +p.view_x);
       g.setAttr('viewY', (p.view_y === null || p.view_y === undefined) ? null : +p.view_y);
@@ -1102,6 +1119,11 @@
           fetch(URLS.onFloor, { method: 'POST', headers: hdrs, body: JSON.stringify({ placement_id: selected.getAttr('placementId'), on: fon }) });
           return;
         }
+        if (a === 'flat') {   // toggle: the picture lies flat
+          var lon = !selected.getAttr('layFlat'); selected.setAttr('layFlat', lon); setFlatBtn(selected);
+          fetch(URLS.layFlat, { method: 'POST', headers: hdrs, body: JSON.stringify({ placement_id: selected.getAttr('placementId'), on: lon }) });
+          return;
+        }
         if (a === 'front' || a === 'back') {   // bring-to-front / send-to-back
           var zmax = 0, zmin = 0; layer.find('.placement').forEach(function (n) { var z = n.getAttr('zOrder') || 0; if (z > zmax) zmax = z; if (z < zmin) zmin = z; });
           var nz = (a === 'front') ? zmax + 1 : zmin - 1; selected.setAttr('zOrder', nz);
@@ -1206,6 +1228,12 @@
         body: JSON.stringify({ placement_id: selected.getAttr('placementId'), tilt_x: tx, tilt_z: tz })
       });
     }
+    document.getElementById('flatTilt').addEventListener('change', function () {
+      if (!selected) return;
+      this.value = Math.max(0, Math.min(60, (+this.value) || 0));
+      selected.setAttr('tiltX', +this.value);
+      fetch(URLS.tilt, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: JSON.stringify({ placement_id: selected.getAttr('placementId'), tilt_x: +this.value, tilt_z: selected.getAttr('tiltZ') }) });
+    });
     document.getElementById('tiltX').addEventListener('change', saveTilt);
     document.getElementById('tiltZ').addEventListener('change', saveTilt);
     document.getElementById('tiltAuto').addEventListener('click', function () {

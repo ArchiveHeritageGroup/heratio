@@ -3140,6 +3140,7 @@ CREATE TABLE IF NOT EXISTS `ahg_exhibition_placement` (
   `spotlight` tinyint(1) DEFAULT '0',
   `display_case` tinyint(1) DEFAULT '0',
   `on_floor` tinyint(1) DEFAULT '0',
+  `lay_flat` tinyint(1) DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `ix_exh_placement_space` (`exhibition_space_id`),
   KEY `ix_exh_placement_io` (`information_object_id`),
