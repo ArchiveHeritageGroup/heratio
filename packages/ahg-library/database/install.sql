@@ -583,7 +583,6 @@ INSERT IGNORE INTO ahg_dropdown (taxonomy, taxonomy_label, taxonomy_section, cod
     ('library_ill_inbound_outcome', 'ILL Inbound Message Outcome', 'library', 'unmapped',           'Status not understood', 50, 0, 1),
     ('library_ill_inbound_outcome', 'ILL Inbound Message Outcome', 'library', 'ignored',            'Needs staff review',    60, 0, 1),
     ('library_ill_inbound_outcome', 'ILL Inbound Message Outcome', 'library', 'invalid_transition', 'Invalid status change', 70, 0, 1);
-=======
 -- Classification schedules (heratio#1475 item 6). Mirrored by migration
 -- 2026_11_22_100000. Schedule content is loaded per installation by CSV: DDC
 -- and UDC are licensed, so none is shipped here.
