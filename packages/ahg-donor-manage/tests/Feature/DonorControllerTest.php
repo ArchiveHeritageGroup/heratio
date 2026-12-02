@@ -116,8 +116,14 @@ class DonorControllerTest extends TestCase
 
     public function test_show_unknown_slug_returns_404(): void
     {
-        $this->get(route('donor.show', 'no-such-donor-'.Str::random(8)))
-            ->assertStatus(404);
+        // Lower case, because that is what the route accepts. With a capital in
+        // the random part no route matched (404); without one, a visitor was
+        // sent to sign in (302), so the test failed about once in 60 runs.
+        $slug = 'no-such-donor-'.Str::lower(Str::random(8));
+        $this->get(route('donor.show', $slug))->assertRedirect(route('login'));
+
+        $this->requireAdmin();
+        $this->actingAs($this->admin)->get(route('donor.show', $slug))->assertNotFound();
     }
 
     public function test_agreement_add_inserts_donor_agreement(): void

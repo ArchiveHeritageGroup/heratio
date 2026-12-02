@@ -9,6 +9,9 @@ abstract class TestCase extends BaseTestCase
 {
     use CreatesApplication;
 
+    /** The memory limit the run started with (see tearDown). */
+    private static ?string $memoryLimit = null;
+
     /**
      * Start every test with no cached identity (heratio#1515).
      *
@@ -24,6 +27,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function setUp(): void
     {
+        self::$memoryLimit ??= ini_get('memory_limit');
         parent::setUp();
 
         \AhgCore\Services\AclService::forgetUser();
@@ -34,6 +38,11 @@ abstract class TestCase extends BaseTestCase
         \AhgCore\Services\AclService::forgetUser();
 
         parent::tearDown();
+
+        // The integrity and fixity commands cap memory for their own process.
+        // Run inside a test, that cap stayed on for the rest of the run, and
+        // the coverage report then died at 512 MB.
+        ini_set('memory_limit', self::$memoryLimit);
     }
 
     /**
