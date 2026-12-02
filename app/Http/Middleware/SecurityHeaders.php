@@ -42,7 +42,8 @@ class SecurityHeaders
 
         // Permissions-Policy - disable browser features Heratio doesn't use.
         // Whitelist only what's actually needed (camera/mic for AR/3D capture
-        // workflows when those routes ship; for now everything is blocked).
+        // workflows when those routes ship). xr-spatial-tracking is allowed for the
+        // site itself so a VR headset can be used in the exhibition walkthrough.
         $response->headers->set('Permissions-Policy', implode(', ', [
             'accelerometer=()',
             'autoplay=()',
@@ -62,7 +63,7 @@ class SecurityHeaders
             'screen-wake-lock=()',
             'sync-xhr=(self)',
             'usb=()',
-            'xr-spatial-tracking=()',
+            'xr-spatial-tracking=(self)',   // the exhibition walkthrough's VR button (WebXR), own origin only
         ]));
 
         // Cross-Origin-Opener-Policy - when a window.opener'd page is on another

@@ -180,6 +180,10 @@ connected, or on a site that does not allow VR, the button reads **VR not enable
 connect a headset later. In other browsers the button stays hidden and the normal controls
 apply.
 
+Heratio allows VR (the browser's `xr-spatial-tracking` permission) for its own pages, so a
+headset can be connected at any time without a settings change. VR stays blocked for pages
+from other sites that embed the walkthrough.
+
 ## Augmented reality (view a work in your own room)
 
 Any 3D work on a record page offers **View in your room**. On a phone or tablet it
