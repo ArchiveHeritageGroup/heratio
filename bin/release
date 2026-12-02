@@ -13,6 +13,8 @@
 # --staged commits only what is already staged (plus the version bump and its
 # session log) and leaves every other change in the working tree alone. Use it
 # while another job is writing files, e.g. the daily translation run on lang/.
+# The locked-paths check then looks only at the staged files, so another
+# session's uncommitted work under a locked path does not block the release.
 #===============================================================================
 set -e
 
@@ -59,8 +61,12 @@ echo ""
 
 # Locked-paths gate. Refuses to release if any change touches a locked path
 # that hasn't been explicitly unlocked. See bin/check-locked + .locked-paths.
+# A --staged release commits only the index, so it checks only the index:
+# another session's unstaged edit under a locked path no longer blocks it.
+LOCK_SCOPE=()
+[[ "$STAGED_ONLY" == "1" ]] && LOCK_SCOPE=(--staged)
 if [ -x "./bin/check-locked" ]; then
-    if ! ./bin/check-locked; then
+    if ! ./bin/check-locked "${LOCK_SCOPE[@]}"; then
         echo -e "${RED}Release aborted by lock manifest. See message above.${NC}"
         exit 1
     fi
