@@ -442,3 +442,5 @@ The check serves a file only from a folder meant for the public, and only while 
 ```
 HERATIO_PUBLIC_UPLOAD_FOLDERS=our-banners,newsletters
 ```
+
+Upgrading from a version before 1.167.51: a folder of your own that the site's pages use, such as `uploads/theme` for a logo or landing image, is refused to visitors (403) until you list it here. In the Docker stack, put the line in `docker/.env.docker` instead of `.env`, because the compose file overrides `.env` with its own value, and recreate the app container.

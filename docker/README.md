@@ -69,7 +69,14 @@ the storage volume at `/uploads/`. Each request is first checked by Heratio:
 files of draft or restricted records, and working folders that share the
 volume, are refused. Installs from v1.167.15 to v1.167.49 did not have this
 check: rebuild the image to get it. If your pages use files from a folder of
-your own below `/uploads/`, name it in `HERATIO_PUBLIC_UPLOAD_FOLDERS`.
+your own below `/uploads/` (a logo or landing image folder, for example), name
+it in `HERATIO_PUBLIC_UPLOAD_FOLDERS` in `docker/.env.docker`, not in the app's
+`.env`: the compose file passes this setting to the container and overrides
+`.env`. Then recreate the app container:
+
+    docker compose -f docker/docker-compose.yml --env-file docker/.env.docker up -d heratio
+
+Until you do, visitors get 403 for files in that folder.
 
 The container's nginx also serves the theme's CSS and JS from
 `public/vendor/`. On every boot `init.sh` gives the web server write access to
