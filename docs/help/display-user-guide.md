@@ -90,6 +90,7 @@ Open the advanced search panel to target individual fields. Each maps to a URL p
 
 - **CSV**: the CSV button streams the current filtered set (ID, identifier, title, level, GLAM type, repository, scope and content, extent), capped at 5,000 rows, with a UTF-8 byte-order mark for spreadsheet compatibility.
 - **Print**: the print view renders a printable list of the current filters, capped at 500 rows.
+- **Limits**: to keep crawlers from overloading the site, each of these two pages allows a visitor 3 requests a minute, and all visitors together 10 a minute. Signed-in users get 30 a minute each. Past the limit the page answers "Too Many Requests"; wait a minute, or sign in.
 
 ### Save your browse preferences (signed-in users)
 

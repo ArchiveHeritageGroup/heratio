@@ -128,6 +128,22 @@ class AppServiceProvider extends ServiceProvider
             // credential-stuffing target.
             return Limit::perMinute(3)->by('pwreset:'.$request->ip());
         });
+        // The browse print view and CSV export are the most expensive public pages.
+        // A crawler spread over thousands of IPs (2 Dec 2026) sent one or two each,
+        // so a per-IP limit alone never trips: visitors also share one site-wide
+        // budget per page. Signed-in users get their own, larger budget.
+        // ponytail: fixed numbers; move to ahg_settings if a site needs others.
+        RateLimiter::for('glamHeavy', function (Request $request) {
+            $page = 'glam-heavy:'.$request->path().':';
+            if ($request->user()) {
+                return Limit::perMinute(30)->by($page.'user:'.$request->user()->getAuthIdentifier());
+            }
+
+            return [
+                Limit::perMinute(10)->by($page.'guests'),
+                Limit::perMinute(3)->by($page.'ip:'.$request->ip()),
+            ];
+        });
 
         // Schedule the security housekeeping commands (closes audit issue #90).
         // auth:gc-attempts trims login_attempt rows older than the configured
