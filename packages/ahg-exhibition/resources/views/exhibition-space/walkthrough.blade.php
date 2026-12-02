@@ -394,6 +394,15 @@
       var h = scaleH || 0.5; spr.scale.set(h * tw / 48, h, 1);
       return spr;
     }
+    // The same dark plaque as makeTextSprite, but flat on a wall and seen from the front only.
+    // Shrinks to fit maxW. userData.h is the final height.
+    function makeWallSign(text, h, maxW) {
+      var spr = makeTextSprite(text, h), tex = spr.material.map, w = spr.scale.x;
+      if (maxW && w > maxW) { h = h * maxW / w; w = maxW; }
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+      spr.material.dispose();
+      m.userData.h = h; return m;
+    }
     // A clickable "floor plan / map" plaque to mount on a wall (opens the minimap).
     function makeWallIcon() {
       var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
@@ -607,8 +616,26 @@
     var frontDoorMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.65, side: THREE.DoubleSide });
     var ornateDoorMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.45, metalness: 0.25, side: THREE.DoubleSide });
     var frontDoors = [];
+    // A doorway listed in both rooms' doors_json is the same opening: build its leaves once,
+    // or it shows two handles and swings both ways. Matched by world position on the floor.
+    // ponytail: the first room built owns the leaves; if only that room is disposed (#1276) the
+    // leaves go with it until it rebuilds. Upgrade path: a building-level door list.
+    var builtDoorways = [];
+    function claimDoorway(rm, wx, wz) {
+      var fl = rm.floor || 0;
+      for (var i = 0; i < builtDoorways.length; i++) {
+        var b = builtDoorways[i];
+        if (b.floor === fl && Math.hypot(b.x - wx, b.z - wz) < 0.6) {
+          if (b.owner !== rm.id && !(LAZY && _disposedRooms[b.owner])) return false;
+          b.owner = rm.id; return true;
+        }
+      }
+      builtDoorways.push({ x: wx, z: wz, floor: fl, owner: rm.id }); return true;
+    }
     function makeEdgeDoor(rm, s, e, ax, az, ux, uz, ang, doorH, dest, type) {
       var W = e - s, mid = (s + e) / 2, mx = ax + ux * mid, mz = az + uz * mid;
+      var wc = roomWorld(rm, mx, mz);
+      if (!claimDoorway(rm, wc.x, wc.z)) return;   // the neighbouring room already built this door
       var leafH = doorH - 0.05, t = 0.08;
       var mat = (type === 'glass') ? glassMat : (type === 'ornate') ? ornateDoorMat : frontDoorMat;
       var slide = (type === 'sliding'), single = (type === 'single');
@@ -639,7 +666,6 @@
       hit.position.set(0, doorH / 2, 0); grp.add(hit);
       if (dest) { hit.userData.action = 'door'; hit.userData.doorDest = dest; hit.userData.doorHome = rm; pickables.push(hit); }
       addToRoom(rm, grp);
-      var wc = roomWorld(rm, mx, mz);
       frontDoors.push({ leaves: leaves, x: wc.x, z: wc.z, open: 0, slide: slide });
     }
     var DOOR = 1.6;   // doorway width between connected rooms
@@ -765,7 +791,13 @@
           if (sm && dest) { sm.userData.action = 'door'; sm.userData.doorDest = dest; sm.userData.doorHome = rm; pickables.push(sm); }   // click the door to jump into that room
         }
         if (dest && dest.name) {
-          var lab = makeTextSprite('→ ' + dest.name, 0.3); lab.position.set(mx - nx * 0.35, doorH + 0.35, mz - nz * 0.35); addToRoom(rm, lab);
+          // A flat sign on this room's side of the lintel, not a billboard: a sprite turns to face
+          // the visitor, so a wide one poked through the wall and ceiling into the next room.
+          var lh = Math.max(0.16, Math.min(0.3, RH - doorH - 0.08));
+          var lab = makeWallSign('→ ' + dest.name, lh, (dd.e - dd.s) + 0.8);
+          lab.position.set(mx - nx * 0.03, Math.min(doorH + 0.04 + lab.userData.h / 2, RH - lab.userData.h / 2 - 0.02), mz - nz * 0.03);
+          lab.rotation.y = Math.atan2(-nx, -nz);   // face into this room
+          addToRoom(rm, lab);
         }
         cur = Math.max(cur, dd.e);
       });
