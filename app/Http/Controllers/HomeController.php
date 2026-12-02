@@ -18,6 +18,17 @@ class HomeController extends Controller
         'heratio.theahg.co.za',
     ];
 
+    /** The heritage package is installed and the site has a heritage landing set up. */
+    private static function hasHeritageLanding(): bool
+    {
+        try {
+            return \Illuminate\Support\Facades\Route::has('heritage.landing')
+                && DB::table('heritage_landing_config')->exists();
+        } catch (\Throwable $e) {
+            return false;   // no heritage table on this install
+        }
+    }
+
     /**
      * Homepage - migrated from ahgThemeB5Plugin homeSuccess.php.
      * 2-column layout: sidebar (static pages menu, browse-by, popular this week)
@@ -58,8 +69,16 @@ class HomeController extends Controller
         // Default is institutional mode (the existing behaviour), so any
         // institution that installs Heratio gets a working operational homepage
         // out of the box.
-        $mode = config('heratio.homepage_mode')
-            ?? (in_array(request()->getHost(), self::MARKETING_HOSTS, true) ? 'marketing' : 'institutional');
+        $mode = config('heratio.homepage_mode')   // ?: so an empty value from Docker still autodetects
+            ?: (in_array(request()->getHost(), self::MARKETING_HOSTS, true) ? 'marketing' : 'institutional');
+
+        // Visitors who are not signed in go to the heritage landing page when the
+        // site has set one up, as the heritage help describes. Staff keep the
+        // operational home. HERATIO_HOMEPAGE_MODE=institutional turns this off.
+        if ($mode !== 'marketing' && config('heratio.homepage_mode') !== 'institutional'
+            && ! auth()->check() && self::hasHeritageLanding()) {
+            return redirect()->route('heritage.landing');
+        }
         if ($mode === 'marketing') {
             // Latest published demo-site articles for the landing Articles strip.
             $latestArticles = [];

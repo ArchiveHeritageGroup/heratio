@@ -193,6 +193,7 @@ class VoiceSearchSttTest extends TestCase
 
     public function test_voice_commands_follow_their_setting(): void
     {
+        config(['heratio.homepage_mode' => 'institutional']);   // the operational home, not the heritage redirect
         \Illuminate\Support\Facades\DB::table('ahg_settings')->updateOrInsert(['setting_key' => 'voice_commands_enabled'], ['setting_value' => 'true', 'setting_group' => 'voice_ai']);
         \AhgCore\Services\AhgSettingsService::clearCache();
         $this->get('/')->assertSee('voiceCommands.js', false);

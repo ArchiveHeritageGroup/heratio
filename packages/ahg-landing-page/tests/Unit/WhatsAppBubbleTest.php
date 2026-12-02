@@ -91,6 +91,7 @@ class WhatsAppBubbleTest extends TestCase
     public function test_guest_sees_it_on_the_home_page(): void
     {
         $this->render('1', '+27821234567');
+        config(['heratio.homepage_mode' => 'institutional']);   // the operational home, not the heritage redirect
 
         $this->assertGuest();
         $this->get('/')->assertOk()->assertSee('https://wa.me/27821234567', false);

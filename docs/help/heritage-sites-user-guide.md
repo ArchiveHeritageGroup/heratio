@@ -38,7 +38,7 @@ The heritage landing page provides a visually engaging entry point to your colle
 
 ### How to Access
 
-Navigate to: `/heritage` or visit the homepage when not logged in (auto-redirect).
+Navigate to `/heritage`. Visitors who are not signed in are also sent there from the home page, once the landing page has been set up in Heritage admin. Signed-in users still get the normal home page. To keep the normal home page for visitors too, set `HERATIO_HOMEPAGE_MODE=institutional` in `.env` (in Docker, in `docker/.env.docker`).
 
 ### Search Features
 
