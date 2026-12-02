@@ -57,6 +57,23 @@
           {{-- When the centre ray is over a clickable object, the pointer becomes a plain hand (person/figure suppressed) so you can interact with it. --}}
           <div id="objectPointer" style="position:absolute;top:50%;left:50%;margin:-12px 0 0 -11px;z-index:5;display:none;pointer-events:none;color:#fff;font-size:22px;text-shadow:0 1px 3px rgba(0,0,0,.8);"><i class="fas fa-hand-pointer"></i></div>
           <div id="roomLoading" style="position:absolute;bottom:8px;left:8px;z-index:4;color:#ccc;font-size:.8rem;">{{ __('Loading gallery...') }}</div>
+          {{-- Touch walking pad (bottom left): hold an arrow to walk, like the arrow keys on a PC. Shown on touch screens only. --}}
+          <style>
+            #wtPad{position:absolute;left:12px;bottom:14px;width:132px;height:132px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.55);z-index:4;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+            #wtPad button{position:absolute;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;line-height:44px;padding:0;touch-action:none;}
+            #wtPad button.on{background:rgba(255,255,255,.55);color:#000;}
+            #wtPad .u{left:44px;top:2px}#wtPad .d{left:44px;bottom:2px}#wtPad .l{left:2px;top:44px}#wtPad .r{right:2px;top:44px}
+            /* keep the centred bottom controls clear of the pad */
+            .wt-pad #wtTourQuick{bottom:160px!important}.wt-pad #wtInlay{bottom:156px!important;max-height:30vh!important}
+            .wt-pad #wtTourBanner{bottom:160px!important}.wt-pad #wtNarr,.wt-pad #figurePicker{bottom:178px!important}
+            .wt-pad #wtHeight,.wt-pad #VRButton{bottom:156px!important}.wt-pad #figureHint{bottom:220px!important}.wt-pad #roomLoading{left:154px!important}
+          </style>
+          <div id="wtPad" role="group" aria-label="{{ __('Walk') }}">
+            <button type="button" class="u" data-z="1" aria-label="{{ __('Walk forward') }}"><i class="fas fa-arrow-up"></i></button>
+            <button type="button" class="l" data-x="-1" aria-label="{{ __('Step left') }}"><i class="fas fa-arrow-left"></i></button>
+            <button type="button" class="r" data-x="1" aria-label="{{ __('Step right') }}"><i class="fas fa-arrow-right"></i></button>
+            <button type="button" class="d" data-z="-1" aria-label="{{ __('Walk back') }}"><i class="fas fa-arrow-down"></i></button>
+          </div>
           {{-- steal-alarm: flickering red overlay + silence control --}}
           <div id="wtAlarm" style="position:absolute;inset:0;background:#ff0000;opacity:0;z-index:9;pointer-events:none;display:none;"></div>
           <div id="wtAlarmBar" style="position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);z-index:10;display:none;text-align:center;">
@@ -161,6 +178,7 @@
               <li>{{ __('Close info: click or Esc') }}</li>
               <li>{{ __('Exit gallery: Esc') }}</li>
               <li class="mt-1 text-info">{{ __('Touch: drag to look, pinch to zoom, tap an object, tap a numbered button to travel') }}</li>
+              <li class="text-info">{{ __('Touch: hold an arrow on the round pad (bottom left) to walk') }}</li>
             </ul>
             <div class="mt-2" id="wtTourPick" style="display:none;">
               <label class="form-label mb-1"><i class="fas fa-route me-1"></i>{{ __('Guided tour') }}</label>
@@ -1418,6 +1436,7 @@
     var blocker = document.getElementById('roomBlocker');
     var cross = document.getElementById('roomCrosshair');
     var orbit = null;
+    var padDir = { x: 0, z: 0 };   // touch walking pad: held arrow (z +1 forward, x +1 right)
 
     if (isTouch && THREE.OrbitControls) {
       orbit = new THREE.OrbitControls(camera, renderer.domElement);
@@ -1429,6 +1448,18 @@
       orbit.target.set(curRoom.x_offset + curRoom.w / 2, 1.3, curRoom.z_offset + curRoom.d / 2);
       blocker.style.display = 'none';
       cross.style.display = 'none';
+      var padEl = document.getElementById('wtPad');
+      if (padEl) {
+        padEl.style.display = 'block';
+        padEl.parentNode.classList.add('wt-pad');
+        padEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        padEl.querySelectorAll('button').forEach(function (b) {
+          var on = function (e) { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('on'); padDir.x = +(b.dataset.x || 0); padDir.z = +(b.dataset.z || 0); };
+          var off = function (e) { b.classList.remove('on'); if (padDir.x === +(b.dataset.x || 0) && padDir.z === +(b.dataset.z || 0)) { padDir.x = 0; padDir.z = 0; } };
+          b.addEventListener('pointerdown', on);
+          b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+        });
+      }
     } else {
       blocker.addEventListener('click', function () { controls.lock(); });
       controls.addEventListener('lock', function () { blocker.style.display = 'none'; cross.style.display = 'block'; });
@@ -2862,6 +2893,16 @@
         }
         if (fk >= 1) fly = null;
       } else if (orbit) {
+        if (padDir.x || padDir.z) {   // touch pad: walk along the way you face; camera and look-at point move together
+          following = false;
+          var pc = camera.position, pfx = orbit.target.x - pc.x, pfz = orbit.target.z - pc.z, pl = Math.hypot(pfx, pfz) || 1;
+          pfx /= pl; pfz /= pl;
+          var pstep = 3.0 * dt, pb4x = pc.x, pb4z = pc.z;
+          tryMove(camera, (pfx * padDir.z - pfz * padDir.x) * pstep, (pfz * padDir.z + pfx * padDir.x) * pstep);
+          pc.x = Math.max(BLD_minX + 0.6, Math.min(BLD_maxX - 0.6, pc.x));
+          pc.z = Math.max(BLD_minZ + 0.6, Math.min(BLD_maxZ - 0.6, pc.z));
+          orbit.target.x += pc.x - pb4x; orbit.target.z += pc.z - pb4z;
+        }
         orbit.update();
       } else if (controls.isLocked) {
         var speed = 4.0;

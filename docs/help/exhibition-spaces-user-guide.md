@@ -75,7 +75,7 @@ The **Walkthrough** button (`/exhibition-space/{slug}/walkthrough`, public, no l
 
 - The floorplan is the floor; 3D objects load as **real interactive models** (GLB/GLTF/OBJ/STL/PLY), 2D objects hang as **framed pictures on the walls**, and PDFs render their first page.
 - **Desktop:** click to enter, **W A S D** / arrows to walk, **mouse** to look, **mouse-wheel** forward/back, **click** an object for details, **right-click** to free the mouse and scroll the panel, **V** to open the full record, **left-click / Esc** to close, **H** for the on-screen controls.
-- **Mobile / touch:** drag to look, pinch to zoom, tap an object for details, and tap a numbered **walk-to** button to travel to it.
+- **Mobile / touch:** drag to look, pinch to zoom, tap an object for details, and tap a numbered **walk-to** button to travel to it. To walk, hold an arrow on the round pad in the bottom-left corner: up walks forward the way you are facing, down walks back, and left and right step sideways. Walls stop you as they do on a PC. The pad shows only on touch screens.
 - A rotating preview of 3D objects appears in the details panel.
 
 ## Browsing your spaces
