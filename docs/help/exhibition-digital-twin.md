@@ -173,10 +173,12 @@ everyone following is flown to it, and you can post a short message banner to th
 
 ## Virtual reality (WebXR)
 
-On a VR headset with a WebXR browser, a **VR button** appears in the walkthrough. Enter
-VR for room-scale, head-tracked viewing; the **left thumbstick moves** and the **right
-thumbstick turns**. On ordinary desktops and phones the button stays hidden and the normal
-controls apply.
+On a VR headset with a WebXR browser, a **VR button** appears in the bottom-right corner of
+the walkthrough. Enter VR for room-scale, head-tracked viewing; the **left thumbstick moves**
+and the **right thumbstick turns**. In a browser that supports WebXR but has no headset
+connected, or on a site that does not allow VR, the button reads **VR not enabled**: you can
+connect a headset later. In other browsers the button stays hidden and the normal controls
+apply.
 
 ## Augmented reality (view a work in your own room)
 

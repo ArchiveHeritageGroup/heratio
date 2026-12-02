@@ -66,6 +66,9 @@
             /* keep the centred bottom controls clear of the pad */
             .wt-pad #wtTourQuick{bottom:160px!important}.wt-pad #wtInlay{bottom:156px!important;max-height:30vh!important}
             .wt-pad #wtTourBanner{bottom:160px!important}.wt-pad #wtNarr,.wt-pad #figurePicker{bottom:178px!important}
+            /* VR button bottom right, clear of the centred guided-tour button. !important because
+               VRButton.js re-centres itself (style.left) once the headset check answers. */
+            #VRButton{left:auto!important;right:12px!important;bottom:12px!important;transform:none!important}
             .wt-pad #wtHeight,.wt-pad #VRButton{bottom:156px!important}.wt-pad #figureHint{bottom:220px!important}.wt-pad #roomLoading{left:154px!important}
           </style>
           <div id="wtPad" role="group" aria-label="{{ __('Walk') }}">
@@ -399,7 +402,7 @@
     function makeWallSign(text, h, maxW) {
       var spr = makeTextSprite(text, h), tex = spr.material.map, w = spr.scale.x;
       if (maxW && w > maxW) { h = h * maxW / w; w = maxW; }
-      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));   // opaque: the wall must not show through
       spr.material.dispose();
       m.userData.h = h; return m;
     }
@@ -478,7 +481,13 @@
     var xrFloorY = 0;   // holder y while in XR (headset supplies eye height on top)
     if (THREE.VRButton && navigator.xr) {
       var vrBtn = THREE.VRButton.createButton(renderer);
-      vrBtn.style.cssText += ';position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:8;';
+      vrBtn.style.cssText += ';position:absolute;z-index:8;';   // placed by the #VRButton rule above
+      // No headset, or the site does not allow XR: say VR is not enabled here and can be
+      // connected later, instead of the library's "VR NOT SUPPORTED" / "VR NOT ALLOWED".
+      var vrOff = '{{ __('VR not enabled') }}', vrTip = '{{ __('No VR headset found on this device. You can connect one later.') }}';
+      new MutationObserver(function () {
+        if (/^VR NOT (SUPPORTED|ALLOWED)$/.test(vrBtn.textContent)) { vrBtn.textContent = vrOff; vrBtn.title = vrTip; vrBtn.setAttribute('aria-label', vrOff + '. ' + vrTip); }
+      }).observe(vrBtn, { childList: true, characterData: true, subtree: true });
       room.appendChild(vrBtn);
       renderer.xr.addEventListener('sessionstart', function () { var o = controls.object; xrFloorY = o.position.y; o.position.y = 0; });   // drop to floor; headset adds height
       renderer.xr.addEventListener('sessionend', function () { controls.object.position.y = xrFloorY || 1.6; });
@@ -795,7 +804,9 @@
           // the visitor, so a wide one poked through the wall and ceiling into the next room.
           var lh = Math.max(0.16, Math.min(0.3, RH - doorH - 0.08));
           var lab = makeWallSign('→ ' + dest.name, lh, (dd.e - dd.s) + 0.8);
-          lab.position.set(mx - nx * 0.03, Math.min(doorH + 0.04 + lab.userData.h / 2, RH - lab.userData.h / 2 - 0.02), mz - nz * 0.03);
+          // 7 cm off the wall: wall panels from a model can stand 3 cm proud, and the plaque fought
+          // them for depth. Kept below the 0.34 m cornice band.
+          lab.position.set(mx - nx * 0.07, Math.min(doorH + 0.04 + lab.userData.h / 2, RH - 0.36 - lab.userData.h / 2), mz - nz * 0.07);
           lab.rotation.y = Math.atan2(-nx, -nz);   // face into this room
           addToRoom(rm, lab);
         }
