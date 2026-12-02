@@ -89,6 +89,8 @@ An object opens as a book in either of two cases:
 
 The pages are the child records in their archival order, up to 400. Visitors see only published pages that they are allowed to see, so a draft page stays hidden until it is published.
 
+Each page first shows its small preview, then the original photograph replaces it once it has loaded, so the small print can be read. When **Protect originals** is on, visitors who may not fetch originals keep the preview, as they do on the record page.
+
 ## Browsing your spaces
 
 The browse page (`/exhibition-space/browse`) shows every space with:

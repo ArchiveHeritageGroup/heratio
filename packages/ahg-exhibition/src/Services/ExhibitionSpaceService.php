@@ -110,11 +110,28 @@ class ExhibitionSpaceService
     }
 
     /**
+     * The original image of a book page, so the reader can show newsprint sharp enough to read.
+     * Null when the original is not a browser image, is the preview already, or the site's
+     * "Protect originals" setting holds this visitor to the preview (MasterAccess::previewOnly).
+     */
+    private function bookFullImageUrl(int $pageId, string $previewUrl): ?string
+    {
+        $m = DB::table('digital_object')->where('object_id', $pageId)->whereNull('parent_id')->first();
+        if (! $m || empty($m->path) || \AhgCore\Services\MasterAccess::previewOnly($pageId, $m)) {
+            return null;
+        }
+        $ext = strtolower(pathinfo((string) ($m->name ?: $m->path), PATHINFO_EXTENSION));
+        $url = in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) ? $this->buildDoUrl($m->path, $m->name) : null;
+
+        return $url !== $previewUrl ? $url : null;
+    }
+
+    /**
      * Pages for the book reader of one placement, or null when the placement is not in
      * this space's building (the walkthrough shows every room of it), not visible, or not
      * a book. Capped at 400 pages.
      *
-     * @return array{title:string,record_url:?string,pages:array<int,array{title:string,image_url:string,record_url:?string}>}|null
+     * @return array{title:string,record_url:?string,pages:array<int,array{title:string,image_url:string,full_url:?string,record_url:?string}>}|null
      */
     public function getBookPages(object $space, int $placementId): ?array
     {
@@ -133,7 +150,7 @@ class ExhibitionSpaceService
         foreach ($this->bookPageQuery($bookId)->orderBy('pg.lft')->limit(400)->pluck('pg.id') as $pid) {
             $img = $this->bestImageUrl((int) $pid);
             if ($img) {
-                $pages[] = ['title' => (string) ($title($pid) ?: '#'.$pid), 'image_url' => $img, 'record_url' => $slug($pid)];
+                $pages[] = ['title' => (string) ($title($pid) ?: '#'.$pid), 'image_url' => $img, 'full_url' => $this->bookFullImageUrl((int) $pid, $img), 'record_url' => $slug($pid)];
             }
         }
 

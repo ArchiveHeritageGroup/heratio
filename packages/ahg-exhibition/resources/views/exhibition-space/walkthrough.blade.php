@@ -2542,7 +2542,14 @@
       var e = document.getElementById(id), p = bk.pages[n];
       e.innerHTML = '';
       e.classList.toggle('bk-blank', !p);
-      if (p) { var im = document.createElement('img'); im.src = p.image_url; im.alt = p.title || ''; e.appendChild(im); }
+      if (p) {
+        var im = document.createElement('img'); im.src = p.image_url; im.alt = p.title || ''; e.appendChild(im);
+        if (p.full_url) {   // the small preview shows at once; the original replaces it when loaded, sharp enough to read
+          var hi = new Image();
+          hi.onload = function () { if (im.parentNode === e) im.src = p.full_url; };
+          hi.src = p.full_url;
+        }
+      }
     }
     function bkLR(v) { return bk.single ? [-1, v] : [2 * v - 1, 2 * v]; }   // [left, right] page numbers of view v
     function bkMax() { return bk.single ? bk.pages.length - 1 : Math.floor(bk.pages.length / 2); }
@@ -2555,7 +2562,7 @@
       if (cur && cur.record_url) { pr.href = cur.record_url; pr.style.display = ''; } else { pr.style.display = 'none'; }
       document.getElementById('bkPrev').disabled = bk.i <= 0;
       document.getElementById('bkNext').disabled = bk.i >= bkMax();
-      [bk.i - 1, bk.i + 1].forEach(function (v) { bkLR(v).forEach(function (k) { if (bk.pages[k]) { (new Image()).src = bk.pages[k].image_url; } }); });   // preload the next turn
+      [bk.i - 1, bk.i + 1].forEach(function (v) { bkLR(v).forEach(function (k) { if (bk.pages[k]) { (new Image()).src = bk.pages[k].full_url || bk.pages[k].image_url; } }); });   // preload the next turn
     }
     function bkTurn(dir) {
       var to = bk.i + dir;

@@ -10,7 +10,9 @@
 
 namespace Tests\Feature;
 
+use AhgCore\Services\AhgSettingsService;
 use AhgCore\Services\DisclosureGate;
+use AhgCore\Services\MasterAccess;
 use AhgExhibition\Services\ExhibitionSpaceService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,12 @@ class BookReaderTest extends TestCase
     {
         parent::setUp();
         $this->svc = new ExhibitionSpaceService;
+    }
+
+    protected function tearDown(): void
+    {
+        AhgSettingsService::clearCache();   // the protect-originals test changes a cached setting
+        parent::tearDown();
     }
 
     public function test_desk_object_linked_to_a_scrapbook_opens_its_published_pages_in_order(): void
@@ -61,6 +69,27 @@ class BookReaderTest extends TestCase
 
         $this->assertNull($this->svc->bookRecordId($io));
         $this->assertNull($this->svc->getBookPages($this->svc->getById($space), $placement));
+    }
+
+    public function test_pages_carry_the_original_image_unless_originals_are_protected(): void
+    {
+        $space = $this->svc->create(['name' => 'Album room']);
+        $album = $this->record('Album');
+        foreach ([1, 2] as $n) {
+            $pg = $this->record("Leaf $n", $album, null, $n * 10);
+            $m = $this->obj('QubitDigitalObject');
+            DB::table('digital_object')->insert(['id' => $m, 'object_id' => $pg, 'usage_id' => 140, 'mime_type' => 'image/jpeg', 'name' => "master_l$n.jpg", 'path' => "/uploads/r/test/$pg/"]);
+            DB::table('digital_object')->insert(['id' => $this->obj('QubitDigitalObject'), 'object_id' => $pg, 'parent_id' => $m, 'usage_id' => 141, 'name' => "reference_l$n.jpg", 'path' => "/uploads/r/test/$pg/"]);
+        }
+        $placement = $this->place($space, $album);
+        $pages = fn () => $this->svc->getBookPages($this->svc->getById($space), $placement)['pages'];
+
+        $this->assertStringEndsWith('reference_l1.jpg', $pages()[0]['image_url']);
+        $this->assertStringEndsWith('master_l1.jpg', $pages()[0]['full_url']);
+
+        AhgSettingsService::set(MasterAccess::SETTING, '1');   // "Protect originals": a visitor gets the preview only
+        AhgSettingsService::clearCache();
+        $this->assertNull($pages()[0]['full_url']);
     }
 
     /** @return array{0:int,1:int,2:int} space id, placement id of the desk object, scrapbook record id */
