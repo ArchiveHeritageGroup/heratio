@@ -2476,8 +2476,9 @@
       var t = navTarget(title); if (!t) return;
       var box = document.getElementById('wtRoomAskAnswer'); if (!box) return;
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn btn-sm btn-outline-light py-0 mb-2'; b.style.fontSize = '11px';
-      b.innerHTML = '<i class="fas fa-shoe-prints me-1"></i>' + '{{ __('Walk me to') }} ' + title;
+      b.type = 'button'; b.className = 'btn btn-sm btn-outline-light py-0 mb-2 text-start'; b.style.cssText = 'font-size:11px;white-space:normal;max-width:100%;';
+      b.innerHTML = '<i class="fas fa-shoe-prints me-1"></i>';
+      b.appendChild(document.createTextNode('{{ __('Walk me to') }} ' + title));   // the title comes from the docent's answer: text, not markup
       b.addEventListener('click', function (e) { e.stopPropagation(); try { if (controls && controls.lock) controls.lock(); } catch (er) {} flyTo(t); });
       box.appendChild(b); box.scrollTop = box.scrollHeight;
     }
