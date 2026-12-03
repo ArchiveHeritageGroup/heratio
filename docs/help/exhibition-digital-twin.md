@@ -17,7 +17,9 @@ covers the twin features that sit on top of the builder and walkthrough.
   interior divider). Doors you place in the plan editor, and doorways between adjoining
   rooms, show on the floor and wall views. A doorway placed in both of the rooms it joins
   is one door in the walkthrough, and the sign naming the next room sits flat above the
-  doorway on each side. In **Wall view** you can also **add windows** to
+  doorway on each side. The door opens into the larger of the two rooms, and a single door
+  hinges on the side nearer the corner, so the open door does not block a narrow passage or
+  the sign. In **Wall view** you can also **add windows** to
   the selected perimeter wall - click **Add window**, drag it along the wall to position it,
   and **click a window to edit its width, sill and height or remove it** (windows can also be
   added in the plan editor); they appear as glass openings in the 3D walkthrough.

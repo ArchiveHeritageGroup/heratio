@@ -635,16 +635,21 @@
       for (var i = 0; i < builtDoorways.length; i++) {
         var b = builtDoorways[i];
         if (b.floor === fl && Math.hypot(b.x - wx, b.z - wz) < 0.6) {
-          if (b.owner !== rm.id && !(LAZY && _disposedRooms[b.owner])) return false;
-          b.owner = rm.id; return true;
+          if (b.owner !== rm.id && !(LAZY && _disposedRooms[b.owner])) return null;
+          b.owner = rm.id; return b;
         }
       }
-      builtDoorways.push({ x: wx, z: wz, floor: fl, owner: rm.id }); return true;
+      var nb = { x: wx, z: wz, floor: fl, owner: rm.id }; builtDoorways.push(nb); return nb;
     }
-    function makeEdgeDoor(rm, s, e, ax, az, ux, uz, ang, doorH, dest, type) {
+    function doorwayAt(rm, wx, wz) {
+      var fl = rm.floor || 0;
+      return builtDoorways.filter(function (b) { return b.floor === fl && Math.hypot(b.x - wx, b.z - wz) < 0.6; })[0] || null;
+    }
+    function makeEdgeDoor(rm, s, e, ax, az, ux, uz, ang, doorH, dest, type, inx, inz, hingeE) {
       var W = e - s, mid = (s + e) / 2, mx = ax + ux * mid, mz = az + uz * mid;
       var wc = roomWorld(rm, mx, mz);
-      if (!claimDoorway(rm, wc.x, wc.z)) return;   // the neighbouring room already built this door
+      var bd = claimDoorway(rm, wc.x, wc.z);
+      if (!bd) return;   // the neighbouring room already built this door
       var leafH = doorH - 0.05, t = 0.08;
       var mat = (type === 'glass') ? glassMat : (type === 'ornate') ? ornateDoorMat : frontDoorMat;
       var slide = (type === 'sliding'), single = (type === 'single');
@@ -669,13 +674,22 @@
         [t * 0.72, -t * 0.72].forEach(function (fz) { var hn = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), handleMat); hn.position.set(sign * lw * 0.38, -leafH * 0.02, fz); g.add(hn); });
         pivot.add(g); grp.add(pivot); leaves.push({ pivot: pivot, sign: sign, hingeX: hingeX, lw: lw });
       }
-      if (single) { leaf(-W / 2, 1, Math.max(0.2, W - 0.06)); }
+      // Leaves open into the larger of the two rooms, as a passage door does, so an open leaf does
+      // not block a narrow passage or the sign above its doorway. Unflipped they swing toward (uz, -ux).
+      var big = !dest || !dest.w || rm.w * rm.d >= dest.w * dest.d, tx = big ? inx : -inx, tz = big ? inz : -inz;
+      var flip = (uz * tx - ux * tz) < 0 ? -1 : 1;
+      // Where the open leaves stand, so a next-room sign on that side can keep clear of them.
+      // A single leaf hinges at the end nearer a corner (hingeE: the e end), so it folds out of the
+      // way and leaves the longer stretch of wall clear; a pair hinges at both ends.
+      var hp = single && hingeE ? e : s;
+      bd.swing = slide ? null : { dx: uz * flip, dz: -ux * flip, hx: ax + ux * hp, hz: az + uz * hp, pair: !single };
+      if (single) { if (hingeE) leaf(W / 2, -1, Math.max(0.2, W - 0.06)); else leaf(-W / 2, 1, Math.max(0.2, W - 0.06)); }
       else { var lw = Math.max(0.2, W / 2 - 0.03); leaf(-W / 2, 1, lw); leaf(W / 2, -1, lw); }
       var hit = new THREE.Mesh(new THREE.BoxGeometry(W, doorH, 0.14), new THREE.MeshBasicMaterial({ visible: false }));
       hit.position.set(0, doorH / 2, 0); grp.add(hit);
       if (dest) { hit.userData.action = 'door'; hit.userData.doorDest = dest; hit.userData.doorHome = rm; pickables.push(hit); }
       addToRoom(rm, grp);
-      frontDoors.push({ leaves: leaves, x: wc.x, z: wc.z, open: 0, slide: slide });
+      frontDoors.push({ leaves: leaves, x: wc.x, z: wc.z, open: 0, slide: slide, flip: flip });
     }
     var DOOR = 1.6;   // doorway width between connected rooms
     // Default plaster ceiling + decorative crown-moulding (cornice) for rooms with no ceiling image.
@@ -792,7 +806,10 @@
         var nx = -uz, nz = ux; if ((ccx - mx) * nx + (ccz - mz) * nz > 0) { nx = -nx; nz = -nz; }   // outward normal
         var ow = roomWorld(rm, mx + nx * 0.5, mz + nz * 0.5), dest = findRoomAtWorld(ow.x, ow.z, rm, rm.floor || 0);   // door leads to a room on the SAME floor
         if (dd.type && dd.type !== 'open') {
-          makeEdgeDoor(rm, dd.s, dd.e, ax, az, ux, uz, ang, doorH, dest, dd.type);   // #1171 swinging / sliding leaf
+          var runS = dd.s, runE = L - dd.e;   // wall left on each side, up to the next opening or corner
+          openings.forEach(function (o) { if (o !== dd && o.e <= dd.s + 0.01) runS = Math.min(runS, dd.s - o.e); if (o !== dd && o.s >= dd.e - 0.01) runE = Math.min(runE, o.s - dd.e); });
+          // ponytail: the run is measured in the room that builds the door, which may be the smaller one.
+          makeEdgeDoor(rm, dd.s, dd.e, ax, az, ux, uz, ang, doorH, dest, dd.type, -nx, -nz, runE < runS);   // #1171 swinging / sliding leaf
         } else {
           var sm = seg(dd.s, dd.e, 0, doorH, glassMat);  // default interior doorway: see-through glass (like the stair wall), walk-through
           var ginx = ccx - mx, ginz = ccz - mz, ginl = Math.hypot(ginx, ginz) || 1;   // inward (toward room centre)
@@ -803,10 +820,28 @@
           // A flat sign on this room's side of the lintel, not a billboard: a sprite turns to face
           // the visitor, so a wide one poked through the wall and ceiling into the next room.
           var lh = Math.max(0.16, Math.min(0.3, RH - doorH - 0.08));
-          var lab = makeWallSign('→ ' + dest.name, lh, (dd.e - dd.s) + 0.8);
+          // On the side the door opens into, the open leaf stands out from the wall at its hinge and
+          // hid the end of a sign that ran past it. There the sign starts at the hinge and runs
+          // away from it, up to the next opening or corner; a pair of leaves keeps it in the doorway.
+          var smid = mid, smax = (dd.e - dd.s) + 0.8;
+          var dw = dd.type && dd.type !== 'open' ? doorwayAt(rm, roomWorld(rm, mx, mz).x, roomWorld(rm, mx, mz).z) : null, sw = dw && dw.swing;
+          if (sw && sw.dx * -nx + sw.dz * -nz > 0.5) {   // the leaves swing into this room
+            if (sw.pair) { smax = (dd.e - dd.s) - 0.12; }
+            else {
+              var th = (sw.hx - ax) * ux + (sw.hz - az) * uz, dir = mid > th ? 1 : -1, st = th + dir * 0.06;
+              var lim = dir > 0 ? L : 0;
+              openings.forEach(function (o) { if (dir > 0 && o.s >= dd.e - 0.01 && o.s < lim) lim = o.s; if (dir < 0 && o.e <= dd.s + 0.01 && o.e > lim) lim = o.e; });
+              // At most 30 cm past the latch jamb: exhibits often hang on the wall beside a door.
+              smax = Math.min(dd.e - dd.s + 0.24, Math.abs(lim - st) - 0.05);
+              smid = null;
+            }
+          }
+          var lab = makeWallSign('→ ' + dest.name, lh, smax);
+          if (smid === null) { smid = st + dir * lab.geometry.parameters.width / 2; }
+          var sx = ax + ux * smid, sz = az + uz * smid;
           // 7 cm off the wall: wall panels from a model can stand 3 cm proud, and the plaque fought
           // them for depth. Kept below the 0.34 m cornice band.
-          lab.position.set(mx - nx * 0.07, Math.min(doorH + 0.04 + lab.userData.h / 2, RH - 0.36 - lab.userData.h / 2), mz - nz * 0.07);
+          lab.position.set(sx - nx * 0.07, Math.min(doorH + 0.04 + lab.userData.h / 2, RH - 0.36 - lab.userData.h / 2), sz - nz * 0.07);
           lab.rotation.y = Math.atan2(-nx, -nz);   // face into this room
           addToRoom(rm, lab);
         }
@@ -3134,7 +3169,7 @@
           for (var li = 0; li < fd.leaves.length; li++) {
             var lf = fd.leaves[li];
             if (fd.slide) lf.pivot.position.x = lf.hingeX - lf.sign * fd.open * lf.lw;   // slide into the wall
-            else lf.pivot.rotation.y = lf.sign * fd.open * 1.65;                          // swing on the hinge
+            else lf.pivot.rotation.y = lf.sign * (fd.flip || 1) * fd.open * 1.65;                          // swing on the hinge
           }
         }
       }
