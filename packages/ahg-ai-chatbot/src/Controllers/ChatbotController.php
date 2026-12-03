@@ -378,20 +378,22 @@ class ChatbotController extends Controller
     }
 
     /**
-     * Resolve the session ID: caller-supplied token wins; otherwise a signed
-     * cookie (authenticated users); otherwise a fresh UUID stored in session.
+     * Resolve the session ID. A signed-in user always gets their own stable
+     * per-user session, whatever the request says: SECURITY - a caller-supplied
+     * _session used to win, and since the per-user id is sha256("user:<id>"),
+     * sending _session=user:<id> opened another user's conversation (read,
+     * add to, reset, escalate). A supplied token now only names a conversation
+     * for a caller with no account, in a namespace no user session can share.
      */
     private function resolveSessionId(Request $request): string
     {
-        // Explicitly supplied (e.g. API callers)
-        $token = $request->input('_session');
-        if (is_string($token) && trim($token) !== '') {
-            return hash('sha256', trim($token));
-        }
-
-        // Authenticated user: stable per-user session
         if (Auth::check()) {
             return hash('sha256', 'user:' . Auth::id());
+        }
+
+        $token = $request->input('_session');
+        if (is_string($token) && trim($token) !== '') {
+            return hash('sha256', 'anon:' . trim($token));
         }
 
         // Anonymous: session cookie or generate fresh

@@ -2037,11 +2037,19 @@ class HeritageController extends Controller
         }
 
         try {
-            $results = DB::table('information_object_i18n')
+            // SECURITY: this endpoint is public, so it suggests only records a
+            // visitor may see - published and not restricted (ICIP, ODRL,
+            // embargo, classification). It used to search every title,
+            // drafts included, and return their ids and slugs.
+            $gate = app(\AhgCore\Services\DisclosureGate::class);
+            $q = DB::table('information_object_i18n')
                 ->where('culture', $culture)
                 ->where('title', 'LIKE', '%' . $query . '%')
                 ->whereNotNull('title')
-                ->where('title', '!=', '')
+                ->where('title', '!=', '');
+            $gate->wherePublished($q, 'information_object_i18n');
+            $gate->excludeRestricted($q, 'information_object_i18n.id');
+            $results = $q
                 ->select('id', 'title')
                 ->limit($limit)
                 ->get()
@@ -2057,7 +2065,9 @@ class HeritageController extends Controller
 
             return response()->json(['success' => true, 'data' => $results]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            report($e);
+
+            return response()->json(['success' => false, 'error' => 'Suggestions are unavailable']);
         }
     }
 

@@ -521,6 +521,8 @@ class ActorBrowseService extends BrowseService
         // leaves it empty and Eloquent's orderBy throws "Order direction must
         // be 'asc' or 'desc'". Apply the same fix to any sibling Browse service.
         $sortDir = $params['sortDir'] ?: (($sort === 'lastUpdated') ? 'desc' : 'asc');
+        // SECURITY: the direction reaches the SQL text; only asc/desc may pass.
+        $sortDir = strtolower((string) $sortDir) === 'desc' ? 'desc' : 'asc';
         $subquery = trim($params['subquery'] ?? '');
 
         try {

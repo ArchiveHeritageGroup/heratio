@@ -103,7 +103,9 @@ class TtsController extends Controller
         // Get the digital object
         $digitalObject = DB::table('digital_object')->where('id', $objectId)->first();
 
-        if (! $digitalObject) {
+        // SECURITY: the text of a file is the file. Answer only a viewer who
+        // could open the file itself; a refusal looks like a missing object.
+        if (! $digitalObject || ! \AhgCore\Services\DigitalObjectAccess::allows($objectId)) {
             return response()->json(['success' => false, 'error' => 'Digital object not found']);
         }
 
@@ -121,7 +123,7 @@ class TtsController extends Controller
         }
 
         // Extract text using pdftotext
-        $maxPages = (int) $request->query('max_pages', 50);
+        $maxPages = min(100, max(1, (int) $request->query('max_pages', 50)));
         $text = $this->extractPdfText($filePath, $maxPages);
 
         if ($text === false) {

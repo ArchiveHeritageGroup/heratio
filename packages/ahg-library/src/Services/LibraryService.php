@@ -140,6 +140,8 @@ class LibraryService
         $skip = ($page - 1) * $limit;
         $sort = $params['sort'] ?? 'lastUpdated';
         $sortDir = !empty($params['sortDir']) ? $params['sortDir'] : (($sort === 'lastUpdated') ? 'desc' : 'asc');
+        // SECURITY: the direction reaches the SQL text; only asc/desc may pass.
+        $sortDir = strtolower((string) $sortDir) === 'desc' ? 'desc' : 'asc';
         $subquery = trim($params['subquery'] ?? '');
         $materialType = trim($params['material_type'] ?? '');
 

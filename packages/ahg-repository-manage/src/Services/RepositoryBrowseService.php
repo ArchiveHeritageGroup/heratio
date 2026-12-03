@@ -332,6 +332,8 @@ class RepositoryBrowseService extends BrowseService
         $skip = ($page - 1) * $limit;
         $sort = $params['sort'] ?: 'alphabetic';
         $sortDir = ! empty($params['sortDir']) ? $params['sortDir'] : (($sort === 'lastUpdated') ? 'desc' : 'asc');
+        // SECURITY: the direction reaches the SQL text; only asc/desc may pass.
+        $sortDir = strtolower((string) $sortDir) === 'desc' ? 'desc' : 'asc';
         $subquery = trim($params['subquery'] ?? '');
 
         try {

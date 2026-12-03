@@ -78,6 +78,8 @@ Every session is persisted to `ahg_ai_chatbot_message`:
 
 Click **History** to see the running thread for the current session. Click **Reset** to start a new session (the old one stays in the database for audit).
 
+Your conversation belongs to your account. Heratio always opens your own conversation and nobody else's, whatever the page sends.
+
 ---
 
 ## 5. Admin Dashboard & Review

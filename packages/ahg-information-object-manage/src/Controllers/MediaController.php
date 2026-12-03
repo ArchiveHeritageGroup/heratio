@@ -35,6 +35,9 @@ class MediaController extends Controller
 {
     public function transcriptionVtt(int $id)
     {
+        if (!\AhgCore\Services\DigitalObjectAccess::allows($id)) {
+            abort(404, 'Transcription not found');
+        }
         $transcription = DB::table('media_transcription')
             ->where('digital_object_id', $id)->first();
 
@@ -58,6 +61,9 @@ class MediaController extends Controller
 
     public function transcriptionSrt(int $id)
     {
+        if (!\AhgCore\Services\DigitalObjectAccess::allows($id)) {
+            abort(404, 'Transcription not found');
+        }
         $transcription = DB::table('media_transcription')
             ->where('digital_object_id', $id)->first();
 
@@ -238,6 +244,9 @@ class MediaController extends Controller
      */
     public function snippetsList(int $id)
     {
+        if (!\AhgCore\Services\DigitalObjectAccess::allows($id)) {
+            return response()->json(['snippets' => []]);
+        }
         try {
             $snippets = DB::table('media_snippets')
                 ->where('digital_object_id', $id)
@@ -275,7 +284,7 @@ class MediaController extends Controller
         $snippetId = (int) $request->query('id');
         $snippet = DB::table('media_snippets')->where('id', $snippetId)->first();
 
-        if (!$snippet) {
+        if (!$snippet || !\AhgCore\Services\DigitalObjectAccess::allows((int) $snippet->digital_object_id)) {
             return response()->json(['error' => 'Snippet not found'], 404);
         }
 
@@ -296,6 +305,9 @@ class MediaController extends Controller
      */
     public function transcriptionJson(int $id)
     {
+        if (!\AhgCore\Services\DigitalObjectAccess::allows($id)) {
+            return response()->json(['error' => 'No transcription found'], 404);
+        }
         $transcription = DB::table('media_transcription')
             ->where('digital_object_id', $id)
             ->first();

@@ -23,7 +23,7 @@ use AhgInformationObjectManage\Controllers\SlugController;
 use AhgInformationObjectManage\Controllers\FindingAidActionsController;
 use Illuminate\Support\Facades\Route;
 
-// Media routes - read-only transcription/snippet views are public
+// Media routes - read-only transcription/snippet views; each answers only a viewer who may open the file (DigitalObjectAccess)
 Route::get('/media/transcription/{id}/vtt', [MediaController::class, 'transcriptionVtt'])->name('media.transcription.vtt')->where('id', '[0-9]+');
 Route::get('/media/transcription/{id}/srt', [MediaController::class, 'transcriptionSrt'])->name('media.transcription.srt')->where('id', '[0-9]+');
 Route::get('/media/transcription/{id}', [MediaController::class, 'transcriptionJson'])->name('media.transcription.json')->where('id', '[0-9]+');

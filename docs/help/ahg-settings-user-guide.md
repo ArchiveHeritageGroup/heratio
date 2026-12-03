@@ -75,6 +75,8 @@ The dashboard displays tiles for all available settings pages, grouped by functi
 | Voice & AI | `/admin/ahgSettings/voiceAi` | 5 | Voice commands, speech recognition, hover read |
 | Webhooks | `/admin/ahgSettings/webhooks` | Dedicated | Event-based webhooks for integration |
 
+Read-aloud of a PDF works only for a PDF the visitor may open. For a draft or restricted record, or a protected original, it reports the file as not found. It reads at most 100 pages per request.
+
 ### Standalone Admin Pages
 
 | Page | URL | Description |
