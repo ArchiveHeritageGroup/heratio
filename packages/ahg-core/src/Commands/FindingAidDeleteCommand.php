@@ -48,10 +48,10 @@ class FindingAidDeleteCommand extends Command
         $rows = $q->get();
         $this->info("eligible: {$rows->count()}".($dry ? ' (dry-run)' : ''));
 
-        $base = config('heratio.uploads_path', storage_path('app/uploads'));
+        $base = config('heratio.finding_aids_path', storage_path('app/finding-aids'));
         $deleted = 0;
         foreach ($rows as $r) {
-            $candidate = rtrim((string) $base, '/').'/findingaid/'.$r->information_object_id.'.pdf';
+            $candidate = rtrim((string) $base, '/').'/'.$r->information_object_id.'.pdf';
             if (! $dry) {
                 if (is_file($candidate)) {
                     @unlink($candidate);

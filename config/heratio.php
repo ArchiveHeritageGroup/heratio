@@ -73,6 +73,10 @@ return [
     // serves; empty = <uploads_path>/.trash.
     'trash_path' => env('HERATIO_TRASH_PATH'),
 
+    // Finding aids made by ahg:finding-aid-generate. Heratio's own, never under the
+    // uploads path: that is shared with another system that serves it to the web.
+    'finding_aids_path' => env('HERATIO_FINDING_AIDS_PATH', storage_path('app/finding-aids')),
+
     // More folders below /uploads/ whose files are public, comma separated. Files
     // in folders the upload gate does not know are for staff only.
     'public_upload_folders' => array_values(array_filter(array_map('trim', explode(',', (string) env('HERATIO_PUBLIC_UPLOAD_FOLDERS', ''))))),

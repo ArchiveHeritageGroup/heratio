@@ -73,6 +73,8 @@ Finding aid behaviour is controlled in the AHG Settings finding aid section:
 
 Generated files are stored in the application's downloads area and named per record. Generation status is tracked in the job table.
 
+The scheduled **Generate Finding Aids** task (`ahg:finding-aid-generate`) writes its files to a private folder of Heratio's own, `storage/app/finding-aids/`, which the web server never serves. An administrator can move it with `HERATIO_FINDING_AIDS_PATH` in `.env`; keep it outside the uploads folder and outside any folder a web server serves. In earlier releases these files went to `findingaid/` inside the uploads folder. Files left there are not used by Heratio and can be removed once checked.
+
 ---
 
 ## References

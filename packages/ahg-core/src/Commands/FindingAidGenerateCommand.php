@@ -4,7 +4,7 @@
  * FindingAidGenerateCommand - generate HTML/PDF finding aid for an IO subtree.
  *
  * Walks the IO + lft/rgt descendants, renders an HTML finding aid, and
- * writes it to {uploads_path}/findingaid/{id}.{ext}. Optional pdf output
+ * writes it to {finding_aids_path}/{id}.{ext}. Optional pdf output
  * shells to wkhtmltopdf if available, else writes HTML.
  *
  * Copyright (C) 2026 Johan Pieterse, Plain Sailing Information Systems
@@ -54,7 +54,7 @@ class FindingAidGenerateCommand extends Command
             return self::FAILURE;
         }
 
-        $base = rtrim((string) config('heratio.uploads_path', storage_path('app/uploads')), '/').'/findingaid';
+        $base = rtrim((string) config('heratio.finding_aids_path', storage_path('app/finding-aids')), '/');
         if (! is_dir($base)) {
             @mkdir($base, 0775, true);
         }
