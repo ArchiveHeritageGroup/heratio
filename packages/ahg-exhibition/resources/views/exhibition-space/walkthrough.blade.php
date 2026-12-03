@@ -111,7 +111,7 @@
           <button id="wtRoomDocentBtn" type="button" class="btn btn-sm btn-info" style="position:absolute;top:8px;left:108px;z-index:8;opacity:.92;box-shadow:0 2px 8px rgba(0,0,0,.4);" title="{{ __('Ask the docent about this exhibition') }}"><i class="fas fa-user-tie me-1"></i>{{ __('Ask the docent') }}</button>
           <div id="wtRoomDocent" style="position:absolute;top:46px;left:8px;z-index:9;width:300px;max-width:92%;display:none;background:rgba(20,22,26,.92);color:#fff;border-radius:.5rem;padding:12px 14px;box-shadow:0 4px 16px rgba(0,0,0,.5);">
             <div class="d-flex justify-content-between align-items-center mb-1"><span class="fw-bold"><i class="fas fa-user-tie me-1"></i>{{ __('Exhibition docent') }}</span><button type="button" id="wtRoomDocentClose" class="btn-close btn-close-white btn-sm" aria-label="{{ __('Close') }}"></button></div>
-            <div class="text-muted mb-2" style="font-size:.72rem;">{{ __('Ask about the whole exhibition - the docent answers from the pieces on display.') }}</div>
+            <div class="mb-2" style="font-size:.72rem;color:rgba(255,255,255,.78);">{{ __('Ask about the whole exhibition - the docent answers from the pieces on display.') }}</div>
             <div class="input-group input-group-sm">
               <input id="wtRoomAskInput" type="text" class="form-control" placeholder="{{ __('Ask about this exhibition…') }}" maxlength="200">
               <button id="wtRoomAskBtn" type="button" class="btn btn-info" title="{{ __('Ask') }}"><i class="fas fa-comment-dots"></i></button>
@@ -2393,7 +2393,7 @@
     function buildAskChips(s) {
       var box = document.getElementById('wtAskChips'); if (!box) return; box.innerHTML = '';
       ASK_CHIPS.forEach(function (c) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-info py-0'; b.style.fontSize = '11px';
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-info py-0 text-start'; b.style.cssText = 'font-size:11px;white-space:normal;max-width:100%;';
         b.textContent = c;
         b.addEventListener('click', function (e) { e.stopPropagation(); askDocent(s, c); });
         box.appendChild(b);
@@ -2513,7 +2513,7 @@
           if (!d || !d.questions || !d.questions.length) return;
           box.innerHTML = '';
           d.questions.forEach(function (c) {
-            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-info py-0'; b.style.fontSize = '11px';
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-info py-0 text-start'; b.style.cssText = 'font-size:11px;white-space:normal;max-width:100%;';   // long object titles wrap inside the panel
             b.textContent = c;
             b.addEventListener('click', function (e) { e.stopPropagation(); roomGo(c); });
             box.appendChild(b);
