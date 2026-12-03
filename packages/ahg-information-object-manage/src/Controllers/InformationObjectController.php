@@ -585,6 +585,8 @@ class InformationObjectController extends Controller
                     'slug.slug',
                     I18nFallback::col('information_object_i18n', 'title', 'title')
                 )
+                // Book order (the record tree), not database id: a page moved first shows first.
+                ->orderBy(\Illuminate\Support\Facades\DB::table('information_object')->select('lft')->whereColumn('information_object.id', 'digital_object.object_id'))
                 ->orderBy('digital_object.object_id')
                 ->limit(10) // Limit carousel items like AtoM
                 ->get();

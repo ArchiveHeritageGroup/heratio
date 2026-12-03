@@ -311,6 +311,8 @@ class GalleryController extends Controller
                     'digital_object.path', 'digital_object.mime_type', 'digital_object.byte_size',
                     'slug.slug', I18nFallback::col('information_object_i18n', 'title', 'title')
                 )
+                // Book order (the record tree), not database id: a page moved first shows first.
+                ->orderBy(\Illuminate\Support\Facades\DB::table('information_object')->select('lft')->whereColumn('information_object.id', 'digital_object.object_id'))
                 ->orderBy('digital_object.object_id')
                 ->limit(10)
                 ->get();

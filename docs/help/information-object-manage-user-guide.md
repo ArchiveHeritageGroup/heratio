@@ -91,6 +91,10 @@ Method B — after the fact: open the IO show page and use **Edit digital object
 
 The **Search within** box in the sidebar of a description searches that description and everything below it. Type a word and press the search button. The results page lists only the matching records under that description, not the whole catalogue. Earlier versions dropped the word and listed every record below the description.
 
+### The strip of child images
+
+A description with images below it shows a strip of up to 10 of them on its page. The strip follows the order of the records in the hierarchy, the same order as the treeview, so a page moved to the front of a scrapbook also shows first in the strip. The archival, DAM, gallery and museum record pages all work this way. Earlier versions showed the images in the order the records were created.
+
 ### Move/reparent
 
 Use `/<slug>/move`. The MPTT lft/rgt of the entire subtree is recalculated server-side. Cheap for small subtrees, costly (~seconds) for fonds with thousands of descendants — runs as a background job for very large moves.
