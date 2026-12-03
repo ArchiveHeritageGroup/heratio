@@ -17,7 +17,7 @@ This page describes what Heratio does and the recommended web-server setup, usin
 - **One canonical address per page.** Each page carries a `<link rel="canonical">` built from the configured `APP_URL`, never from the address the visitor typed, with the variant parameters removed. A `www.` address redirects to the bare domain with a single 301.
 - **robots.txt during maintenance.** A 5xx on robots.txt makes Google stop crawling the whole site until it gets a good answer. So while Heratio is in maintenance mode, for example during a nightly demo reset, robots.txt is still answered with a 200 from the last copy Heratio served. Every other page gets the maintenance 503.
 
-## Four layers of protection
+## Five layers of protection
 
 Each layer answers a different kind of traffic, and each was added after a measured incident on heratio.org.
 
@@ -51,14 +51,23 @@ Caching does not help here: of 30,445 distinct browse URLs that day, 28,063 were
 
 Every API key has an hourly limit (1,000 by default) and, optionally, a daily limit. REST v1, which needs no key, allows 60 requests a minute per address. See [API worked examples](/help/article/api-worked-examples#rate-limits).
 
+### 5. A browser check on the expensive pages
+
+From 21 Nov 2026 one archive's site took 2 to 5.6 million requests a day for faceted browse, print and CSV export. On 2 Dec there were 3.4 million requests from 1.24 million addresses, two or three each, all with ordinary Chrome user agents. Rules 1 to 3 cannot tell these clients from people, and the global cap kept the server fully loaded while it turned real visitors away too. A plain cookie check had already been beaten on another site, because some crawlers keep cookies.
+
+So nginx can ask for a short proof of work on those pages. A visitor without a valid check cookie gets a small page instead of the catalogue. The browser spends a second or two on a calculation tied to its own address, Heratio checks the answer once at `/_hb/verify`, and sets a signed cookie for a day. nginx then checks that cookie on every request without asking Heratio again. A person notices one short pause a day. A crawler that rotates addresses has to repeat the work for every address, and a script without a browser cannot pass at all. Crawlers are answered `403`.
+
+The CSV export and print view also need sign-in by default (see [GLAM browse](/help/article/display-user-guide)).
+
 ## Recommended setup for your own install
 
 1. Copy `deploy/nginx/conf.d-heratio-browse-shed.conf` to `/etc/nginx/conf.d/heratio-browse-shed.conf`. In it, change the two host names in `$ahg_same_site_ref` to your own.
 2. In your Heratio vhost, include the facet-guard and browse-cap rules and the machine-door exemption, as `deploy/nginx/heratio.org.conf` does.
 3. Set the browse cap to about half your PHP-FPM `pm.max_children`.
 4. Set `APP_URL` in `.env` to your public address, so canonical tags and the sitemap use it.
-5. Run `sudo nginx -t`, then `sudo systemctl reload nginx`.
-6. Submit `https://<your site>/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+5. If crawlers reach faceted browse, print or export anyway, turn on the browser check. Follow the steps at the top of `deploy/nginx/heratio-bot-check/heratio-bot-check.conf`. Set the same secret in nginx and as `HERATIO_BOT_CHECK_SECRET` in `.env`. Behind a front proxy, also set `HERATIO_BOT_CHECK_IP_HEADER=X-Real-IP`.
+6. Run `sudo nginx -t`, then `sudo systemctl reload nginx`.
+7. Submit `https://<your site>/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 ## Checking that it works
 

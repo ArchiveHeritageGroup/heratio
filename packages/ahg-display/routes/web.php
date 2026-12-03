@@ -9,9 +9,11 @@ Route::match(['GET', 'POST'], '/glam/browse', [DisplayController::class, 'browse
 // so the /{slug} catch-all never sees it).
 Route::get('/explore/{slug}', [DisplayController::class, 'exploreCollection'])->name('explore.collection')->where('slug', '[a-z0-9][a-z0-9-]*');
 Route::match(['GET', 'POST'], '/glam/browseAjax', [DisplayController::class, 'browseAjax'])->name('glam.browse.ajax');
-// Rate-limited: the two most expensive public pages (limiter in AppServiceProvider).
-Route::get('/glam/print', [DisplayController::class, 'printView'])->name('glam.print')->middleware('throttle:glamHeavy');
-Route::get('/glam/exportCsv', [DisplayController::class, 'exportCsv'])->name('glam.export.csv')->middleware('throttle:glamHeavy');
+// Rate-limited: the two most expensive public pages (limiter in AppServiceProvider), and
+// sign-in only unless heratio.guest_exports allows guests.
+$glamHeavy = config('heratio.guest_exports') ? ['throttle:glamHeavy'] : ['auth', 'throttle:glamHeavy'];
+Route::get('/glam/print', [DisplayController::class, 'printView'])->name('glam.print')->middleware($glamHeavy);
+Route::get('/glam/exportCsv', [DisplayController::class, 'exportCsv'])->name('glam.export.csv')->middleware($glamHeavy);
 
 // informationobject/browse handled by ahg-information-object-manage package
 

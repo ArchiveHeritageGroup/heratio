@@ -18,6 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // Outside the web group on purpose: no session or cookie encryption, because nginx
+        // reads the cookies it sets (App\Http\Controllers\BotCheckController).
+        then: function () {
+            \Illuminate\Support\Facades\Route::get('/_hb/verify', [\App\Http\Controllers\BotCheckController::class, 'verify'])->name('botcheck.verify');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // SessionTimeout has to run *before* StartSession so the

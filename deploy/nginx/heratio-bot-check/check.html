@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Checking your browser</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #262626; background: #F2EDE6; margin: 0; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+  main { background: #fff; max-width: 30rem; padding: 2rem; border-top: 6px solid #10373E; }
+  h1 { font-size: 1.3rem; color: #10373E; margin-top: 0; }
+  p { line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Checking your browser</h1>
+  <p id="msg">This takes a second or two and happens about once a day. It keeps automated crawlers from overloading the catalogue.</p>
+  <noscript><p>Please turn on JavaScript to search and browse this catalogue.</p></noscript>
+</main>
+<script>
+// Heratio edge bot check (deploy/nginx/heratio-bot-check). Find a nonce so that
+// sha256("hb|<ip>|<UTC hour>|<nonce>") starts with `bits` zero bits, then ask
+// /_hb/verify to set the cookie nginx checks, and reload the page asked for.
+(async function () {
+  var msg = document.getElementById('msg');
+  function fail(t) { msg.textContent = t + ' Reload the page to try again.'; }
+  if (!window.crypto || !crypto.subtle) { fail('This browser cannot run the check on an insecure connection.'); return; }
+  try {
+    var info = await (await fetch('/_hb/ip', { cache: 'no-store' })).json();
+    var d = new Date(Math.floor(info.now * 1000)), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var hour = '' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours());
+    var enc = new TextEncoder(), base = 'hb|' + info.ip + '|' + hour + '|', bits = info.bits;
+    function ok(buf) {
+      var b = new Uint8Array(buf), i = 0, left = bits;
+      for (; left >= 8; i++, left -= 8) if (b[i] !== 0) return false;
+      return left === 0 || (b[i] >> (8 - left)) === 0;
+    }
+    for (var start = 0; start < 50000000; start += 512) {
+      var batch = [];
+      for (var n = start; n < start + 512; n++) batch.push(crypto.subtle.digest('SHA-256', enc.encode(base + n)));
+      var res = await Promise.all(batch);
+      for (var k = 0; k < res.length; k++) {
+        if (ok(res[k])) {
+          var r = await fetch('/_hb/verify?n=' + (start + k) + '&t=' + hour, { cache: 'no-store', credentials: 'same-origin' });
+          if (r.status === 204) { location.reload(); return; }
+          fail('The check did not pass.'); return;
+        }
+      }
+    }
+    fail('The check took too long.');
+  } catch (e) { fail('The check could not run.'); }
+})();
+</script>
+</body>
+</html>

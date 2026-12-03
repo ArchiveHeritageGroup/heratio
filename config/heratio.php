@@ -302,4 +302,20 @@ return [
     // unchanged. Lower these (e.g. HERATIO_LAZY_ROOM_THRESHOLD=3) to exercise the lazy path.
     'exhibition_lazy_room_threshold' => (int) env('HERATIO_LAZY_ROOM_THRESHOLD', 12),
     'exhibition_lazy_object_threshold' => (int) env('HERATIO_LAZY_OBJECT_THRESHOLD', 120),
+
+    // The browse CSV export (up to 5,000 rows) and print view (up to 500 rows) are the most
+    // expensive public pages, and crawlers hit them by the hundred thousand. Off by default:
+    // visitors must sign in. HERATIO_GUEST_EXPORTS=true lets guests use them again (still
+    // rate-limited by glamHeavy).
+    'guest_exports' => (bool) env('HERATIO_GUEST_EXPORTS', false),
+
+    // Edge bot check for faceted browse, print and CSV export (deploy/nginx/heratio-bot-check/).
+    // nginx challenges a visitor without a valid cookie; /_hb/verify checks the proof of work and
+    // sets the cookie. Off (404) until a secret is set; it must match $hb_secret in nginx.
+    'bot_check' => [
+        'secret' => env('HERATIO_BOT_CHECK_SECRET', ''),
+        'bits' => (int) env('HERATIO_BOT_CHECK_BITS', 16),          // must match the challenge page
+        'ttl' => (int) env('HERATIO_BOT_CHECK_TTL', 86400),          // seconds a solved check lasts
+        'ip_header' => env('HERATIO_BOT_CHECK_IP_HEADER', ''),       // e.g. X-Real-IP behind a front proxy
+    ],
 ];

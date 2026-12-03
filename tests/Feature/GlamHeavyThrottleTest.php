@@ -1,8 +1,9 @@
 <?php
 
 /**
- * GlamHeavyThrottleTest - the browse print view and CSV export are rate-limited:
- * 3 a minute per visitor IP, 10 a minute for all visitors together, per page.
+ * GlamHeavyThrottleTest - the browse print view and CSV export need sign-in by default
+ * (heratio.guest_exports). When guests are allowed they are rate-limited: 3 a minute per
+ * visitor IP, 10 a minute for all visitors together, per page.
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -36,6 +37,10 @@ class GlamHeavyThrottleTest extends TestCase
 
     protected function setUp(): void
     {
+        // The routes read heratio.guest_exports when they load, so set it before the app boots.
+        $guests = $this->name() !== 'test_guests_are_sent_to_sign_in_by_default';
+        putenv('HERATIO_GUEST_EXPORTS='.($guests ? 'true' : 'false'));
+        $_ENV['HERATIO_GUEST_EXPORTS'] = $_SERVER['HERATIO_GUEST_EXPORTS'] = $guests ? 'true' : 'false';
         parent::setUp();
         config(['cache.default' => 'array']);
         Cache::flush();
@@ -45,6 +50,20 @@ class GlamHeavyThrottleTest extends TestCase
     {
         return $this->withServerVariables(['REMOTE_ADDR' => $ip])
             ->get(route($route, ['limit' => 1]))->getStatusCode();
+    }
+
+    protected function tearDown(): void
+    {
+        putenv('HERATIO_GUEST_EXPORTS');
+        unset($_ENV['HERATIO_GUEST_EXPORTS'], $_SERVER['HERATIO_GUEST_EXPORTS']);
+        parent::tearDown();
+    }
+
+    public function test_guests_are_sent_to_sign_in_by_default(): void
+    {
+        foreach (['glam.export.csv', 'glam.print'] as $route) {
+            $this->assertSame(302, $this->fromIp('203.0.113.7', $route));
+        }
     }
 
     public function test_one_visitor_gets_three_exports_a_minute(): void
