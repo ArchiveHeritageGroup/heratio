@@ -58,6 +58,8 @@ The assistant follows a Retrieval-Augmented Generation pattern:
 5. The context block and your question are sent to the LLM (currently `qwen3.6:27b` via the gateway, configurable).
 6. The LLM is instructed via system prompt to answer **only** from the supplied context, citing record IDs.
 
+Only records you may open are used: published and unrestricted, and allowed by your account's record and repository permissions, the same rule as the record page. A record you cannot open is never quoted, named or listed as a source. The same holds for the record you start the chat from and for the library availability check.
+
 If the grounding score is low (<0.30) the assistant prefaces its answer with a "low confidence" disclaimer and recommends a manual catalogue search.
 
 ---

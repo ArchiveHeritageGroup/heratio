@@ -694,7 +694,8 @@ PROMPT;
             }
             // The page URL comes from the client, so it is no proof the user may
             // see this record: hold it to the same disclosure rule as retrieval.
-            if (! app(\AhgCore\Services\DisclosureGate::class)->allows((int) $objectId)) {
+            if (! app(\AhgCore\Services\DisclosureGate::class)->allows((int) $objectId)
+                || \AhgCore\Services\AclService::readableIds([(int) $objectId]) === []) {
                 return null;
             }
             $identifier = (string) DB::table('information_object')->where('id', $objectId)->value('identifier');

@@ -954,21 +954,27 @@ class ExhibitionSpaceController extends Controller
         }
         $data = $request->validate([
             'q' => 'required|string|max:300',
-            'history' => 'sometimes|array',
-            'history.*.q' => 'sometimes|nullable|string|max:300',
-            'history.*.a' => 'sometimes|nullable|string|max:600',
             'near_io' => 'sometimes|nullable|integer',
             'room_id' => 'sometimes|nullable|integer',
             'lang' => 'sometimes|nullable|string|max:12',
         ]);
+        // SECURITY: the conversation so far is kept on the server, per visitor
+        // session and space. A history sent by the browser is ignored: it let
+        // anyone write fake docent turns into the prompt to steer the answer.
+        $key = 'exhibition_docent_history.'.(int) $space->id;
         $res = $this->service->aiConverseRoom(
             $space,
             $data['q'],
-            $data['history'] ?? [],
+            (array) $request->session()->get($key, []),
             $data['near_io'] ?? null,
             $data['room_id'] ?? null,
             $data['lang'] ?? null
         );
+        if ($res['answer'] !== null) {
+            $turns = (array) $request->session()->get($key, []);
+            $turns[] = ['q' => mb_substr($data['q'], 0, 300), 'a' => mb_substr((string) $res['answer'], 0, 600)];
+            $request->session()->put($key, array_slice($turns, -6));
+        }
 
         return response()->json(['ok' => $res['answer'] !== null, 'answer' => $res['answer'], 'suggest' => $res['suggest']]);
     }

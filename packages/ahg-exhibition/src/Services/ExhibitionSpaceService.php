@@ -51,6 +51,8 @@ class ExhibitionSpaceService
      */
     private function onlyVisible($query, string $col = 'ep.information_object_id')
     {
+        // Record and repository read rules bind staff as well (heratio#1776).
+        \AhgCore\Services\AclService::excludeUnreadable($query, $col);
         if (\AhgCore\Services\MediaProtection::isStaff()) {
             return $query;
         }
@@ -71,6 +73,10 @@ class ExhibitionSpaceService
     /** May this viewer see this record? Same rule as onlyVisible(). */
     public function recordVisible(int $ioId): bool
     {
+        if (\AhgCore\Services\AclService::readableIds([$ioId]) === []) {
+            return false;
+        }
+
         return \AhgCore\Services\MediaProtection::isStaff() || $this->gate()->allows($ioId);
     }
 
@@ -160,7 +166,9 @@ class ExhibitionSpaceService
     /** @param int[] $ids  @return int[] the ids this viewer may see */
     private function visibleIds(array $ids): array
     {
-        return \AhgCore\Services\MediaProtection::isStaff() ? array_map('intval', $ids) : $this->gate()->filterIds($ids);
+        $ids = \AhgCore\Services\AclService::readableIds($ids);
+
+        return \AhgCore\Services\MediaProtection::isStaff() ? $ids : $this->gate()->filterIds($ids);
     }
 
     public function getBySlug(string $slug): ?object

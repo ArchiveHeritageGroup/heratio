@@ -566,6 +566,70 @@ class AclService
     }
 
     /**
+     * Does anything narrow this user's read access below "every record"?
+     * False for nearly everyone (no read deny anywhere, a general read grant),
+     * which lets the filters below skip the per-record check.
+     */
+    public static function readIsNarrowed(?int $userId): bool
+    {
+        $groups = self::getUserGroupIds($userId);
+        if (in_array(AclGroup::ADMINISTRATOR_ID, $groups)) {
+            return false;
+        }
+        if (! self::hasPermission($userId, 'read')) {
+            return true;
+        }
+
+        return DB::table('acl_permission')
+            ->where(fn ($q) => $q->whereIn('group_id', $groups)->when($userId, fn ($w) => $w->orWhere('user_id', $userId)))
+            ->where('grant_deny', self::DENY)
+            ->where(fn ($q) => $q->where('action', 'read')->orWhereNull('action'))
+            ->exists();
+    }
+
+    /**
+     * SECURITY: the records among $ids this user may read, by the same rule as
+     * the record page (hasPermission 'read': record and repository rules
+     * first). Surfaces that quote records - chatbot, exhibition docent - pass
+     * their candidates through this so a record the user cannot open is not
+     * repeated to them either. Publication and restrictions are separate
+     * (DisclosureGate) and still apply.
+     *
+     * @param  int[]  $ids
+     * @return int[]
+     */
+    public static function readableIds(array $ids, ?int $userId = null): array
+    {
+        $userId ??= Auth::id();
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if ($ids === [] || ! self::readIsNarrowed($userId)) {
+            return $ids;
+        }
+
+        return array_values(array_filter($ids, fn ($id) => self::hasPermission($userId, 'read', $id)));
+    }
+
+    /**
+     * Query form of readableIds(): drop rows whose $col names a record the
+     * user may not read. A no-op unless the user's read access is narrowed.
+     */
+    public static function excludeUnreadable($query, string $col, ?int $userId = null)
+    {
+        $userId ??= Auth::id();
+        if (! self::readIsNarrowed($userId)) {
+            return $query;
+        }
+        $probe = clone $query;
+        $probe->limit = null;
+        $probe->offset = null;
+        $probe->orders = null;
+        $candidates = $probe->distinct()->pluck($col)->filter()->all();
+        $denied = array_diff(array_map('intval', $candidates), self::readableIds($candidates, $userId));
+
+        return $denied === [] ? $query : $query->where(fn ($w) => $w->whereNull($col)->orWhereNotIn($col, $denied));
+    }
+
+    /**
      * Check if user has permission for an action.
      * Checks user-specific permissions first, then group permissions.
      * Administrator group (100) has all permissions.

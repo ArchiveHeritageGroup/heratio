@@ -145,7 +145,11 @@ class QdrantRetriever
             $here = DB::connection()->getDatabaseName();
             $records = array_filter($records, fn ($r) => ! isset($r['database']) || $r['database'] === $here);
             $ids = array_filter(array_map(fn ($r) => isset($r['id']) ? (int) $r['id'] : 0, $records));
-            $allowed = array_flip(app(\AhgCore\Services\DisclosureGate::class)->filterIds($ids));
+            // Published and unrestricted, and readable by THIS user under the
+            // record and repository rules (same check as the record page).
+            $allowed = array_flip(\AhgCore\Services\AclService::readableIds(
+                app(\AhgCore\Services\DisclosureGate::class)->filterIds($ids)
+            ));
 
             return array_values(array_filter($records, fn ($r) => isset($r['id']) && isset($allowed[(int) $r['id']])));
         } catch (\Throwable $e) {

@@ -337,13 +337,25 @@ class ChatbotSkillService
         $culture = app()->getLocale();
         $like = '%'.$term.'%';
 
-        return DB::table('library_item as li')
+        // SECURITY: the answer names the item, so only an item whose record the
+        // user may see: published and unrestricted, and readable under the
+        // record and repository rules. A draft title used to come back here.
+        $gate = app(\AhgCore\Services\DisclosureGate::class);
+        $q = DB::table('library_item as li')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as i18n', 'li.information_object_id', $culture))
             ->where(function ($w) use ($term, $like) {
                 $w->where('li.isbn', $term)
                     ->orWhere('li.call_number', $term)
                     ->orWhere(I18nFallback::col('i18n', 'title'), 'LIKE', $like);
-            })
+            });
+        $gate->excludeRestricted($q, 'li.information_object_id');
+        $q->whereExists(fn ($s) => $s->select(DB::raw(1))->from('status as li_pub')
+            ->whereColumn('li_pub.object_id', 'li.information_object_id')
+            ->where('li_pub.type_id', \AhgCore\Services\DisclosureGate::STATUS_TYPE_PUBLICATION)
+            ->where('li_pub.status_id', \AhgCore\Services\DisclosureGate::STATUS_PUBLISHED));
+        \AhgCore\Services\AclService::excludeUnreadable($q, 'li.information_object_id');
+
+        return $q
             ->select('li.id', 'li.isbn', 'li.call_number', I18nFallback::col('i18n', 'title', 'title'))
             ->orderBy(I18nFallback::col('i18n', 'title'))
             ->first();

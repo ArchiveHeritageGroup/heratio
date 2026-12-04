@@ -162,6 +162,8 @@ You can also ask the docent to **take you somewhere**: type "take me to the dres
 "where is the robot", or "show me the Benson portrait" and it walks you to the best-matching
 object anywhere in the building and opens its panel.
 
+The docent only talks about objects you may open: published, unrestricted, and allowed by your account's record and repository permissions. It remembers the last few questions and answers of your visit on the server, so it can follow on from what you asked. The browser cannot add to or change that history.
+
 ## Multiple visitors and live guided tours
 
 Several people can walk the same exhibition at once. Each visitor appears to the others
