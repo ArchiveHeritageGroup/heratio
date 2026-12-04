@@ -171,10 +171,6 @@ if [ ! -f "$MARKER" ]; then
         grep -iE "^ERROR" /tmp/sql-load.err | head -3 || true
     done
 
-    # ── Help Center ingest (mirrors bin/install) ─────────────────────────────
-    echo "[init] ingesting help articles from docs/help/"
-    artisan ahg:help-ingest-all --no-interaction 2>&1 | tail -2 || true
-
     # ── Stage 9: admin user ──────────────────────────────────────────────────
     echo "[init] creating admin user (${ADMIN_EMAIL:-admin@heratio.test})"
     # Same scheme as bin/install: auth verifies password_verify(sha1(salt .
@@ -211,6 +207,18 @@ fi
 # container ran a schema no other install has.
 echo "[init] running migrations"
 artisan migrate --force --no-interaction 2>&1 | tail -3 || true
+# Help Center: articles are read from docs/help/ into the database. Every
+# release ships new help, so re-ingest whenever the version changes (and on
+# first install), not only at install - otherwise an updated container keeps
+# the first install's help (Jan Smuts VM, 4 Dec 2026). Upsert by slug.
+HELP_MARK=$STATE_DIR/.help-version
+APP_VERSION=$(grep -m1 '"version"' version.json 2>/dev/null | tr -dc '0-9.')
+if [ "$(cat "$HELP_MARK" 2>/dev/null)" != "$APP_VERSION" ]; then
+    echo "[init] ingesting help articles from docs/help/ (version ${APP_VERSION:-unknown})"
+    if artisan ahg:help-ingest-all --no-interaction 2>&1 | tail -2; then
+        echo "$APP_VERSION" > "$HELP_MARK"
+    fi
+fi
 echo "[init] building closure tables"
 artisan ahg:build-closure --all 2>&1 | tail -3 || true
 # heratio#1598: write fuseki_sync_enabled only when missing - on if Fuseki

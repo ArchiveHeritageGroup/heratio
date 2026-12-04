@@ -44,6 +44,14 @@ else
     echo "[post-merge] WARNING: migrate reported errors - run '$PHP artisan migrate:status'."
 fi
 
+# Help Center: the articles are read from docs/help/ into the database, so a
+# pull that changes them must re-ingest, or the help site keeps the old text
+# and new articles 404 (heratio.org, 4 Dec 2026). The ingest upserts by slug.
+if ! git diff --quiet ORIG_HEAD HEAD -- docs/help 2>/dev/null; then
+    echo "[post-merge] help articles changed - refreshing the Help Center..."
+    $RUN $PHP artisan ahg:help-ingest-all --no-interaction 2>&1 | tail -2 || true
+fi
+
 # Clear cached config/routes/views so they don't reference a pre-migration
 # schema or stale paths after the pull.
 $RUN $PHP artisan optimize:clear >/dev/null 2>&1 || true
