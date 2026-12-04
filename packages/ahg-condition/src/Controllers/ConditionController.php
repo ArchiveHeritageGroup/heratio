@@ -155,7 +155,7 @@ class ConditionController extends Controller
         $conditionCheck = $this->service->getConditionCheck((int) $photo->condition_check_id);
         $annotations = $this->service->getAnnotations($id);
         $canEdit = auth()->check();
-        $imageUrl = '/uploads/condition_photos/' . $photo->filename;
+        $imageUrl = \AhgCondition\Services\ConditionService::photoUrl($photo);
         $photoTypes = $this->service->getPhotoTypes();
 
         return view('ahg-condition::annotate', compact('photo', 'conditionCheck', 'annotations', 'canEdit', 'imageUrl', 'photoTypes'));
@@ -182,6 +182,9 @@ class ConditionController extends Controller
 
         if (!$photoId) {
             return response()->json(['success' => false, 'error' => 'Missing photo_id']);
+        }
+        if ($this->fromConass($photoId)) {
+            return response()->json(['success' => false, 'error' => 'This photo came from ConAss. Its marks are changed in ConAss and synced.'], 409);
         }
 
         $result = $this->service->saveAnnotations($photoId, $annotations, auth()->id());
@@ -228,12 +231,21 @@ class ConditionController extends Controller
 
     public function deletePhoto(int $id)
     {
+        if ($this->fromConass($id)) {
+            return response()->json(['success' => false, 'message' => 'This photo came from ConAss and is kept by the condition sync.'], 409);
+        }
         $result = $this->service->deletePhoto($id, auth()->id());
 
         return response()->json([
             'success' => $result,
             'message' => $result ? 'Photo deleted' : 'Failed to delete photo',
         ]);
+    }
+
+    /** ConAss photos are owned by the condition sync: not deleted or re-marked here. */
+    private function fromConass(int $photoId): bool
+    {
+        return \Illuminate\Support\Facades\DB::table('spectrum_condition_photo')->where('id', $photoId)->value('source_type') === 'conass';
     }
 
     public function exportReport(int $id)

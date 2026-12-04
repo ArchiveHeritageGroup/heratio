@@ -273,7 +273,8 @@ class ConditionController extends Controller
             return (object) [
                 'id' => $p->id,
                 'condition_report_id' => $p->condition_check_id,
-                'file_path' => $p->file_path ?? ('/uploads/condition_photos/' . $p->filename),
+                // An address to show, never a server path (ConAss photos stream from the private store).
+                'file_path' => \AhgCondition\Services\ConditionService::photoUrl($p),
                 'caption' => $p->caption ?? $p->original_filename ?? null,
                 'image_type' => $p->photo_type ?? 'detail',
                 'annotations' => $p->annotations ?? null,
@@ -409,7 +410,8 @@ class ConditionController extends Controller
         }
 
         $filePath = $photo->file_path ?? ('/uploads/condition_photos/' . ($photo->filename ?? ''));
-        $fullPath = config('heratio.storage_path') . $filePath;
+        // ConAss photos are stored by full path in the private condition-sync store.
+        $fullPath = (($photo->source_type ?? null) === 'conass') ? (string) $photo->file_path : config('heratio.storage_path') . $filePath;
 
         if (!file_exists($fullPath)) {
             return response()->json(['success' => false, 'error' => 'Image file not found: ' . $filePath]);

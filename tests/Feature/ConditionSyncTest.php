@@ -297,6 +297,17 @@ class ConditionSyncTest extends TestCase
         $this->assertMatchesRegularExpression('/<rect x="0\\.5311" y="0\\.0752" width="0\\.3598" height="0\\.0812"/', preg_replace('/(\\d\\.\\d{4})\\d+/', '$1', $page->getContent()));
         $this->assertStringNotContainsString('<polyline', $page->getContent());
         $photoId = DB::table('spectrum_condition_photo')->where('condition_check_id', $check)->value('id');
+        // The general condition photos page shows the photo through the private route,
+        // never as an uploads address or a server path, and offers no Delete.
+        $photoPath = DB::table('spectrum_condition_photo')->where('id', $photoId)->value('file_path');
+        $photosPage = $this->get('/condition/check/'.$check.'/photos')->assertOk();
+        $photosPage->assertSee(route('condition.sync.photo', $photoId), false)
+            ->assertDontSee($photoPath, false)
+            ->assertDontSee(route('condition.photo.delete', $photoId), false);
+        $this->get(route('condition.annotate', $photoId))->assertOk()->assertSee(route('condition.sync.photo', $photoId), false);
+        $this->postJson(route('condition.photo.delete', $photoId))->assertStatus(409);
+        $this->assertTrue(DB::table('spectrum_condition_photo')->where('id', $photoId)->exists());
+
         $res = $this->get(route('condition.sync.photo', $photoId))->assertOk();
         $this->assertStringContainsString('no-store', (string) $res->headers->get('Cache-Control'));
     }

@@ -80,6 +80,24 @@ class ConditionService
     }
 
     /**
+     * The address a condition photo is shown from. ConAss photos live in the
+     * private condition-sync store and are streamed to staff by a route; the
+     * rest sit in the gated uploads folder.
+     */
+    public static function photoUrl(object $photo): string
+    {
+        if (($photo->source_type ?? null) === 'conass') {
+            return route('condition.sync.photo', (int) $photo->id);
+        }
+        $path = (string) ($photo->file_path ?? '');
+        if (str_starts_with($path, '/uploads/')) {
+            return $path;
+        }
+
+        return '/uploads/condition_photos/'.ltrim((string) ($photo->filename ?? $path), '/');
+    }
+
+    /**
      * How many condition assessments the viewer can see for a record: condition
      * checks (ConAss ones for staff only) plus condition reports. For the counter
      * on the record page's "Condition assessment" link; two indexed counts.

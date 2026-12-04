@@ -188,7 +188,7 @@
           @foreach($photos as $photo)
             @php
               $imgSrc = $photo->file_path
-                  ? (str_starts_with($photo->file_path, '/') ? $photo->file_path : '/uploads/condition_photos/' . $photo->file_path)
+                  ? (preg_match('#^(/|https?://)#', $photo->file_path) ? $photo->file_path : '/uploads/condition_photos/' . $photo->file_path)
                   : '#';
               $annCount = 0;
               if ($photo->annotations) {

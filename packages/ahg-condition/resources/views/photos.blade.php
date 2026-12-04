@@ -123,12 +123,12 @@
               <div class="card h-100 photo-card">
                 <div class="photo-image position-relative">
                   <img
-                    src="/uploads/condition_photos/{{ $photo->filename ?? '' }}"
+                    src="{{ \AhgCondition\Services\ConditionService::photoUrl($photo) }}"
                     class="card-img-top condition-photo-thumb"
                     alt="{{ $photo->caption ?? '' }}"
                     data-action="annotate"
                     data-photo-id="{{ $photo->id }}"
-                    data-image-src="/uploads/condition_photos/{{ $photo->filename ?? '' }}"
+                    data-image-src="{{ \AhgCondition\Services\ConditionService::photoUrl($photo) }}"
                   >
                   <span class="badge bg-info position-absolute top-0 end-0 m-2">
                     {{ $photoTypes[$photo->photo_type ?? 'other'] ?? 'Other' }}
@@ -154,6 +154,7 @@
                        title="{{ __('Annotate') }}">
                       <i class="fas fa-draw-polygon"></i>
                     </a>
+                    @if(($photo->source_type ?? null) !== 'conass') {{-- ConAss photos belong to the sync --}}
                     <form action="{{ route('condition.photo.delete', $photo->id) }}" method="post" class="d-inline"
                           onsubmit="return confirm('Delete this photo?');">
                       @csrf
@@ -161,6 +162,7 @@
                         <i class="fas fa-trash"></i>
                       </button>
                     </form>
+                    @endif
                   </div>
                 </div>
                 @endif
