@@ -47,7 +47,7 @@ On a record's **Condition** tab, ConAss assessments are listed with the other ch
 2. Give the key to the operator of the sending service (for ConAss, the CMP sync service). Never put it on a tablet.
 3. Send the field list first, then profiles, then assessments and their photos.
 
-Photos and reports are stored in Heratio's own private folder, `storage/app/condition-sync/`, which no web server serves. An administrator can move it with `HERATIO_CONDITION_SYNC_PATH` in `.env`; keep it outside the uploads folder.
+Photos and reports are stored in Heratio's own private folder, `storage/app/condition-sync/`, which no web server serves. An administrator can move it with `HERATIO_CONDITION_SYNC_PATH` in `.env`; keep it outside the uploads folder. On Docker it is on the `heratio-private` volume (`storage/private/condition-sync`), so rebuilding the container keeps the files. If the folder ever moves, send the items again from ConAss: the resend points Heratio at the new location.
 
 ## Interface reference (version 1)
 

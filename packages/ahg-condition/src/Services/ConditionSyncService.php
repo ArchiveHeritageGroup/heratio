@@ -533,10 +533,12 @@ class ConditionSyncService
         $type = mb_substr((string) $meta['report_type'], 0, 50);
         $existing = DB::table('condition_sync_report')->where('external_id', $reportExternalId)->first();
         $covers = array_values(array_filter((array) ($meta['covers'] ?? []), 'is_string'));
-        if ($existing && $existing->sha256 === $sha && json_decode((string) $existing->covers, true) == $covers && $existing->report_type === $type) {
+        // Stored first, so a resend after the storage folder moved repoints the row.
+        $path = $this->store($file, 'reports', $sha);
+        if ($existing && $existing->sha256 === $sha && $existing->file_path === $path
+            && json_decode((string) $existing->covers, true) == $covers && $existing->report_type === $type) {
             return ['status' => 'unchanged', 'report_id' => (int) $existing->id, 'current' => (bool) $existing->is_current];
         }
-        $path = $this->store($file, 'reports', $sha);
         $row = [
             'profile_external_id' => $profileExternalId,
             'report_type' => $type,

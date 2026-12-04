@@ -61,6 +61,24 @@ docker compose -f docker/docker-compose.yml --env-file docker/.env.docker up -d 
 rm ./heratio.env
 ```
 
+**Staff-only files** (photos and reports from the ConAss condition sync, and
+generated finding aids) live on their own `heratio-private` volume at
+`storage/private`, so a rebuild keeps them. It is not the uploads volume, which
+the web server serves. A stack made before this volume existed kept those files
+inside the container, and recreating it loses them. Copy them out first, then
+back in once the new container is up:
+
+```bash
+docker cp heratio-app:/var/www/heratio/storage/app/finding-aids ./finding-aids 2>/dev/null
+docker cp heratio-app:/var/www/heratio/storage/app/condition-sync ./condition-sync 2>/dev/null
+docker compose -f docker/docker-compose.yml --env-file docker/.env.docker up -d --build heratio
+for d in finding-aids condition-sync; do [ -d "./$d" ] && docker cp "./$d/." "heratio-app:/var/www/heratio/storage/private/$d/"; done
+docker exec heratio-app chown -R www-data:www-data /var/www/heratio/storage/private
+```
+
+ConAss condition sync records point at their files by full path. If any were
+synced before the move, send them again from ConAss (resending only updates).
+
 Once healthy, point your browser at `http://<host>:8088/` and log in with the
 admin credentials from `.env.docker`.
 

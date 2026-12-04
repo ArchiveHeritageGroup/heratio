@@ -54,6 +54,10 @@ services:
       HERATIO_STORAGE_PATH:    /var/www/heratio/storage/uploads
       HERATIO_UPLOADS_PATH:    /var/www/heratio/storage/uploads
       HERATIO_BACKUPS_PATH:    /var/www/heratio/storage/backups
+      # Staff-only files (ConAss photos and reports, generated finding aids):
+      # on their own volume, never under uploads, which is served to the web.
+      HERATIO_CONDITION_SYNC_PATH: /var/www/heratio/storage/private/condition-sync
+      HERATIO_FINDING_AIDS_PATH:   /var/www/heratio/storage/private/finding-aids
       HERATIO_PUBLIC_UPLOAD_FOLDERS: ${HERATIO_PUBLIC_UPLOAD_FOLDERS:-}
       HERATIO_HOMEPAGE_MODE:   ${HERATIO_HOMEPAGE_MODE:-}
       ADMIN_EMAIL:             ${ADMIN_EMAIL:?ADMIN_EMAIL must be set in .env.docker}
@@ -63,6 +67,8 @@ services:
     volumes:
       - heratio-storage:/var/www/heratio/storage/uploads
       - heratio-backups:/var/www/heratio/storage/backups
+      # Staff-only files; without this a rebuild loses them while the database still points at them
+      - heratio-private:/var/www/heratio/storage/private
       # .env (APP_KEY) + install marker; without this a rebuild reloads the core schema over live data
       - heratio-state:/var/lib/heratio-state
     healthcheck:
@@ -124,6 +130,7 @@ services:
 volumes:
   heratio-storage:
   heratio-backups:
+  heratio-private:
   heratio-state:
   heratio-mysql:
   heratio-opensearch:
