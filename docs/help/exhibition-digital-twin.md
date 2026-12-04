@@ -164,6 +164,8 @@ object anywhere in the building and opens its panel.
 
 The docent only talks about objects you may open: published, unrestricted, and allowed by your account's record and repository permissions. It remembers the last few questions and answers of your visit on the server, so it can follow on from what you asked. The browser cannot add to or change that history.
 
+Where the site is connected to a knowledge base (the `KM_BASE_URL` and `KM_WEB_API_KEY` settings), the docent may add a little background from it. It uses only passages from Heratio's published help guides, never internal notes or code. An administrator can switch this off entirely with `EXHIBITION_DOCENT_KM=false` in `.env`.
+
 ## Multiple visitors and live guided tours
 
 Several people can walk the same exhibition at once. Each visitor appears to the others

@@ -25,6 +25,9 @@ class KmContextService
     /** Trim the returned snippet to keep the docent prompt compact. */
     private const MAX_SNIPPET_CHARS = 700;
 
+    /** KM categories that are Heratio's published help guides. */
+    private const PUBLIC_CATEGORIES = ['heratio-help', 'user-guide'];
+
     /**
      * Ask the KM RAG service a question and return a short, source-grounded
      * snippet, or null on any failure / timeout / empty answer.
@@ -52,6 +55,10 @@ class KmContextService
         $timeout = max(1, (int) $timeoutSeconds);
 
         try {
+            // SECURITY: the knowledge base also holds internal notes, and what
+            // it marks public is not ours to vouch for. Ask for the raw passages
+            // (no KM-side model writing over them) and keep only Heratio's own
+            // help guides, which are published documentation anyway.
             $resp = Http::withHeaders([
                     'Authorization' => 'Bearer '.$key,
                     'Content-Type' => 'application/json',
@@ -61,21 +68,33 @@ class KmContextService
                 ->timeout($timeout)
                 ->post($base.'/api/ask', [
                     'question' => mb_substr($question, 0, 300),
-                    'stream' => false,
+                    'source' => 'heratio',
+                    'raw' => true,
+                    'k' => 8,
                 ]);
 
             if (! $resp->successful()) {
                 return null;
             }
 
-            $answer = trim((string) ($resp->json('answer') ?? ''));
-            if ($answer === '') {
+            $texts = [];
+            foreach ((array) $resp->json('results', []) as $r) {
+                $category = trim(preg_replace('/\s*\[.*\]$/', '', (string) ($r['category'] ?? '')));
+                if (($r['source'] ?? '') !== 'heratio' || ! in_array($category, self::PUBLIC_CATEGORIES, true)) {
+                    continue;
+                }
+                $text = trim((string) ($r['text'] ?? ''));
+                if ($text !== '' && ! in_array($text, $texts, true)) {
+                    $texts[] = $text;
+                }
+            }
+            if ($texts === []) {
                 return null;
             }
 
-            // KM normalises whitespace itself, but keep the snippet tight so it
-            // stays clearly secondary to the placed-object catalogue.
-            $answer = preg_replace('/\s+/', ' ', $answer) ?? $answer;
+            // Keep the snippet tight so it stays clearly secondary to the
+            // placed-object catalogue.
+            $answer = preg_replace('/\s+/', ' ', implode(' ', $texts)) ?? '';
             if (mb_strlen($answer) > self::MAX_SNIPPET_CHARS) {
                 $answer = mb_substr($answer, 0, self::MAX_SNIPPET_CHARS).'...';
             }
