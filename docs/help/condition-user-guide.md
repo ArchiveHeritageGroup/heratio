@@ -77,6 +77,8 @@ It is jurisdiction-neutral and applies to any collection type; condition termino
 2. On the photos page (`/condition/check/{id}/photos`), upload one or more photographs. Each upload is processed automatically (resized thumbnails, EXIF metadata extracted) and stored against the check.
 3. Provide a **photo type** (before, after, detail, damage, overall, other - default `detail`) and an optional **caption** for each photo.
 
+**Who can see condition photos.** Condition photos can show damage, hazards and where objects are kept, so they are never public. A photo opens only for a signed-in user who may read the record its report or check is about. Staff see the photos of draft records; other users see only those of published, unrestricted records. A photo that is not linked to any record opens for staff only. Anyone else, including a visitor who has the photo's address, is refused.
+
 ### Annotate a photo
 
 1. From the photos page, open a photo's annotation screen at `/condition/photo/{id}/annotate`.

@@ -49,6 +49,8 @@ Photos are a critical part of condition documentation. Upload photos directly in
 3. Photos are stored in `uploads/condition_photos/` under the Heratio storage path
 4. Each photo is associated with the specific condition report
 
+**Who can see condition photos.** Condition photos can show damage, hazards and where objects are kept, so they are never public. A photo opens only for a signed-in user who may read the record its report or check is about. Staff see the photos of draft records; other users see only those of published, unrestricted records. A photo that is not linked to any record opens for staff only. Anyone else, including a visitor who has the photo's address, is refused.
+
 ### Photo Annotations
 
 After uploading a photo, you can annotate it to highlight areas of damage or concern:

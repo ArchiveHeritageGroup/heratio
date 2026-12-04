@@ -9,6 +9,8 @@
 
 namespace AhgCore\Services;
 
+use Illuminate\Support\Facades\DB;
+
 /**
  * Which folders below /uploads/ a visitor may fetch files from at all.
  *
@@ -26,7 +28,7 @@ class UploadFolders
 {
     /** Folders whose files are part of public pages. */
     private const PUBLIC = [
-        'r', '3d', '3dmodels', 'animations', 'audio', 'condition_photos', 'heritage', 'images', 'logos',
+        'r', '3d', '3dmodels', 'animations', 'audio', 'heritage', 'images', 'logos',
         'exhibition-ceilings', 'exhibition-floorplans', 'exhibition-floors', 'exhibition-furniture',
         'exhibition-plans', 'exhibition-scans', 'exhibition-tour-audio', 'exhibition-walls',
         'lost-place-3d', 'lost-place-demo', 'repository', 'research-works', 'triposr', 'video', 'waveforms',
@@ -59,6 +61,11 @@ class UploadFolders
         if ($top === 'research' && strtolower($segments[1]) === 'notes' && auth()->check()) {
             return false;
         }
+        // Condition photos show damage, hazards and where things are kept. They
+        // belong to condition reports, which only signed-in users can open.
+        if ($top === 'condition_photos') {
+            return ! self::conditionPhotoReadable((string) end($segments));
+        }
         if (in_array($top, self::PRIVATE, true)) {
             return true;
         }
@@ -68,5 +75,38 @@ class UploadFolders
         }
 
         return ! MediaProtection::isStaff();
+    }
+
+    /**
+     * A condition photo goes to a signed-in user who may read the record its
+     * report or check is about; others also need that record published and
+     * unrestricted. A photo with no known record is for staff only.
+     */
+    private static function conditionPhotoReadable(string $file): bool
+    {
+        $user = auth()->user();
+        if ($user === null || $file === '') {
+            return false;
+        }
+        try {
+            $photo = DB::table('spectrum_condition_photo')->where('filename', $file)
+                ->first(['condition_check_id', 'source_type', 'source_id']);
+            $ioId = null;
+            if ($photo && $photo->condition_check_id) {
+                $ioId = DB::table('spectrum_condition_check')->where('id', $photo->condition_check_id)->value('object_id');
+            } elseif ($photo && $photo->source_type === 'report') {
+                $ioId = DB::table('condition_report')->where('id', $photo->source_id)->value('information_object_id');
+            }
+        } catch (\Throwable $e) {
+            $ioId = null;
+        }
+        if (! $ioId) {
+            return MediaProtection::isStaff($user);
+        }
+        if (! AclService::hasPermission((int) $user->id, 'read', (int) $ioId)) {
+            return false;
+        }
+
+        return MediaProtection::isStaff($user) || app(DisclosureGate::class)->allows((int) $ioId);
     }
 }
