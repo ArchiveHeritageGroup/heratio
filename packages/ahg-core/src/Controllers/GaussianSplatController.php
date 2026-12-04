@@ -52,7 +52,8 @@ class GaussianSplatController extends Controller
     public function showDigitalObject(int $id)
     {
         $do = \Illuminate\Support\Facades\DB::table('digital_object')->where('id', $id)->first();
-        if (! $do || ! $do->name) {
+        // SECURITY: only for viewers who may open the file itself (draft, restricted, protected originals).
+        if (! $do || ! $do->name || ! \AhgCore\Services\DigitalObjectAccess::allows((int) $id)) {
             abort(404);
         }
         $ext = strtolower(pathinfo((string) $do->name, PATHINFO_EXTENSION));
@@ -82,7 +83,8 @@ class GaussianSplatController extends Controller
     public function rawDigitalObject(int $id)
     {
         $do = \Illuminate\Support\Facades\DB::table('digital_object')->where('id', $id)->first();
-        if (! $do || ! $do->name) {
+        // SECURITY: only for viewers who may open the file itself (draft, restricted, protected originals).
+        if (! $do || ! $do->name || ! \AhgCore\Services\DigitalObjectAccess::allows((int) $id)) {
             abort(404);
         }
         $ext = strtolower(pathinfo((string) $do->name, PATHINFO_EXTENSION));

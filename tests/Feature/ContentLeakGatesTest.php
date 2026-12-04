@@ -130,4 +130,26 @@ class ContentLeakGatesTest extends TestCase
 
         $this->assertSame(hash('sha256', 'user:424201'), $resolve->invoke($controller, $request));
     }
+
+    public function test_captions_splats_and_verify_downloads_follow_the_record(): void
+    {
+        foreach ([false, true] as $published) {
+            $ioId = $this->record('Talk '.uniqid(), $published);
+            $doId = $this->digitalObject($ioId, 'video/mp4', 'talk.mp4');
+            $track = DB::table('media_caption_track')->insertGetId([
+                'digital_object_id' => $doId, 'track_type' => 'caption', 'label' => 'English', 'language_code' => 'en',
+                'is_sdh' => 0, 'is_default' => 1, 'active' => 1, 'vtt_content' => "WEBVTT\n\n00:00.000 --> 00:01.000\nsecret words",
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $captions = $this->get('/media-streaming/captions/'.$track);
+            $published ? $captions->assertOk()->assertSee('secret words') : $captions->assertNotFound();
+
+            $splat = $this->digitalObject($ioId, 'application/octet-stream', 'scene.splat');
+            if (! $published) {
+                $this->get('/splat/do/'.$splat.'/raw')->assertNotFound();
+                $this->get('/splat/do/'.$splat)->assertNotFound();
+                $this->get('/verify/'.$doId.'/download')->assertNotFound();
+            }
+        }
+    }
 }

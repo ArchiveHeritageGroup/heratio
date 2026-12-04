@@ -63,6 +63,13 @@ final class VerifyObjectDownloadController extends Controller
      */
     private function denyIfOdrlRestricted(int $digitalObjectId): void
     {
+        // SECURITY (4 Dec 2026): this streams the master, so the viewer must be
+        // allowed to open the file itself: published, unrestricted record, and
+        // the upload gate's redaction / protected-original rules. ODRL alone
+        // let anyone download a draft record's master by id.
+        if (! \AhgCore\Services\DigitalObjectAccess::allows($digitalObjectId)) {
+            abort(404);
+        }
         if (class_exists(\AhgResearch\Services\OdrlService::class)
             && ! app(\AhgResearch\Services\OdrlService::class)->isDigitalObjectPermitted($digitalObjectId, 'use')) {
             abort(403, 'Access denied by rights policy.');

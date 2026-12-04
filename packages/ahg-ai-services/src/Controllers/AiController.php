@@ -61,6 +61,8 @@ class AiController extends Controller
         $this->htrService = $htrService;
         $this->donutService = $donutService;
         $this->llmFinetuneService = $llmFinetuneService;
+        // HTR routes take file and folder paths from the browser: confine them.
+        $this->middleware(\AhgAiServices\Http\Middleware\HtrPathGuard::class);
     }
 
     /**
@@ -3465,13 +3467,9 @@ PY;
         // SECURITY: $path is request-controlled and is served back (incl. a raw
         // fallback below), so confine it to the known image roots - mirrors
         // htrServeImage() - or it is an arbitrary file read (.env, /etc/passwd).
-        $allowed = ['/opt/ahg-ai/', '/tmp/', '/mnt/', '/usr/share/nginx/heratio/FamilySearch/', base_path('fs-metadata-capture').'/'];
-        $real = realpath($path);
-        $ok = false;
-        foreach ($allowed as $prefix) {
-            if ($real && str_starts_with($real, $prefix)) { $ok = true; break; }
-        }
-        if (!$ok) {
+        // Images inside the HTR folders only (HtrPathGuard); the raw fallback
+        // below therefore only ever serves an image.
+        if (!\AhgAiServices\Http\Middleware\HtrPathGuard::allowed($path) || !\AhgAiServices\Http\Middleware\HtrPathGuard::isImage($path)) {
             abort(403, 'Access denied');
         }
 
@@ -5229,13 +5227,8 @@ PY;
             abort(404, 'Image not found');
         }
 
-        // Security: only allow images from known paths
-        $allowed = ['/opt/ahg-ai/', '/tmp/', '/mnt/', '/usr/share/nginx/heratio/FamilySearch/', base_path('fs-metadata-capture').'/'];
-        $ok = false;
-        foreach ($allowed as $prefix) {
-            if (str_starts_with(realpath($path), $prefix)) { $ok = true; break; }
-        }
-        if (!$ok) {
+        // SECURITY: an image inside the HTR folders only (HtrPathGuard).
+        if (!\AhgAiServices\Http\Middleware\HtrPathGuard::allowed($path) || !\AhgAiServices\Http\Middleware\HtrPathGuard::isImage($path)) {
             abort(403, 'Access denied');
         }
 

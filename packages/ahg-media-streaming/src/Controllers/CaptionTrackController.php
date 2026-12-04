@@ -200,6 +200,11 @@ class CaptionTrackController extends Controller
      */
     public function serve(int $trackId): \Illuminate\Http\Response
     {
+        // SECURITY: captions are the recording's words; only for viewers who may open it.
+        $doId = (int) \Illuminate\Support\Facades\DB::table('media_caption_track')->where('id', $trackId)->value('digital_object_id');
+        if (! $doId || ! \AhgCore\Services\DigitalObjectAccess::allows($doId)) {
+            abort(404);
+        }
         $vtt = $this->captionService->getVttBlob($trackId);
 
         if ($vtt === null || $vtt === '') {

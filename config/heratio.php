@@ -81,6 +81,14 @@ return [
     // under the uploads path or any folder a web server serves.
     'condition_sync_path' => env('HERATIO_CONDITION_SYNC_PATH', storage_path('app/condition-sync')),
 
+    // HTR tools: the only folders their file and folder fields may point at
+    // (AhgAiServices HtrPathGuard). Add more with HERATIO_HTR_ROOTS, a comma list.
+    // Never a whole mount (/mnt) or the backups: those fields are browser input.
+    'htr_roots' => array_values(array_filter(array_merge(
+        ['/opt/ahg-ai/htr', base_path('FamilySearch'), base_path('fs-metadata-capture'), storage_path('app')],
+        array_map('trim', explode(',', (string) env('HERATIO_HTR_ROOTS', '')))
+    ))),
+
     // More folders below /uploads/ whose files are public, comma separated. Files
     // in folders the upload gate does not know are for staff only.
     'public_upload_folders' => array_values(array_filter(array_map('trim', explode(',', (string) env('HERATIO_PUBLIC_UPLOAD_FOLDERS', ''))))),
