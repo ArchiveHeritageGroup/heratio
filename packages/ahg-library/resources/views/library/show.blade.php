@@ -198,9 +198,7 @@
       </div>
       <div class="list-group list-group-flush">
         @if(\Illuminate\Support\Facades\Route::has('io.condition'))
-          <a href="{{ route('io.condition', $item->slug) }}" class="list-group-item list-group-item-action small">
-            <i class="fas fa-clipboard-check me-2"></i>{{ __('Condition assessment') }}
-          </a>
+          @include('ahg-condition::partials._condition-link', ['slug' => $item->slug, 'objectId' => $item->id, 'iconClass' => 'me-2'])
         @endif
         @if(\Illuminate\Support\Facades\Route::has('io.spectrum'))
           <a href="{{ route('io.spectrum', $item->slug) }}" class="list-group-item list-group-item-action small">

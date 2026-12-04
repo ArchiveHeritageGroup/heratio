@@ -79,6 +79,25 @@ class ConditionService
         return auth()->check() && \AhgCore\Services\AclService::canAdmin((int) auth()->id());
     }
 
+    /**
+     * How many condition assessments the viewer can see for a record: condition
+     * checks (ConAss ones for staff only) plus condition reports. For the counter
+     * on the record page's "Condition assessment" link; two indexed counts.
+     */
+    public static function countForRecord(int $objectId): int
+    {
+        try {
+            $checks = DB::table('spectrum_condition_check')->where('object_id', $objectId)
+                ->when(! self::seesConass(), fn ($q) => $q->where(fn ($w) => $w->whereNull('material_type')->orWhere('material_type', '!=', 'conass')))
+                ->count();
+            $reports = DB::table('condition_report')->where('information_object_id', $objectId)->count();
+
+            return $checks + $reports;
+        } catch (\Throwable $e) {
+            return 0; // a missing table must not break the record page
+        }
+    }
+
     public function getByConditionBreakdown(): \Illuminate\Support\Collection
     {
         return DB::table('spectrum_condition_check')

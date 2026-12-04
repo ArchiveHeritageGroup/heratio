@@ -92,9 +92,7 @@
           <i class="fas fa-project-diagram me-1"></i> {{ __('Provenance') }}
         </a>
         @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgConditionPlugin'))
-        <a href="{{ route('io.condition', $io->slug) }}" class="list-group-item list-group-item-action small">
-          <i class="fas fa-clipboard-check me-1"></i> {{ __('Condition assessment') }}
-        </a>
+        @include('ahg-condition::partials._condition-link', ['slug' => $io->slug, 'objectId' => $io->id])
         @endif
         @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgSpectrumPlugin'))
         <a href="{{ route('io.spectrum', $io->slug) }}" class="list-group-item list-group-item-action small">

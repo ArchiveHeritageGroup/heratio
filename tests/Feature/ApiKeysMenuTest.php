@@ -99,4 +99,23 @@ class ApiKeysMenuTest extends TestCase
         $this->actingAs($this->user([]));
         $this->get('/user/profile')->assertDontSee(route('condition.sync.index'), false);
     }
+
+    public function test_the_condition_assessment_link_counts_what_the_viewer_may_see(): void
+    {
+        $io = (int) DB::table('object')->insertGetId(['class_name' => 'QubitInformationObject', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('information_object')->insert(['id' => $io, 'source_culture' => 'en', 'lft' => 970000001, 'rgt' => 970000002, 'parent_id' => 1]);
+        DB::table('slug')->insert(['object_id' => $io, 'slug' => 'akm-io-'.$io]);
+        $render = fn () => view('ahg-condition::partials._condition-link', ['slug' => 'akm-io-'.$io, 'objectId' => $io])->render();
+
+        $this->actingAs($this->user([]));
+        $this->assertStringNotContainsString('badge', $render(), 'no assessments, no counter');
+
+        DB::table('condition_report')->insert(['information_object_id' => $io, 'assessment_date' => now()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('spectrum_condition_check')->insert(['object_id' => $io, 'check_date' => now(), 'checked_by' => 'x', 'created_at' => now()]);
+        DB::table('spectrum_condition_check')->insert(['object_id' => $io, 'check_date' => now(), 'checked_by' => 'x', 'material_type' => 'conass', 'created_at' => now()]);
+
+        $this->assertMatchesRegularExpression('/badge[^>]*>2</', $render(), 'a plain user does not count the ConAss check');
+        $this->actingAs($this->user([AclGroup::EDITOR_ID]));
+        $this->assertMatchesRegularExpression('/badge[^>]*>3</', $render());
+    }
 }
