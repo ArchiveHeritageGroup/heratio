@@ -15,9 +15,7 @@
     </div>
   </div>
   <div class="card-footer py-2">
-    <a href="/explorer" class="btn btn-sm btn-outline-success w-100">
-      <i class="fas fa-project-diagram me-1"></i>{{ __('View in Graph Explorer') }}
-    </a>
+    @include('ahg-ric::_graph-explorer-link', ['resourceId' => $resourceId, 'gxClass' => 'btn btn-sm btn-outline-success w-100', 'gxLabel' => __('View in Graph Explorer')])
   </div>
 </section>
 

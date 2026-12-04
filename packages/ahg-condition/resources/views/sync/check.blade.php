@@ -13,7 +13,13 @@
 
 @section('content')
 <div class="container-fluid py-4">
-  <p><a href="{{ route('condition.sync.index') }}">&larr; {{ __('Condition sync') }}</a></p>
+  <p>
+    @if ($slug)
+      <a href="{{ url('/'.$slug) }}">&larr; {{ $title ?: __('Back to the record') }}</a>
+      <span class="text-muted mx-2">|</span>
+    @endif
+    <a href="{{ route('condition.sync.index') }}">{{ __('Condition sync') }}</a>
+  </p>
   <h1 class="h2 mb-1">{{ $title ?: __('Untitled record') }}</h1>
   <p class="text-muted mb-3">
     {{ __('Assessed :date by :who', ['date' => $check->check_date, 'who' => $check->checked_by ?: '-']) }}

@@ -291,6 +291,8 @@ class ConditionSyncTest extends TestCase
         $this->actingAs($this->user([AclGroup::ADMINISTRATOR_ID]));
         $this->get(route('condition.sync.index'))->assertOk()->assertSee('Smuts House Museum');
         $page = $this->get(route('condition.sync.check', $check))->assertOk()->assertSee('tear')->assertSee('<ellipse', false)->assertSee('loss of material');
+        // The back link returns to the record the assessment belongs to.
+        $page->assertSee('href="'.url('/csy-'.$this->record).'"', false);
         // The rectangle is the box between its corners, not a diagonal line.
         $this->assertMatchesRegularExpression('/<rect x="0\\.5311" y="0\\.0752" width="0\\.3598" height="0\\.0812"/', preg_replace('/(\\d\\.\\d{4})\\d+/', '$1', $page->getContent()));
         $this->assertStringNotContainsString('<polyline', $page->getContent());

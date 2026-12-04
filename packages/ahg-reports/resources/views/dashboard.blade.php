@@ -434,11 +434,11 @@
         <div class="card-header bg-secondary text-white"><h5 class="mb-0"><i class="fas fa-heartbeat me-2"></i>{{ __('Condition') }}</h5></div>
         <ul class="list-group list-group-flush">
           <li class="list-group-item"><a href="{{ url('/admin/condition') }}"><i class="fas fa-clipboard-check me-2 text-muted"></i>{{ __('Condition Dashboard') }}</a></li>
-          <li class="list-group-item"><a href="{{ url('/admin/condition/risk') }}"><i class="fas fa-exclamation-triangle me-2 text-muted"></i>{{ __('Risk Assessment') }}</a></li>
-          <li class="list-group-item"><a href="{{ url('/condition/templates') }}"><i class="fas fa-clipboard me-2 text-muted"></i>{{ __('Condition Templates') }}</a></li>
           @if(Route::has('condition.sync.index'))
           <li class="list-group-item"><a href="{{ route('condition.sync.index') }}"><i class="fas fa-sync me-2 text-muted"></i>{{ __('Condition sync (ConAss)') }}</a></li>
           @endif
+          <li class="list-group-item"><a href="{{ url('/admin/condition/risk') }}"><i class="fas fa-exclamation-triangle me-2 text-muted"></i>{{ __('Risk Assessment') }}</a></li>
+          <li class="list-group-item"><a href="{{ url('/condition/templates') }}"><i class="fas fa-clipboard me-2 text-muted"></i>{{ __('Condition Templates') }}</a></li>
         </ul>
       </div>
     </div>
