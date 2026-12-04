@@ -56,12 +56,27 @@
         <i class="fas fa-key me-2"></i>{{ __('Change Password') }}
       </a>
     </li>
+    @if(\Illuminate\Support\Facades\Route::has('api.keys') && ! \AhgCore\Services\AclService::isRepositoryScoped((int) $user->id))
+    <li>
+      <a class="dropdown-item" href="{{ route('api.keys') }}">
+        <i class="fas fa-plug me-2"></i>{{ __('API keys') }}
+      </a>
+    </li>
+    @endif
     @if(\AhgCore\Services\AclService::isAdministrator() || \AhgCore\Services\AclService::isEditor())
     <li>
       <a class="dropdown-item" href="{{ route('user.plugin-preferences') }}">
         <i class="fas fa-puzzle-piece me-2"></i>{{ __('My Plugins') }}
       </a>
     </li>
+    @if(\Illuminate\Support\Facades\Route::has('condition.sync.index') && ! \AhgCore\Services\AclService::isAdministrator())
+    {{-- Administrators have it under AHG Plugins; editors reach it here. --}}
+    <li>
+      <a class="dropdown-item" href="{{ route('condition.sync.index') }}">
+        <i class="fas fa-sync me-2"></i>{{ __('Condition sync') }}
+      </a>
+    </li>
+    @endif
     @endif
 
     {{-- Spectrum Tasks Section - hidden when Spectrum is disabled (its

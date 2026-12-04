@@ -59,6 +59,12 @@ RUN npm run build --silent \
  && chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true \
  && chmod -R 0775 storage bootstrap/cache 2>/dev/null || true
 
+# www-data's home (/var/www) is root-owned, so `artisan tinker` run as www-data
+# failed to make its config folder (ErrorException, logged as a 500). In the
+# image itself, so a rebuild cannot lose it.
+RUN mkdir -p /var/www/.config/psysh /var/www/.local/share/psysh \
+ && chown -R www-data:www-data /var/www/.config /var/www/.local
+
 # --- runtime configs ---------------------------------------------------------
 # ── Build-time AI-leak guard ─────────────────────────────────────────────────
 # Per feedback_ai_remote_only.md: Heratio is an AI client, never a host.

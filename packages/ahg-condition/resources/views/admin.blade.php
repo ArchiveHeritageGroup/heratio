@@ -30,6 +30,9 @@
       <a href="{{ url('/condition/templates') }}" class="btn btn-outline-secondary">
         <i class="fas fa-clipboard me-1"></i>{{ __('Templates') }}
       </a>
+      <a href="{{ route('condition.sync.index') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-sync me-1"></i>{{ __('Condition sync') }}
+      </a>
     </div>
   </div>
 

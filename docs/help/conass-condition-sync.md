@@ -31,7 +31,7 @@ Only a single match is used. Anything else waits in the match queue. The museum 
 
 ## The condition sync screen
 
-Go to **Admin -> Condition sync** (`/admin/condition-sync`). You need to be an administrator or editor.
+Administrators: **AHG Plugins -> Condition sync** in the menu bar. Editors: the user menu (your name) -> **Condition sync**. It is also on the central dashboard and on the condition administration page. The address is `/admin/condition-sync`; you need to be an administrator or editor.
 
 - **Sources** shows each sending service's last sync, its number of calls and how many were refused.
 - **Site profiles**: link each ConAss site profile to its repository once. Until a profile is linked, its assessments wait in the queue.
@@ -46,6 +46,7 @@ On a record's **Condition** tab, ConAss assessments are listed with the other ch
 1. Sign in as an administrator or editor and create an API key with the **condition-sync** permission for the sending service. Only administrators and editors can hold or issue it, and a key stops working for condition sync if its owner stops being one.
 2. Give the key to the operator of the sending service (for ConAss, the CMP sync service). Never put it on a tablet.
 3. Send the field list first, then profiles, then assessments and their photos.
+4. Have the sender identify itself with its own `User-Agent` header (for example `CMP-ConAss-Sync/1.0`). Web servers that filter crawlers often refuse the default agents of programming libraries, such as `Python-urllib`, before Heratio sees the request.
 
 Photos and reports are stored in Heratio's own private folder, `storage/app/condition-sync/`, which no web server serves. An administrator can move it with `HERATIO_CONDITION_SYNC_PATH` in `.env`; keep it outside the uploads folder. On Docker it is on the `heratio-private` volume (`storage/private/condition-sync`), so rebuilding the container keeps the files. If the folder ever moves, send the items again from ConAss: the resend points Heratio at the new location.
 

@@ -82,6 +82,10 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Security') }}</h6></li>
     <li><a class="dropdown-item" href="{{ route('acl.clearances') }}"><i class="fas fa-user-lock me-2"></i>{{ __('Clearances') }}</a></li>
+    @if(\Illuminate\Support\Facades\Route::has('user.browse'))
+    {{-- Each user's API keys are on their user page; your own are under the user menu. --}}
+    <li><a class="dropdown-item" href="{{ route('user.browse') }}" title="{{ __('Open a user to see and revoke their API keys') }}"><i class="fas fa-plug me-2"></i>{{ __('Users and API keys') }}</a></li>
+    @endif
 
     {{-- Research --}}
     <li><hr class="dropdown-divider"></li>
@@ -171,6 +175,9 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Data Entry') }}</h6></li>
     <li><a class="dropdown-item" href="{{ url('/admin/formTemplates') }}"><i class="fas fa-wpforms me-2"></i>{{ __('Form Templates') }}</a></li>
+    @if(Route::has('condition.sync.index'))
+    <li><a class="dropdown-item" href="{{ route('condition.sync.index') }}"><i class="fas fa-sync me-2"></i>{{ __('Condition sync') }}</a></li>
+    @endif
 
     {{-- Media --}}
     @if(Route::has('pointclouds.index'))

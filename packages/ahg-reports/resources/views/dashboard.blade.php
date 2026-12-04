@@ -77,6 +77,9 @@
         @endif
         @if($hasCondition)
         <li><a href="{{ url('/admin/condition') }}"><i class="fas fa-clipboard-check me-2"></i>{{ __('Condition') }}</a></li>
+        @if(Route::has('condition.sync.index'))
+        <li><a href="{{ route('condition.sync.index') }}"><i class="fas fa-sync me-2"></i>{{ __('Condition sync (ConAss)') }}</a></li>
+        @endif
         @endif
         @if($hasDam)
         <li><a href="{{ url('/dam/dashboard') }}"><i class="fas fa-images me-2"></i>{{ __('DAM') }}</a></li>
@@ -433,6 +436,9 @@
           <li class="list-group-item"><a href="{{ url('/admin/condition') }}"><i class="fas fa-clipboard-check me-2 text-muted"></i>{{ __('Condition Dashboard') }}</a></li>
           <li class="list-group-item"><a href="{{ url('/admin/condition/risk') }}"><i class="fas fa-exclamation-triangle me-2 text-muted"></i>{{ __('Risk Assessment') }}</a></li>
           <li class="list-group-item"><a href="{{ url('/condition/templates') }}"><i class="fas fa-clipboard me-2 text-muted"></i>{{ __('Condition Templates') }}</a></li>
+          @if(Route::has('condition.sync.index'))
+          <li class="list-group-item"><a href="{{ route('condition.sync.index') }}"><i class="fas fa-sync me-2 text-muted"></i>{{ __('Condition sync (ConAss)') }}</a></li>
+          @endif
         </ul>
       </div>
     </div>
