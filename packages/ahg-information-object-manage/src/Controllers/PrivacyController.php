@@ -127,7 +127,10 @@ class PrivacyController extends Controller
     public function scan(int $id)
     {
         $io = $this->getIOById($id);
-        if (!$io) {
+        // SECURITY: the scan lists the personal data found in the record, so the
+        // viewer must also be allowed to read that record (repository and record
+        // read rules bind editors too).
+        if (!$io || !\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'read', $id)) {
             abort(404);
         }
 

@@ -34,6 +34,8 @@ All inference is routed through the configured AI service (the AHG AI gateway). 
 
 ## How to use
 
+**Whose records the tools can use.** The AI tools read a record's text and files, so they follow the same read permissions as the record page. If your account's repository or record rules keep you from opening a record, the record tools (entities, summaries, translation, handwriting, suggestions, condition assessments) answer "Object not found" for it, even if you are an editor. The privacy scan page for a record lists the personal data found in it. It needs the same right as saving a scan (update), and read access to that record.
+
 ### Open the dashboard
 
 1. Log in with an account that can reach the admin area.

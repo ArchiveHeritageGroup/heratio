@@ -258,7 +258,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/ai/translate/{id}', [AiController::class, 'translate'])->name('io.ai.translate')->where('id', '[0-9]+');
 
     // Privacy & PII
-    Route::get('/privacy/scan/{id}', [PrivacyController::class, 'scan'])->name('io.privacy.scan')->where('id', '[0-9]+');
+    Route::get('/privacy/scan/{id}', [PrivacyController::class, 'scan'])->name('io.privacy.scan')->middleware('acl:update')->where('id', '[0-9]+'); // shows personal data found: same right as saving it
     Route::post('/privacy/scan/{id}', [PrivacyController::class, 'saveScan'])->name('io.privacy.scan.save')->middleware('acl:update')->where('id', '[0-9]+');
     Route::get('/privacy/redaction/{slug}', [PrivacyController::class, 'redaction'])->name('io.privacy.redaction');
     Route::post('/privacy/redaction/{slug}/save', [PrivacyController::class, 'saveRedactions'])->name('io.privacy.redaction.save')->middleware('acl:update');

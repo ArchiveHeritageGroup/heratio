@@ -152,7 +152,7 @@ while IFS='|' read -r repo live mode; do
     # that is routinely wrong gets ignored, which is worse than no check.
     if [ ! -r "$live" ]; then
         UNREADABLE=$((UNREADABLE + 1))
-        say "  \033[33munreadable\033[0m      $live (run as root to compare)"
+        say "  \033[33munreadable\033[0m      $live (compare with sudo diff)"
         continue
     fi
 
@@ -202,7 +202,7 @@ if [ "$DRIFT" = "1" ]; then
             say "  drift unchanged since the last alert - not re-notifying"
         else
             title="Host config drift detected"
-            body="Tracked host config no longer matches this box: ${drifted}. Run bin/check-config-drift --diff as root, then decide which side is right - the live copy is usually the one that works."
+            body="Tracked host config no longer matches this box: ${drifted}. Run bin/check-config-drift --diff as www-data (sudo diff for root-only files), then decide which side is right - the live copy is usually the one that works."
             raised=0
             if [ -x "$REPORTER" ]; then
                 # Shared reporter: writes the bus notification AND opens a CallHub
@@ -246,7 +246,7 @@ JSON
 fi
 
 msg="\033[32mno drift\033[0m ($CHECKED compared, $SKIPPED not installed here"
-[ "$UNREADABLE" -gt 0 ] && msg="$msg, $UNREADABLE unreadable - rerun as root for full cover"
+[ "$UNREADABLE" -gt 0 ] && msg="$msg, $UNREADABLE unreadable - compare those with sudo diff"
 say "$msg)"
 if [ "$NOTIFY" = "1" ] && [ -f "$STATE" ]; then
     rm -f "$STATE" 2>/dev/null && say "  (a previously alerted drift has cleared - alert state reset)"

@@ -50,6 +50,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            // The CSRF-exempt routes below that act for a session refuse
+            // writes another site sent (Origin / Sec-Fetch-Site).
+            \App\Http\Middleware\RefuseCrossSiteWrites::class,
             \App\Http\Middleware\SetLocale::class,
             // H05: canonical and robots hints for browse, search, print and export addresses.
             \App\Http\Middleware\SearchIndexHints::class,
@@ -125,9 +128,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // IIIF Web Annotations REST API (#100). Called by the
             // mirador-annotations plugin from within the embedded viewer;
             // the plugin's fetch shape doesn't know about Laravel CSRF.
-            // Endpoint is session-auth-gated for writes (auth.required
-            // middleware on POST/PUT/DELETE) so cross-site forgery is
-            // already blocked at the auth layer.
+            // Signing in does not stop forgery (a forged request carries the
+            // session), so RefuseCrossSiteWrites refuses writes another site
+            // sent to these paths, the uploads and publish-request below.
             'api/annotations',
             'api/annotations/*',
             // OAI-PMH 2.0 spec mandates POST verb support (#655 Phase 2).
@@ -145,8 +148,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Digital-object AJAX uploads. The AtoM-migrated multiFileUpload
             // widget (and the single-file uploader) POST files via XHR without a
             // Laravel CSRF token, so they 419'd ("upload failed"). Both endpoints
-            // are session-auth + acl:create gated, so forgery is blocked at the
-            // auth/authorisation layer. heratio multiFileUpload fix.
+            // are session-auth + acl:create gated; cross-site writes are refused
+            // by RefuseCrossSiteWrites. The * also matches
+            // informationobject/{slug}/findingaid/upload. multiFileUpload fix.
             'informationobject/*/upload',
             'informationobject/*/multiFileUpload/store',
         ]);

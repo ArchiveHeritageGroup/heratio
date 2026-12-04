@@ -94,11 +94,18 @@ echo "=== heratio deploy ($BR) $(date) ==="
 echo "    target app: $APP"
 echo "    database:   $DB"
 echo "    health url: ${APP_URL:-<unset>}"
-git config --global --add safe.directory "$APP" 2>/dev/null || true
+# SECURITY: the app tree belongs to www-data, and the web server can write to
+# it. Anything that runs code from it - git (hooks, and .git/config settings such
+# as core.fsmonitor run even on `git status`), composer scripts (they boot
+# artisan), npm (package scripts, vite.config.js) - therefore runs as www-data,
+# never as root. Root only takes the backup, fixes ownership and locks.
+DEPLOY_HOME="$APP/storage/deploy-home"
+mkdir -p "$DEPLOY_HOME" && chown www-data:www-data "$DEPLOY_HOME"
+as_app() { sudo -u www-data env HOME=/var/www COMPOSER_HOME="$DEPLOY_HOME/composer" npm_config_cache="$DEPLOY_HOME/npm" "$@"; }
 
 # Guard: refuse if TRACKED files are modified/staged (untracked files are fine).
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-  echo "ABORT: live has uncommitted tracked changes:"; git status --short --untracked-files=no; exit 1
+if [ -n "$(as_app git status --porcelain --untracked-files=no)" ]; then
+  echo "ABORT: live has uncommitted tracked changes:"; as_app git status --short --untracked-files=no; exit 1
 fi
 
 # Safety: snapshot the live DB BEFORE pulling new code. Taken pre-pull so the new
@@ -156,19 +163,24 @@ fi
 find "$BACKUP_DIR" -name 'pre-deploy-*.sql.gz' -mtime +14 -delete 2>/dev/null || true
 
 echo "--- fetch + fast-forward to origin/$BR ---"
-git fetch origin --prune || { echo "fetch failed"; exit 1; }
-git checkout "$BR" 2>/dev/null || { echo "checkout $BR failed"; exit 1; }
-if ! git merge-base --is-ancestor HEAD "origin/$BR"; then
+# Older deploys ran these steps as root: hand anything they left back first.
+chown -R www-data:www-data "$APP/.git"
+for d in vendor node_modules public/build; do
+  [ -d "$APP/$d" ] && find "$APP/$d" ! -user www-data -exec chown -h www-data:www-data {} +
+done
+as_app git fetch origin --prune || { echo "fetch failed"; exit 1; }
+as_app git checkout "$BR" 2>/dev/null || { echo "checkout $BR failed"; exit 1; }
+if ! as_app git merge-base --is-ancestor HEAD "origin/$BR"; then
   echo "ABORT: HEAD diverges from origin/$BR (not fast-forwardable)"; exit 1
 fi
-git pull --ff-only origin "$BR" || { echo "pull failed"; exit 1; }
-echo "now at: $(git log --oneline -1)"
+as_app git pull --ff-only origin "$BR" || { echo "pull failed"; exit 1; }
+echo "now at: $(as_app git log --oneline -1)"
 
-echo "--- composer + assets ---"
-COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-progress || { echo "composer failed"; exit 1; }
-npm ci --no-progress && npm run build || { echo "npm build failed"; exit 1; }
+echo "--- composer + assets (as www-data) ---"
+as_app composer install --no-interaction --no-progress || { echo "composer failed"; exit 1; }
+as_app npm ci --no-progress && as_app npm run build || { echo "npm build failed"; exit 1; }
 
-# runtime-writable dirs back to www-data (composer/npm ran as root)
+# runtime-writable dirs back to www-data (in case anything else wrote there as root)
 chown -R www-data:www-data "$APP/storage" "$APP/bootstrap/cache"
 
 # ...and the git metadata + tracked files, for the same reason. composer can
@@ -179,9 +191,8 @@ chown -R www-data:www-data "$APP/storage" "$APP/bootstrap/cache"
 # would then have rolled the app back 315 releases - so deploys moved to manual
 # pulls, which skip the baseline rebase below, which let the 02:00 demo reset
 # roll the schema back nightly for a month before anyone noticed. One ownership
-# slip, five symptoms. Scoped to tracked files + their directories; vendor/ and
-# node_modules/ stay root-owned since git does not manage them and chowning
-# ~3M files would cost minutes for no benefit.
+# slip, five symptoms. Git, composer and npm now run as www-data, so this is
+# a safety net for anything else that wrote here as root.
 chown -R www-data:www-data "$APP/.git"
 ( cd "$APP" && sudo -u www-data git ls-files -z 2>/dev/null | xargs -0 -r chown www-data:www-data ) || true
 ( cd "$APP" && sudo -u www-data git ls-files -z 2>/dev/null | xargs -0 -r -n1 dirname \

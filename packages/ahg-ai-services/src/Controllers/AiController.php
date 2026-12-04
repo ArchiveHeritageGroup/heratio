@@ -407,6 +407,9 @@ class AiController extends Controller
 
         $text     = $request->input('text');
         $objectId = $request->input('object_id');
+        if ($objectId && ($fenced = $this->aiFence((int) $objectId))) {
+            return $fenced;
+        }
 
         $startTime = microtime(true);
         // Issue #61 Phase 2a: route through extractAndRecord when we have a
@@ -690,6 +693,9 @@ class AiController extends Controller
      */
     public function nerGetEntities(int $id)
     {
+        if ($fenced = $this->aiFence($id)) {
+            return $fenced;
+        }
         $entities = DB::table('ahg_ner_entity')
             ->where('object_id', $id)
             ->where('status', 'pending')
@@ -1068,6 +1074,9 @@ class AiController extends Controller
      */
     public function nerPdfOverlay(int $id)
     {
+        if ($fenced = $this->aiFence($id)) {
+            return $fenced;
+        }
         $culture = app()->getLocale();
         $object  = $this->getInformationObject($id, $culture);
         if (!$object) {
@@ -1128,6 +1137,9 @@ class AiController extends Controller
      */
     public function nerGetApprovedEntities(int $id)
     {
+        if ($fenced = $this->aiFence($id)) {
+            return $fenced;
+        }
         $culture = app()->getLocale();
 
         $entities = DB::table('ahg_ner_entity')
@@ -1196,6 +1208,12 @@ class AiController extends Controller
      */
     private function aiFence(int $id)
     {
+        // SECURITY: the AI tools read the record's text and files, so they
+        // follow the record page's read rule. Editors pass /admin/ai, but
+        // repository or record read rules can still fence them off a record.
+        if (! \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'read', $id)) {
+            return response()->json(['success' => false, 'error' => 'Object not found'], 404);
+        }
         if (! \AhgCore\Services\TermProtocolGate::isModelEligible($id)) {
             return response()->json([
                 'success' => false,
@@ -1528,6 +1546,9 @@ class AiController extends Controller
         if (!$suggestion) {
             return response()->json(['success' => false, 'error' => 'Suggestion not found']);
         }
+        if ($fenced = $this->aiFence((int) $suggestion->object_id)) {
+            return $fenced;
+        }
 
         $objectTitle = DB::table('information_object_i18n')
             ->where('id', $suggestion->object_id)
@@ -1599,6 +1620,9 @@ class AiController extends Controller
      */
     public function suggestObject(Request $request, int $id)
     {
+        if ($fenced = $this->aiFence($id)) {
+            return $fenced;
+        }
         $status = $request->input('status');
 
         $query = DB::table('ahg_ai_suggestion')->where('object_id', $id);
@@ -3053,6 +3077,7 @@ class AiController extends Controller
             ->where('a.id', $id)
             ->first(['a.*', I18nFallback::col('io', 'title', 'object_title'), 's.slug as object_slug', 'u.username as proposed_by', 'r.username as decided_by']);
         abort_unless($a, 404);
+        abort_unless(\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'read', (int) $a->information_object_id), 404);
         $status = $a->review_status ?? ($a->is_confirmed ? 'confirmed' : 'pending');
         $damages = DB::table('ahg_ai_condition_damage')->where('assessment_id', $id)->orderBy('id')->get();
         $labels = fn (string $group) => DB::table('ahg_dropdown')->where('taxonomy', $group)->pluck('label', 'code')->all();
@@ -3242,9 +3267,11 @@ PY;
     public function htrSaveFsConfig(Request $request)
     {
         $request->validate([
-            'fs_client_id' => 'required|string|max:255',
-            'fs_username' => 'required|string|max:255',
-            'fs_password' => 'required|string|max:255',
+            // SECURITY: these land in .env. A line break would let a value
+            // write extra settings, so control characters are refused.
+            'fs_client_id' => ['required', 'string', 'max:255', 'not_regex:/[\x00-\x1F\x7F]/'],
+            'fs_username' => ['required', 'string', 'max:255', 'not_regex:/[\x00-\x1F\x7F]/'],
+            'fs_password' => ['required', 'string', 'max:255', 'not_regex:/[\x00-\x1F\x7F]/'],
         ]);
 
         // Update .env file
@@ -3258,10 +3285,13 @@ PY;
         ];
 
         foreach ($mappings as $key => $value) {
+            // Quoted and escaped, so spaces, # and $ survive; the callback keeps
+            // $ in the value from being read as a pattern reference.
+            $line = $key.'="'.addcslashes((string) $value, '\\"$').'"';
             if (preg_match("/^{$key}=.*/m", $envContent)) {
-                $envContent = preg_replace("/^{$key}=.*/m", "{$key}={$value}", $envContent);
+                $envContent = preg_replace_callback("/^{$key}=.*/m", fn () => $line, $envContent);
             } else {
-                $envContent .= "\n{$key}={$value}";
+                $envContent .= "\n".$line;
             }
         }
 

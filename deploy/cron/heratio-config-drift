@@ -1,9 +1,11 @@
 # Heratio host-config drift check (#1465).
 #
 # Compares the config tracked in the repo (deploy/, config/cantaloupe/) against
-# what is installed on this box. Runs as ROOT so it can read /usr/local/sbin/*
-# (mode 0750) - as www-data those three are reported "unreadable" and skipped,
-# which is honest but leaves a gap.
+# what is installed on this box. Runs as www-data, NOT root: the script lives in
+# the app tree, which www-data can write, so root running it would run whatever
+# www-data put there. The cost: the root-only files in /usr/local/sbin (mode
+# 0750) are reported "unreadable" and skipped - honest, and a smaller gap than
+# a root path into the web server's files.
 #
 # Weekly is deliberate: drift accrues over months, not hours. The failure this
 # guards against went unnoticed from 2026-07-10 to 2026-08-12.
@@ -14,4 +16,6 @@
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 MAILTO=""
-0 7 * * 1 root /usr/share/nginx/heratio/bin/check-config-drift --notify >> /var/log/heratio-config-drift.log 2>&1
+# www-data cannot write /var/spool/workbench/ itself; keep the last-alert marker in storage.
+CONFIG_DRIFT_STATE=/usr/share/nginx/heratio/storage/app/config-drift.last
+0 7 * * 1 www-data /usr/share/nginx/heratio/bin/check-config-drift --notify >> /usr/share/nginx/heratio/storage/logs/config-drift.log 2>&1

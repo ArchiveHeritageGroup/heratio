@@ -137,7 +137,7 @@ site's saturation cannot take the others down. See `docs/ops/fpm-pool-isolation.
 | `heratio-schedule` | every minute | Laravel scheduler (`schedule:run`) |
 | `ahg-facet-cache` | `0,4-23` hourly | GLAM browse facet cache |
 | `mysql-full-dump` | **01:00** | Full host MySQL dump |
-| `heratio-config-drift` | Mon 07:00 | `bin/check-config-drift --notify` |
+| `heratio-config-drift` | Mon 07:00 | `bin/check-config-drift --notify`, as www-data |
 
 The facet cache deliberately skips 01:00-03:00. It used to fire at 01:00:01 and rebuild
 `display_facet_cache` in the same second the dump started, which killed the dump with
@@ -226,6 +226,15 @@ sudo HERATIO_APP=/usr/share/nginx/<instance> /usr/local/sbin/heratio-deploy.sh
 Its stages: **pre-deploy dump** (aborts if it cannot take a verified one) → fast-forward
 pull → composer + assets → `migrate` + cache rebuild → restart queue workers → clear
 compiled manifests + **restart** php-fpm → health check → rebase the demo baseline.
+
+The script is started with `sudo`, but only the backup, file ownership and locking run as
+root. Git, composer and npm run as `www-data`. The web server can write to the app folder,
+so root must never run code from it: git hooks and `.git/config`, composer scripts and
+`vite.config.js` all execute code. The first deploy after this change hands `vendor/`,
+`node_modules/` and `public/build/` to www-data, so it takes a few minutes longer. For the
+same reason the weekly config-drift check runs as www-data. It then reports the root-only
+files in `/usr/local/sbin` as "unreadable"; compare those by hand with `sudo diff`
+against the repo copy in `deploy/sbin/` when needed (diff only reads, it runs nothing).
 
 **Do not deploy during the 01:00 window.** The host MySQL dump runs then, and a deploy
 that alters a table mid-dump kills it.
