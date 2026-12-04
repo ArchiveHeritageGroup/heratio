@@ -15,6 +15,8 @@ class AhgConditionServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__ . '/../../routes/web.php');
+        // ConAss condition sync API: key-only, no web/session middleware.
+        \Illuminate\Support\Facades\Route::group([], __DIR__ . '/../../routes/api.php');
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'ahg-condition');
 
         // Replaces the DELIMITER //CREATE PROCEDURE

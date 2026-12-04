@@ -24,6 +24,18 @@ Route::middleware(['auth', 'admin'])->prefix('condition')->group(function () {
     Route::get('/list', [ConditionController::class, 'list'])->name('condition.list');
 });
 
+// ConAss condition sync: dashboard, profile links, match queue, synced checks.
+Route::middleware(['auth', 'admin'])->prefix('admin/condition-sync')->group(function () {
+    $c = \AhgCondition\Controllers\ConditionSyncAdminController::class;
+    Route::get('/', [$c, 'index'])->name('condition.sync.index');
+    Route::post('/profile/{id}', [$c, 'linkProfile'])->name('condition.sync.profile')->whereNumber('id');
+    Route::post('/queue/{id}', [$c, 'resolve'])->name('condition.sync.resolve')->whereNumber('id');
+    Route::post('/queue-retry', [$c, 'retry'])->name('condition.sync.retry');
+    Route::get('/check/{id}', [$c, 'check'])->name('condition.sync.check')->whereNumber('id');
+    Route::get('/photo/{id}', [$c, 'photo'])->name('condition.sync.photo')->whereNumber('id');
+    Route::get('/report/{id}', [$c, 'report'])->name('condition.sync.report')->whereNumber('id');
+});
+
 // Dashboard URL alias under /admin/condition (matches reports dashboard link)
 Route::middleware(['auth', 'admin'])->prefix('admin/condition')->group(function () {
     Route::get('/', [ConditionController::class, 'admin'])->name('admin.condition');

@@ -65,8 +65,18 @@ class ConditionService
     {
         return DB::table('spectrum_condition_check')
             ->where('object_id', $objectId)
+            ->when(! self::seesConass(), fn ($q) => $q->where(fn ($w) => $w->whereNull('material_type')->orWhere('material_type', '!=', 'conass')))
             ->orderByDesc('check_date')
             ->get();
+    }
+
+    /**
+     * ConAss condition data (synced checks and photos) is for administrators
+     * and editors only; other signed-in users see the rest of the module.
+     */
+    public static function seesConass(): bool
+    {
+        return auth()->check() && \AhgCore\Services\AclService::canAdmin((int) auth()->id());
     }
 
     public function getByConditionBreakdown(): \Illuminate\Support\Collection
@@ -85,6 +95,7 @@ class ConditionService
             ->leftJoin('slug', 'cc.object_id', '=', 'slug.object_id')
             ->select('cc.*', I18nFallback::col('ioi', 'title', 'object_title'), 'slug.slug as object_slug')
             ->where('cc.id', $id)
+            ->when(! self::seesConass(), fn ($q) => $q->where(fn ($w) => $w->whereNull('cc.material_type')->orWhere('cc.material_type', '!=', 'conass')))
             ->first();
     }
 
@@ -184,6 +195,7 @@ class ConditionService
     {
         return DB::table('spectrum_condition_photo')
             ->where('condition_check_id', $checkId)
+            ->when(! self::seesConass(), fn ($q) => $q->where('source_type', '!=', 'conass'))
             ->orderBy('sort_order')
             ->get();
     }
@@ -236,7 +248,9 @@ class ConditionService
 
     public function getPhoto(int $id): ?object
     {
-        return DB::table('spectrum_condition_photo')->where('id', $id)->first();
+        return DB::table('spectrum_condition_photo')->where('id', $id)
+            ->when(! self::seesConass(), fn ($q) => $q->where('source_type', '!=', 'conass'))
+            ->first();
     }
 
     public function getAnnotations(int $photoId): array

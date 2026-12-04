@@ -74,6 +74,10 @@ class ConditionController extends Controller
             ]);
         }
 
+        // ConAss assessments (condition sync) are for administrators and editors only.
+        $seesConass = \AhgCondition\Services\ConditionService::seesConass();
+        $spectrum = collect($spectrum)->filter(fn ($sc) => ($sc->material_type ?? null) !== 'conass' || $seesConass)->values();
+
         foreach ($spectrum as $sc) {
             $checks->push((object) [
                 'id'               => $sc->id,
@@ -82,7 +86,7 @@ class ConditionController extends Controller
                 'check_type'       => $sc->check_reason ?? 'spectrum',
                 'assessor'         => $sc->checked_by,
                 'notes'            => $sc->condition_note ?? $sc->condition_notes ?? null,
-                'source'           => 'spectrum',
+                'source'           => ($sc->material_type ?? null) === 'conass' ? 'conass' : 'spectrum',
             ]);
         }
 
@@ -222,7 +226,8 @@ class ConditionController extends Controller
     public function spectrumShow(int $id)
     {
         $check = DB::table('spectrum_condition_check')->where('id', $id)->first();
-        if (!$check) {
+        // ConAss checks (condition sync) are for administrators and editors only.
+        if (!$check || (($check->material_type ?? null) === 'conass' && !\AhgCondition\Services\ConditionService::seesConass())) {
             abort(404);
         }
 

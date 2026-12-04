@@ -77,6 +77,10 @@ return [
     // uploads path: that is shared with another system that serves it to the web.
     'finding_aids_path' => env('HERATIO_FINDING_AIDS_PATH', storage_path('app/finding-aids')),
 
+    // Condition sync (ConAss): photos and final reports. Staff only, so never
+    // under the uploads path or any folder a web server serves.
+    'condition_sync_path' => env('HERATIO_CONDITION_SYNC_PATH', storage_path('app/condition-sync')),
+
     // More folders below /uploads/ whose files are public, comma separated. Files
     // in folders the upload gate does not know are for staff only.
     'public_upload_folders' => array_values(array_filter(array_map('trim', explode(',', (string) env('HERATIO_PUBLIC_UPLOAD_FOLDERS', ''))))),

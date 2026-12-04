@@ -15,6 +15,8 @@ The module is built around four screens:
 1. **Condition dashboard** - statistics and recent activity.
 2. **Risk assessment dashboard** - at-risk objects (poor and critical).
 3. **Photos and annotation** - upload, view, annotate, and delete condition photographs.
+
+Assessments captured on site with the ConAss tablet app arrive through the condition sync and are for administrators and editors only. See [ConAss condition sync](conass-condition-sync.md).
 4. **Templates** - browse reusable condition-assessment templates.
 
 It is jurisdiction-neutral and applies to any collection type; condition terminology is supplied through site-configurable vocabulary and dropdown tables rather than hardcoded lists.

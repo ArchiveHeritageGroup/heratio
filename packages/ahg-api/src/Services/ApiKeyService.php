@@ -100,6 +100,7 @@ class ApiKeyService
         'publish:write' => 'Publish and unpublish records',
         'batch' => 'Batch operations',
         'oai' => 'Harvest over OAI-PMH',
+        'condition-sync' => 'Send condition assessments, photos and reports from ConAss (server to server)',
     ];
 
     /**

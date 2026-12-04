@@ -100,6 +100,12 @@ class ApiAuthenticate
             $scopes = array_values(array_intersect($scopes, ['read']));
         }
 
+        // Condition data is staff-only: the key loses condition-sync the day
+        // its owner is no longer an administrator or editor.
+        if (! in_array('condition-sync', $owner, true)) {
+            $scopes = array_values(array_diff($scopes, ['condition-sync']));
+        }
+
         $request->attributes->set('api_key_id', $apiKey->id);
         $request->attributes->set('api_user_id', $apiKey->user_id);
         $request->attributes->set('api_scopes', $scopes);
@@ -181,6 +187,8 @@ class ApiAuthenticate
         }
         if ($userId && \AhgCore\Services\AclService::canAdmin($userId)) {
             $scopes[] = 'batch';
+            // Condition data is for staff only (ConAss sync).
+            $scopes[] = 'condition-sync';
         }
 
         return $scopes;

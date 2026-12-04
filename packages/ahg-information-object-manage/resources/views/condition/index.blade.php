@@ -133,7 +133,11 @@
                   <td>{{ $check->assessor ?? '-' }}</td>
                   <td>{{ \Illuminate\Support\Str::limit($check->notes ?? '', 80) }}</td>
                   <td class="text-end">
-                    @if(($check->source ?? '') === 'spectrum')
+                    @if(($check->source ?? '') === 'conass')
+                      <a href="{{ route('condition.sync.check', ['id' => $check->id ?? 0]) }}" class="btn btn-sm btn-outline-primary" title="{{ __('ConAss assessment: fields, photos with marks, final reports') }}">
+                        <i class="fas fa-eye me-1"></i>{{ __('View') }}
+                      </a>
+                    @elseif(($check->source ?? '') === 'spectrum')
                       <a href="{{ route('io.condition.spectrum.show', ['id' => $check->id ?? 0]) }}" class="btn btn-sm btn-outline-primary" title="{{ __('View Report') }}">
                         <i class="fas fa-eye me-1"></i>{{ __('View') }}
                       </a>
