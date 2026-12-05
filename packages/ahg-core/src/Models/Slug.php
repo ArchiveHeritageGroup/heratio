@@ -24,8 +24,12 @@ class Slug extends Model
      * DB::table('slug')->where('slug', $slug)->value('object_id') lookups
      * repeated across the packages; callers move over package by package.
      */
-    public static function idFor(string $slug): ?int
+    public static function idFor(?string $slug): ?int
     {
+        if ($slug === null) {
+            return null;
+        }
+
         $id = static::query()->where('slug', $slug)->value('object_id');
 
         return $id === null ? null : (int) $id;

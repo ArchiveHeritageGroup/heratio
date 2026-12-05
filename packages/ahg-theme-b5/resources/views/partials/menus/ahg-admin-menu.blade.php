@@ -104,7 +104,7 @@
     <li><a class="dropdown-item" href="{{ route('settings.error-log') }}"><i class="fas fa-exclamation-triangle me-2"></i>{{ __('Error Log') }}</a></li>
 
     {{-- RiC (gated by ahgRicExplorerPlugin) --}}
-    @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgRicExplorerPlugin'))
+    @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgRicExplorerPlugin'))
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('RiC') }}</h6></li>
     <li><a class="dropdown-item" href="{{ route('ric.index') }}"><i class="fas fa-sitemap me-2"></i>{{ __('RiC Dashboard') }}</a></li>
@@ -135,7 +135,7 @@
     {{-- Data Quality (Data Migration gated by ahgDataMigrationPlugin; Dedupe always shown) --}}
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Data Quality') }}</h6></li>
-    @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgDataMigrationPlugin'))
+    @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgDataMigrationPlugin'))
     <li><a class="dropdown-item" href="{{ route('data-migration.index') }}"><i class="fas fa-exchange-alt me-2"></i>{{ __('Data Migration') }}</a></li>
     @endif
     <li><a class="dropdown-item" href="{{ route('dedupe.index') }}"><i class="fas fa-clone me-2"></i>{{ __('Duplicate Detection') }}</a></li>
@@ -163,7 +163,7 @@
     <li><a class="dropdown-item" href="{{ route('doi.queue') }}"><i class="fas fa-stream me-2"></i>{{ __('Minting Queue') }}</a></li>
 
     {{-- Heritage (gated by ahgHeritageAccountingPlugin) --}}
-    @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgHeritageAccountingPlugin'))
+    @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgHeritageAccountingPlugin'))
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Heritage') }}</h6></li>
     <li><a class="dropdown-item" href="{{ route('heritage.admin') }}"><i class="fas fa-landmark me-2"></i>{{ __('Admin') }}</a></li>
@@ -228,7 +228,7 @@
     {{-- Maintenance (Backup/Restore gated by ahgBackupPlugin; Jobs always shown) --}}
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Maintenance') }}</h6></li>
-    @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgBackupPlugin'))
+    @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgBackupPlugin'))
     <li><a class="dropdown-item" href="{{ route('backup.index') }}"><i class="fas fa-download me-2"></i>{{ __('Backup') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('backup.restore') }}"><i class="fas fa-upload me-2"></i>{{ __('Restore') }}</a></li>
     @endif

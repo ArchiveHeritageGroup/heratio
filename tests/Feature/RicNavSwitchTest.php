@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use AhgCore\Services\AhgSettingsService;
-use AhgCore\Services\MenuService;
+use AhgCore\Services\MenuTreeReader;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -36,13 +36,13 @@ class RicNavSwitchTest extends TestCase
 
     public function test_switch_hides_menu_but_not_ric(): void
     {
-        if (! MenuService::isPluginEnabled('ahgRicExplorerPlugin')) {
+        if (! MenuTreeReader::isPluginEnabled('ahgRicExplorerPlugin')) {
             $this->markTestSkipped('RiC plugin not enabled on this database');
         }
         $this->set('1');
-        $this->assertTrue(MenuService::ricInNav());
+        $this->assertTrue(MenuTreeReader::ricInNav());
         $this->set('0');
-        $this->assertFalse(MenuService::ricInNav());
-        $this->assertTrue(MenuService::isPluginEnabled('ahgRicExplorerPlugin'));
+        $this->assertFalse(MenuTreeReader::ricInNav());
+        $this->assertTrue(MenuTreeReader::isPluginEnabled('ahgRicExplorerPlugin'));
     }
 }

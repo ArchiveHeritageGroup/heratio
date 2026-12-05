@@ -79,7 +79,7 @@ class FilePlanController extends Controller
         $parentNodes = $this->filePlanService->getNodesForDropdown();
         $parentId = $request->query('parent_id');
 
-        return view('ahg-records::fileplan.create', compact('parentNodes', 'parentId'));
+        return view('ahg-records::fileplan.create', compact('parentNodes', 'parentId') + ['statusOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_status', []), 'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_disposal_action', [])]);
     }
 
     /**
@@ -148,7 +148,7 @@ class FilePlanController extends Controller
 
         $parentNodes = $this->filePlanService->getNodesForDropdown();
 
-        return view('ahg-records::fileplan.edit', compact('node', 'parentNodes'));
+        return view('ahg-records::fileplan.edit', compact('node', 'parentNodes') + ['statusOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_status', []), 'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_disposal_action', [])]);
     }
 
     /**

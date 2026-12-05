@@ -58,12 +58,6 @@ final class PreservationTimelineService
 {
     use ResolvesProvenanceObject;
 
-    /** Publication status taxonomy: status.type_id for "publication status". */
-    private const PUBLICATION_STATUS_TYPE_ID = 158;
-
-    /** status.status_id value that means "Published" (same gate as GLAM browse). */
-    private const PUBLISHED_STATUS_ID = 160;
-
     /** The AtoM/Qubit root information object - never a real, reportable record. */
     private const ROOT_OBJECT_ID = 1;
 
@@ -777,7 +771,7 @@ final class PreservationTimelineService
                 return null;
             }
 
-            if (! $this->isPublished($id)) {
+            if (! \AhgCore\Services\DisclosureGate::isPublished($id)) {
                 return null;
             }
 
@@ -792,25 +786,6 @@ final class PreservationTimelineService
         }
     }
 
-
-    /**
-     * The published gate: a published row has a status entry with the
-     * publication type (158) and the Published status id (160). Identical
-     * contract to the public GLAM browse, the authenticity report, and the
-     * inference explorer.
-     */
-    private function isPublished(int $informationObjectId): bool
-    {
-        if (! $this->tableExists('status')) {
-            return false;
-        }
-
-        return DB::table('status')
-            ->where('object_id', $informationObjectId)
-            ->where('type_id', self::PUBLICATION_STATUS_TYPE_ID)
-            ->where('status_id', self::PUBLISHED_STATUS_ID)
-            ->exists();
-    }
 
 
     /* ----------------------------------------------------------------- *

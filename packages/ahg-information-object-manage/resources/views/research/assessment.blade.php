@@ -111,15 +111,7 @@
                 <div class="mb-3">
                     <label class="form-label">{{ __('Metric Type *') }}</label>
                     <select name="metric_type" class="form-select" required>
-                        <option value="accuracy">{{ __('Accuracy') }}</option>
-                        <option value="completeness">{{ __('Completeness') }}</option>
-                        <option value="consistency">{{ __('Consistency') }}</option>
-                        <option value="timeliness">{{ __('Timeliness') }}</option>
-                        <option value="relevance">{{ __('Relevance') }}</option>
-                        <option value="readability">{{ __('Readability') }}</option>
-                        <option value="ocr_confidence">{{ __('OCR Confidence') }}</option>
-                        <option value="ner_confidence">{{ __('NER Confidence') }}</option>
-                        <option value="other">{{ __('Other') }}</option>
+                        @include('ahg-core::components.dropdown-options', ['options' => $metricTypeOptions, 'selected' => old('metric_type')])
                     </select>
                 </div>
                 <div class="row mb-3">

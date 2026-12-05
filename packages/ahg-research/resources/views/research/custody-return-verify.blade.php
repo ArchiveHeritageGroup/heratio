@@ -20,7 +20,7 @@
                 <div class="col-md-4"><label class="form-label">{{ __('Checked Out') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="text" class="form-control" value="{{ $checkout->checkout_date ?? '' }}" readonly></div>
                 <div class="col-md-4"><label class="form-label">{{ __('Expected Return') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="text" class="form-control" value="{{ $checkout->expected_return ?? '' }}" readonly></div>
                 <div class="col-md-4"><label class="form-label">{{ __('Return Condition') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
-                    <select name="return_condition" class="form-select" required><option value="good">{{ __('Good') }}</option><option value="fair">{{ __('Fair') }}</option><option value="damaged">{{ __('Damaged') }}</option><option value="missing_pages">{{ __('Missing Pages') }}</option></select>
+                    <select name="return_condition" class="form-select" required>@include('ahg-core::components.dropdown-options', ['options' => $returnConditionOptions, 'selected' => old('return_condition')])</select>
                 </div>
             </div>
             <div class="mb-3"><label class="form-label">{{ __('Return Notes') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><textarea name="return_notes" class="form-control" rows="2"></textarea></div>

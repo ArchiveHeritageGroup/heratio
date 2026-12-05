@@ -121,7 +121,9 @@ class LoanController extends Controller
 
         $validTransitions = $this->service->getValidTransitions($loan->status);
 
-        return view('ahg-loan::loan.show', compact('loan', 'validTransitions'));
+        return view('ahg-loan::loan.show', compact('loan', 'validTransitions') + [
+            'loanDocumentTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('loan_document_type', []),
+        ]);
     }
 
     /**

@@ -136,7 +136,8 @@ class ResearchProjectOutputsController extends Controller
 
         return view('research::research.assertions', array_merge(
             $this->getSidebarData('projects'),
-            compact('project', 'researcher', 'assertions', 'typeFilter', 'statusFilter')
+            compact('project', 'researcher', 'assertions', 'typeFilter', 'statusFilter'),
+            ['assertionTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('assertion_type', [])]
         ));
     }
 

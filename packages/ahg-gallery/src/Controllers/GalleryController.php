@@ -620,7 +620,7 @@ class GalleryController extends Controller
         return view('ahg-gallery::gallery.view-venue', compact('venue'));
     }
 
-    public function createVenue() { return view('ahg-gallery::gallery.create-venue'); }
+    public function createVenue() { return view('ahg-gallery::gallery.create-venue', ['venueTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('gallery_venue_type', [])]); }
     public function storeVenue(Request $request)
     {
         $request->validate(['name' => 'required|string|max:1024']);

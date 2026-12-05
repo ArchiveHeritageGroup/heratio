@@ -37,7 +37,6 @@ use Illuminate\Support\Facades\Log;
 final class TranslationLanguages
 {
     /** Default gateway translate route. */
-    public const GATEWAY_TRANSLATE = 'https://ai.theahg.co.za/ai/v1/translate';
 
     /** How long the gateway language list is trusted before asking again. */
     private const CACHE_TTL = 600;
@@ -115,7 +114,7 @@ final class TranslationLanguages
     {
         $e = rtrim(trim((string) $endpoint), '/');
         if ($e === '') {
-            return self::GATEWAY_TRANSLATE;
+            return \AhgCore\Support\AiGateway::url('translate');
         }
 
         return str_ends_with($e, '/translate') ? $e : $e . '/translate';

@@ -448,6 +448,7 @@ return redirect()->route('integrity.schedules')->with('success', __('Schedule up
             ->value('title') ?? 'Unknown';
 
         return view('ahg-integrity::integrity.certificate-generate', [
+            'destructionMethodOptions' => \AhgCore\Support\DropdownOptions::resolve('destruction_method', []),
             'disposition' => $disposition,
             'ioTitle' => $ioTitle,
         ]);

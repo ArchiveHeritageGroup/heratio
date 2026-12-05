@@ -158,19 +158,13 @@
               <div class="col-md-4 mb-3">
                 <label for="step_type" class="form-label">{{ __('Step Type') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
                 <select class="form-select" id="step_type" name="step_type">
-                  <option value="review">{{ __('Review') }}</option>
-                  <option value="approve">{{ __('Approve') }}</option>
-                  <option value="quality_check">{{ __('Quality Check') }}</option>
-                  <option value="final_review">{{ __('Final Review') }}</option>
-                  <option value="publish">{{ __('Publish') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $stepTypeOptions, 'selected' => 'review'])
                 </select>
               </div>
               <div class="col-md-4 mb-3">
                 <label for="action_required" class="form-label">{{ __('Action Required') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
                 <select class="form-select" id="action_required" name="action_required">
-                  <option value="approve_reject">{{ __('Approve / Reject') }}</option>
-                  <option value="acknowledge">{{ __('Acknowledge') }}</option>
-                  <option value="review_only">{{ __('Review Only') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $actionRequiredOptions, 'selected' => 'approve_reject'])
                 </select>
               </div>
             </div>

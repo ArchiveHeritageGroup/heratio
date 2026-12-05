@@ -8,7 +8,7 @@
   $isRestricted = false;
 
   if (!empty($slug)) {
-      $objectId = \Illuminate\Support\Facades\DB::table('slug')->where('slug', $slug)->value('object_id');
+      $objectId = \AhgCore\Models\Slug::idFor($slug);
       if ($objectId) {
           $service = app(\AhgExtendedRights\Services\ExtendedRightsService::class);
           $hasRights = $service->getRightsForObject($objectId)->count() > 0;

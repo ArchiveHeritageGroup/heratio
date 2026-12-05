@@ -414,7 +414,10 @@ class CdpaController extends Controller
                 ->with('success', __('Data subject request created. Ref: :reference', ['reference' => $validated['reference_number']]));
         }
 
-        return view('cdpa::request-create');
+        return view('cdpa::request-create', [
+            'requestTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('cdpa_request_type', []),
+            'verificationOptions' => \AhgCore\Support\DropdownOptions::resolve('cdpa_verification_method', []),
+        ]);
     }
 
     public function requestView(Request $request)
@@ -636,7 +639,10 @@ class CdpaController extends Controller
                 ->with('success', __('Breach reported. Ref: :reference', ['reference' => $validated['reference_number']]));
         }
 
-        return view('cdpa::breach-create');
+        return view('cdpa::breach-create', [
+            'breachTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('cdpa_breach_type', []),
+            'severityOptions' => \AhgCore\Support\DropdownOptions::resolve('breach_severity', []),
+        ]);
     }
 
     public function breachView(Request $request)

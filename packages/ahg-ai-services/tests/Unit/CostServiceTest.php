@@ -34,6 +34,10 @@ class CostServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // An earlier test in the same run can leave facades resolved against
+        // its own (now flushed) app; Log::warning() in record()'s catch would
+        // then throw BindingResolutionException. Start from a clean slate.
+        Facade::clearResolvedInstances();
         $container = new Container();
         Container::setInstance($container);
         $container->instance('log', new Logger(new Monolog('test', [new NullHandler()])));

@@ -472,7 +472,7 @@ class FederationGraphService
         $objectId = is_numeric($idOrSlug)
             ? (int) $idOrSlug
             : (int) (Schema::hasTable('slug')
-                ? DB::table('slug')->where('slug', $idOrSlug)->value('object_id')
+                ? \AhgCore\Models\Slug::idFor($idOrSlug)
                 : 0);
 
         $graph = [];

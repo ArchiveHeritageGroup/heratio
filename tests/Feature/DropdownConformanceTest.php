@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * Dropdown Manager rule: no MySQL ENUM columns, and enumerated form values
  * come from ahg_dropdown rather than <option> lists written into the views.
- * Needs migrations 2026_12_04_130000 and 2026_12_04_130100 on heratio_test.
+ * Needs migrations 2026_12_04_130000, 2026_12_04_130100 and 2026_12_05_110000 on heratio_test.
  */
 class DropdownConformanceTest extends TestCase
 {
@@ -93,6 +93,39 @@ class DropdownConformanceTest extends TestCase
             $res = $this->actingAs($admin)->get(route($route));
             $this->assertSame(200, $res->getStatusCode(), $route);
             $this->assertStringContainsString($needle, (string) $res->getContent(), $route);
+        }
+    }
+
+    /** Second pass (migration 2026_12_05_110000): forms whose lists moved into ahg_dropdown. */
+    public function test_second_pass_forms_render_options_from_ahg_dropdown(): void
+    {
+        $this->setLabel('naz_record_classification', 'vital', 'Vital (dropdown-manager label)');
+        $this->setLabel('breach_severity', 'critical', 'Critical (dropdown-manager label)');
+        $this->setLabel('storage_security_level', 'vault', 'Vault (dropdown-manager label)');
+
+        $admin = $this->admin();
+        foreach ([
+            'ahgnaz.schedule-create' => ['Vital (dropdown-manager label)', 'value="non-essential"'],
+            'ahgnaz.closure-create' => ['value="ministerial"'],
+            'ahgcdpa.breach-create' => ['Critical (dropdown-manager label)', 'value="system_failure"'],
+            'ahgcdpa.request-create' => ['value="email_verification"'],
+            'ahgspectrum.privacy-breaches' => ['Critical (dropdown-manager label)', 'value="loss_of_equipment"'],
+            'ahgspectrum.privacy-ropa' => ['value="under_review"', 'value="legitimate_interest"'],
+            'ahgspectrum.privacy-templates' => ['value="retention_schedule"'],
+            'ahgprivacy.breach-add' => ['value="human_error"'],
+            'ahgprivacy.dsar-add' => ['value="urgent"'],
+            'records.fileplan.create' => ['value="deprecated"'],
+            'reports.builder.create' => ['value="Compliance"'],
+            'physicalobject.create' => ['Vault (dropdown-manager label)', 'value="decommissioned"'],
+            'gallery.venues.create' => ['value="university"'],
+            'accessRequest.create' => ['value="publish"'],
+            'statistics.bots' => ['value="monitoring"'],
+        ] as $route => $needles) {
+            $res = $this->actingAs($admin)->get(route($route));
+            $this->assertSame(200, $res->getStatusCode(), $route);
+            foreach ($needles as $needle) {
+                $this->assertStringContainsString($needle, (string) $res->getContent(), $route);
+            }
         }
     }
 

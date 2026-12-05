@@ -124,19 +124,73 @@ class ResearchCollaborationController extends Controller
         if (!Auth::check()) return redirect()->route('login');
         [$project, $researcher] = $this->loadProjectContext($id);
 
-        if ($request->isMethod('post') && $request->input('form_action') === 'generate_token') {
-            $token = bin2hex(random_bytes(32));
+        // Only the owner (or an administrator) turns the public link on or off.
+        $canManage = (int) $project->owner_id === (int) $researcher->id
+            || \AhgCore\Services\AclService::isAdministrator(Auth::user());
+
+        if ($request->isMethod('post')) {
+            $request->validate(['form_action' => 'required|string|in:generate_token,revoke_token']);
+            abort_unless($canManage, 403, 'Only the project owner can change the share link.');
+
+            // A new token either way: turning sharing on never revives an old
+            // link, and revoking leaves nothing that still resolves.
+            $enable = $request->input('form_action') === 'generate_token';
             DB::table('research_project')->where('id', $id)->update([
-                'share_token' => $token,
-                'updated_at'  => now(),
+                'share_token'      => bin2hex(random_bytes(32)),
+                'share_enabled_at' => $enable ? now() : null,
+                'updated_at'       => now(),
             ]);
-            return redirect()->route('research.shareProject', $id)->with('success', __('Share link generated.'));
+
+            return redirect()->route('research.shareProject', $id)
+                ->with('success', $enable ? __('Share link generated.') : __('Share link revoked. The old link no longer works.'));
         }
+
+        $shareEnabled = ! empty($project->share_enabled_at) && ! empty($project->share_token);
 
         return view('research::research.share-project', array_merge(
             $this->getSidebarData('projects'),
-            compact('project', 'researcher')
+            compact('project', 'researcher', 'canManage', 'shareEnabled')
         ));
+    }
+
+    /**
+     * Public, read-only view of a project the owner chose to share. Answers
+     * only while sharing is on (share_enabled_at set). Linked archival records
+     * pass through DisclosureGate, so unpublished, embargoed, restricted or
+     * other-tenant records are left out; researcher notes are never shown.
+     */
+    public function sharedProject(string $token)
+    {
+        $project = DB::table('research_project')
+            ->where('share_token', $token)
+            ->whereNotNull('share_enabled_at')
+            ->first();
+        abort_unless($project, 404);
+
+        $resources = DB::table('research_project_resource')
+            ->where('project_id', $project->id)
+            ->orderBy('sort_order')->orderBy('id')
+            ->get(['id', 'resource_type', 'object_id', 'external_url', 'title', 'description']);
+
+        $ioIds = $resources->pluck('object_id')->filter()->map(fn ($v) => (int) $v)->unique()->values()->all();
+        $allowed = $ioIds ? app(\AhgCore\Services\DisclosureGate::class)->filterIds($ioIds) : [];
+        $slugs = $allowed
+            ? DB::table('slug')->whereIn('object_id', $allowed)->pluck('slug', 'object_id')->all()
+            : [];
+
+        // A resource that points at a record the visitor may not see is dropped
+        // entirely, title included, so its existence is not disclosed either.
+        $items = $resources->filter(fn ($r) => empty($r->object_id) || in_array((int) $r->object_id, $allowed, true))
+            ->map(function ($r) use ($slugs) {
+                $r->slug = $r->object_id ? ($slugs[$r->object_id] ?? null) : null;
+                $r->external_url = ($r->external_url && preg_match('#^https?://#i', $r->external_url)) ? $r->external_url : null;
+
+                return $r;
+            })->values();
+
+        return response()
+            ->view('research::research.shared-project', compact('project', 'items'))
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function projectCollaborators(Request $request, int $id)

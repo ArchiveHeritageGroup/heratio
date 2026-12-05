@@ -101,7 +101,8 @@ class ResearchDocumentTemplatesController extends Controller
 
         return view('research::research.document-templates', array_merge(
             $this->getSidebarData('documentTemplates'),
-            compact('templates')
+            compact('templates'),
+            ['documentTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_document_template_type', [])]
         ));
     }
 }

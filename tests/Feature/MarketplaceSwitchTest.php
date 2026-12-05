@@ -15,7 +15,7 @@ namespace Tests\Feature;
 
 use AhgCore\Models\User;
 use AhgCore\Services\AhgSettingsService;
-use AhgCore\Services\MenuService;
+use AhgCore\Services\MenuTreeReader;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -56,21 +56,21 @@ class MarketplaceSwitchTest extends TestCase
 
     public function test_guests_browse_but_do_not_sell_when_registration_is_closed(): void
     {
-        $this->assertTrue(MenuService::marketplaceEnabled());
-        $this->assertFalse(MenuService::marketplaceSellingAllowed());
+        $this->assertTrue(MenuTreeReader::marketplaceEnabled());
+        $this->assertFalse(MenuTreeReader::marketplaceSellingAllowed());
     }
 
     public function test_staff_may_sell(): void
     {
         $this->actingAs($this->editor());
-        $this->assertTrue(MenuService::marketplaceSellingAllowed());
+        $this->assertTrue(MenuTreeReader::marketplaceSellingAllowed());
     }
 
     public function test_the_switch_turns_everything_off(): void
     {
         AhgSettingsService::set('marketplace_enabled', '0', 'marketplace');
         $this->actingAs($this->editor());
-        $this->assertFalse(MenuService::marketplaceEnabled());
-        $this->assertFalse(MenuService::marketplaceSellingAllowed());
+        $this->assertFalse(MenuTreeReader::marketplaceEnabled());
+        $this->assertFalse(MenuTreeReader::marketplaceSellingAllowed());
     }
 }

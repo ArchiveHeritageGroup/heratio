@@ -42,7 +42,7 @@ class DescriptionController extends BaseApiController
         app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($query, 'io.id');
 
         if ($repo = $request->get('repository')) {
-            $repoId = is_numeric($repo) ? $repo : $this->slugToId($repo);
+            $repoId = is_numeric($repo) ? $repo : \AhgCore\Models\Slug::idFor($repo);
             if ($repoId) {
                 $query->where('io.repository_id', $repoId);
             }
@@ -95,7 +95,7 @@ class DescriptionController extends BaseApiController
      */
     public function show(string $slug, Request $request): JsonResponse
     {
-        $id = $this->slugToId($slug);
+        $id = \AhgCore\Models\Slug::idFor($slug);
         if (! $id) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }
@@ -258,7 +258,7 @@ class DescriptionController extends BaseApiController
 
     public function text(string $slug, Request $request): JsonResponse
     {
-        $id = (int) $this->slugToId($slug);
+        $id = (int) \AhgCore\Models\Slug::idFor($slug);
         $gate = app(\AhgCore\Services\DisclosureGate::class);
         if (! $id || ! $gate->allows($id)) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
@@ -371,7 +371,7 @@ class DescriptionController extends BaseApiController
         // Resolve parent
         $parentId = 1; // root
         if (! empty($input['parent_slug'])) {
-            $parentId = $this->slugToId($input['parent_slug']);
+            $parentId = \AhgCore\Models\Slug::idFor($input['parent_slug']);
             if (! $parentId) {
                 return $this->error('Bad Request', "Parent '{$input['parent_slug']}' not found.", 400);
             }
@@ -508,7 +508,7 @@ class DescriptionController extends BaseApiController
      */
     public function update(string $slug, Request $request): JsonResponse
     {
-        $id = $this->slugToId($slug);
+        $id = \AhgCore\Models\Slug::idFor($slug);
         if (! $id) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }
@@ -622,7 +622,7 @@ class DescriptionController extends BaseApiController
      */
     public function destroy(string $slug): JsonResponse
     {
-        $id = $this->slugToId($slug);
+        $id = \AhgCore\Models\Slug::idFor($slug);
         if (! $id) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }

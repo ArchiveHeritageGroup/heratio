@@ -45,7 +45,7 @@ class DescriptionGridController extends Controller
         $scope = [];
         if ($request->filled('collection')) {
             $key = (string) $request->query('collection');
-            $id = ctype_digit($key) ? (int) $key : (int) DB::table('slug')->where('slug', $key)->value('object_id');
+            $id = ctype_digit($key) ? (int) $key : (int) \AhgCore\Models\Slug::idFor($key);
             $collection = DB::table('information_object as io')->leftJoin('slug as s', 's.object_id', '=', 'io.id')
                 ->where('io.id', $id)->where('io.id', '>', 1)->first(['io.id', 's.slug']);
             abort_unless($collection, 404);

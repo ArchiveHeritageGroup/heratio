@@ -122,7 +122,7 @@ class SectorSampleService
         foreach ($defs as $i => $def) {
             $n = $i + 1;
             $slug = 'sample-'.$sector.'-'.$n;
-            $existing = DB::table('slug')->where('slug', $slug)->value('object_id');
+            $existing = \AhgCore\Models\Slug::idFor($slug);
             if ($existing) {
                 $ids[$i] = (int) $existing;
                 $skipped++;

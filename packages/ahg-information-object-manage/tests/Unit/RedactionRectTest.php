@@ -28,7 +28,7 @@
 
 namespace AhgInformationObjectManage\Tests\Unit;
 
-use AhgInformationObjectManage\Services\PrivacyService;
+use AhgPrivacy\Services\PrivacyService;
 use PHPUnit\Framework\TestCase;
 
 class RedactionRectTest extends TestCase

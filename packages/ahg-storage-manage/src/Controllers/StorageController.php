@@ -178,7 +178,7 @@ class StorageController extends Controller
             'extendedData' => [],
             'storageLevels' => null,
             'placementAvailable' => StoragePlacementService::available(),
-        ]);
+        ] + $this->vocabularyOptions());
     }
 
     public function edit(string $slug)
@@ -196,7 +196,7 @@ class StorageController extends Controller
             // tree when the box is placed there, else from the flat fields.
             'storageLevels' => $this->storageLevels((int) $storage->id),
             'placementAvailable' => StoragePlacementService::available(),
-        ]);
+        ] + $this->vocabularyOptions());
     }
 
     public function store(Request $request)
@@ -573,7 +573,7 @@ class StorageController extends Controller
             ->orderBy('term_i18n.name')
             ->get();
 
-        return view('ahg-storage-manage::link-to', compact('io', 'linked', 'containerTypes'));
+        return view('ahg-storage-manage::link-to', compact('io', 'linked', 'containerTypes') + $this->vocabularyOptions());
     }
 
     /**
@@ -711,5 +711,15 @@ class StorageController extends Controller
         DB::table('relation')->where('id', $relationId)->where('type_id', 151)->delete();
 
         return redirect()->route('physicalobject.link-to', $slug ?? '')->with('success', __('Container unlinked.'));
+    }
+
+    /** Dropdown Manager vocabularies for the storage forms. */
+    private function vocabularyOptions(): array
+    {
+        return [
+            'capacityUnitOptions' => \AhgCore\Support\DropdownOptions::resolve('storage_capacity_unit', []),
+            'storageStatusOptions' => \AhgCore\Support\DropdownOptions::resolve('storage_status', []),
+            'securityLevelOptions' => \AhgCore\Support\DropdownOptions::resolve('storage_security_level', []),
+        ];
     }
 }

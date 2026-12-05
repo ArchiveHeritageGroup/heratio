@@ -134,7 +134,8 @@ class ResearchRegistrationController extends Controller
 
         return view('research::research.register', array_merge(
             $this->getSidebarData('profile'),
-            compact('user', 'existingResearcher')
+            compact('user', 'existingResearcher'),
+            $this->registrationOptions()
         ));
     }
 
@@ -266,7 +267,16 @@ class ResearchRegistrationController extends Controller
             }
         }
 
-        return view('research::research.public-register', $this->getSidebarData(''));
+        return view('research::research.public-register', array_merge($this->getSidebarData(''), $this->registrationOptions()));
+    }
+
+    /** Dropdown Manager vocabularies for the registration forms. */
+    private function registrationOptions(): array
+    {
+        return [
+            'titleOptions' => \AhgCore\Support\DropdownOptions::resolve('person_title', []),
+            'affiliationOptions' => \AhgCore\Support\DropdownOptions::resolve('research_affiliation_type', []),
+        ];
     }
 
     protected function createAtomUser(string $username, string $email, string $password): int

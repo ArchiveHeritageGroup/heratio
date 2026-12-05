@@ -6,7 +6,12 @@
         <h1 class="h3 mb-0"><i class="fas fa-edit me-2"></i>{{ __('Edit Complaint') }} <small class="text-muted">{{ $complaint->reference_number }}</small></h1>
         <a href="{{ route('ahgprivacy.complaint-view', ['id' => $complaint->id]) }}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}</a>
     </div>
-    <form method="post" action="{{ route('ahgprivacy.complaint-edit', ['id' => $complaint->id]) }}">
+    <form method="post" action="{{ route('ahgprivacy.complaint-edit.store') }}">
+        @csrf
+        @if($errors->any())
+        <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+        @endif
+        <input type="hidden" name="id" value="{{ $complaint->id }}">
         <div class="row">
             <div class="col-lg-8">
                 <div class="card mb-4">

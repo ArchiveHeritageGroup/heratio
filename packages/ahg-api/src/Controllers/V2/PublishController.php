@@ -21,7 +21,7 @@ class PublishController extends BaseApiController
      */
     public function readiness(string $slug): JsonResponse
     {
-        $id = $this->slugToId($slug);
+        $id = \AhgCore\Models\Slug::idFor($slug);
         if (! $id) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }
@@ -62,7 +62,7 @@ class PublishController extends BaseApiController
      */
     public function execute(string $slug, Request $request): JsonResponse
     {
-        $id = $this->slugToId($slug);
+        $id = \AhgCore\Models\Slug::idFor($slug);
         if (! $id) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }

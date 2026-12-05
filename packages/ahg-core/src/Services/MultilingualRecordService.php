@@ -41,13 +41,6 @@ use Illuminate\Support\Facades\Schema;
 
 class MultilingualRecordService
 {
-    /**
-     * Publication-status sentinels (canonical Heratio values).
-     * status.type_id = 158 is the publication-status row; status_id = 160 = Published.
-     */
-    private const PUBLICATION_STATUS_TYPE_ID = 158;
-    private const PUBLICATION_STATUS_PUBLISHED = 160;
-
     /** Cache TTL for a translated field: 30 days (seconds). */
     private const CACHE_TTL = 60 * 60 * 24 * 30;
 
@@ -123,7 +116,7 @@ class MultilingualRecordService
                 }
             }
             if ($id === null) {
-                $id = (int) (DB::table('slug')->where('slug', $idOrSlug)->value('object_id') ?? 0);
+                $id = (int) (\AhgCore\Models\Slug::idFor($idOrSlug) ?? 0);
             }
             if ($id <= 0) {
                 return null;
@@ -630,11 +623,7 @@ class MultilingualRecordService
     public function isPublished(int $objectId): bool
     {
         try {
-            return DB::table('status')
-                ->where('object_id', $objectId)
-                ->where('type_id', self::PUBLICATION_STATUS_TYPE_ID)
-                ->where('status_id', self::PUBLICATION_STATUS_PUBLISHED)
-                ->exists();
+            return DisclosureGate::isPublished($objectId);
         } catch (\Throwable $e) {
             return false;
         }

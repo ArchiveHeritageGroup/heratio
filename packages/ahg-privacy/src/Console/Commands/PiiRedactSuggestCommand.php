@@ -23,7 +23,7 @@ class PiiRedactSuggestCommand extends Command
     public function handle(PiiRedactionSuggester $suggester): int
     {
         $arg = (string) $this->argument('record');
-        $id = ctype_digit($arg) ? (int) $arg : (int) DB::table('slug')->where('slug', $arg)->value('object_id');
+        $id = ctype_digit($arg) ? (int) $arg : (int) \AhgCore\Models\Slug::idFor($arg);
         if ($id <= 0) {
             $this->error("No record {$arg}.");
 

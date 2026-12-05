@@ -24,8 +24,39 @@
 
 <div class="card">
     <div class="card-body">
-        {{-- There is no public page for share tokens yet, so no share link is offered. --}}
-        <p class="text-muted mb-3">{{ __('Public share links are not available yet. To give someone access, invite them as a collaborator on the project.') }}</p>
+        @if(session('success'))
+            <div class="alert alert-success">{{ session('success') }}</div>
+        @endif
+        @if($shareEnabled ?? false)
+            <div class="mb-3">
+                <label class="form-label fw-bold" for="shareUrl">{{ __('Share URL') }}</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="shareUrl" value="{{ route('research.sharedProject', $project->share_token) }}" readonly>
+                    <button type="button" class="btn btn-outline-secondary" id="copyShareUrl" data-copied="{{ __('Copied') }}">
+                        <i class="fas fa-copy"></i> <span>{{ __('Copy') }}</span>
+                    </button>
+                </div>
+                <small class="text-muted">{{ __('Anyone with this link can see the project title, description and its published records. Notes, collaborators and unpublished or restricted records are not shown.') }}</small>
+            </div>
+            @if($canManage ?? false)
+                <form method="POST" action="{{ route('research.shareProject', $project->id) }}">
+                    @csrf
+                    <input type="hidden" name="form_action" value="revoke_token">
+                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fas fa-unlink me-1"></i>{{ __('Revoke Share Link') }}</button>
+                </form>
+            @endif
+        @else
+            <p class="text-muted mb-3">{{ __('This project is not shared. A share link gives anyone who has it a read-only view of the project and its published records.') }}</p>
+            @if($canManage ?? false)
+                <form method="POST" action="{{ route('research.shareProject', $project->id) }}">
+                    @csrf
+                    <input type="hidden" name="form_action" value="generate_token">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-link me-1"></i>{{ __('Generate Share Link') }}</button>
+                </form>
+            @else
+                <p class="text-muted small mb-0">{{ __('Only the project owner can create a share link. To work together, ask the owner to invite you as a collaborator.') }}</p>
+            @endif
+        @endif
     </div>
 </div>
 @endsection

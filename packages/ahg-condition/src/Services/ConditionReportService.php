@@ -1,7 +1,7 @@
 <?php
 
 /**
- * ConditionService - Service for Heratio
+ * ConditionReportService - condition reports, damages and object checks for Heratio
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -25,17 +25,18 @@
 
 
 
-namespace AhgInformationObjectManage\Services;
+namespace AhgCondition\Services;
 
 use Illuminate\Support\Facades\DB;
 
 /**
- * Service for condition report and SPECTRUM condition check operations.
+ * Service for condition report and object condition check operations
+ * (moved here from ahg-information-object-manage, which had its own copy).
  * Migrated from /usr/share/nginx/archive/atom-ahg-plugins/ahgConditionPlugin/
  *
  * Tables: condition_report, condition_damage, spectrum_condition_check
  */
-class ConditionService
+class ConditionReportService
 {
     /**
      * Get all condition reports for an information object.

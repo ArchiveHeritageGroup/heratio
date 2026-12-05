@@ -43,10 +43,7 @@
                             <div class="col-md-6">
                                 <label class="form-label">{{ __('Priority') }}</label>
                                 <select name="priority" class="form-select">
-                                    <option value="low">{{ __('Low') }}</option>
-                                    <option value="normal" selected>{{ __('Normal') }}</option>
-                                    <option value="high">{{ __('High') }}</option>
-                                    <option value="urgent">{{ __('Urgent') }}</option>
+                                    @include('ahg-core::components.dropdown-options', ['options' => $priorityOptions, 'selected' => old('priority', 'normal')])
                                 </select>
                             </div>
                             <div class="col-md-6">

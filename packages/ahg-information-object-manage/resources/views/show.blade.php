@@ -91,15 +91,15 @@
         <a href="{{ route('io.provenance', $io->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-project-diagram me-1"></i> {{ __('Provenance') }}
         </a>
-        @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgConditionPlugin'))
+        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgConditionPlugin'))
         @include('ahg-condition::partials._condition-link', ['slug' => $io->slug, 'objectId' => $io->id])
         @endif
-        @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgSpectrumPlugin'))
+        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgSpectrumPlugin'))
         <a href="{{ route('io.spectrum', $io->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-chart-bar me-1"></i> {{ __('Collections Procedure') }}
         </a>
         @endif
-        @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgHeritageAccountingPlugin'))
+        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgHeritageAccountingPlugin'))
         <a href="{{ route('io.heritage', $io->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-landmark me-1"></i> {{ __('Heritage Assets') }}
         </a>
@@ -112,7 +112,7 @@
     @endif {{-- end Collections Management package check --}}
 
     {{-- Digital Preservation (OAIS) - gated by ahgPreservationPlugin --}}
-    @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgPreservationPlugin'))
+    @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgPreservationPlugin'))
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff">
         <i class="fas fa-shield-alt me-1"></i> {{ __('Digital Preservation (OAIS)') }}
@@ -127,7 +127,7 @@
 
     {{-- AI Tools (only if AI controller is available, AI plugin enabled, and user is authenticated) --}}
     @auth
-    @if(class_exists(\AhgInformationObjectManage\Controllers\AiController::class) && \AhgCore\Services\MenuService::isPluginEnabled('ahgAIPlugin') && ($aiConfigured ?? false))
+    @if(class_exists(\AhgInformationObjectManage\Controllers\AiController::class) && \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgAIPlugin') && ($aiConfigured ?? false))
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff">
         <i class="fas fa-robot me-1"></i> {{ __('AI Tools') }}
@@ -214,14 +214,14 @@
     @endauth
 
     {{-- Privacy & PII (controller exists AND ahgPrivacyPlugin is enabled) --}}
-    @if(class_exists(\AhgInformationObjectManage\Controllers\PrivacyController::class) && \AhgCore\Services\MenuService::isPluginEnabled('ahgPrivacyPlugin'))
+    @if(class_exists(\AhgInformationObjectManage\Controllers\PrivacyController::class) && \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgPrivacyPlugin'))
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff">
         <i class="fas fa-user-shield me-1"></i> {{ __('Privacy & PII') }}
       </div>
       <div class="list-group list-group-flush">
         {{-- PII scanning is AI/NER-powered - hide when AI isn't enabled (plugin off or no API key). Visual Redaction + Dashboard are non-AI and always show. --}}
-        @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgAIPlugin') && ($aiConfigured ?? false))
+        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgAIPlugin') && ($aiConfigured ?? false))
         <a href="{{ route('io.privacy.scan', $io->id) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-search me-1"></i> {{ __('Scan for PII') }}
         </a>
@@ -413,7 +413,7 @@
   @endauth
 
   {{-- Translation links (other cultures available) --}}
-  @if(isset($translationLinks) && !empty($translationLinks) && \AhgCore\Services\MenuService::isPluginEnabled('ahgTranslationPlugin'))
+  @if(isset($translationLinks) && !empty($translationLinks) && \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgTranslationPlugin'))
     <div class="dropdown d-inline-block mb-3 translation-links">
       <button class="btn btn-sm atom-btn-white dropdown-toggle" type="button" id="translation-links-button" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="fas fa-globe-europe me-1" aria-hidden="true"></i>
@@ -535,7 +535,7 @@
     @auth
       @php
         $userId = auth()->id();
-        $cartEnabled = \AhgCore\Services\MenuService::isPluginEnabled('ahgCartPlugin');
+        $cartEnabled = \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgCartPlugin');
         $isFavorited = \Illuminate\Support\Facades\DB::table('favorites')
           ->where('user_id', $userId)->where('archival_description_id', $io->id)->exists();
         $inCart = $cartEnabled && \Illuminate\Support\Facades\DB::table('cart')

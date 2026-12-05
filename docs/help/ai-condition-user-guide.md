@@ -77,6 +77,28 @@ Auto-run is disabled by default - running vision-LM inference on every new image
 
 ---
 
+### Training data: consent and dataset packages
+
+Confirmed assessments can be packaged as training data for the damage detection model. Two screens are involved, both for administrators.
+
+**Client consent** sits under Admin -> Settings -> AI Condition, in **Client Training Data Approval**. It lists the API clients whose **Training** switch is on. For each one:
+
+1. Select **Record Consent** and fill in who agreed (name and role), the date they agreed, what they agreed to, and attach the signed document (PDF, Word or image, up to 20 MB). The choices for "what they agreed to" come from the Dropdown Manager (`ai_training_consent_scope`): images and damage annotations, or annotations only. The document is kept in private storage and opens from the **Signed document** link.
+2. Select **Approve**. Only approved consent counts.
+3. **Package Dataset** builds a dataset from that client's eligible assessments. **Revoke** keeps the record but stops new datasets from using the client's data. Recording a new consent replaces the old one, which stays on file as superseded.
+
+**Model Training** (`/admin/ai/condition/training`) shows how many assessments are eligible and why others were left out, lists the dataset packages, and has **Package Eligible Assessments**, which packages everything eligible across your own assessments and every consenting client. Each package is a ZIP with `manifest.json` (the rules applied, the counts and the consent records used), one `annotations/<id>.json` per assessment with the grade and damage boxes, and `images/<id>.<ext>` where an image may be included. Download it with **Download**.
+
+The rules a package follows:
+
+- Only assessments a reviewer has confirmed.
+- ConAss assessments and ConAss photos are never included, even when an AI assessment was run on a ConAss photo.
+- Records under a cultural protocol (ICIP/TK), a rights policy, an embargo or a security classification are left out.
+- A client's assessments need the client's Training switch on and an approved, unrevoked consent. Assessments made by your own staff are your institution's own data.
+- Images go in only when the consent covers images and the file is inside the uploads or storage folders.
+
+**Starting a training run is not available from Heratio.** The AI gateway has no training endpoint for the condition model, so the Model Training page has no Start Training button and no model information panel. Download a package and train the model elsewhere; the Start Training control will come back once the gateway offers that endpoint.
+
 ## Permissions
 
 | Action | Required role |

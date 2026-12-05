@@ -88,3 +88,27 @@ INSERT IGNORE INTO `ahg_dropdown`
   -- 7.2.1 Creation or revision type
   ('caais_revision_type', 'CAAIS Creation or Revision Type', 'accession', 'created', 'Record created', 10, 0, 1, NOW(), NOW()),
   ('caais_revision_type', 'CAAIS Creation or Revision Type', 'accession', 'revised', 'Record revised', 20, 1, 1, NOW(), NOW());
+
+-- Form vocabularies moved out of hard-coded <option> lists, second pass (Dec 2026).
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('accession_appraisal_type', 'Accession appraisal type', 'accession', 'archival', 'Archival', 10, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_type', 'Accession appraisal type', 'accession', 'monetary', 'Monetary', 20, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_type', 'Accession appraisal type', 'accession', 'insurance', 'Insurance', 30, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_type', 'Accession appraisal type', 'accession', 'historical', 'Historical', 40, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_type', 'Accession appraisal type', 'accession', 'research', 'Research', 50, 0, 1, NULL, NOW(), NOW()),
+  ('accession_significance', 'Accession significance', 'accession', 'low', 'Low', 10, 0, 1, NULL, NOW(), NOW()),
+  ('accession_significance', 'Accession significance', 'accession', 'medium', 'Medium', 20, 0, 1, NULL, NOW(), NOW()),
+  ('accession_significance', 'Accession significance', 'accession', 'high', 'High', 30, 0, 1, NULL, NOW(), NOW()),
+  ('accession_significance', 'Accession significance', 'accession', 'exceptional', 'Exceptional', 40, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_recommendation', 'Accession appraisal recommendation', 'accession', 'pending', 'Pending', 10, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_recommendation', 'Accession appraisal recommendation', 'accession', 'accept', 'Accept', 20, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_recommendation', 'Accession appraisal recommendation', 'accession', 'reject', 'Reject', 30, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_recommendation', 'Accession appraisal recommendation', 'accession', 'partial', 'Partial', 40, 0, 1, NULL, NOW(), NOW()),
+  ('accession_appraisal_recommendation', 'Accession appraisal recommendation', 'accession', 'defer', 'Defer', 50, 0, 1, NULL, NOW(), NOW()),
+  ('accession_attachment_category', 'Accession attachment category', 'accession', 'general', 'General', 10, 0, 1, NULL, NOW(), NOW()),
+  ('accession_attachment_category', 'Accession attachment category', 'accession', 'deed_of_gift', 'Deed of Gift', 20, 0, 1, NULL, NOW(), NOW()),
+  ('accession_attachment_category', 'Accession attachment category', 'accession', 'photo', 'Photo', 30, 0, 1, NULL, NOW(), NOW()),
+  ('accession_attachment_category', 'Accession attachment category', 'accession', 'correspondence', 'Correspondence', 40, 0, 1, NULL, NOW(), NOW()),
+  ('accession_attachment_category', 'Accession attachment category', 'accession', 'inventory', 'Inventory', 50, 0, 1, NULL, NOW(), NOW()),
+  ('accession_attachment_category', 'Accession attachment category', 'accession', 'other', 'Other', 60, 0, 1, NULL, NOW(), NOW());

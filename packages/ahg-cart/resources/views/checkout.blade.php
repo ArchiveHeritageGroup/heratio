@@ -73,11 +73,7 @@
                 <label class="form-label">{{ __('Planned use') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="rtp_planned_use" class="form-select">
                   <option value="">{{ __('Select...') }}</option>
-                  <option value="Publication">{{ __('Publication') }}</option>
-                  <option value="Research">{{ __('Research') }}</option>
-                  <option value="Exhibition">{{ __('Exhibition') }}</option>
-                  <option value="Personal">{{ __('Personal') }}</option>
-                  <option value="Other">{{ __('Other') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $plannedUseOptions, 'selected' => old('rtp_planned_use')])
                 </select>
               </div>
               <div class="col-md-12 mb-3">

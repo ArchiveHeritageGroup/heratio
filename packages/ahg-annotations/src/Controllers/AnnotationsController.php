@@ -706,11 +706,7 @@ class AnnotationsController extends Controller
             return false;
         }
 
-        return DB::table('status')
-            ->where('object_id', $ioId)
-            ->where('type_id', 158)
-            ->where('status_id', 160)
-            ->exists();
+        return \AhgCore\Services\DisclosureGate::isPublished($ioId);
     }
 
     /**

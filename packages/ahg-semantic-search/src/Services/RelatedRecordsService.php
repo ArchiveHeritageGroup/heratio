@@ -123,7 +123,7 @@ class RelatedRecordsService
             // Slug -> object id, then verify it is an information object.
             try {
                 if (Schema::hasTable('slug')) {
-                    $resolved = DB::table('slug')->where('slug', $value)->value('object_id');
+                    $resolved = \AhgCore\Models\Slug::idFor($value);
                     if ($resolved) {
                         $candidate = (int) $resolved;
                         if (DB::table('information_object')->where('id', $candidate)->exists()) {
@@ -286,15 +286,7 @@ class RelatedRecordsService
         }
 
         try {
-            if (! Schema::hasTable('status')) {
-                return false;
-            }
-
-            return DB::table('status')
-                ->where('object_id', $objectId)
-                ->where('type_id', self::PUBLICATION_TYPE_ID)
-                ->where('status_id', self::PUBLISHED_STATUS_ID)
-                ->exists();
+            return \AhgCore\Services\DisclosureGate::isPublished($objectId);
         } catch (\Throwable $e) {
             Log::info('[related] publish probe failed for '.$objectId.': '.$e->getMessage());
 

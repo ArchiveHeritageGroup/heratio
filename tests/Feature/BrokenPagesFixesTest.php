@@ -161,6 +161,10 @@ class BrokenPagesFixesTest extends TestCase
         $controllers = [
             'packages/ahg-library/src/Controllers/LibraryController.php',
             'packages/ahg-marketplace/src/Controllers/MarketplaceController.php',
+            'packages/ahg-marketplace/src/Controllers/MarketplaceAdminController.php',
+            'packages/ahg-marketplace/src/Controllers/MarketplaceBuyerController.php',
+            'packages/ahg-marketplace/src/Controllers/MarketplaceCheckoutController.php',
+            'packages/ahg-marketplace/src/Controllers/MarketplaceSellerController.php',
             'packages/ahg-media-processing/src/Controllers/MediaProcessingController.php',
         ];
         foreach ($controllers as $f) {
@@ -207,16 +211,17 @@ class BrokenPagesFixesTest extends TestCase
         $this->assertNotNull($row->resolved_date);
     }
 
-    // 5. Training controls without endpoints are hidden.
+    // 5. Training controls without endpoints are hidden. Since the training
+    //    datasets and consent routes exist (AuditFeaturesTest), only Start
+    //    Training stays hidden: the gateway has no condition training endpoint.
 
     public function test_condition_training_page_hides_controls_without_endpoints(): void
     {
         $html = view('ahg-ai-services::condition-training')->render();
-        $this->assertStringNotContainsString('/api/training/', $html);
-        $this->assertStringContainsString('trainingUnavailable', $html);
-
-        $src = file_get_contents(base_path('packages/ahg-settings/resources/views/ai-condition.blade.php'));
-        $this->assertStringContainsString("Route::has('settings.ai-condition.client.approve-training')", $src);
+        $this->assertStringNotContainsString('/api/training/start', $html);
+        $this->assertStringNotContainsString('/api/training/model-info', $html);
+        $this->assertStringContainsString('trainerNote', $html);
+        $this->assertFalse(Route::has('admin.ai.condition.api.training.start'));
     }
 
     // 7. Missing tables and the 3D admin check.

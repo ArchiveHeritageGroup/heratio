@@ -64,6 +64,8 @@ Route::prefix('research')->name('research.')->group(function () {
     // heratio#1769: the link in the registration's confirmation email.
     Route::get('/confirm-email/{token}', [ResearchRegistrationController::class, 'confirmEmail'])->name('confirmEmail')->where('token', '[a-f0-9]{48}');
     Route::get('/cite/{slug}', [ResearchCitationsController::class, 'cite'])->name('cite');
+    // Read-only public view of a project its owner chose to share (revocable).
+    Route::get('/shared/{token}', [ResearchCollaborationController::class, 'sharedProject'])->name('sharedProject')->where('token', '[a-f0-9]{64}')->middleware('throttle:60,1');
     Route::get('/cite/{slug}/export/{format}', [ResearchCitationsController::class, 'citeExport'])->name('citeExport')->where('format', 'ris|bibtex|endnote|apa|mla|chicago');
 
     // ORCID public-record lookup for register-form auto-populate (rate-limited
@@ -351,6 +353,7 @@ Route::prefix('research')->name('research.')->middleware('auth')->group(function
 
     // Journal (personal diary) - extracted to ResearchJournalController (serial integration, issue #1269)
     Route::match(['get', 'post'], '/journal', [ResearchJournalEntryController::class, 'journal'])->name('journal');
+    Route::get('/export-journal', [ResearchJournalEntryController::class, 'exportJournal'])->name('exportJournal');
     Route::get('/journal/create', [ResearchJournalEntryController::class, 'createJournalEntry'])->name('journal.create');
     Route::get('/journal/{id}', [ResearchJournalEntryController::class, 'showJournalEntry'])->name('journal.show')->where('id', '[0-9]+');
     Route::match(['get', 'post'], '/journal/entry/{id}', [ResearchJournalEntryController::class, 'journalEntry'])->name('journalEntry')->where('id', '[0-9]+');

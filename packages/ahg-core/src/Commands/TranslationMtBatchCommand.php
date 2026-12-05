@@ -90,7 +90,7 @@ class TranslationMtBatchCommand extends Command
 
         // MT endpoint
         $endpoint = DB::table('ahg_translation_settings')->where('setting_key', 'mt.endpoint')->value('setting_value')
-            ?? 'https://ai.theahg.co.za/ai/v1/translate';
+            ?? \AhgCore\Support\AiGateway::url('translate');
         $timeout = (int) (DB::table('ahg_translation_settings')->where('setting_key', 'mt.timeout_seconds')->value('setting_value') ?? 30);
 
         $this->info("MT endpoint: {$endpoint}  (timeout={$timeout}s)");

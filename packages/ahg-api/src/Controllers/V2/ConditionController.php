@@ -190,7 +190,7 @@ class ConditionController extends BaseApiController
      */
     public function forDescription(string $slug, Request $request): JsonResponse
     {
-        $objectId = $this->slugToId($slug);
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId || ! AclService::hasPermission((int) $this->apiUserId($request), 'read', (int) $objectId)) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }

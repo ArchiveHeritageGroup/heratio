@@ -71,7 +71,7 @@ class SmallDefects1590Test extends TestCase
         }
         $admin = $this->admin();
         $this->actingAs($admin);
-        $stats = fn () => app(\AhgAiServices\Controllers\AiController::class)->conditionDashboard()->getData()['stats'];
+        $stats = fn () => app(\AhgAiServices\Controllers\ConditionAiController::class)->conditionDashboard()->getData()['stats'];
         $before = $stats();
         DB::table('ahg_ai_condition_assessment')->insert(['condition_grade' => 'good', 'review_status' => 'dismissed', 'source' => 'test', 'created_at' => now()]);
         $after = $stats();

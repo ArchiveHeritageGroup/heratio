@@ -25,3 +25,16 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('loan_currency', 'Loan currency', 'exhibition_loan', 'USD', 'USD', 20, 0, 1, NULL, NOW(), NOW()),
   ('loan_currency', 'Loan currency', 'exhibition_loan', 'EUR', 'EUR', 30, 0, 1, NULL, NOW(), NOW()),
   ('loan_currency', 'Loan currency', 'exhibition_loan', 'GBP', 'GBP', 40, 0, 1, NULL, NOW(), NOW());
+
+-- Form vocabularies moved out of hard-coded <option> lists, second pass (Dec 2026).
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'agreement', 'Loan Agreement', 10, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'insurance', 'Insurance Certificate', 20, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'condition_report', 'Condition Report', 30, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'facility_report', 'Facility Report', 40, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'correspondence', 'Correspondence', 50, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'invoice', 'Invoice', 60, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'receipt', 'Receipt', 70, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'customs', 'Customs Document', 80, 0, 1, NULL, NOW(), NOW()),
+  ('loan_document_type', 'Loan document type', 'exhibition_loan', 'other', 'Other', 90, 0, 1, NULL, NOW(), NOW());

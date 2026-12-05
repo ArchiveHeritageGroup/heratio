@@ -291,26 +291,42 @@ class UserController extends Controller
             ->with('success', __('User deleted successfully.'));
     }
 
+    /** Registration statuses (Dropdown Manager taxonomy user_registration_status). */
+    private function registrationStatuses(): array
+    {
+        return \AhgCore\Support\DropdownOptions::resolve('user_registration_status', [
+            'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected',
+        ]);
+    }
+
+    /**
+     * Staff queue of self-registrations. Each request row points at the
+     * inactive account the register form created (user_registration_request.user_id).
+     */
     public function registrationPending(Request $request)
     {
-        $statusFilter = $request->get('status');
-        $rows = collect();
-        $groups = collect();
-
-        if ($statusFilter && ! in_array($statusFilter, ['pending', 'verified', 'approved', 'rejected', 'expired'])) {
-            $statusFilter = null;
+        $statuses = $this->registrationStatuses();
+        $statusFilter = $request->get('status', 'pending');
+        if ($statusFilter !== 'all' && ! isset($statuses[$statusFilter])) {
+            $statusFilter = 'pending';
         }
 
-        try {
-            if (\Schema::hasTable('user_registration_request')) {
-                $query = \DB::table('user_registration_request');
-                if ($statusFilter) {
-                    $query->where('status', $statusFilter);
-                }
-                $rows = $query->orderByDesc('created_at')->get();
+        $rows = collect();
+        $groups = collect();
+        if (\Schema::hasTable('user_registration_request')) {
+            $culture = app()->getLocale();
+            $query = \DB::table('user_registration_request as r')
+                ->leftJoin('user as u', 'u.id', '=', 'r.user_id')
+                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'r.user_id', $culture))
+                ->select([
+                    'r.id', 'r.user_id', 'r.status', 'r.admin_notes', 'r.created_at', 'r.reviewed_at',
+                    'u.username', 'u.email', 'u.active',
+                    I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'),
+                ]);
+            if ($statusFilter !== 'all') {
+                $query->where('r.status', $statusFilter);
             }
-        } catch (\Exception $e) {
-            // Table may not exist
+            $rows = $query->orderByDesc('r.created_at')->get();
         }
 
         try {
@@ -322,149 +338,90 @@ class UserController extends Controller
                 ->orderBy(I18nFallback::col('acl_group_i18n', 'name'))
                 ->get();
         } catch (\Exception $e) {
-            // ignore
+            \Log::warning('registrationPending: could not load groups: ' . $e->getMessage());
         }
 
         return view('ahg-user-manage::registration-pending', [
             'rows' => $rows,
             'statusFilter' => $statusFilter,
+            'statuses' => $statuses,
             'groups' => $groups,
         ]);
     }
 
+    /** Approve a registration: activate the account and optionally add it to a group. */
     public function registrationApprove(Request $request)
     {
-        $requestId = (int) $request->input('request_id');
-        $notes = $request->input('admin_notes', '');
-        $groupId = $request->input('group_id') ? (int) $request->input('group_id') : null;
-        $adminId = auth()->id();
+        $data = $request->validate([
+            'request_id' => 'required|integer|min:1',
+            'group_id' => 'nullable|integer|exists:acl_group,id',
+            'admin_notes' => 'nullable|string|max:5000',
+        ]);
 
-        try {
-            if (\Schema::hasTable('user_registration_request')) {
-                $regRequest = \DB::table('user_registration_request')->where('id', $requestId)->first();
-
-                if (! $regRequest) {
-                    return response()->json(['success' => false, 'error' => 'Registration request not found']);
-                }
-
-                if ($regRequest->status !== 'verified' && $regRequest->status !== 'pending') {
-                    return response()->json(['success' => false, 'error' => 'Request is not in a valid state for approval']);
-                }
-
-                \DB::beginTransaction();
-
-                // Create the user account
-                $userId = null;
-                try {
-                    // Insert into object table first
-                    $objectId = \DB::table('object')->insertGetId([
-                        'class_name' => 'QubitUser',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-
-                    // Insert into actor table
-                    \DB::table('actor')->insert([
-                        'id' => $objectId,
-                    ]);
-
-                    // Insert actor_i18n
-                    \DB::table('actor_i18n')->insert([
-                        'id' => $objectId,
-                        'culture' => app()->getLocale(),
-                        'authorized_form_of_name' => $regRequest->full_name ?? $regRequest->username,
-                    ]);
-
-                    // Create slug
-                    $slug = \Str::slug($regRequest->username);
-                    $originalSlug = $slug;
-                    $counter = 1;
-                    while (\DB::table('slug')->where('slug', $slug)->exists()) {
-                        $slug = $originalSlug.'-'.$counter++;
-                    }
-                    \DB::table('slug')->insert([
-                        'object_id' => $objectId,
-                        'slug' => $slug,
-                    ]);
-
-                    // Insert into user table
-                    \DB::table('user')->insert([
-                        'id' => $objectId,
-                        'username' => $regRequest->username,
-                        'email' => $regRequest->email,
-                        'password_hash' => $regRequest->password_hash ?? bcrypt('changeme'),
-                        'active' => 1,
-                    ]);
-
-                    $userId = $objectId;
-
-                    // Add to group if specified
-                    if ($groupId) {
-                        \DB::table('acl_user_group')->insert([
-                            'user_id' => $userId,
-                            'group_id' => $groupId,
-                        ]);
-                    }
-                } catch (\Exception $e) {
-                    \DB::rollBack();
-
-                    return response()->json(['success' => false, 'error' => 'Failed to create user: '.$e->getMessage()]);
-                }
-
-                // Update registration request
-                \DB::table('user_registration_request')
-                    ->where('id', $requestId)
-                    ->update([
-                        'status' => 'approved',
-                        'admin_notes' => $notes,
-                        'reviewed_by' => $adminId,
-                        'reviewed_at' => now(),
-                        'user_id' => $userId,
-                    ]);
-
-                \DB::commit();
-
-                return response()->json(['success' => true, 'message' => 'Registration approved. User account created.']);
-            }
-        } catch (\Exception $e) {
-            \DB::rollBack();
-
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+        $regRequest = \DB::table('user_registration_request')->where('id', $data['request_id'])->first();
+        if (! $regRequest || ! \DB::table('user')->where('id', $regRequest->user_id)->exists()) {
+            return $this->registrationResult($request, false, __('Registration request not found.'));
+        }
+        if ($regRequest->status !== 'pending') {
+            return $this->registrationResult($request, false, __('This request has already been reviewed.'));
         }
 
-        return response()->json(['success' => false, 'error' => 'Registration table not available']);
+        \DB::transaction(function () use ($regRequest, $data) {
+            \DB::table('user')->where('id', $regRequest->user_id)->update(['active' => 1]);
+            if (! empty($data['group_id'])
+                && ! \DB::table('acl_user_group')->where('user_id', $regRequest->user_id)->where('group_id', $data['group_id'])->exists()) {
+                \DB::table('acl_user_group')->insert(['user_id' => $regRequest->user_id, 'group_id' => $data['group_id']]);
+            }
+            \DB::table('user_registration_request')->where('id', $regRequest->id)->update([
+                'status' => 'approved',
+                'admin_notes' => $data['admin_notes'] ?? null,
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        return $this->registrationResult($request, true, __('Registration approved. The account can now log in.'));
     }
 
+    /** Reject a registration. The account stays inactive and can be removed from the user list. */
     public function registrationReject(Request $request)
     {
-        $requestId = (int) $request->input('request_id');
-        $notes = $request->input('admin_notes', '');
-        $adminId = auth()->id();
+        $data = $request->validate([
+            'request_id' => 'required|integer|min:1',
+            'admin_notes' => 'nullable|string|max:5000',
+        ]);
 
-        try {
-            if (\Schema::hasTable('user_registration_request')) {
-                $regRequest = \DB::table('user_registration_request')->where('id', $requestId)->first();
-
-                if (! $regRequest) {
-                    return response()->json(['success' => false, 'error' => 'Registration request not found']);
-                }
-
-                \DB::table('user_registration_request')
-                    ->where('id', $requestId)
-                    ->update([
-                        'status' => 'rejected',
-                        'admin_notes' => $notes,
-                        'reviewed_by' => $adminId,
-                        'reviewed_at' => now(),
-                    ]);
-
-                return response()->json(['success' => true, 'message' => 'Registration rejected.']);
-            }
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+        $regRequest = \DB::table('user_registration_request')->where('id', $data['request_id'])->first();
+        if (! $regRequest) {
+            return $this->registrationResult($request, false, __('Registration request not found.'));
+        }
+        if ($regRequest->status !== 'pending') {
+            return $this->registrationResult($request, false, __('This request has already been reviewed.'));
         }
 
-        return response()->json(['success' => false, 'error' => 'Registration table not available']);
+        \DB::transaction(function () use ($regRequest, $data) {
+            \DB::table('user')->where('id', $regRequest->user_id)->update(['active' => 0]);
+            \DB::table('user_registration_request')->where('id', $regRequest->id)->update([
+                'status' => 'rejected',
+                'admin_notes' => $data['admin_notes'] ?? null,
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        return $this->registrationResult($request, true, __('Registration rejected. The account stays inactive.'));
+    }
+
+    /** JSON for script callers, a redirect back to the queue for the form. */
+    private function registrationResult(Request $request, bool $ok, string $message)
+    {
+        if ($request->expectsJson()) {
+            return response()->json($ok ? ['success' => true, 'message' => $message] : ['success' => false, 'error' => $message]);
+        }
+
+        return redirect()->route('user.registration.pending')->with($ok ? 'success' : 'error', $message);
     }
 
     public function register(Request $request)

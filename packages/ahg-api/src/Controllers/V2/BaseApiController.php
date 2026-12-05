@@ -195,14 +195,6 @@ abstract class BaseApiController extends Controller
     }
 
     /**
-     * Look up an object by slug, return its ID or null.
-     */
-    protected function slugToId(string $slug): ?int
-    {
-        return DB::table('slug')->where('slug', $slug)->value('object_id');
-    }
-
-    /**
      * Generate a unique slug for a title.
      */
     protected function generateSlug(string $title): string

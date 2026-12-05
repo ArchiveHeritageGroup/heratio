@@ -38,11 +38,7 @@
                             <label for="request_type" class="form-label">{{ __('Request Type') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
                             <select class="form-select" id="request_type" name="request_type" required>
                                 <option value="">{{ __('-- Select type --') }}</option>
-                                <option value="view">{{ __('View restricted material') }}</option>
-                                <option value="copy">{{ __('Request copies') }}</option>
-                                <option value="publish">{{ __('Permission to publish') }}</option>
-                                <option value="research">{{ __('Research access') }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $requestTypeOptions, 'selected' => old('request_type')])
                             </select>
                         </div>
 
@@ -126,10 +122,7 @@
                         <div class="mb-3">
                             <label for="urgency" class="form-label">{{ __('Urgency') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                             <select class="form-select" id="urgency" name="urgency">
-                                <option value="low" {{ old('urgency') === 'low' ? 'selected' : '' }}>{{ __('Low - no fixed deadline') }}</option>
-                                <option value="normal" {{ (old('urgency') ?? 'normal') === 'normal' ? 'selected' : '' }}>{{ __('Normal - within standard turnaround') }}</option>
-                                <option value="high" {{ old('urgency') === 'high' ? 'selected' : '' }}>{{ __('High - needed soon') }}</option>
-                                <option value="urgent" {{ old('urgency') === 'urgent' ? 'selected' : '' }}>{{ __('Urgent - needed ASAP') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $urgencyOptions, 'selected' => old('urgency') ?? 'normal'])
                             </select>
                             <div class="form-text">{{ __('Helps reviewers prioritise the queue.') }}</div>
                         </div>

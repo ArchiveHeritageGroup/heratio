@@ -4,7 +4,18 @@
 <div class="d-flex justify-content-between align-items-center">
   <h1><i class="fas fa-book text-primary me-2"></i>{{ __('Research Journal') }}</h1>
   <div class="d-flex gap-2">
-    {{-- Journal export removed: no export route exists. --}}
+    @php
+      $exportQuery = array_filter(['project_id' => $filters['project_id'] ?? null, 'entry_type' => $filters['entry_type'] ?? null, 'date_from' => $filters['date_from'] ?? null, 'date_to' => $filters['date_to'] ?? null, 'q' => $filters['search'] ?? null]);
+    @endphp
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="fas fa-file-export me-1"></i>{{ __('Export Journal') }}
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{{ route('research.exportJournal', ['format' => 'csv'] + $exportQuery) }}"><i class="fas fa-file-csv me-2 text-success"></i>{{ __('CSV') }}</a></li>
+        <li><a class="dropdown-item" href="{{ route('research.exportJournal', ['format' => 'pdf'] + $exportQuery) }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf me-2 text-danger"></i>{{ __('PDF (print view)') }}</a></li>
+      </ul>
+    </div>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newEntryModal">
       <i class="fas fa-plus me-1"></i>{{ __('New Entry') }}
     </button>
@@ -92,7 +103,7 @@
         <div class="mb-3"><label class="form-label">{{ __('Content') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><textarea class="form-control" name="content" rows="6" required></textarea></div>
         <div class="row">
             <div class="col-md-4"><div class="mb-3"><label class="form-label">{{ __('Project') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select name="project_id" class="form-select"><option value="">{{ __('None') }}</option>@foreach($projects as $p)<option value="{{ $p->id }}">{{ e($p->title) }}</option>@endforeach</select></div></div>
-            <div class="col-md-3"><div class="mb-3"><label class="form-label">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select name="entry_type" class="form-select"><option value="manual">{{ __('Manual') }}</option><option value="observation">{{ __('Observation') }}</option><option value="finding">{{ __('Finding') }}</option><option value="reflection">{{ __('Reflection') }}</option></select></div></div>
+            <div class="col-md-3"><div class="mb-3"><label class="form-label">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select name="entry_type" class="form-select">@include('ahg-core::components.dropdown-options', ['options' => $entryTypeOptions, 'selected' => old('entry_type')])</select></div></div>
             <div class="col-md-2"><div class="mb-3"><label class="form-label">{{ __('Time (min)') }}</label><input type="number" class="form-control" name="time_spent_minutes"><span class="badge bg-secondary mt-1 d-inline-block">{{ __('Optional') }}</span></div></div>
             <div class="col-md-3"><div class="mb-3"><label class="form-label">{{ __('Date') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="date" class="form-control" name="entry_date" value="{{ date('Y-m-d') }}"></div></div>
         </div>

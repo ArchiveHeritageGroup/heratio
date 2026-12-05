@@ -31,6 +31,21 @@ class GlamVisualGraphTest extends TestCase
         return $id;
     }
 
+    /** A signed-in reader (authenticated group only, not staff). */
+    private function reader(): \AhgCore\Models\User
+    {
+        $id = (int) DB::table('object')->insertGetId(['class_name' => 'QubitUser', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('actor')->insert(['id' => $id, 'source_culture' => 'en']);
+        DB::table('user')->insert([
+            'id' => $id, 'username' => 'vg-'.$id, 'email' => uniqid('vg-', true).'@example.test',
+            'password_hash' => \Illuminate\Support\Facades\Hash::make('secret'), 'active' => 1,
+        ]);
+        DB::table('acl_user_group')->insert(['user_id' => $id, 'group_id' => 99]);
+        \Illuminate\Support\Facades\Cache::forget("acl_groups_{$id}");
+
+        return \AhgCore\Models\User::findOrFail($id);
+    }
+
     private function graph(array $params): array
     {
         $html = $this->get(route('glam.browse', $params + ['view' => 'graph']))->assertOk()->getContent();
@@ -60,6 +75,8 @@ class GlamVisualGraphTest extends TestCase
         $word = 'Zqvprint'.random_int(1000, 9999);
         $this->record("$word letter", 160);
         $this->record("$word draft", 159);
+        // Print and CSV need sign-in since v1.169.8 (unless heratio.guest_exports); a reader still sees no drafts.
+        $this->actingAs($this->reader());
 
         $print = $this->get(route('glam.print', ['query' => $word, 'topLevel' => '0', 'sort' => 'startdate']))->assertOk()->getContent();
         $this->assertStringContainsString("$word letter", $print);

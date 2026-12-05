@@ -6,7 +6,11 @@
         <h1 class="h3 mb-0"><i class="fas fa-plus-circle me-2"></i>{{ __('Log Complaint') }}</h1>
         <a href="{{ route('ahgprivacy.complaint-list') }}" class="btn btn-secondary"><i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}</a>
     </div>
-    <form method="post" action="{{ route('ahgprivacy.complaint-add') }}">
+    <form method="post" action="{{ route('ahgprivacy.complaint-add.store') }}">
+        @csrf
+        @if($errors->any())
+        <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+        @endif
         <div class="row">
             <div class="col-lg-8">
                 <div class="card mb-4">

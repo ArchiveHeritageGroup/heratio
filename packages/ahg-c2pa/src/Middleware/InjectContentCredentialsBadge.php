@@ -50,7 +50,7 @@ final class InjectContentCredentialsBadge
                 return $response;
             }
 
-            $objectId = (int) (DB::table('slug')->where('slug', $slug)->value('object_id') ?? 0);
+            $objectId = (int) (\AhgCore\Models\Slug::idFor($slug) ?? 0);
             if ($objectId <= 0) {
                 return $response;
             }

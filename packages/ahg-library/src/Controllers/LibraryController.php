@@ -336,9 +336,7 @@ class LibraryController extends Controller
         // so the new record nests under it.
         $parentSlug = $request->input('parent');
         if ($parentSlug) {
-            $parentId = \Illuminate\Support\Facades\DB::table('slug')
-                ->where('slug', $parentSlug)
-                ->value('object_id');
+            $parentId = \AhgCore\Models\Slug::idFor($parentSlug);
             if ($parentId) {
                 $data['parent_id'] = (int) $parentId;
             }

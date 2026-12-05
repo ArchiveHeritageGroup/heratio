@@ -319,7 +319,7 @@ class QdrantRetriever
      */
     private function embedQuery(string $query): ?array
     {
-        $base    = rtrim(AiServicesSettings::apiUrl() ?: 'https://ai.theahg.co.za/ai/v1', '/');
+        $base    = rtrim(AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base(), '/');
         $key     = $this->resolveApiKey();
         $model   = AiServicesSettings::qdrantModel();
         $timeout = AiServicesSettings::apiTimeout();

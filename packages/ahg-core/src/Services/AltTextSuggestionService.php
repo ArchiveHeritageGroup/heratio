@@ -54,7 +54,6 @@ use Illuminate\Support\Facades\Schema;
 class AltTextSuggestionService
 {
     /** The sanctioned AHG AI gateway base (default when no setting overrides it). */
-    private const GATEWAY_DEFAULT = 'https://ai.theahg.co.za/ai/v1';
 
     /**
      * Hostnames we will NEVER post a vision request to: bare GPU node inference
@@ -168,7 +167,7 @@ class AltTextSuggestionService
      */
     private function gateway(): array
     {
-        $url = $this->setting('api_url', self::GATEWAY_DEFAULT);
+        $url = $this->setting('api_url', \AhgCore\Support\AiGateway::base());
         $key = $this->setting('api_key', '');
         $model = $this->setting('vision_model', self::DEFAULT_VISION_MODEL);
 

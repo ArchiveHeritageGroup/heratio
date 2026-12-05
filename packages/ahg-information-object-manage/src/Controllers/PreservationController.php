@@ -27,7 +27,7 @@
 
 namespace AhgInformationObjectManage\Controllers;
 
-use AhgInformationObjectManage\Services\PreservationService;
+use AhgPreservation\Services\PreservationService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -77,7 +77,7 @@ class PreservationController extends Controller
         if ($downloadId > 0) {
             // Real export is the OAIS packager's job - separate sub-issue.
             // For now surface a clear acknowledgement so the click registers.
-            $pkg = $this->service->getPackage($downloadId);
+            $pkg = $this->service->getNormalisedPackage($downloadId);
             if ($pkg && $pkg->status === 'exported' && !empty($pkg->export_path) && is_file($pkg->export_path)) {
                 return response()->download($pkg->export_path, basename($pkg->export_path));
             }
@@ -87,13 +87,13 @@ class PreservationController extends Controller
         }
 
         if ($viewId > 0) {
-            $viewPackage = $this->service->getPackage($viewId);
+            $viewPackage = $this->service->getNormalisedPackage($viewId);
             if ($viewPackage) {
                 $packageFiles  = $this->service->getPackageFiles($viewId);
                 $packageEvents = $this->service->getPackageEvents($viewId);
             }
         } elseif ($editId > 0) {
-            $editPackage = $this->service->getPackage($editId);
+            $editPackage = $this->service->getNormalisedPackage($editId);
             if ($editPackage) {
                 $packageFiles  = $this->service->getPackageFiles($editId);
                 $packageEvents = $this->service->getPackageEvents($editId);

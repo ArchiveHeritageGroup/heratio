@@ -73,7 +73,7 @@ class ProposalController extends BaseApiController
      */
     public function store(string $slug, Request $request): JsonResponse
     {
-        $objectId = (int) $this->slugToId($slug);
+        $objectId = (int) \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId || ! DB::table('information_object')->where('id', $objectId)->exists()) {
             return $this->error('Not Found', 'Description not found', 404);
         }

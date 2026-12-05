@@ -66,6 +66,8 @@ class AccessRequestController extends Controller
             : collect();
 
         return view('ahg-access-request::new', [
+            'requestTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('access_request_type', []),
+            'urgencyOptions' => \AhgCore\Support\DropdownOptions::resolve('access_request_urgency', []),
             'classifications' => $classifications,
             'collections' => $this->collectionOptions(),
         ]);

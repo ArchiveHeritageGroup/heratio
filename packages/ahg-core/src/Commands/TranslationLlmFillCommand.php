@@ -77,11 +77,6 @@ class TranslationLlmFillCommand extends Command
 
     protected $description = 'Fill missing UI strings for one or more locales through the AI gateway LLM route, with placeholder and script checks';
 
-    private const URL = 'https://ai.theahg.co.za/ai/v1/ollama/api/chat';
-
-    /** Loaded models on the node behind the gateway (Ollama /api/ps). */
-    private const PS_URL = 'https://ai.theahg.co.za/ai/v1/ollama/api/ps';
-
     /** Seconds between /api/ps checks while a priority model holds the GPU. */
     private const YIELD_CHECK = 30;
 
@@ -321,7 +316,7 @@ class TranslationLlmFillCommand extends Command
     private function priorityModelInUse(array $models): bool
     {
         try {
-            $resp = Http::withToken((string) $this->gatewayKey())->timeout(20)->get(self::PS_URL);
+            $resp = Http::withToken((string) $this->gatewayKey())->timeout(20)->get(\AhgCore\Support\AiGateway::url('ollama/api/ps'));
         } catch (\Throwable) {
             return false;
         }
@@ -362,7 +357,7 @@ class TranslationLlmFillCommand extends Command
             .'Reply with a JSON object mapping each id to its translation, with the same ids.';
         try {
             $node = trim((string) $this->option('node'));
-            $resp = Http::withToken((string) $this->gatewayKey())->withHeaders($node !== '' ? ['X-AHG-Node' => $node] : [])->timeout(600)->post(self::URL, [
+            $resp = Http::withToken((string) $this->gatewayKey())->withHeaders($node !== '' ? ['X-AHG-Node' => $node] : [])->timeout(600)->post(\AhgCore\Support\AiGateway::url('ollama/api/chat'), [
                 'model' => (string) $this->option('model'), 'stream' => false, 'format' => 'json', 'think' => false,
                 'options' => ['temperature' => 0.1],
                 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => json_encode($items, JSON_UNESCAPED_UNICODE)]],

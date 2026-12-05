@@ -100,7 +100,12 @@ class ResearchReproductionsController extends Controller
 
         return view('research::research.reproductions', array_merge(
             $this->getSidebarData('reproductions'),
-            compact('researcher', 'requests')
+            compact('researcher', 'requests'),
+            [
+                'purposeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_reproduction_purpose', []),
+                'deliveryOptions' => \AhgCore\Support\DropdownOptions::resolve('research_reproduction_delivery', []),
+                'urgencyOptions' => \AhgCore\Support\DropdownOptions::resolve('research_reproduction_urgency', []),
+            ]
         ));
     }
 

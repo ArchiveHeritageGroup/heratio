@@ -104,7 +104,7 @@ class DonorService
 
     public function getBySlug(string $slug): ?object
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return null;
         }

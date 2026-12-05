@@ -10,7 +10,10 @@
     <h5 class="mb-0">{{ __('Complaint Submitted Successfully') }}</h5>
   </div>
   <div class="card-body">
-    <p class="text-muted">{{ __('Content for Complaint Submitted Successfully.') }}</p>
+    <p>{{ __('Thank you. Your complaint has been received and will be looked at by the privacy officer.') }}</p>
+    @if(session('complaint_reference'))
+    <p>{{ __('Your reference number is') }} <strong>{{ session('complaint_reference') }}</strong>. {{ __('Please quote it if you contact us about this complaint.') }}</p>
+    @endif
   </div>
 </div>
 @endsection

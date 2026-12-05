@@ -56,7 +56,7 @@
   <hr class="my-4">
 
   @php
-    $hasRegistration = \Illuminate\Support\Facades\Route::has('user.register');
+    $hasRegistration = \Illuminate\Support\Facades\Route::has('register') && \App\Auth\SecuritySettings::registrationEnabled();
     $hasResearch = \Illuminate\Support\Facades\Route::has('research.workspace');
   @endphp
 
@@ -68,7 +68,7 @@
       <p class="card-text text-muted">
         {{ __('Register for an account to access archival materials and services.') }}
       </p>
-      <a href="{{ route('user.register') }}" class="btn atom-btn-white">
+      <a href="{{ route('register') }}" class="btn atom-btn-white">
         <i class="fas fa-user-plus me-2"></i>{{ __('Register') }}
       </a>
     </div>

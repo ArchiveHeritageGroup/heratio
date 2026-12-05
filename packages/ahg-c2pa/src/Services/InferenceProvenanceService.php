@@ -448,7 +448,8 @@ final class InferenceProvenanceService
             return null;
         }
 
-        if (stripos($host, 'ai.theahg.co.za') !== false) {
+        $gatewayHost = \AhgCore\Support\AiGateway::host();
+        if ($gatewayHost !== '' && strcasecmp($host, $gatewayHost) === 0) {
             return __('AHG AI gateway');
         }
 

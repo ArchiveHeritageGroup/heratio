@@ -680,8 +680,8 @@ class LoginController extends Controller
             'email' => $request->input('email'),
             'password_hash' => $hashed['password_hash'],
             'salt' => $hashed['salt'],
-            // Self-registered accounts wait for staff approval: an administrator
-            // activates them from the user list (Show inactive only > Edit).
+            // Self-registered accounts wait for staff approval in the
+            // Pending Registrations queue (/user/registration/pending).
             'active' => 0,
         ]);
 
@@ -703,6 +703,15 @@ class LoginController extends Controller
             'slug' => $slug,
         ]);
 
+        // Queue the account for staff review at /user/registration/pending;
+        // approving there activates it.
+        DB::table('user_registration_request')->insert([
+            'user_id' => $objectId,
+            'status' => 'pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         return redirect()->route('login')
             ->with('success', 'Account created. A staff member must approve it before you can log in.');
     }
@@ -720,7 +729,11 @@ class LoginController extends Controller
             return app(\AhgResearch\Controllers\ResearchRegistrationController::class)->register(request());
         }
 
-        return view('auth.researcher-register');
+        return view('auth.researcher-register', [
+            'idTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('id_type', []),
+            'titleOptions' => \AhgCore\Support\DropdownOptions::resolve('person_title', []),
+            'affiliationOptions' => \AhgCore\Support\DropdownOptions::resolve('research_affiliation_type', []),
+        ]);
     }
 
     /**

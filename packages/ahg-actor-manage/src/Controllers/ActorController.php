@@ -418,6 +418,7 @@ class ActorController extends Controller
         $formChoices = $this->service->getFormChoices();
 
         return view('ahg-actor-manage::edit', [
+            'contactMethodOptions' => \AhgCore\Support\DropdownOptions::resolve('contact_method', []),
             'actor' => null,
             'contacts' => collect(),
             'otherNames' => collect(),
@@ -466,6 +467,7 @@ class ActorController extends Controller
             ->value('status_id') ?: 160);
 
         return view('ahg-actor-manage::edit', [
+            'contactMethodOptions' => \AhgCore\Support\DropdownOptions::resolve('contact_method', []),
             'actor' => $actor,
             'publicationStatusId' => $publicationStatusId,
             'contacts' => $contacts,

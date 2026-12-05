@@ -80,7 +80,7 @@ class ConditionSyncAdminController extends Controller
         $data = $request->validate(['record' => 'required|string|max:255']);
         $ref = trim($data['record']);
         $objectId = ctype_digit($ref) && DB::table('information_object')->where('id', (int) $ref)->exists() ? (int) $ref
-            : (int) (DB::table('slug')->where('slug', $ref)->value('object_id') ?: DB::table('information_object')->where('identifier', $ref)->value('id'));
+            : (int) (\AhgCore\Models\Slug::idFor($ref) ?: DB::table('information_object')->where('identifier', $ref)->value('id'));
         if (! $objectId || ! DB::table('information_object')->where('id', $objectId)->exists()) {
             return back()->withErrors(['record' => __('No record with that slug, identifier or id.')]);
         }

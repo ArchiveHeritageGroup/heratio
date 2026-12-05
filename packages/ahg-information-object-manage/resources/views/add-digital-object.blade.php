@@ -39,8 +39,8 @@
   @php
     $maxBytes   = \AhgCore\Services\DigitalObjectService::getMaxUploadSize();
     $maxDisplay = \AhgCore\Services\DigitalObjectService::formatFileSize($maxBytes);
-    $showMerge  = \AhgCore\Services\MenuService::isPluginEnabled('ahgPreservationPlugin');
-    $showFtp    = \AhgCore\Services\MenuService::isPluginEnabled('ahgFtpPlugin')
+    $showMerge  = \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgPreservationPlugin');
+    $showFtp    = \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgFtpPlugin')
                   || \Illuminate\Support\Facades\Schema::hasTable('ahg_settings');
   @endphp
 

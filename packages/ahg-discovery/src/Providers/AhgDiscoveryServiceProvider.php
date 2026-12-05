@@ -78,7 +78,7 @@ class AhgDiscoveryServiceProvider extends ServiceProvider
                 // Route image embeds through the AHG AI gateway (#1248/#1272),
                 // never a direct :11434 node. The multimodal embedder is reached
                 // at {base}/embed/image per the #1272 contract.
-                'ahg_discovery_image_embed_url' => 'https://ai.theahg.co.za/ai/v1',
+                'ahg_discovery_image_embed_url' => \AhgCore\Support\AiGateway::base(),
                 'ahg_discovery_image_embed_model' => 'nomic-embed-vision-v1.5',
                 // Logging - always on; turn off via this flag if too chatty
                 'ahg_discovery_log_queries' => '1',

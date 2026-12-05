@@ -133,7 +133,7 @@ class AnimationService
         $override = (string) ($rows['ar_server_url'] ?? '');
         $serverUrl = ($override !== '' && ! $this->looksLikeNode($override))
             ? rtrim($override, '/')
-            : 'https://ai.theahg.co.za/ai/v1/ar';
+            : \AhgCore\Support\AiGateway::url('ar');
 
         return [
             'server_url' => $serverUrl,

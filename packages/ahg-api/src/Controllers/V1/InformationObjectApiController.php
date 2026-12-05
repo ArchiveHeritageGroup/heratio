@@ -212,7 +212,7 @@ class InformationObjectApiController extends Controller
         // Try to resolve ID - check if it's numeric first, then look up slug
         $objectId = is_numeric($idOrSlug)
             ? (int) $idOrSlug
-            : DB::table('slug')->where('slug', $idOrSlug)->value('object_id');
+            : \AhgCore\Models\Slug::idFor($idOrSlug);
 
         if (! $objectId) {
             return response()->json([
@@ -623,7 +623,7 @@ class InformationObjectApiController extends Controller
         // Resolve object ID from slug or numeric ID
         $id = is_numeric($slugOrId)
             ? (int) $slugOrId
-            : DB::table('slug')->where('slug', $slugOrId)->value('object_id');
+            : \AhgCore\Models\Slug::idFor($slugOrId);
 
         // Verify the record exists
         if (! $id || ! DB::table('information_object')->where('id', $id)->exists()) {
@@ -706,7 +706,7 @@ class InformationObjectApiController extends Controller
             // Resolve object ID from slug or numeric ID
             $id = is_numeric($slugOrId)
                 ? (int) $slugOrId
-                : DB::table('slug')->where('slug', $slugOrId)->value('object_id');
+                : \AhgCore\Models\Slug::idFor($slugOrId);
 
             if (! $id) {
                 return response()->json(['error' => 'Not found.'], 404);
@@ -758,7 +758,7 @@ class InformationObjectApiController extends Controller
      */
     public function digitalObject(string $slug): \Symfony\Component\HttpFoundation\Response
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return response()->json(['error' => 'Not found.'], 404);
         }
@@ -823,7 +823,7 @@ class InformationObjectApiController extends Controller
      */
     public function tree(string $slug): JsonResponse
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return response()->json(['error' => 'Not found.'], 404);
         }
@@ -915,7 +915,7 @@ class InformationObjectApiController extends Controller
         // Resolve object ID from slug or numeric ID
         $objectId = is_numeric($slug)
             ? (int) $slug
-            : DB::table('slug')->where('slug', $slug)->value('object_id');
+            : \AhgCore\Models\Slug::idFor($slug);
 
         if (! $objectId) {
             return response()->json([
@@ -980,11 +980,7 @@ class InformationObjectApiController extends Controller
             return false;
         }
 
-        return DB::table('status')
-            ->where('object_id', $objectId)
-            ->where('type_id', 158)
-            ->where('status_id', 160)
-            ->exists();
+        return \AhgCore\Services\DisclosureGate::isPublished($objectId);
     }
 
     /**

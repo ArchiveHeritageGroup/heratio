@@ -1596,7 +1596,7 @@ class LlmService
             return rtrim($setting, '/');
         }
 
-        return 'https://ai.theahg.co.za/ai/v1';
+        return \AhgCore\Support\AiGateway::base();
     }
 
     /** True when a URL points at a raw GPU node rather than the gateway (#1368). */

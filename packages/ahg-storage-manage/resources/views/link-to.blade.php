@@ -228,10 +228,7 @@
                 <label class="form-label">{{ __('Security level') }}</label>
                 <select name="security_level" class="form-select">
                   <option value="">{{ __('-- None --') }}</option>
-                  <option value="public">{{ __('Public') }}</option>
-                  <option value="restricted">{{ __('Restricted') }}</option>
-                  <option value="confidential">{{ __('Confidential') }}</option>
-                  <option value="vault">{{ __('Vault') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $securityLevelOptions, 'selected' => old('security_level')])
                 </select>
               </div>
             </div>
@@ -245,10 +242,7 @@
               <div class="col-md-3">
                 <label class="form-label">{{ __('Unit') }}</label>
                 <select name="capacity_unit" class="form-select">
-                  <option value="items">{{ __('Items') }}</option>
-                  <option value="boxes">{{ __('Boxes') }}</option>
-                  <option value="folders">{{ __('Folders') }}</option>
-                  <option value="volumes">{{ __('Volumes') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $capacityUnitOptions, 'selected' => old('capacity_unit', 'items')])
                 </select>
               </div>
               <div class="col-md-3">

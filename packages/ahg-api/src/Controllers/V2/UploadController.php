@@ -77,7 +77,7 @@ class UploadController extends BaseApiController
      */
     public function uploadForDescription(string $slug, Request $request): JsonResponse
     {
-        $objectId = $this->slugToId($slug);
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }

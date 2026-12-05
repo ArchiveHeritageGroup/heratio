@@ -240,10 +240,7 @@
                             <div class="col-md-4">
                                 <label class="form-label small">{{ __('Type') }}</label>
                                 <select name="resource_type" class="form-select form-select-sm">
-                                    <option value="external_link">{{ __('External Link') }}</option>
-                                    <option value="archive_record">{{ __('Archive Record') }}</option>
-                                    <option value="document">{{ __('Document') }}</option>
-                                    <option value="reference">{{ __('Reference') }}</option>
+                                    @include('ahg-core::components.dropdown-options', ['options' => $resourceTypeOptions, 'selected' => null])
                                 </select>
                             </div>
                             <div class="col-md-8">

@@ -779,6 +779,7 @@ class VendorController extends Controller
         }
 
         return view('vendor::add-transaction', [
+            'priorityOptions' => \AhgCore\Support\DropdownOptions::resolve('priority_level', []),
             'form' => $form,
             'errors' => $errors,
             'vendors' => $vendors,
@@ -847,6 +848,7 @@ class VendorController extends Controller
         }
 
         return view('vendor::edit-transaction', [
+            'priorityOptions' => \AhgCore\Support\DropdownOptions::resolve('priority_level', []),
             'transaction' => $transaction,
             'errors' => $errors,
             'vendors' => $vendors,

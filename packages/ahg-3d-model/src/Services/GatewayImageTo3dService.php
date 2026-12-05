@@ -65,7 +65,7 @@ class GatewayImageTo3dService
         }
         $format = in_array($format, self::FORMATS, true) ? $format : 'glb';
 
-        $base = rtrim((string) (AhgSettingsService::get('api_url') ?: 'https://ai.theahg.co.za/ai/v1'), '/');
+        $base = rtrim((string) (AhgSettingsService::get('api_url') ?: \AhgCore\Support\AiGateway::base()), '/');
         $key = $this->gatewayKey();
         if ($key === '') {
             return null;

@@ -419,7 +419,7 @@ class SeedGalleryDemoCommand extends Command
                 }
 
                 $slug = $service->create($payload);
-                $newId = DB::table('slug')->where('slug', $slug)->value('object_id');
+                $newId = \AhgCore\Models\Slug::idFor($slug);
 
                 if (!$newId) {
                     $this->error("[{$identifier}] Created but slug lookup failed");

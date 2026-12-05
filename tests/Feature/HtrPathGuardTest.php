@@ -67,6 +67,9 @@ class HtrPathGuardTest extends TestCase
             }
             $this->postJson('/admin/ai/htr/bulk-annotate/load', ['folder' => '/mnt'])->assertForbidden();
             $this->getJson('/admin/ai/htr/folder-list?folder='.rawurlencode('/mnt/nas'))->assertForbidden();
+            // The FamilySearch indexer under /htr/fs-index is guarded too.
+            $this->getJson('/admin/ai/htr/fs-index/image?path='.rawurlencode('/mnt/nas/heratio/backups'))->assertForbidden();
+            $this->postJson('/admin/ai/htr/fs-index/run', ['folder' => '/mnt/nas'])->assertForbidden();
 
             // A real image inside the HTR folders is still served.
             $this->get('/admin/ai/htr/serve-image?path='.rawurlencode($dir.'/page.png'))->assertOk();

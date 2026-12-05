@@ -1,15 +1,15 @@
 @php
-  use AhgCore\Services\MenuService;
+  use AhgCore\Services\MenuTreeReader;
 
   $isAdmin = $themeData['isAdmin'] ?? false;
   $isEditor = $themeData['isEditor'] ?? false;
   $culture = $themeData['culture'] ?? 'en';
 
   // Get menu sections from DB
-  $addItems = MenuService::getChildren('add', $culture);
-  $manageItems = MenuService::getChildren('manage', $culture);
-  $importItems = MenuService::getChildren('import', $culture);
-  $adminItems = MenuService::getChildren('admin', $culture);
+  $addItems = MenuTreeReader::getChildren('add', $culture);
+  $manageItems = MenuTreeReader::getChildren('manage', $culture);
+  $importItems = MenuTreeReader::getChildren('import', $culture);
+  $adminItems = MenuTreeReader::getChildren('admin', $culture);
 
   // Icon map: menu name → Font Awesome icon class (matching AtoM exactly)
   $iconMap = [
@@ -96,7 +96,7 @@
     @endphp
     @if($infoObjectItem)
       <li>
-        <a class="dropdown-item" href="{{ MenuService::resolvePath($infoObjectItem->path) }}">
+        <a class="dropdown-item" href="{{ MenuTreeReader::resolvePath($infoObjectItem->path) }}">
           <i class="{{ $iconMap[$infoObjectItem->name] ?? 'fas fa-plus' }} me-2"></i>{{ __('Archival description') }}
         </a>
       </li>
@@ -115,7 +115,7 @@
       @endif
       @if($item->name !== 'addInformationObject')
         <li>
-          <a class="dropdown-item" href="{{ MenuService::resolvePath($item->path) }}">
+          <a class="dropdown-item" href="{{ MenuTreeReader::resolvePath($item->path) }}">
             <i class="{{ $iconMap[$item->name] ?? 'fas fa-plus' }} me-2"></i>{{ ($item->label ? __($item->label) : $item->name) }}
           </a>
         </li>
@@ -142,7 +142,7 @@
         @continue
       @endif
       <li>
-        <a class="dropdown-item" href="{{ MenuService::resolvePath($item->path) }}">
+        <a class="dropdown-item" href="{{ MenuTreeReader::resolvePath($item->path) }}">
           <i class="{{ $iconMap[$item->name] ?? 'fas fa-list' }} me-2"></i>{{ ($item->label ? __($item->label) : $item->name) }}
         </a>
       </li>
@@ -172,7 +172,7 @@
     <li><h6 class="dropdown-header">{{ __('Import') }}</h6></li>
     @foreach($importItems as $item)
       <li>
-        <a class="dropdown-item" href="{{ MenuService::resolvePath($item->path) }}">
+        <a class="dropdown-item" href="{{ MenuTreeReader::resolvePath($item->path) }}">
           <i class="{{ $iconMap[$item->name] ?? 'fas fa-download' }} me-2"></i>{{ ($item->label ? __($item->label) : $item->name) }}
         </a>
       </li>
@@ -195,7 +195,7 @@
     <li><h6 class="dropdown-header">{{ __('Admin') }}</h6></li>
     @foreach($adminItems as $item)
       <li>
-        <a class="dropdown-item" href="{{ MenuService::resolvePath($item->path) }}">
+        <a class="dropdown-item" href="{{ MenuTreeReader::resolvePath($item->path) }}">
           <i class="{{ $iconMap[$item->name] ?? 'fas fa-cog' }} me-2"></i>{{ ($item->label ? __($item->label) : $item->name) }}
         </a>
       </li>

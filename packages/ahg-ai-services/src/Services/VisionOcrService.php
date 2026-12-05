@@ -52,7 +52,6 @@ use Illuminate\Support\Facades\Log;
 
 class VisionOcrService
 {
-    public const DEFAULT_URL = 'https://ai.theahg.co.za/ai/v1/ollama/api/chat';
 
     public const DEFAULT_MODEL = 'qwen2.5vl:7b-ctx16k';
 
@@ -258,7 +257,7 @@ TXT;
         try {
             $resp = Http::withToken((string) AiServicesSettings::gatewayKey())
                 ->timeout((int) $this->setting('ocr_vision_timeout', '300'))
-                ->post($this->setting('ocr_vision_url', self::DEFAULT_URL), [
+                ->post($this->setting('ocr_vision_url', \AhgCore\Support\AiGateway::url('ollama/api/chat')), [
                     'model' => $model,
                     'stream' => false,
                     'options' => ['temperature' => 0],

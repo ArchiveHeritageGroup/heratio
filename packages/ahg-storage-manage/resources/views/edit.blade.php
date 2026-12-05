@@ -204,12 +204,7 @@
                   <label for="capacity_unit" class="form-label">{{ __('Capacity Unit') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                   <select name="capacity_unit" id="capacity_unit" class="form-select">
                     <option value="">{{ __('Select...') }}</option>
-                    <option value="boxes" @selected(old('capacity_unit', $extendedData['capacity_unit'] ?? '') === 'boxes')>{{ __('Boxes') }}</option>
-                    <option value="files" @selected(old('capacity_unit', $extendedData['capacity_unit'] ?? '') === 'files')>{{ __('Files') }}</option>
-                    <option value="folders" @selected(old('capacity_unit', $extendedData['capacity_unit'] ?? '') === 'folders')>{{ __('Folders') }}</option>
-                    <option value="items" @selected(old('capacity_unit', $extendedData['capacity_unit'] ?? '') === 'items')>{{ __('Items') }}</option>
-                    <option value="volumes" @selected(old('capacity_unit', $extendedData['capacity_unit'] ?? '') === 'volumes')>{{ __('Volumes') }}</option>
-                    <option value="metres" @selected(old('capacity_unit', $extendedData['capacity_unit'] ?? '') === 'metres')>{{ __('Linear metres') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $capacityUnitOptions, 'selected' => old('capacity_unit', $extendedData['capacity_unit'] ?? '')])
                   </select>
                 </div>
               </div>
@@ -263,10 +258,7 @@
             <div class="mb-3">
               <label for="status" class="form-label">{{ __('Status') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
               <select name="status" id="status" class="form-select">
-                <option value="active" @selected(old('status', $extendedData['status'] ?? 'active') === 'active')>{{ __('Active') }}</option>
-                <option value="full" @selected(old('status', $extendedData['status'] ?? '') === 'full')>{{ __('Full') }}</option>
-                <option value="maintenance" @selected(old('status', $extendedData['status'] ?? '') === 'maintenance')>{{ __('Under Maintenance') }}</option>
-                <option value="decommissioned" @selected(old('status', $extendedData['status'] ?? '') === 'decommissioned')>{{ __('Decommissioned') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $storageStatusOptions, 'selected' => old('status', $extendedData['status'] ?? 'active')])
               </select>
             </div>
           </div>
@@ -328,11 +320,7 @@
               <label for="security_level" class="form-label">{{ __('Security Level') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
               <select name="security_level" id="security_level" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="public" @selected(old('security_level', $extendedData['security_level'] ?? '') === 'public')>{{ __('Public') }}</option>
-                <option value="restricted" @selected(old('security_level', $extendedData['security_level'] ?? '') === 'restricted')>{{ __('Restricted') }}</option>
-                <option value="confidential" @selected(old('security_level', $extendedData['security_level'] ?? '') === 'confidential')>{{ __('Confidential') }}</option>
-                <option value="secure" @selected(old('security_level', $extendedData['security_level'] ?? '') === 'secure')>{{ __('Secure') }}</option>
-                <option value="vault" @selected(old('security_level', $extendedData['security_level'] ?? '') === 'vault')>{{ __('Vault') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $securityLevelOptions, 'selected' => old('security_level', $extendedData['security_level'] ?? '')])
               </select>
             </div>
             <div class="mb-3">

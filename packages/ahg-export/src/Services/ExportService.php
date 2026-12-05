@@ -354,7 +354,7 @@ class ExportService
             $q->whereIn('io.level_of_description_id', $levelIds);
         }
         if ($parentSlug !== '') {
-            $pid = (int) DB::table('slug')->where('slug', $parentSlug)->value('object_id');
+            $pid = (int) \AhgCore\Models\Slug::idFor($parentSlug);
             if ($pid) {
                 if ($includeDesc) {
                     // heratio#1541: closure subquery, not the nested set.

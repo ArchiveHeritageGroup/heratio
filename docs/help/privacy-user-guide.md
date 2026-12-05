@@ -85,6 +85,15 @@ Data protection compliance for POPIA, GDPR, PAIA, and international privacy regu
 
 ---
 
+## Privacy Complaints
+
+A complaint is someone's objection to how their personal information was handled. There are two ways one reaches the register:
+
+- **Staff log it** at Admin -> Privacy -> Complaints -> **Log Complaint** (`/admin/privacy/complaint-add`). Name and complaint type are required; email, phone, date of incident, description, jurisdiction and the staff member it is assigned to are optional. Saving gives it a reference number (CMP-date-code) and the status Received, and opens the complaint.
+- **A signed-in person lodges it themselves** at `/admin/privacy/complaint`. Name, email, complaint type and description are required. They see a confirmation page with their reference number to quote later. They cannot assign it to anyone; that stays with staff. The form accepts at most ten complaints per hour from one address.
+
+To change a complaint, open it and select **Edit** (`/admin/privacy/complaint-edit`). You can correct the complainant details, type, date and description, set the status, record resolution notes and reassign it. The jurisdiction is fixed once the complaint is logged. Setting the status to Resolved or Closed records today's date as the resolved date the first time; moving it back to an open status clears that date. The quick status-and-resolution form on the complaint page does the same.
+
 ## Part 7: CLI Commands (System Administrators)
 
 ### PII Scanning Commands

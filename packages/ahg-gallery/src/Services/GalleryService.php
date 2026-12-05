@@ -514,7 +514,7 @@ class GalleryService
             return $slug;
         });
 
-        $newId = (int) DB::table('slug')->where('slug', $newSlug)->value('object_id');
+        $newId = (int) \AhgCore\Models\Slug::idFor($newSlug);
         if ($newId) {
             \AhgCore\Support\AuditLog::captureCreate($newId, 'gallery_artwork', $this->auditSnapshot($newId, $culture));
         }
@@ -666,7 +666,7 @@ class GalleryService
      */
     public function delete(string $slug): void
     {
-        $resolvedId = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $resolvedId = (int) \AhgCore\Models\Slug::idFor($slug);
         if ($resolvedId) {
             \AhgCore\Support\AuditLog::captureDelete($resolvedId, 'gallery_artwork', $this->auditSnapshot($resolvedId, app()->getLocale()));
         }

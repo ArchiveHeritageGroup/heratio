@@ -57,7 +57,7 @@ The system prevents users from reusing recent passwords. When a user attempts to
 
 ## Self-Registration
 
-**Allow self-registration** (Admin -> Settings -> Security) is off by default. When it is on, visitors can create an account at `/user/register`, but the account stays inactive until a staff member activates it.
+**Allow self-registration** (Admin -> Settings -> Security) is off by default. When it is on, visitors can create an account at `/user/register`, but the account stays inactive until a staff member approves it under **Pending Registrations** (`/user/registration/pending`).
 
 ## Login Lockout (Brute-Force Protection)
 

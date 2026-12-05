@@ -82,6 +82,23 @@ Open **`/research/annotations`** to create private notes. A note can be attached
 2. Open a project at **`/research/viewProject/{id}`** to manage it.
 3. From a project you can reach analysis and output tools: knowledge graph, assertions and hypotheses, snapshots, timeline, map, network graph, and packaging/output options. These are advanced tools layered on top of the core project record.
 
+### Share a project with a read-only link
+
+A project is private until its owner shares it. To share one, open the project, go to **Share** (`/research/share-project/{id}`) and select **Generate Share Link**. Copy the link and send it to whoever should see the project; they do not need an account.
+
+The shared page shows the project title, type, institution, start date, description and the linked resources. Archival records appear only if they are published and not held back by a cultural protocol, rights policy, embargo or security classification; anything else is left off the list entirely. Your notes, the collaborator list and unpublished records are never shown, and search engines are asked not to index the page.
+
+Only the project owner (or an administrator) can create or revoke the link. **Revoke Share Link** stops the old link at once. Generating a link again gives a new address, so a link you revoked never comes back to life.
+
+### Export your research journal
+
+On the **Journal** page (`/research/journal`) open **Export Journal** and choose:
+
+- **CSV** downloads a spreadsheet with the date, title, type, project, time spent, tags and text of each entry.
+- **PDF (print view)** opens a printable page; use **Print / Save as PDF** to keep a copy.
+
+The export holds only your own entries and follows the filters you have set on the page (project, entry type, dates, search words).
+
 ### Book a reading-room visit
 
 1. You must be an **approved** researcher. Open **`/research/book`**.

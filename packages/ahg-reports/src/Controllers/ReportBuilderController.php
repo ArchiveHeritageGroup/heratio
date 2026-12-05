@@ -70,7 +70,9 @@ class ReportBuilderController extends Controller
      */
     public function create()
     {
-        return view('ahg-reports::report-builder.create');
+        return view('ahg-reports::report-builder.create', [
+            'categoryOptions' => \AhgCore\Support\DropdownOptions::resolve('report_category', []),
+        ]);
     }
 
     /**

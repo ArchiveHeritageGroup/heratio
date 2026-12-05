@@ -161,7 +161,8 @@ class ResearchWorkspaceController extends Controller
 
         return view('research::research.view-workspace', array_merge(
             $this->getSidebarData('workspace'),
-            compact('workspace', 'members', 'owner', 'myRole', 'resources', 'discussions', 'sharedCollections', 'copilotAnswers')
+            compact('workspace', 'members', 'owner', 'myRole', 'resources', 'discussions', 'sharedCollections', 'copilotAnswers'),
+            ['visibilityOptions' => \AhgCore\Support\DropdownOptions::resolve('workspace_privacy', [])]
         ));
     }
 

@@ -29,7 +29,7 @@ namespace AhgInformationObjectManage\Controllers;
 
 use AhgCore\Support\AuditLog;
 use AhgInformationObjectManage\Services\AiNerService;
-use AhgInformationObjectManage\Services\PrivacyService;
+use AhgPrivacy\Services\PrivacyService;
 use AhgInformationObjectManage\Services\RedactionRenderService;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
@@ -218,7 +218,7 @@ class PrivacyController extends Controller
         // the `normalized` flag so the editor's loader can scale 0-1 fractions
         // back into canvas pixels at the current zoom level.
         $redactionRegions = $existingRedactions->map(function ($r) {
-            $rect = \AhgInformationObjectManage\Services\PrivacyService::redactionRect($r->coordinates);
+            $rect = \AhgPrivacy\Services\PrivacyService::redactionRect($r->coordinates);
             return [
                 'id'         => $r->id,
                 'left'       => $rect['left'],
@@ -413,7 +413,7 @@ class PrivacyController extends Controller
             ->map(fn ($r) => [
                 'page'       => (int) $r->page_number,
                 'type'       => (string) $r->region_type,
-                'coords'     => \AhgInformationObjectManage\Services\PrivacyService::redactionRect($r->coordinates),
+                'coords'     => \AhgPrivacy\Services\PrivacyService::redactionRect($r->coordinates),
                 'normalized' => (int) $r->normalized,
                 'source'     => (string) $r->source,
                 'label'      => $r->label,

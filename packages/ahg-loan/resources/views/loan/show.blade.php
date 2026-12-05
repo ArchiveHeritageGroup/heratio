@@ -414,15 +414,7 @@
           <div class="col-md-3">
             <select name="document_type" class="form-select form-select-sm" required>
               <option value="">{{ __('Document type...') }}</option>
-              <option value="agreement">{{ __('Loan Agreement') }}</option>
-              <option value="insurance">{{ __('Insurance Certificate') }}</option>
-              <option value="condition_report">{{ __('Condition Report') }}</option>
-              <option value="facility_report">{{ __('Facility Report') }}</option>
-              <option value="correspondence">{{ __('Correspondence') }}</option>
-              <option value="invoice">{{ __('Invoice') }}</option>
-              <option value="receipt">{{ __('Receipt') }}</option>
-              <option value="customs">{{ __('Customs Document') }}</option>
-              <option value="other">{{ __('Other') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $loanDocumentTypeOptions, 'selected' => null])
             </select>
           </div>
           <div class="col-md-2">

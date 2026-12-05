@@ -21,3 +21,12 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'variant_of', 'Variant of', 60, 0, 1, NULL, NOW(), NOW()),
   ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'model_for', 'Model for', 70, 0, 1, NULL, NOW(), NOW()),
   ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'related_to', 'Related to', 80, 0, 1, NULL, NOW(), NOW());
+
+-- Form vocabularies moved out of hard-coded <option> lists, second pass (Dec 2026).
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'gallery', 'Gallery', 10, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'museum', 'Museum', 20, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'university', 'University', 30, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'private', 'Private', 40, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'other', 'Other', 50, 0, 1, NULL, NOW(), NOW());

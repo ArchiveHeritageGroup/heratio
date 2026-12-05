@@ -36,11 +36,7 @@
             <div class="col-md-4 mb-3">
               <label class="form-label">{{ __('Category') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
               <select name="category" class="form-select">
-                <option value="Archives">{{ __('Archives') }}</option>
-                <option value="Collections">{{ __('Collections') }}</option>
-                <option value="Heritage">{{ __('Heritage') }}</option>
-                <option value="Compliance">{{ __('Compliance') }}</option>
-                <option value="General">{{ __('General') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $categoryOptions, 'selected' => old('category')])
               </select>
             </div>
             <div class="col-md-4 mb-3">

@@ -90,7 +90,12 @@ class ResearchEntityResolutionController extends Controller
 
         return view('research::research.entity-resolution', array_merge(
             $this->getSidebarData('entityResolution'),
-            compact('proposals')
+            compact('proposals'),
+            [
+                'statusOptions' => \AhgCore\Support\DropdownOptions::resolve('research_er_status', []),
+                'relationshipOptions' => \AhgCore\Support\DropdownOptions::resolve('research_er_relationship_type', []),
+                'matchMethodOptions' => \AhgCore\Support\DropdownOptions::resolve('research_er_match_method', []),
+            ]
         ));
     }
 

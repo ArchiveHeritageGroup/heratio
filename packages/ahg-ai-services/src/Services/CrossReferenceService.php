@@ -522,7 +522,7 @@ class CrossReferenceService
         $prompt = "List the people, places, military units and newspapers named in this text. Copy each name exactly as it is printed; do not expand, correct or combine names. Reply as JSON: {\"people\":[],\"places\":[],\"units\":[],\"newspapers\":[]}.\n\nText:\n".mb_substr($text, 0, 12000);
         try {
             $resp = Http::withToken((string) AiServicesSettings::gatewayKey())->timeout(180)
-                ->post(rtrim(AiServicesSettings::apiUrl() ?: 'https://ai.theahg.co.za/ai/v1', '/').'/ollama/api/chat', [
+                ->post(rtrim(AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base(), '/').'/ollama/api/chat', [
                     'model' => (string) (DB::table('ahg_ai_settings')->where('feature', 'ner')->where('setting_key', 'cross_reference_model')->value('setting_value') ?: 'qwen3:14b'),
                     'stream' => false, 'format' => 'json', 'think' => false, 'options' => ['temperature' => 0],
                     'messages' => [['role' => 'user', 'content' => $prompt]],

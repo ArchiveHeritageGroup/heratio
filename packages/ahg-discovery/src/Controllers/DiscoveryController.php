@@ -570,8 +570,8 @@ class DiscoveryController extends Controller
         // Actor names - authority records carry no native publication-status row
         // (status type 158/160 applies to information_object only), so there is no
         // clean published-gate join. Per #1367, suppress actor suggestions for anon
-        // (require auth) rather than risk leaking draft-linked authority records.
-        if (auth()->check()) {
+        // (staff only) rather than risk leaking draft-linked authority records.
+        if (\AhgCore\Services\MediaProtection::isStaff()) {
             $actors = DB::table('actor_i18n as ai')
                 ->leftJoin('slug', 'ai.id', '=', 'slug.object_id')
                 ->where('ai.culture', $culture)
@@ -894,8 +894,13 @@ class DiscoveryController extends Controller
     private function esBaseFilters(): array
     {
         $filters = [];
-        if (! auth()->check()) {
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
             $filters[] = ['term' => ['publicationStatusId' => 160]];
+            // Restricted records (ICIP, ODRL, embargo, classification) are left out for non-staff.
+            $restricted = app(\AhgCore\Services\DisclosureGate::class)->restrictedIds();
+            if ($restricted) {
+                $filters[] = ['bool' => ['must_not' => [['ids' => ['values' => array_map('strval', array_values($restricted))]]]]];
+            }
         }
         if (($repoId = $this->tenantRepoId()) !== null) {
             $filters[] = ['term' => ['repository.id' => $repoId]];
@@ -917,8 +922,10 @@ class DiscoveryController extends Controller
             });
 
         // Guests see only published records (status 158/160) - discovery search must
-        // not leak unpublished records to anon (#1367).
-        if (! auth()->check()) {
+        // not leak unpublished records to anon (#1367). Non-staff: published and
+        // unrestricted only.
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
+            app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($base, 'io.id');
             $base->whereExists(function ($s) {
                 $s->select(DB::raw(1))->from('status as pub_st')
                     ->whereColumn('pub_st.object_id', 'io.id')
@@ -944,8 +951,8 @@ class DiscoveryController extends Controller
         // #1367: authority records have no native publication-status (158/160 is
         // information_object-only), so there is no clean published-gate join.
         // Suppress the entity-search actor branch for anon (require auth) to avoid
-        // leaking draft-linked authority records.
-        if (! auth()->check()) {
+        // leaking draft-linked authority records. Staff only.
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
             return ['results' => collect(), 'total' => 0];
         }
 
@@ -967,8 +974,8 @@ class DiscoveryController extends Controller
     {
         // #1367: repositories have no native publication-status (158/160 is
         // information_object-only), so there is no clean published-gate join.
-        // Suppress the entity-search repository branch for anon (require auth).
-        if (! auth()->check()) {
+        // Suppress the entity-search repository branch for non-staff.
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
             return ['results' => collect(), 'total' => 0];
         }
 

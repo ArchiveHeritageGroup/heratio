@@ -64,22 +64,14 @@
                             <label class="form-label">{{ __('Request Type') }} <span class="text-danger">*</span></label>
                             <select name="request_type" class="form-select" required>
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="access">{{ __('Access - Obtain copy of personal data') }}</option>
-                                <option value="rectification">{{ __('Rectification - Correct inaccurate data') }}</option>
-                                <option value="erasure">{{ __('Erasure - Delete personal data') }}</option>
-                                <option value="restriction">{{ __('Restriction - Limit processing') }}</option>
-                                <option value="portability">{{ __('Portability - Data transfer') }}</option>
-                                <option value="objection">{{ __('Objection - Object to processing') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $requestTypeOptions, 'selected' => old('request_type')])
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Verification Method') }}</label>
                             <select name="verification_method" class="form-select">
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="id_document">{{ __('ID Document') }}</option>
-                                <option value="email_verification">{{ __('Email Verification') }}</option>
-                                <option value="in_person">{{ __('In Person') }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $verificationOptions, 'selected' => old('verification_method')])
                             </select>
                         </div>
                         <div class="col-md-6">

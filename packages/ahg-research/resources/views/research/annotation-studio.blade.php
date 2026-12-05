@@ -124,12 +124,7 @@
                     <div class="mb-3">
                         <label class="form-label">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                         <select name="annotation_type" class="form-select form-select-sm">
-                            <option value="comment">{{ __('Comment') }}</option>
-                            <option value="transcription">{{ __('Transcription') }}</option>
-                            <option value="translation">{{ __('Translation') }}</option>
-                            <option value="description">{{ __('Description') }}</option>
-                            <option value="question">{{ __('Question') }}</option>
-                            <option value="correction">{{ __('Correction') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $annotationTypeOptions, 'selected' => null])
                         </select>
                     </div>
                     <div class="mb-3">

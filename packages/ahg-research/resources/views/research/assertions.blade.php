@@ -81,11 +81,7 @@
                     <div class="col-md-4">
                         <label class="form-label">{{ __('Assertion Type') }}</label>
                         <select name="assertion_type" class="form-select">
-                            <option value="biographical">{{ __('Biographical') }}</option>
-                            <option value="chronological">{{ __('Chronological') }}</option>
-                            <option value="spatial">{{ __('Spatial') }}</option>
-                            <option value="relational">{{ __('Relational') }}</option>
-                            <option value="attributive">{{ __('Attributive') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $assertionTypeOptions, 'selected' => old('assertion_type')])
                         </select>
                     </div>
                     <div class="col-md-8">

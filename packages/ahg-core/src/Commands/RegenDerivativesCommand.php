@@ -66,7 +66,7 @@ class RegenDerivativesCommand extends Command
     {
         // Single-slug mode always targets that record's master directly.
         if ($slug = $this->option('slug')) {
-            $ioId = DB::table('slug')->where('slug', $slug)->value('object_id');
+            $ioId = \AhgCore\Models\Slug::idFor($slug);
             if (! $ioId) {
                 $this->error("slug not found: {$slug}");
 

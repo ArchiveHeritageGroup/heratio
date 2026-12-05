@@ -48,7 +48,7 @@ class DamService
      */
     public function getBySlug(string $slug): ?object
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             return null;
         }
@@ -429,7 +429,7 @@ class DamService
 
     public function update(string $slug, array $data): void
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             return;
         }
@@ -555,7 +555,7 @@ class DamService
      */
     public function delete(string $slug): void
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             return;
         }

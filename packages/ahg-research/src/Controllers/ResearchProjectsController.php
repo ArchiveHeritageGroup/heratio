@@ -240,7 +240,8 @@ class ResearchProjectsController extends Controller
 
         return view('research::research.view-project', array_merge(
             $this->getSidebarData('projects'),
-            compact('researcher', 'project', 'collaborators', 'resources', 'milestones', 'activities', 'reports', 'journey', 'journeyProgress')
+            compact('researcher', 'project', 'collaborators', 'resources', 'milestones', 'activities', 'reports', 'journey', 'journeyProgress'),
+            ['resourceTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_project_resource_type', [])]
         ));
     }
 

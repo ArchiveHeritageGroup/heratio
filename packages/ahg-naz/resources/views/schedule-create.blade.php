@@ -71,10 +71,7 @@
                         <div class="col-md-4">
                             <label class="form-label">{{ __('Disposal Action') }} <span class="text-danger">*</span></label>
                             <select name="disposal_action" class="form-select" required>
-                                <option value="destroy">{{ __('Destroy') }}</option>
-                                <option value="transfer">{{ __('Transfer to NAZ') }}</option>
-                                <option value="review">{{ __('Review') }}</option>
-                                <option value="permanent">{{ __('Permanent Retention') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $disposalActionOptions, 'selected' => old('disposal_action')])
                             </select>
                         </div>
                         <div class="col-12">
@@ -92,19 +89,13 @@
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Classification') }}</label>
                             <select name="classification" class="form-select">
-                                <option value="vital">{{ __('Vital') }}</option>
-                                <option value="important">{{ __('Important') }}</option>
-                                <option value="useful" selected>{{ __('Useful') }}</option>
-                                <option value="non-essential">{{ __('Non-essential') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $classificationOptions, 'selected' => old('classification', 'useful')])
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Access Restriction') }}</label>
                             <select name="access_restriction" class="form-select">
-                                <option value="open" selected>{{ __('Open') }}</option>
-                                <option value="restricted">{{ __('Restricted') }}</option>
-                                <option value="confidential">{{ __('Confidential') }}</option>
-                                <option value="secret">{{ __('Secret') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $accessRestrictionOptions, 'selected' => old('access_restriction', 'open')])
                             </select>
                         </div>
                     </div>

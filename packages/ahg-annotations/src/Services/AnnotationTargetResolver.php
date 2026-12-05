@@ -64,7 +64,7 @@ class AnnotationTargetResolver
             if ($slug === '') {
                 return null;
             }
-            $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+            $objectId = \AhgCore\Models\Slug::idFor($slug);
 
             return $objectId ? (int) $objectId : null;
         }

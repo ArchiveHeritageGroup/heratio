@@ -337,9 +337,7 @@
                     <div class="mb-3">
                         <label class="form-label">{{ __('Visibility') }}</label>
                         <select name="visibility" class="form-select">
-                            <option value="private" {{ ($workspace->visibility ?? '') === 'private' ? 'selected' : '' }}>{{ __('Private') }}</option>
-                            <option value="members" {{ ($workspace->visibility ?? '') === 'members' ? 'selected' : '' }}>{{ __('Members Only') }}</option>
-                            <option value="public" {{ ($workspace->visibility ?? '') === 'public' ? 'selected' : '' }}>{{ __('Public') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $visibilityOptions, 'selected' => $workspace->visibility ?? null])
                         </select>
                     </div>
                 </div>

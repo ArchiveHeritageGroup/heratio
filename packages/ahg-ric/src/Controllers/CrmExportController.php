@@ -58,7 +58,7 @@ class CrmExportController extends Controller
      */
     public function exportBySlug(Request $request, string $slug): Response
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return new Response('Record not found', 404, ['Content-Type' => 'text/plain']);
         }

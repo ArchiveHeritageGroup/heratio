@@ -109,7 +109,8 @@ class ResearchAnnotationsController extends Controller
             compact(
                 'objectId', 'objectTitle', 'objectSlug', 'objectIdentifier', 'objectType',
                 'annotations', 'imageUrl', 'hasImage', 'defaultMode', 'model'
-            )
+            ),
+            ['annotationTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_annotation_type', [])]
         ));
     }
 

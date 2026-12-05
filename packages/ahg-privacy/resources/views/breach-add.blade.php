@@ -79,14 +79,7 @@
                             <label class="form-label">{{ __('Cause') }}</label>
                             <select name="cause" class="form-select">
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="cyber_attack">{{ __('Cyber Attack / Hacking') }}</option>
-                                <option value="malware">{{ __('Malware / Ransomware') }}</option>
-                                <option value="phishing">{{ __('Phishing') }}</option>
-                                <option value="human_error">{{ __('Human Error') }}</option>
-                                <option value="system_failure">{{ __('System Failure') }}</option>
-                                <option value="theft">{{ __('Theft of Device/Media') }}</option>
-                                <option value="unauthorized_access">{{ __('Unauthorized Access') }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $causeOptions, 'selected' => old('cause')])
                             </select>
                         </div>
 

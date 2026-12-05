@@ -1244,7 +1244,7 @@ class DigitalObjectController extends Controller
         $slugs = array_values(array_filter(array_map('trim', explode(',', (string) $request->query('items')))));
         $informationObjects = [];
         foreach ($slugs as $childSlug) {
-            $childId = (int) DB::table('slug')->where('slug', $childSlug)->value('object_id');
+            $childId = (int) \AhgCore\Models\Slug::idFor($childSlug);
             if ($childId <= 0) {
                 continue;
             }

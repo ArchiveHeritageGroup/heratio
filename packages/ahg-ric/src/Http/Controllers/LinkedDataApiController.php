@@ -829,7 +829,7 @@ class LinkedDataApiController extends Controller
             case 'recordset':
                 $recordId = ctype_digit($lastSegment)
                     ? (int) $lastSegment
-                    : (int) \DB::table('slug')->where('slug', $lastSegment)->value('object_id');
+                    : (int) \AhgCore\Models\Slug::idFor($lastSegment);
                 if ($recordId) {
                     \AhgRic\Support\RicDisclosure::guard($recordId);
                     $graph = $ricController->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
@@ -842,7 +842,7 @@ class LinkedDataApiController extends Controller
             case 'family':
                 $actorId = ctype_digit($lastSegment)
                     ? (int) $lastSegment
-                    : (int) \DB::table('slug')->where('slug', $lastSegment)->value('object_id');
+                    : (int) \AhgCore\Models\Slug::idFor($lastSegment);
                 if ($actorId) {
                     $graph = $this->buildAgentGraph($actorId, $baseUri, $instanceId);
                 }
@@ -851,7 +851,7 @@ class LinkedDataApiController extends Controller
             case 'repository':
                 $repoId = ctype_digit($lastSegment)
                     ? (int) $lastSegment
-                    : (int) \DB::table('slug')->where('slug', $lastSegment)->value('object_id');
+                    : (int) \AhgCore\Models\Slug::idFor($lastSegment);
                 if ($repoId) {
                     $graph = $this->buildRepositoryGraph($repoId, $baseUri, $instanceId);
                 }

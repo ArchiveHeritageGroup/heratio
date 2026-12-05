@@ -103,3 +103,24 @@ INSERT IGNORE INTO `ahg_dropdown` (`taxonomy`, `taxonomy_label`, `taxonomy_secti
   ('rm_manifest_decision', 'Disposal manifest decision', 'records', 'approved', 'Approved', 20, 1),
   ('rm_manifest_decision', 'Disposal manifest decision', 'records', 'refused', 'Refused', 30, 1),
   ('rm_manifest_decision', 'Disposal manifest decision', 'records', 'held', 'Held back', 40, 1);
+
+-- Form vocabularies moved out of hard-coded <option> lists, second pass (Dec 2026).
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('rm_fileplan_status', 'File plan node status', 'records_management', 'active', 'Active', 10, 0, 1, NULL, NOW(), NOW()),
+  ('rm_fileplan_status', 'File plan node status', 'records_management', 'closed', 'Closed', 20, 0, 1, NULL, NOW(), NOW()),
+  ('rm_fileplan_status', 'File plan node status', 'records_management', 'deprecated', 'Deprecated', 30, 0, 1, NULL, NOW(), NOW()),
+  ('rm_fileplan_disposal_action', 'File plan disposal action', 'records_management', 'destroy', 'Destroy', 10, 0, 1, NULL, NOW(), NOW()),
+  ('rm_fileplan_disposal_action', 'File plan disposal action', 'records_management', 'transfer', 'Transfer', 20, 0, 1, NULL, NOW(), NOW()),
+  ('rm_fileplan_disposal_action', 'File plan disposal action', 'records_management', 'archive', 'Archive', 30, 0, 1, NULL, NOW(), NOW()),
+  ('rm_fileplan_disposal_action', 'File plan disposal action', 'records_management', 'review', 'Review', 40, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_retention_trigger', 'Disposal class retention trigger', 'records_management', 'creation_date', 'Creation Date', 10, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_retention_trigger', 'Disposal class retention trigger', 'records_management', 'last_modified', 'Last Modified', 20, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_retention_trigger', 'Disposal class retention trigger', 'records_management', 'closure_date', 'Closure Date', 30, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_retention_trigger', 'Disposal class retention trigger', 'records_management', 'event_date', 'Event Date', 40, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_retention_trigger', 'Disposal class retention trigger', 'records_management', 'cutoff_date', 'Cutoff Date', 50, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_disposal_action', 'Disposal class disposal action', 'records_management', 'destroy', 'Destroy', 10, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_disposal_action', 'Disposal class disposal action', 'records_management', 'transfer', 'Transfer', 20, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_disposal_action', 'Disposal class disposal action', 'records_management', 'review', 'Review', 30, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_disposal_action', 'Disposal class disposal action', 'records_management', 'retain', 'Retain Permanently', 40, 0, 1, NULL, NOW(), NOW()),
+  ('rm_class_disposal_action', 'Disposal class disposal action', 'records_management', 'archive', 'Archive', 50, 0, 1, NULL, NOW(), NOW());

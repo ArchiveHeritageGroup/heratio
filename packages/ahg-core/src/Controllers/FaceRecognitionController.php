@@ -222,7 +222,7 @@ class FaceRecognitionController extends Controller
         if ($value === '') {
             return null;
         }
-        $id = ctype_digit($value) ? (int) $value : (int) DB::table('slug')->where('slug', $value)->value('object_id');
+        $id = ctype_digit($value) ? (int) $value : (int) \AhgCore\Models\Slug::idFor($value);
 
         if ($id <= 0 || ! DB::table('actor')->where('id', $id)->exists()) {
             throw ValidationException::withMessages(['actor' => __('No authority record with that id or slug.')]);

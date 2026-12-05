@@ -215,7 +215,7 @@ class VectorSearchService
      */
     protected function gatewayBase(): string
     {
-        $gateway = rtrim(AiServicesSettings::apiUrl() ?: 'https://ai.theahg.co.za/ai/v1', '/');
+        $gateway = rtrim(AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base(), '/');
 
         $override = $this->setting('semantic_embedding_url');
         if ($override !== null && $override !== '') {

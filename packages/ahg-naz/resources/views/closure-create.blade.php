@@ -52,10 +52,7 @@
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Closure Type') }} <span class="text-danger">*</span></label>
                             <select name="closure_type" class="form-select" required>
-                                <option value="standard">{{ __('Standard (25 years)') }}</option>
-                                <option value="extended">{{ __('Extended') }}</option>
-                                <option value="indefinite">{{ __('Indefinite') }}</option>
-                                <option value="ministerial">{{ __('Ministerial Order') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $closureTypeOptions, 'selected' => old('closure_type')])
                             </select>
                         </div>
                         <div class="col-md-6">

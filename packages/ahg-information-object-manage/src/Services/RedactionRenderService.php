@@ -427,7 +427,7 @@ class RedactionRenderService
             // Through the shared reader: this read 'top'/'left' with no
             // fallback, so a row stored as x/y burned the mask at (0,0) at the
             // right size - into a derivative file, where it stays.
-            $rect   = \AhgInformationObjectManage\Services\PrivacyService::redactionRect($r->coordinates ?? '{}');
+            $rect   = \AhgPrivacy\Services\PrivacyService::redactionRect($r->coordinates ?? '{}');
             $top    = $rect['top'];
             $left   = $rect['left'];
             $width  = $rect['width'];

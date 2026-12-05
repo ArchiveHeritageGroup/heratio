@@ -1293,7 +1293,9 @@ class HeritageController extends Controller
                 return redirect()->route('heritage.my-contributions')
                     ->with('success', __('Contribution submitted successfully'));
             } catch (\Exception $e) {
-                return back()->with('error', __('Failed to submit contribution: :error', ['error' => $e->getMessage()]));
+                \Illuminate\Support\Facades\Log::error('heritage contribution failed', ['error' => $e->getMessage()]);
+
+                return back()->with('error', __('Failed to submit contribution. Please try again.'));
             }
         }
 
@@ -1301,6 +1303,9 @@ class HeritageController extends Controller
             'item' => $item,
             'slug' => $slug,
             'thumbnail' => $thumbnail,
+            'relationshipOptions' => \AhgCore\Support\DropdownOptions::resolve('heritage_contribution_relationship', []),
+            'confidenceOptions' => \AhgCore\Support\DropdownOptions::resolve('heritage_contribution_confidence', []),
+            'contextTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('heritage_contribution_context_type', []),
         ]);
     }
 
@@ -1440,7 +1445,9 @@ class HeritageController extends Controller
                     ]);
                 }
             } catch (\Exception $e) {
-                return back()->with('error', __('Registration failed: :error', ['error' => $e->getMessage()]));
+                \Illuminate\Support\Facades\Log::error('heritage contributor registration failed', ['error' => $e->getMessage()]);
+
+                return back()->with('error', __('Registration failed. Please try again.'));
             }
         }
 
@@ -1580,6 +1587,14 @@ class HeritageController extends Controller
     }
 
     /** Enabled interface languages (Settings > Languages), as on the language menu. */
+    /** Log the real error and give the client a generic message (no internals). */
+    private function failJson(\Throwable $e, string $where)
+    {
+        \Illuminate\Support\Facades\Log::error('heritage request failed', ['where' => $where, 'error' => $e->getMessage()]);
+
+        return response()->json(['success' => false, 'error' => __('The request could not be completed.')]);
+    }
+
     private function landingLanguages(): array
     {
         return DB::table('setting')->where('scope', 'i18n_languages')->where('editable', 1)->pluck('name')->all();
@@ -1995,7 +2010,7 @@ class HeritageController extends Controller
             $data['curated_collections'] = $this->getCuratedCollections($culture, 12);
 
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
 
         return response()->json(['success' => true, 'data' => $data]);
@@ -2021,7 +2036,7 @@ class HeritageController extends Controller
 
             return response()->json(['success' => true, 'data' => $results]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2093,7 +2108,7 @@ class HeritageController extends Controller
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2115,7 +2130,7 @@ class HeritageController extends Controller
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2156,7 +2171,7 @@ class HeritageController extends Controller
                     ->toArray();
             }
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
 
         return response()->json(['success' => true, 'data' => $data]);
@@ -2178,7 +2193,7 @@ class HeritageController extends Controller
                     ->toArray();
             }
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
 
         return response()->json(['success' => true, 'data' => $slides]);
@@ -2196,7 +2211,7 @@ class HeritageController extends Controller
             $collections = $this->getCuratedCollections($culture, $limit);
             return response()->json(['success' => true, 'data' => $collections]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2216,7 +2231,7 @@ class HeritageController extends Controller
                     ->toArray();
             }
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
 
         return response()->json(['success' => true, 'data' => $categories]);
@@ -2284,7 +2299,7 @@ class HeritageController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2305,7 +2320,7 @@ class HeritageController extends Controller
                 TimelinePeriodLabel::decorate($periods);
             }
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
 
         return response()->json(['success' => true, 'data' => $periods]);
@@ -2376,7 +2391,7 @@ class HeritageController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2409,7 +2424,7 @@ class HeritageController extends Controller
                 'data' => ['id' => $id, 'status' => 'pending'],
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2441,7 +2456,7 @@ class HeritageController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2471,7 +2486,7 @@ class HeritageController extends Controller
 
             return response()->json(['success' => true, 'data' => $terms]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2612,7 +2627,7 @@ class HeritageController extends Controller
 
             return response()->json(['success' => true, 'results' => $results]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 
@@ -2649,7 +2664,7 @@ class HeritageController extends Controller
                 'top_entities' => $topEntities,
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return $this->failJson($e, __METHOD__);
         }
     }
 

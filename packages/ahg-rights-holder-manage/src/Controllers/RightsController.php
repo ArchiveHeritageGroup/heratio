@@ -35,7 +35,7 @@ class RightsController extends Controller
     public function index(string $slug)
     {
         $culture = app()->getLocale();
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             abort(404);
         }
@@ -122,7 +122,7 @@ class RightsController extends Controller
     public function store(Request $request, string $slug)
     {
         $culture = app()->getLocale();
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             abort(404);
         }

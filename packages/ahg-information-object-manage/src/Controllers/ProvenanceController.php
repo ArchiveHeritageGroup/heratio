@@ -281,6 +281,10 @@ class ProvenanceController extends Controller
 
         // Per-record read gate (mirror index()): don't export draft provenance.
         abort_unless(\AhgCore\Services\AclService::hasPermission(\Illuminate\Support\Facades\Auth::id(), 'read', (int) $io->id), 403);
+        // Same as downloadDocument: anyone who is not staff needs a published, unrestricted record.
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
+            abort_unless(app(\AhgCore\Services\DisclosureGate::class)->allows((int) $io->id), 404);
+        }
 
         $entries = $this->service->getChain($io->id);
 

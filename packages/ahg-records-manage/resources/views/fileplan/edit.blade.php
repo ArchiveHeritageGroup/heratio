@@ -76,9 +76,7 @@
             <div class="mb-3">
                 <label for="status" class="form-label">{{ __('Status') }}</label>
                 <select name="status" id="status" class="form-select">
-                    <option value="active" {{ old('status', $node->status) === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                    <option value="closed" {{ old('status', $node->status) === 'closed' ? 'selected' : '' }}>{{ __('Closed') }}</option>
-                    <option value="deprecated" {{ old('status', $node->status) === 'deprecated' ? 'selected' : '' }}>{{ __('Deprecated') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $statusOptions, 'selected' => old('status', $node->status)])
                 </select>
             </div>
         </div>
@@ -102,10 +100,7 @@
                     <label for="disposal_action" class="form-label">{{ __('Disposal Action') }}</label>
                     <select name="disposal_action" id="disposal_action" class="form-select">
                         <option value="">{{ __('-- Select --') }}</option>
-                        <option value="destroy" {{ old('disposal_action', $node->disposal_action) === 'destroy' ? 'selected' : '' }}>{{ __('Destroy') }}</option>
-                        <option value="transfer" {{ old('disposal_action', $node->disposal_action) === 'transfer' ? 'selected' : '' }}>{{ __('Transfer') }}</option>
-                        <option value="archive" {{ old('disposal_action', $node->disposal_action) === 'archive' ? 'selected' : '' }}>{{ __('Archive') }}</option>
-                        <option value="review" {{ old('disposal_action', $node->disposal_action) === 'review' ? 'selected' : '' }}>{{ __('Review') }}</option>
+                        @include('ahg-core::components.dropdown-options', ['options' => $disposalActionOptions, 'selected' => old('disposal_action', $node->disposal_action)])
                     </select>
                 </div>
             </div>

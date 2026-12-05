@@ -1684,7 +1684,7 @@ class TermController extends Controller
         $data = $request->validate([
             'target_taxonomy_id' => 'required|integer|exists:taxonomy,id',
         ]);
-        $termId = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $termId = (int) \AhgCore\Models\Slug::idFor($slug);
         if (! $termId || ! DB::table('term')->where('id', $termId)->exists()) {
             abort(404);
         }

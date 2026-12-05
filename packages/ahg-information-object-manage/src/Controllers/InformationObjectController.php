@@ -849,7 +849,7 @@ class InformationObjectController extends Controller
                 // It used to decode raw, which handed an x/y row straight to a
                 // renderer that only knows left/top.
                 foreach ($visualRedactions as $r) {
-                    $r->coords = \AhgInformationObjectManage\Services\PrivacyService::redactionRect($r->coordinates ?? '{}');
+                    $r->coords = \AhgPrivacy\Services\PrivacyService::redactionRect($r->coordinates ?? '{}');
                 }
             }
         } catch (\Throwable $e) { /* table missing in some installs */ }

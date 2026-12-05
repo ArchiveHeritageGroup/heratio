@@ -413,7 +413,7 @@ class ImageEmbeddingService
             return rtrim($override, '/');
         }
 
-        return rtrim(AiServicesSettings::apiUrl() ?: 'https://ai.theahg.co.za/ai/v1', '/');
+        return rtrim(AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base(), '/');
     }
 
     public static function looksLikeNode(string $url): bool

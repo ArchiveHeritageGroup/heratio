@@ -107,7 +107,8 @@ class ResearchWalkInsController extends Controller
 
         return view('research::research.walk-in', array_merge(
             $this->getSidebarData('walkIn'),
-            compact('rooms', 'roomId', 'currentRoom', 'currentWalkIns')
+            compact('rooms', 'roomId', 'currentRoom', 'currentWalkIns'),
+            ['purposeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_visit_purpose', [])]
         ));
     }
 }

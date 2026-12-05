@@ -106,15 +106,15 @@
         <a href="{{ route('io.provenance', $asset->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-project-diagram me-1"></i> {{ __('Provenance') }}
         </a>
-        @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgConditionPlugin'))
+        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgConditionPlugin'))
         @include('ahg-condition::partials._condition-link', ['slug' => $asset->slug, 'objectId' => $asset->id])
         @endif
-        @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgSpectrumPlugin'))
+        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgSpectrumPlugin'))
         <a href="{{ route('io.spectrum', $asset->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-chart-bar me-1"></i> {{ __('Collections Procedure') }}
         </a>
         @endif
-        @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgHeritageAccountingPlugin'))
+        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgHeritageAccountingPlugin'))
         <a href="{{ route('io.heritage', $asset->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-landmark me-1"></i> {{ __('Heritage Assets') }}
         </a>
@@ -127,7 +127,7 @@
     @endif
 
     {{-- Digital Preservation (OAIS) --}}
-    @if(\AhgCore\Services\MenuService::isPluginEnabled('ahgPreservationPlugin'))
+    @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgPreservationPlugin'))
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff">
         <i class="fas fa-shield-alt me-1"></i> {{ __('Digital Preservation (OAIS)') }}
@@ -141,7 +141,7 @@
     @endif
 
     {{-- AI Tools --}}
-    @if(class_exists(\AhgInformationObjectManage\Controllers\AiController::class) && \AhgCore\Services\MenuService::isPluginEnabled('ahgAIPlugin') && ($aiConfigured ?? false))
+    @if(class_exists(\AhgInformationObjectManage\Controllers\AiController::class) && \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgAIPlugin') && ($aiConfigured ?? false))
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff">
         <i class="fas fa-robot me-1"></i> {{ __('AI Tools') }}
@@ -167,7 +167,7 @@
     @endif
 
     {{-- Privacy & PII --}}
-    @if(class_exists(\AhgInformationObjectManage\Controllers\PrivacyController::class) && \AhgCore\Services\MenuService::isPluginEnabled('ahgPrivacyPlugin'))
+    @if(class_exists(\AhgInformationObjectManage\Controllers\PrivacyController::class) && \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgPrivacyPlugin'))
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff">
         <i class="fas fa-user-shield me-1"></i> {{ __('Privacy & PII') }}

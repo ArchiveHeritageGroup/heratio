@@ -86,6 +86,10 @@ return [
     // configured" instead of calling a host.
     'ai_gateway_url' => env('HERATIO_AI_GATEWAY_URL', ''),
 
+    // Triple store the PageIndex reader asks for RiC content when no fuseki
+    // endpoint is set in Settings. Empty = RiC content is left out.
+    'pageindex_fuseki_url' => env('HERATIO_PAGEINDEX_FUSEKI_URL', ''),
+
     // GPU pool seeding: vRAM (GB) per node host, as "host=GB,host=GB".
     'gpu_node_vram_gb' => collect(explode(',', (string) env('HERATIO_GPU_NODE_VRAM', '')))
         ->map(fn ($p) => array_map('trim', explode('=', $p, 2)))

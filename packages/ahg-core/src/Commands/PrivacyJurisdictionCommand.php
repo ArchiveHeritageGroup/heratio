@@ -34,7 +34,7 @@ class PrivacyJurisdictionCommand extends Command
         $globals = [
             'lawful_bases' => Schema::hasTable('privacy_lawful_basis') ? (int) DB::table('privacy_lawful_basis')->count() : 0,
             'data_inventory' => Schema::hasTable('privacy_data_inventory') ? (int) DB::table('privacy_data_inventory')->count() : 0,
-            'open_dsar' => Schema::hasTable('privacy_dsar_request') ? (int) DB::table('privacy_dsar_request')->whereIn('status', ['pending', 'in_progress'])->count() : 0,
+            'open_dsar' => Schema::hasTable('privacy_dsar') ? (int) DB::table('privacy_dsar')->whereNotIn('status', ['completed', 'rejected', 'withdrawn'])->count() : 0,
             'open_breaches' => Schema::hasTable('privacy_breach_incident') ? (int) DB::table('privacy_breach_incident')->whereIn('status', ['open', 'investigating'])->count() : 0,
             'processing_activities' => Schema::hasTable('privacy_processing_activity') ? (int) DB::table('privacy_processing_activity')->count() : 0,
             'consent_records' => Schema::hasTable('privacy_consent_record') ? (int) DB::table('privacy_consent_record')->count() : 0,

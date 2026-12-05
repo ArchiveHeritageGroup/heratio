@@ -87,6 +87,8 @@ Route::prefix('admin/privacy')->middleware(['dp.enabled', 'auth', 'admin'])->gro
     Route::get('/breach-view', [PrivacyController::class, 'breachView'])->name('ahgprivacy.breach-view');
     Route::get('/complaint-add', [PrivacyController::class, 'complaintAdd'])->name('ahgprivacy.complaint-add');
     Route::get('/complaint-edit', [PrivacyController::class, 'complaintEdit'])->name('ahgprivacy.complaint-edit');
+    Route::post('/complaint-add', [PrivacyController::class, 'complaintStore'])->name('ahgprivacy.complaint-add.store');
+    Route::post('/complaint-edit', [PrivacyController::class, 'complaintEditStore'])->name('ahgprivacy.complaint-edit.store');
     Route::get('/complaint-list', [PrivacyController::class, 'complaintList'])->name('ahgprivacy.complaint-list');
     Route::get('/complaint-view', [PrivacyController::class, 'complaintView'])->name('ahgprivacy.complaint-view');
     Route::match(['get', 'post'], '/config', [PrivacyController::class, 'config'])->name('ahgprivacy.config');
@@ -147,6 +149,7 @@ Route::prefix('admin/privacy')->middleware(['dp.enabled', 'auth'])->group(functi
     Route::get('/dsar-status', [PrivacyController::class, 'dsarStatus'])->name('ahgprivacy.dsar-status');
     Route::get('/dsar-confirmation', [PrivacyController::class, 'dsarConfirmation'])->name('ahgprivacy.dsar-confirmation');
     Route::get('/complaint', [PrivacyController::class, 'complaint'])->name('ahgprivacy.complaint');
+    Route::post('/complaint', [PrivacyController::class, 'complaintSubmit'])->name('ahgprivacy.complaint.store')->middleware('throttle:10,60');
     Route::get('/complaint-confirmation', [PrivacyController::class, 'complaintConfirmation'])->name('ahgprivacy.complaint-confirmation');
 });
 

@@ -180,7 +180,7 @@ class TranslationController extends Controller
                 ->with('notice', __('Settings updated'));
         }
 
-        $endpoint = $this->getSetting('mt.endpoint', 'https://ai.theahg.co.za/ai/v1/translate');
+        $endpoint = $this->getSetting('mt.endpoint', \AhgCore\Support\AiGateway::url('translate'));
         $timeout = $this->getSetting('mt.timeout_seconds', '60');
         $apiKey = $this->getSetting('mt.api_key', '');
 
@@ -606,7 +606,7 @@ class TranslationController extends Controller
      */
     public function health()
     {
-        $endpoint = $this->getSetting('mt.endpoint', 'https://ai.theahg.co.za/ai/v1/translate');
+        $endpoint = $this->getSetting('mt.endpoint', \AhgCore\Support\AiGateway::url('translate'));
         $apiKey = $this->getSetting('mt.api_key', '<set in ahg_settings>');
 
         // #1250 - same Bearer-key fallback as translateText() so the health
@@ -746,7 +746,7 @@ class TranslationController extends Controller
      */
     private function translateText(string $text, string $sourceCulture, string $targetCulture, ?int $maxLength = null): array
     {
-        $endpoint = $this->getSetting('mt.endpoint', 'https://ai.theahg.co.za/ai/v1/translate');
+        $endpoint = $this->getSetting('mt.endpoint', \AhgCore\Support\AiGateway::url('translate'));
         $apiKey = $this->getSetting('mt.api_key', '<set in ahg_settings>');
         $timeout = (int) $this->getSetting('mt.timeout_seconds', '60');
 

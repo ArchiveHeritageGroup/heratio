@@ -47,19 +47,13 @@
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Closure Type') }}</label>
                             <select name="closure_type" class="form-select">
-                                <option value="standard" @if(($closure->closure_type ?? '') === 'standard') selected @endif>{{ __('Standard') }}</option>
-                                <option value="extended" @if(($closure->closure_type ?? '') === 'extended') selected @endif>{{ __('Extended') }}</option>
-                                <option value="indefinite" @if(($closure->closure_type ?? '') === 'indefinite') selected @endif>{{ __('Indefinite') }}</option>
-                                <option value="ministerial" @if(($closure->closure_type ?? '') === 'ministerial') selected @endif>{{ __('Ministerial') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $closureTypeOptions, 'selected' => old('closure_type', $closure->closure_type ?? null)])
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Status') }}</label>
                             <select name="status" class="form-select">
-                                <option value="active" @if(($closure->status ?? '') === 'active') selected @endif>{{ __('Active') }}</option>
-                                <option value="expired" @if(($closure->status ?? '') === 'expired') selected @endif>{{ __('Expired') }}</option>
-                                <option value="extended" @if(($closure->status ?? '') === 'extended') selected @endif>{{ __('Extended') }}</option>
-                                <option value="released" @if(($closure->status ?? '') === 'released') selected @endif>{{ __('Released') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $closureStatusOptions, 'selected' => old('status', $closure->status ?? null)])
                             </select>
                         </div>
                         <div class="col-md-6">

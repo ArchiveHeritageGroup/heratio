@@ -157,7 +157,7 @@ class ResearchCustodyController extends Controller
 
         return view('research::research.custody-return-verify', array_merge(
             $this->getSidebarData('retrievalQueue'),
-            ['checkout' => $checkout]
+            ['checkout' => $checkout, 'returnConditionOptions' => \AhgCore\Support\DropdownOptions::resolve('custody_return_condition', [])]
         ));
     }
 }

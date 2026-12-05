@@ -389,7 +389,7 @@
   @endif
 
   {{-- RiC Actions --}}
-  @if(class_exists(\AhgRic\Controllers\RicEntityController::class) && \AhgCore\Services\MenuService::isPluginEnabled('ahgRicExplorerPlugin'))
+  @if(class_exists(\AhgRic\Controllers\RicEntityController::class) && \AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgRicExplorerPlugin'))
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff">
         <i class="fas fa-project-diagram me-1"></i> {{ __('RiC') }}

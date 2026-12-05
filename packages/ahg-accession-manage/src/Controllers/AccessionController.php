@@ -959,7 +959,11 @@ class AccessionController extends Controller
         }
         $currentAppraisal = null;
 
-        return view('ahg-accession-manage::appraisal', compact('accession', 'currentAppraisal'));
+        return view('ahg-accession-manage::appraisal', compact('accession', 'currentAppraisal') + [
+            'appraisalTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_appraisal_type', []),
+            'significanceOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_significance', []),
+            'recommendationOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_appraisal_recommendation', []),
+        ]);
     }
 
     public function appraisalStore(Request $request, int $id)
@@ -1323,7 +1327,9 @@ class AccessionController extends Controller
         }
         $attachments = collect();
 
-        return view('ahg-accession-manage::attachments', compact('accession', 'attachments'));
+        return view('ahg-accession-manage::attachments', compact('accession', 'attachments') + [
+            'categoryOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_attachment_category', []),
+        ]);
     }
 
     public function attachmentsStore(Request $request, int $id)

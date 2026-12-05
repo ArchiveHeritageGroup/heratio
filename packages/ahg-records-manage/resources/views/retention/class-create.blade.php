@@ -38,22 +38,14 @@
       <div class="col-md-3 mb-3">
         <label for="retention_trigger" class="form-label">{{ __('Trigger') }} <span class="badge bg-secondary ms-1">{{ __('Required') }}</span></label>
         <select name="retention_trigger" id="retention_trigger" class="form-select">
-          <option value="creation_date" {{ old('retention_trigger') === 'creation_date' ? 'selected' : '' }}>{{ __('Creation Date') }}</option>
-          <option value="last_modified" {{ old('retention_trigger') === 'last_modified' ? 'selected' : '' }}>{{ __('Last Modified') }}</option>
-          <option value="closure_date" {{ old('retention_trigger') === 'closure_date' ? 'selected' : '' }}>{{ __('Closure Date') }}</option>
-          <option value="event_date" {{ old('retention_trigger') === 'event_date' ? 'selected' : '' }}>{{ __('Event Date') }}</option>
-          <option value="cutoff_date" {{ old('retention_trigger') === 'cutoff_date' ? 'selected' : '' }}>{{ __('Cutoff Date') }}</option>
+          @include('ahg-core::components.dropdown-options', ['options' => $retentionTriggerOptions, 'selected' => old('retention_trigger')])
         </select>
       </div>
       <div class="col-md-3 mb-3">
         <label for="disposal_action" class="form-label">{{ __('Disposal Action') }} <span class="badge bg-secondary ms-1">{{ __('Required') }}</span></label>
         <select name="disposal_action" id="disposal_action" class="form-select" required>
           <option value="">{{ __('-- Select --') }}</option>
-          <option value="destroy" {{ old('disposal_action') === 'destroy' ? 'selected' : '' }}>{{ __('Destroy') }}</option>
-          <option value="transfer" {{ old('disposal_action') === 'transfer' ? 'selected' : '' }}>{{ __('Transfer') }}</option>
-          <option value="review" {{ old('disposal_action') === 'review' ? 'selected' : '' }}>{{ __('Review') }}</option>
-          <option value="retain" {{ old('disposal_action') === 'retain' ? 'selected' : '' }}>{{ __('Retain Permanently') }}</option>
-          <option value="archive" {{ old('disposal_action') === 'archive' ? 'selected' : '' }}>{{ __('Archive') }}</option>
+          @include('ahg-core::components.dropdown-options', ['options' => $disposalActionOptions, 'selected' => old('disposal_action')])
         </select>
         @error('disposal_action')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
       </div>

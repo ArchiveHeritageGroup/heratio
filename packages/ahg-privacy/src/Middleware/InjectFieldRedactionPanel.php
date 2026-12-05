@@ -99,7 +99,7 @@ class InjectFieldRedactionPanel
             return null; // only the top-level /{slug} show page
         }
         try {
-            $objectId = DB::table('slug')->where('slug', $path)->value('object_id');
+            $objectId = \AhgCore\Models\Slug::idFor($path);
             if (! $objectId) {
                 return null;
             }

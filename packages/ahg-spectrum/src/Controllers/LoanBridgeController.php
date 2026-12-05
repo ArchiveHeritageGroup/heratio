@@ -24,7 +24,7 @@ class LoanBridgeController extends Controller
     {
         $slug = (string) $request->input('slug', '');
         $direction = (string) $request->input('procedure_type', '');
-        $objectId = (int) (DB::table('slug')->where('slug', $slug)->value('object_id') ?? 0);
+        $objectId = (int) (\AhgCore\Models\Slug::idFor($slug) ?? 0);
 
         if (! $objectId || ! in_array($direction, ['loan_in', 'loan_out'], true)) {
             return back()->with('error', __('Invalid loan request.'));

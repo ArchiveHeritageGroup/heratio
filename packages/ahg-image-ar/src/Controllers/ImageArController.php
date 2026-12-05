@@ -128,11 +128,7 @@ class ImageArController extends Controller
 
         // Guests: only published parent IOs.
         if (! Auth::check()) {
-            $published = DB::table('status')
-                ->where('object_id', $ioId)
-                ->where('type_id', 158)
-                ->where('status_id', 160)
-                ->exists();
+            $published = \AhgCore\Services\DisclosureGate::isPublished($ioId);
             if (! $published) {
                 abort(404);
             }

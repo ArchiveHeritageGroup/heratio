@@ -278,7 +278,7 @@ class RightsController extends Controller
     protected function resolveResource(string $slug): object
     {
         $culture = app()->getLocale();
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             abort(404);
         }

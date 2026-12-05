@@ -96,23 +96,13 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('Breach Type') }} *</label>
                             <select name="breach_type" class="form-select" required>
-                                <option value="unauthorized_access">{{ __('Unauthorized Access') }}</option>
-                                <option value="data_theft">{{ __('Data Theft') }}</option>
-                                <option value="accidental_disclosure">{{ __('Accidental Disclosure') }}</option>
-                                <option value="loss_of_equipment">{{ __('Loss of Equipment') }}</option>
-                                <option value="cyber_attack">{{ __('Cyber Attack') }}</option>
-                                <option value="ransomware">{{ __('Ransomware') }}</option>
-                                <option value="phishing">{{ __('Phishing') }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $breachTypeOptions, 'selected' => old('breach_type')])
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('Severity') }} *</label>
                             <select name="severity" class="form-select" required>
-                                <option value="low">{{ __('Low - Minor impact') }}</option>
-                                <option value="medium" selected>{{ __('Medium - Moderate impact') }}</option>
-                                <option value="high">{{ __('High - Significant impact') }}</option>
-                                <option value="critical">{{ __('Critical - Severe impact') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $severityOptions, 'selected' => old('severity', 'medium')])
                             </select>
                         </div>
                     </div>

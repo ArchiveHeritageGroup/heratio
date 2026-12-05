@@ -103,6 +103,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="HERATIO_AI_GATEWAY_URL" value="https://ai.theahg.co.za/ai/v1"/>
         <env name="COVERAGE_MIN_APP" value="50"/>
         <env name="COVERAGE_MIN_PACKAGES" value="30"/>
     </php>

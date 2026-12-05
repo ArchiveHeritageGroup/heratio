@@ -64,27 +64,8 @@ class ResearchJournalEntryController extends Controller
         $researcher = $this->service->getResearcherByUserId(Auth::id());
         if (!$researcher) return redirect()->route('researcher.register');
 
-        $filters = [
-            'project_id' => $request->input('project_id'),
-            'entry_type' => $request->input('entry_type'),
-            'date_from' => $request->input('date_from'),
-            'date_to' => $request->input('date_to'),
-            'search' => $request->input('q'),
-        ];
-
-        $query = DB::table('research_journal_entry')
-            ->where('researcher_id', $researcher->id);
-
-        if ($filters['project_id']) $query->where('project_id', $filters['project_id']);
-        if ($filters['entry_type']) $query->where('entry_type', $filters['entry_type']);
-        if ($filters['date_from']) $query->where('entry_date', '>=', $filters['date_from']);
-        if ($filters['date_to']) $query->where('entry_date', '<=', $filters['date_to']);
-        if ($filters['search']) {
-            $query->where(function ($q) use ($filters) {
-                $q->where('title', 'LIKE', '%' . $filters['search'] . '%')
-                  ->orWhere('content', 'LIKE', '%' . $filters['search'] . '%');
-            });
-        }
+        $filters = $this->journalFilters($request);
+        $query = $this->journalQuery($researcher->id, $filters);
 
         $entries = $query->orderBy('entry_date', 'desc')->orderBy('created_at', 'desc')->get()->toArray();
 
@@ -121,7 +102,8 @@ class ResearchJournalEntryController extends Controller
 
         return view('research::research.journal', array_merge(
             $this->getSidebarData('journal'),
-            compact('researcher', 'entries', 'projects', 'filters', 'journals')
+            compact('researcher', 'entries', 'projects', 'filters', 'journals'),
+            ['entryTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_journal_entry_type', [])]
         ));
     }
 
@@ -195,7 +177,7 @@ class ResearchJournalEntryController extends Controller
         return view('research::research.journal', array_merge(
             $this->getSidebarData('journal'),
             compact('researcher', 'entries', 'projects', 'filters', 'journals'),
-            ['showCreateForm' => true]
+            ['showCreateForm' => true, 'entryTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_journal_entry_type', [])]
         ));
     }
 
@@ -203,5 +185,88 @@ class ResearchJournalEntryController extends Controller
     {
         if (!Auth::check()) return redirect()->route('login');
         return redirect()->route('research.journalEntry', $id);
+    }
+
+    /** The journal page's filters, shared with the export so both list the same entries. */
+    private function journalFilters(Request $request): array
+    {
+        return [
+            'project_id' => $request->input('project_id'),
+            'entry_type' => $request->input('entry_type'),
+            'date_from' => $request->input('date_from'),
+            'date_to' => $request->input('date_to'),
+            'search' => $request->input('q'),
+        ];
+    }
+
+    /** This researcher's own journal entries, narrowed by the filters. */
+    private function journalQuery(int $researcherId, array $filters)
+    {
+        $query = DB::table('research_journal_entry')
+            ->where('research_journal_entry.researcher_id', $researcherId);
+
+        if ($filters['project_id']) $query->where('research_journal_entry.project_id', $filters['project_id']);
+        if ($filters['entry_type']) $query->where('research_journal_entry.entry_type', $filters['entry_type']);
+        if ($filters['date_from']) $query->where('research_journal_entry.entry_date', '>=', $filters['date_from']);
+        if ($filters['date_to']) $query->where('research_journal_entry.entry_date', '<=', $filters['date_to']);
+        if ($filters['search']) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('research_journal_entry.title', 'LIKE', '%' . $filters['search'] . '%')
+                  ->orWhere('research_journal_entry.content', 'LIKE', '%' . $filters['search'] . '%');
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Export the signed-in researcher's own journal, with the page's current
+     * filters. CSV downloads; PDF is a printable page (Print / Save as PDF),
+     * the same way the other research exports produce PDFs.
+     */
+    public function exportJournal(Request $request)
+    {
+        $request->validate([
+            'format' => 'nullable|string|in:csv,pdf',
+            'project_id' => 'nullable|integer|min:1',
+            'entry_type' => 'nullable|string|max:108',
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date',
+            'q' => 'nullable|string|max:255',
+        ]);
+        $researcher = $this->service->getResearcherByUserId(Auth::id());
+        if (!$researcher) return redirect()->route('researcher.register');
+
+        $filters = $this->journalFilters($request);
+        $entries = $this->journalQuery($researcher->id, $filters)
+            ->leftJoin('research_project as p', 'p.id', '=', 'research_journal_entry.project_id')
+            ->select('research_journal_entry.*', 'p.title as project_title')
+            ->orderBy('entry_date', 'desc')->orderBy('research_journal_entry.created_at', 'desc')
+            ->get();
+
+        $this->logResearchActivity('export', 'journal_entry', null, 'Journal export', ['format' => $request->input('format', 'csv'), 'count' => $entries->count()]);
+
+        if ($request->input('format', 'csv') === 'csv') {
+            // Cells that start like a formula are prefixed so a spreadsheet shows them as text.
+            $cell = fn ($v) => (is_string($v) && $v !== '' && strpbrk($v[0], "=+-@\t\r") !== false) ? "'" . $v : $v;
+
+            return response()->streamDownload(function () use ($entries, $cell) {
+                $out = fopen('php://output', 'w');
+                fputcsv($out, ['Date', 'Title', 'Type', 'Project', 'Time spent (minutes)', 'Tags', 'Content', 'Created']);
+                foreach ($entries as $e) {
+                    $text = trim(html_entity_decode(strip_tags((string) $e->content), ENT_QUOTES | ENT_HTML5));
+                    fputcsv($out, array_map($cell, [$e->entry_date, $e->title, $e->entry_type, $e->project_title, $e->time_spent_minutes, $e->tags, $text, $e->created_at]));
+                }
+                fclose($out);
+            }, 'research-journal-' . date('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+
+        $entries->transform(function ($e) {
+            $e->content = $this->service->sanitizeHtml((string) $e->content);
+
+            return $e;
+        });
+
+        return view('research::research.export-journal-pdf', compact('entries', 'researcher'));
     }
 }

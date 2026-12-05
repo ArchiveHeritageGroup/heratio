@@ -74,7 +74,16 @@ class AhgAiServicesServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__ . '/../../routes/web.php');
+        // AI condition training: consent records + dataset packages.
+        \Illuminate\Support\Facades\Route::middleware('web')
+            ->group(__DIR__ . '/../../routes/condition-training.php');
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'ahg-ai-services');
+        // The settings page's client consent table reads its rows from here,
+        // so the Blade view never queries the database itself.
+        \Illuminate\Support\Facades\View::composer('ahg-settings::ai-condition', function ($view) {
+            $view->with('trainingConsents', app(\AhgAiServices\Services\ConditionTrainingService::class)->activeConsentsByClient())
+                ->with('consentScopes', \AhgAiServices\Services\ConditionTrainingService::consentScopes());
+        });
 
         $this->ensureSchema();
 

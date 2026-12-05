@@ -334,7 +334,7 @@ class NazController extends Controller
 
     public function closureCreate()
     {
-        return view('naz::closure-create');
+        return view('naz::closure-create', ['closureTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_closure_type', [])]);
     }
 
     public function closureStore(Request $request)
@@ -372,7 +372,10 @@ class NazController extends Controller
             ->where('culture', app()->getLocale())
             ->value('title');
 
-        return view('naz::closure-edit', compact('closure', 'ioTitle'));
+        return view('naz::closure-edit', compact('closure', 'ioTitle') + [
+            'closureTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_closure_type', []),
+            'closureStatusOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_closure_status', []),
+        ]);
     }
 
     public function closureUpdate(Request $request, int $id)
@@ -482,7 +485,11 @@ class NazController extends Controller
 
     public function scheduleCreate()
     {
-        return view('naz::schedule-create');
+        return view('naz::schedule-create', [
+            'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_disposal_action', []),
+            'classificationOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_record_classification', []),
+            'accessRestrictionOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_access_restriction', []),
+        ]);
     }
 
     public function scheduleStore(Request $request)

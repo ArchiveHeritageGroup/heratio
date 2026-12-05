@@ -53,24 +53,14 @@
                             <label class="form-label">{{ __('Breach Type') }} <span class="text-danger">*</span></label>
                             <select name="breach_type" class="form-select" required>
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="unauthorized_access">{{ __('Unauthorized Access') }}</option>
-                                <option value="data_theft">{{ __('Data Theft') }}</option>
-                                <option value="accidental_disclosure">{{ __('Accidental Disclosure') }}</option>
-                                <option value="loss">{{ __('Loss of Data/Equipment') }}</option>
-                                <option value="ransomware">{{ __('Ransomware/Malware') }}</option>
-                                <option value="phishing">{{ __('Phishing Attack') }}</option>
-                                <option value="system_failure">{{ __('System Failure') }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $breachTypeOptions, 'selected' => old('breach_type')])
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Severity') }} <span class="text-danger">*</span></label>
                             <select name="severity" class="form-select" required>
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="low">{{ __('Low - Limited impact') }}</option>
-                                <option value="medium">{{ __('Medium - Moderate impact') }}</option>
-                                <option value="high">{{ __('High - Significant impact') }}</option>
-                                <option value="critical">{{ __('Critical - Severe impact') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $severityOptions, 'selected' => old('severity')])
                             </select>
                         </div>
                         <div class="col-12">

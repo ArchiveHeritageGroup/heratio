@@ -41,7 +41,7 @@ class HeritageBridgeController extends Controller
     private function run(Request $request, $bridge, string $procedureType, array $messages)
     {
         $slug = (string) $request->input('slug', '');
-        $objectId = (int) (DB::table('slug')->where('slug', $slug)->value('object_id') ?? 0);
+        $objectId = (int) (\AhgCore\Models\Slug::idFor($slug) ?? 0);
 
         if (! $objectId) {
             return back()->with('error', __('Object not found.'));

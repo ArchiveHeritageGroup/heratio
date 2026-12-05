@@ -135,7 +135,7 @@ class ApiAuthenticate
         foreach ($refs as $ref) {
             $id = ctype_digit((string) $ref)
                 ? (int) $ref
-                : (int) DB::table('slug')->where('slug', (string) $ref)->value('object_id');
+                : (int) \AhgCore\Models\Slug::idFor((string) $ref);
             if ($id && isset($outside[$id])) {
                 return response()->json(['success' => false, 'error' => 'Not Found', 'message' => 'Record not found.'], 404);
             }

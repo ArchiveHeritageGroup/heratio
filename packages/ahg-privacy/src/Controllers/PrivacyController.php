@@ -285,6 +285,7 @@ class PrivacyController extends Controller
         }
 
         return view('privacy::breach-add', [
+            'causeOptions' => \AhgCore\Support\DropdownOptions::resolve('privacy_breach_cause', []),
             'jurisdictions' => $jurisdictions,
             'defaultJurisdiction' => $defaultJurisdiction,
             'breachTypes' => PrivacyService::getBreachTypes(),
@@ -449,6 +450,86 @@ class PrivacyController extends Controller
         return redirect()->route('ahgprivacy.complaint-view', ['id' => $id])->with('success', __('Complaint updated.'));
     }
 
+    /** Staff log a new complaint from the Log Complaint form. */
+    public function complaintStore(Request $request)
+    {
+        $data = $this->validateComplaint($request, true);
+        $data['status'] = 'received';
+        $id = $this->insertComplaint($data);
+
+        return redirect()->route('ahgprivacy.complaint-view', ['id' => $id])
+            ->with('success', __('Complaint logged.'));
+    }
+
+    /** Staff save the Edit Complaint form. Jurisdiction is fixed once logged. */
+    public function complaintEditStore(Request $request)
+    {
+        $id = (int) $request->input('id');
+        $complaint = $this->findRow('privacy_complaint', $id);
+        if (! $complaint) {
+            return redirect()->route('ahgprivacy.complaint-list')->with('error', __('Complaint not found.'));
+        }
+
+        $data = $this->validateComplaint($request, false);
+        $status = $data['status'] ?? $complaint->status;
+        $data['resolved_date'] = in_array($status, ['resolved', 'closed'], true)
+            ? ($complaint->resolved_date ?: now()->toDateString())
+            : null;
+        $data['updated_at'] = now();
+        DB::table('privacy_complaint')->where('id', $id)->update($data);
+
+        return redirect()->route('ahgprivacy.complaint-view', ['id' => $id])->with('success', __('Complaint updated.'));
+    }
+
+    /** A signed-in data subject lodges a complaint from the self-service form. */
+    public function complaintSubmit(Request $request)
+    {
+        $request->validate(['complainant_email' => 'required|email|max:255', 'description' => 'required|string|max:10000']);
+        $data = $this->validateComplaint($request, true, false);
+        $data['status'] = 'received';
+        $id = $this->insertComplaint($data);
+        $ref = DB::table('privacy_complaint')->where('id', $id)->value('reference_number');
+
+        return redirect()->route('ahgprivacy.complaint-confirmation')->with('complaint_reference', $ref);
+    }
+
+    /** Shared validation for the three complaint forms. */
+    private function validateComplaint(Request $request, bool $creating, bool $staff = true): array
+    {
+        $rules = [
+            'complainant_name' => 'required|string|max:255',
+            'complainant_email' => 'nullable|email|max:255',
+            'complainant_phone' => 'nullable|string|max:50',
+            'complaint_type' => 'required|string|in:' . implode(',', array_keys($this->complaintTypes())),
+            'date_of_incident' => 'nullable|date|before_or_equal:today',
+            'description' => 'nullable|string|max:10000',
+        ];
+        if ($creating) {
+            $rules['jurisdiction'] = 'nullable|string|in:' . implode(',', array_keys($this->loadJurisdictions()));
+        }
+        if ($staff) {
+            $rules['assigned_to'] = 'nullable|integer|exists:user,id';
+        }
+        if ($staff && ! $creating) {
+            $rules['status'] = 'required|string|in:' . implode(',', array_keys($this->complaintStatusClasses()));
+            $rules['resolution'] = 'nullable|string|max:10000';
+        }
+
+        return $request->validate($rules);
+    }
+
+    /** Insert a complaint with a fresh reference number; returns the new id. */
+    private function insertComplaint(array $data): int
+    {
+        $jurisdictions = $this->loadJurisdictions();
+        $data['jurisdiction'] = ! empty($data['jurisdiction']) ? $data['jurisdiction'] : $this->defaultJurisdictionFor($jurisdictions);
+        $data['reference_number'] = 'CMP-' . now()->format('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6));
+        $data['created_at'] = now();
+        $data['updated_at'] = now();
+
+        return (int) DB::table('privacy_complaint')->insertGetId($data);
+    }
+
     public function config(Request $request)
     {
         $jurisdictions = \AhgPrivacy\Services\PrivacyService::activeJurisdictions();
@@ -597,7 +678,9 @@ class PrivacyController extends Controller
             $users = DB::table('user')->select('id', 'username', 'email')->orderBy('username')->get();
         }
 
-        return view('privacy::dsar-add', compact('jurisdictions', 'defaultJurisdiction', 'requestTypes', 'idTypes', 'users', 'dpFee', 'dpFeeSpecial', 'dpResponseDays'));
+        return view('privacy::dsar-add', compact('jurisdictions', 'defaultJurisdiction', 'requestTypes', 'idTypes', 'users', 'dpFee', 'dpFeeSpecial', 'dpResponseDays') + [
+            'priorityOptions' => \AhgCore\Support\DropdownOptions::resolve('priority_level', []),
+        ]);
     }
 
     /**
@@ -897,6 +980,7 @@ class PrivacyController extends Controller
         }
 
         return view('privacy::dsar-edit', [
+            'priorityOptions' => \AhgCore\Support\DropdownOptions::resolve('priority_level', []),
             'dsar' => $dsar,
             'dsarI18n' => $dsarI18n,
             'requestTypes' => PrivacyService::getRequestTypes($jurisdiction),

@@ -113,7 +113,7 @@ class AssetController extends BaseApiController
      */
     public function forDescription(string $slug): JsonResponse
     {
-        $objectId = $this->slugToId($slug);
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }

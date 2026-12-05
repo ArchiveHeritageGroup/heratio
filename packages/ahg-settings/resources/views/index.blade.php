@@ -17,7 +17,7 @@
     // Pass $plugin (e.g. 'ahgAIPlugin') as the 9th arg to gate by atom_plugin.is_enabled.
     $addTile = function (string $label, string $icon, string $desc, string $routeName, string $color = 'primary', string $btnText = 'Configure', string $btnIcon = 'fa-cog', ?string $routeParam = null, ?string $plugin = null, ?string $badge = null) use (&$allTiles) {
         if (!\Route::has($routeName)) return;
-        if ($plugin && !\AhgCore\Services\MenuService::isPluginEnabled($plugin)) return;
+        if ($plugin && !\AhgCore\Services\MenuTreeReader::isPluginEnabled($plugin)) return;
         $allTiles[$label] = [
             'label' => $label,
             'icon'  => $icon,
@@ -205,7 +205,7 @@
 
     // Strip tiles whose plugin is disabled (atom_plugin.is_enabled = 0).
     foreach ($tilePlugin as $label => $plugin) {
-        if (isset($allTiles[$label]) && !\AhgCore\Services\MenuService::isPluginEnabled($plugin)) {
+        if (isset($allTiles[$label]) && !\AhgCore\Services\MenuTreeReader::isPluginEnabled($plugin)) {
             unset($allTiles[$label]);
         }
     }

@@ -11,6 +11,9 @@
 
     <h1 class="h2 mb-4"><i class="fas fa-exclamation-circle me-2 text-warning"></i>{{ __('Lodge a Privacy Complaint') }}</h1>
 
+    @if($errors->any())
+    <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+    @endif
     @if(session('error'))
     <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
@@ -22,7 +25,8 @@
                     <h5 class="mb-0">{{ __('Complaint Details') }}</h5>
                 </div>
                 <div class="card-body">
-                    <form method="post" action="{{ route('ahgprivacy.complaint') }}">
+                    <form method="post" action="{{ route('ahgprivacy.complaint.store') }}">
+                        @csrf
                         <div class="mb-3">
                             <label class="form-label">{{ __('Type of Complaint') }} <span class="text-danger">*</span></label>
                             <select name="complaint_type" class="form-select" required>

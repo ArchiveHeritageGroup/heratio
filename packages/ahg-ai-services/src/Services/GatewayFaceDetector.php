@@ -49,8 +49,6 @@ use Illuminate\Support\Facades\Log;
 
 class GatewayFaceDetector implements FaceDetectorInterface
 {
-    public const DEFAULT_GATEWAY = 'https://ai.theahg.co.za/ai/v1';
-
     public const DEFAULT_PATH = '/ai/v1/vision/faces';
 
     public function __construct(private QuotaService $quotaService, private CostService $costService) {}
@@ -58,9 +56,12 @@ class GatewayFaceDetector implements FaceDetectorInterface
     /** Full URL of the face route: the configured gateway's host plus the face_gateway_path setting. */
     public function url(): string
     {
-        $gw = (string) (AiServicesSettings::apiUrl() ?: self::DEFAULT_GATEWAY);
+        $gw = (string) (AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base());
         $p = parse_url($gw) ?: [];
-        $origin = ($p['scheme'] ?? 'https').'://'.($p['host'] ?? 'ai.theahg.co.za').(isset($p['port']) ? ':'.$p['port'] : '');
+        if (empty($p['host'])) {
+            return '';
+        }
+        $origin = ($p['scheme'] ?? 'https').'://'.$p['host'].(isset($p['port']) ? ':'.$p['port'] : '');
         $path = trim((string) AhgSettingsService::get('face_gateway_path', self::DEFAULT_PATH)) ?: self::DEFAULT_PATH;
 
         return $origin.'/'.ltrim($path, '/');

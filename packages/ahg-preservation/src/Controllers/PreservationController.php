@@ -50,12 +50,7 @@ class PreservationController extends Controller
      */
     public function exportPackageAction(int $id)
     {
-        $cls = \AhgInformationObjectManage\Services\PreservationService::class;
-        if (! class_exists($cls)) {
-            return redirect()->route('preservation.package-view', $id)
-                ->with('error', __('Export service unavailable.'));
-        }
-        $result = app($cls)->exportPackage($id);
+        $result = $this->service->exportPackage($id);
 
         return redirect()->route('preservation.package-view', $id)
             ->with($result['ok'] ? 'success' : 'error', $result['message'] ?? ($result['ok'] ? 'Package exported.' : 'Export failed.'));

@@ -223,7 +223,7 @@ class RicEntityService
 
     public function getPlaceBySlug(string $slug): ?object
     {
-        $id = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = \AhgCore\Models\Slug::idFor($slug);
         return $id ? $this->getPlaceById($id) : null;
     }
 
@@ -335,7 +335,7 @@ class RicEntityService
 
     public function getRuleBySlug(string $slug): ?object
     {
-        $id = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = \AhgCore\Models\Slug::idFor($slug);
         return $id ? $this->getRuleById($id) : null;
     }
 
@@ -429,7 +429,7 @@ class RicEntityService
 
     public function getActivityBySlug(string $slug): ?object
     {
-        $id = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = \AhgCore\Models\Slug::idFor($slug);
         return $id ? $this->getActivityById($id) : null;
     }
 
@@ -527,7 +527,7 @@ class RicEntityService
 
     public function getInstantiationBySlug(string $slug): ?object
     {
-        $id = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = \AhgCore\Models\Slug::idFor($slug);
         return $id ? $this->getInstantiationById($id) : null;
     }
 

@@ -710,7 +710,7 @@ class MuseumService
             return $slug;
         });
 
-        $newId = (int) DB::table('slug')->where('slug', $newSlug)->value('object_id');
+        $newId = (int) \AhgCore\Models\Slug::idFor($newSlug);
         if ($newId) {
             \AhgCore\Support\AuditLog::captureCreate($newId, 'museum_object', $this->auditSnapshot($newId));
         }
@@ -910,7 +910,7 @@ class MuseumService
      */
     public function delete(string $slug): void
     {
-        $resolvedId = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $resolvedId = (int) \AhgCore\Models\Slug::idFor($slug);
         if ($resolvedId) {
             \AhgCore\Support\AuditLog::captureDelete($resolvedId, 'museum_object', $this->auditSnapshot($resolvedId));
         }

@@ -38,7 +38,6 @@ packages/ahg-export/
 packages/ahg-reports/
 packages/ahg-display/
 packages/ahg-marketplace/
-packages/ahg-rights/
 packages/ahg-extended-rights/
 
 # Sector-specific show pages (DAM/Library/Museum/Gallery) — same protection

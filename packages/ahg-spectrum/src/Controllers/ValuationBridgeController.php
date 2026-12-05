@@ -23,7 +23,7 @@ class ValuationBridgeController extends Controller
     public function sync(Request $request)
     {
         $slug = (string) $request->input('slug', '');
-        $objectId = (int) (DB::table('slug')->where('slug', $slug)->value('object_id') ?? 0);
+        $objectId = (int) (\AhgCore\Models\Slug::idFor($slug) ?? 0);
 
         if (! $objectId) {
             return back()->with('error', __('Object not found.'));

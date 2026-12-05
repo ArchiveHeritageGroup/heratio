@@ -94,7 +94,7 @@ class GaussianSplatService
             return DB::table('information_object')->where('id', (int) $v)->exists() ? (int) $v : null;
         }
 
-        return DB::table('slug')->where('slug', $v)->value('object_id') ?: null;
+        return \AhgCore\Models\Slug::idFor($v) ?: null;
     }
 
     /** Attach (or detach, with null) a splat to a catalogue record. */

@@ -14,7 +14,7 @@
 
 namespace AhgCore\Http\Middleware;
 
-use AhgCore\Services\MenuService;
+use AhgCore\Services\MenuTreeReader;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,7 +26,7 @@ class PluginAccessMiddleware
         // Anonymous + no plugin grants → use global enablement only.
         $userId = $request->user()?->id;
 
-        if (! MenuService::isPluginAccessible($pluginName, $userId)) {
+        if (! MenuTreeReader::isPluginAccessible($pluginName, $userId)) {
             abort(403, "The '{$pluginName}' plugin is not enabled for your account.");
         }
 

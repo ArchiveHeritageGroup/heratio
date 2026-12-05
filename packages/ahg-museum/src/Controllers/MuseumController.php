@@ -905,7 +905,7 @@ class MuseumController extends Controller
         $slug = trim((string) $request->input('slug', ''));
         $objectId = (int) $request->input('object_id', 0);
         if ($slug !== '') {
-            $id = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+            $id = (int) \AhgCore\Models\Slug::idFor($slug);
             if ($id) {
                 $objectIds = [$id];
                 $single = true;

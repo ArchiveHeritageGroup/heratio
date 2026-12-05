@@ -1925,12 +1925,10 @@ class SpectrumController extends Controller
 
         // DSAR stats
         $dsarStats = ['pending' => 0, 'overdue' => 0];
-        if (Schema::hasTable('privacy_dsar_request')) {
+        if (Schema::hasTable('privacy_dsar')) {
             $dsarStats = [
-                'pending'   => DB::table('privacy_dsar_request')->where('status', 'pending')->count(),
-                'overdue'   => DB::table('privacy_dsar_request')
-                    ->where('status', '!=', 'completed')
-                    ->where('deadline_date', '<', date('Y-m-d'))->count(),
+                'pending'   => $this->dsarQuery('pending')->count(),
+                'overdue'   => $this->dsarQuery('overdue')->count(),
             ];
         }
 
@@ -2000,13 +1998,11 @@ class SpectrumController extends Controller
         if (Schema::hasTable('privacy_processing_activity')) {
             $ropaCount = DB::table('privacy_processing_activity')->count();
         }
-        if (Schema::hasTable('privacy_dsar_request')) {
+        if (Schema::hasTable('privacy_dsar')) {
             $dsarStats = [
-                'pending'   => DB::table('privacy_dsar_request')->where('status', 'pending')->count(),
-                'overdue'   => DB::table('privacy_dsar_request')
-                    ->where('status', '!=', 'completed')
-                    ->where('deadline_date', '<', date('Y-m-d'))->count(),
-                'completed' => DB::table('privacy_dsar_request')->where('status', 'completed')->count(),
+                'pending'   => $this->dsarQuery('pending')->count(),
+                'overdue'   => $this->dsarQuery('overdue')->count(),
+                'completed' => $this->dsarQuery('completed')->count(),
             ];
         }
         if (Schema::hasTable('privacy_breach_incident')) {
@@ -2037,7 +2033,22 @@ class SpectrumController extends Controller
 
         return view('spectrum::privacy-ropa', [
             'activities' => $activities,
+            'lawfulBasisOptions' => \AhgCore\Support\DropdownOptions::resolve('legal_basis', []),
+            'ropaStatusOptions' => \AhgCore\Support\DropdownOptions::resolve('privacy_ropa_status', []),
         ]);
+    }
+
+    /** DSAR counts on privacy_dsar, with the same open/closed rules as ahg-privacy. */
+    private function dsarQuery(string $which)
+    {
+        $closed = ['completed', 'rejected', 'withdrawn'];
+        $q = DB::table('privacy_dsar');
+
+        return match ($which) {
+            'completed' => $q->where('status', 'completed'),
+            'overdue' => $q->whereNotIn('status', $closed)->whereNotNull('due_date')->where('due_date', '<', date('Y-m-d')),
+            default => $q->whereNotIn('status', array_merge($closed, ['in_progress'])),
+        };
     }
 
     public function privacyDsar(Request $request)
@@ -2045,25 +2056,30 @@ class SpectrumController extends Controller
         $requests = [];
         $stats = ['total' => 0, 'pending' => 0, 'overdue' => 0, 'completed' => 0];
 
-        if (Schema::hasTable('privacy_dsar_request')) {
-            $requests = DB::table('privacy_dsar_request')
+        // The live DSAR table is privacy_dsar (ahg-privacy); privacy_dsar_request is
+        // an empty legacy table. Columns are renamed to what this view expects.
+        if (Schema::hasTable('privacy_dsar')) {
+            $requests = DB::table('privacy_dsar')
+                ->select(['id', 'reference_number as reference', 'request_type', 'requestor_name as data_subject_name',
+                    'requestor_email as data_subject_email', 'requestor_id_type as data_subject_id_type', 'received_date',
+                    'due_date as deadline_date', 'completed_date', 'status', 'outcome as notes', 'assigned_to', 'created_by', 'created_at'])
                 ->orderBy('created_at', 'desc')
                 ->get()
                 ->toArray();
 
             $stats = [
                 'total'     => count($requests),
-                'pending'   => DB::table('privacy_dsar_request')->where('status', 'pending')->count(),
-                'overdue'   => DB::table('privacy_dsar_request')
-                    ->where('status', '!=', 'completed')
-                    ->where('deadline_date', '<', date('Y-m-d'))->count(),
-                'completed' => DB::table('privacy_dsar_request')->where('status', 'completed')->count(),
+                'pending'   => $this->dsarQuery('pending')->count(),
+                'overdue'   => $this->dsarQuery('overdue')->count(),
+                'completed' => $this->dsarQuery('completed')->count(),
             ];
         }
 
         return view('spectrum::privacy-dsar', [
             'requests' => $requests,
             'stats'    => $stats,
+            'requestTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('privacy_dsar_request_type', []),
+            'idTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('privacy_subject_id_type', []),
         ]);
     }
 
@@ -2089,6 +2105,8 @@ class SpectrumController extends Controller
         return view('spectrum::privacy-breaches', [
             'breaches' => $breaches,
             'stats'    => $stats,
+            'breachTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('privacy_breach_type', []),
+            'severityOptions' => \AhgCore\Support\DropdownOptions::resolve('breach_severity', []),
         ]);
     }
 
@@ -2107,6 +2125,7 @@ class SpectrumController extends Controller
 
         return view('spectrum::privacy-templates', [
             'templates' => $templates,
+            'categoryOptions' => \AhgCore\Support\DropdownOptions::resolve('privacy_template_category', []),
         ]);
     }
 

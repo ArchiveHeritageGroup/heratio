@@ -130,6 +130,11 @@ class ConditionController extends Controller
         if ($id === 'new') {
             $objectId = (int) $request->get('object_id');
             abort_unless($objectId, 400, 'Object ID required');
+            // A GET here writes a condition check: staff with create rights on the record only.
+            $userId = auth()->id();
+            abort_unless(\AhgCore\Services\AclService::hasPermission($userId, 'create'), 403, 'Insufficient permissions');
+            abort_unless(\Illuminate\Support\Facades\DB::table('information_object')->where('id', $objectId)->exists(), 404, 'Record not found');
+            abort_unless(\AhgCore\Services\AclService::hasPermission($userId, 'create', $objectId), 403, 'Insufficient permissions');
             $newId = $this->service->createConditionCheck($objectId);
 
             return redirect()->route('condition.photos', $newId);

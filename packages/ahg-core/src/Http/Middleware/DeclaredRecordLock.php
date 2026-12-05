@@ -49,7 +49,7 @@ class DeclaredRecordLock
     {
         $route = $request->route();
         if ($slug = $route?->parameter('slug')) {
-            return (int) DB::table('slug')->where('slug', $slug)->value('object_id') ?: null;
+            return (int) \AhgCore\Models\Slug::idFor($slug) ?: null;
         }
         $id = (int) ($route?->parameter('id') ?? 0);
         if ($id <= 0) {

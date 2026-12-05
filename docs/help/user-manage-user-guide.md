@@ -28,7 +28,7 @@ The pages divide into three audiences:
 - **Per-user plugin grants.** Administrators can allow or deny individual plugins for a specific user, overriding the global plugin configuration.
 - **Per-user plugin preferences.** Administrators and editors can hide globally enabled plugins from their own navigation to reduce clutter.
 - **Self-service profile and password.** Users can view their profile, edit it, and change their own password after confirming the current one.
-- **Registration queue.** Public registration requests collect in a queue that administrators approve (which creates the account) or reject, with optional admin notes and an assigned group.
+- **Registration queue.** Self-registrations collect in a queue that administrators approve (which activates the account) or reject, with optional admin notes and an extra group.
 
 ## How to use
 
@@ -95,13 +95,11 @@ The pages divide into three audiences:
 
 ### Process registration requests
 
-1. Go to the registration queue (`/user/registration/pending`). The page lists incoming public registration requests and can be filtered by status (pending, verified, approved, rejected or expired).
-2. To approve a request, optionally choose a group to assign and add admin notes, then approve. This creates a full user account from the request details (including the verified email and chosen username) and marks the request approved.
-3. To reject a request, add admin notes and reject. The request is marked rejected and no account is created.
+1. Go to **Pending Registrations** (`/user/registration/pending`). It lists everyone who used the self-registration form, with username, name, email and the date they registered. It opens on **Pending**; use the status filter to see approved or rejected requests, or all of them. The status names come from the Dropdown Manager (`user_registration_status`).
+2. To approve a request, optionally choose an extra group and add a note, then select **Approve**. The account the visitor created is switched on, so they can log in straight away, and the request is marked approved with your name and the time.
+3. To reject a request, select **Reject**. The account stays inactive and the request is marked rejected. You can remove the inactive account later from the user list if you wish.
 
-Public visitors begin the process at the registration form (`/user/register`) and confirm their email through the verification link (`/user/verify/{token}`).
-
-The open registration form at `/user/register` is **off by default**: while it is off the page answers "not found" and the login page shows no Register button. An administrator turns it on with **Allow self-registration** under Admin -> Settings -> Security. Accounts created there start **inactive**; activate them from the user list (**Show inactive only**, then edit the user and set Active).
+The open registration form at `/user/register` is **off by default**: while it is off the page answers "not found" and the login page shows no Register button. An administrator turns it on with **Allow self-registration** under Admin -> Settings -> Security. Accounts created there start **inactive** and appear in Pending Registrations; approving them there activates them. (You can still activate an account by hand from the user list, but then the request stays pending in the queue.)
 
 ## Configuration
 
@@ -115,7 +113,7 @@ The package has no dedicated config file; behaviour is driven by data and shared
 - **Plugin grants** are stored in `user_plugin_grant`, and **plugin preferences** in `user_plugin_preference`; both reference plugin names from `atom_plugin`.
 - **Available languages** for the form come from the `i18n_languages` setting, falling back to the translation files in the application's `lang` directory.
 - **Page size** for the browse list follows the shared hits-per-page setting.
-- **Registration requests** are stored in a registration request table (`ahg_registration_request`), the only table this package installs.
+- **Registration requests** are stored in `user_registration_request`, one row per self-registered account (`user_id`, `status`, reviewer and notes).
 
 Administrative pages are protected by the `admin` middleware, and write actions additionally require the matching ACL action (create, update or delete). Self-service pages require an authenticated session; the registration form and email verification are public.
 

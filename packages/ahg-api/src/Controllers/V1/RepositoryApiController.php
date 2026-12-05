@@ -102,7 +102,7 @@ class RepositoryApiController extends Controller
      */
     public function show(string $slug): JsonResponse
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return response()->json([
                 'error' => 'Not Found',

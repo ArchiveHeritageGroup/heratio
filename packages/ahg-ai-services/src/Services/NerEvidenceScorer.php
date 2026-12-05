@@ -360,7 +360,7 @@ class NerEvidenceScorer
         $url = (string) (DB::table('ahg_ner_settings')->where('setting_key', 'api_url')->value('setting_value')
             ?: AiServicesSettings::apiUrl() ?: '');
         if ($url === '' || preg_match('~:11434|:5004|://(?:127\.0\.0\.1|localhost|192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)~i', $url)) {
-            $url = 'https://ai.theahg.co.za/ai/v1';
+            $url = \AhgCore\Support\AiGateway::base();
         }
 
         return rtrim($url, '/');

@@ -83,6 +83,7 @@ class DonorController extends Controller
     public function create()
     {
         return view('ahg-donor-manage::edit', [
+            'contactMethodOptions' => \AhgCore\Support\DropdownOptions::resolve('contact_method', []),
             'donor' => null,
             'contacts' => collect([$this->emptyContact()]),
             'linkedInformationObjects' => collect(),
@@ -102,6 +103,7 @@ class DonorController extends Controller
         }
 
         return view('ahg-donor-manage::edit', [
+            'contactMethodOptions' => \AhgCore\Support\DropdownOptions::resolve('contact_method', []),
             'donor' => $donor,
             'contacts' => $contacts,
             'linkedInformationObjects' => $this->service->getInformationObjects($donor->id),

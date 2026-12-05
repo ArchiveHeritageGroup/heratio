@@ -109,7 +109,7 @@ class ActorApiController extends Controller
         // Try to resolve ID - check if it's numeric first, then look up slug
         $objectId = is_numeric($idOrSlug)
             ? (int) $idOrSlug
-            : DB::table('slug')->where('slug', $idOrSlug)->value('object_id');
+            : \AhgCore\Models\Slug::idFor($idOrSlug);
 
         if (! $objectId) {
             return response()->json([
@@ -447,7 +447,7 @@ class ActorApiController extends Controller
             'history' => 'nullable|string',
         ]);
 
-        $objectId = is_numeric($id) ? (int) $id : DB::table('slug')->where('slug', $id)->value('object_id');
+        $objectId = is_numeric($id) ? (int) $id : \AhgCore\Models\Slug::idFor($id);
 
         if (! $objectId || ! DB::table('actor')->where('id', $objectId)->exists()) {
             return response()->json([
@@ -500,7 +500,7 @@ class ActorApiController extends Controller
      */
     public function destroy(string $id): JsonResponse
     {
-        $objectId = is_numeric($id) ? (int) $id : DB::table('slug')->where('slug', $id)->value('object_id');
+        $objectId = is_numeric($id) ? (int) $id : \AhgCore\Models\Slug::idFor($id);
 
         if (! $objectId || ! DB::table('actor')->where('id', $objectId)->exists()) {
             return response()->json([

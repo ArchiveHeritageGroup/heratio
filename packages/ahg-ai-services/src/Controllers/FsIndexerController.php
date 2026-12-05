@@ -12,7 +12,7 @@ use AhgAiServices\Services\FsScotlandIndexerService;
 use AhgAiServices\Support\FsDataSafeCsv;
 use AhgAiServices\Support\FsKeyingRules;
 use AhgAiServices\Support\FsScotlandProfile;
-use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 
 /**
@@ -24,6 +24,9 @@ class FsIndexerController extends Controller
 {
     public function __construct(private FsScotlandIndexerService $indexer)
     {
+        // SECURITY: these /admin/ai/htr/fs-index routes take folders and files from
+        // the browser; confine them to the HTR folders like the other HTR tools.
+        $this->middleware(\AhgAiServices\Http\Middleware\HtrPathGuard::class);
     }
 
     /** Minimal driver page. */

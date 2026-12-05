@@ -30,16 +30,16 @@ namespace AhgInformationObjectManage\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use AhgInformationObjectManage\Services\ConditionService;
+use AhgCondition\Services\ConditionReportService;
 
 /**
  * Migrated from /usr/share/nginx/archive/atom-ahg-plugins/ahgConditionPlugin/
  */
 class ConditionController extends Controller
 {
-    private ConditionService $service;
+    private ConditionReportService $service;
 
-    public function __construct(ConditionService $service)
+    public function __construct(ConditionReportService $service)
     {
         $this->service = $service;
     }

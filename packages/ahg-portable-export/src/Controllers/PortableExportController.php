@@ -266,7 +266,7 @@ class PortableExportController extends Controller
             $outside = array_flip(\AhgCore\Support\TenantScope::outsideIds());
             $refs = $scope === 'fonds' ? [$data['scope_slug'] ?? ''] : ($scope === 'clipboard' ? (array) ($data['scope_items'] ?? []) : []);
             $foreign = collect($refs)->contains(function ($ref) use ($outside) {
-                $id = ctype_digit((string) $ref) ? (int) $ref : (int) DB::table('slug')->where('slug', (string) $ref)->value('object_id');
+                $id = ctype_digit((string) $ref) ? (int) $ref : (int) \AhgCore\Models\Slug::idFor((string) $ref);
 
                 return ! $id || isset($outside[$id]);
             });

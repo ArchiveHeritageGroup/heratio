@@ -108,7 +108,7 @@ class FtpUploadController extends Controller
         if ($rec !== '') {
             $objId = ctype_digit($rec)
                 ? (int) $rec
-                : (int) \Illuminate\Support\Facades\DB::table('slug')->where('slug', $rec)->value('object_id');
+                : (int) \AhgCore\Models\Slug::idFor($rec);
             if (! $objId) {
                 return response()->json(['success' => false, 'error' => 'Record not found: '.$rec]);
             }
@@ -204,7 +204,7 @@ class FtpUploadController extends Controller
 
         $objId = ctype_digit($rec)
             ? (int) $rec
-            : (int) DB::table('slug')->where('slug', $rec)->value('object_id');
+            : (int) \AhgCore\Models\Slug::idFor($rec);
         if (! $objId) {
             return response()->json(['success' => false, 'error' => 'Record not found: '.$rec]);
         }

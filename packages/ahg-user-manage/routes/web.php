@@ -67,7 +67,7 @@ Route::middleware('admin')->group(function () {
         ->name('user.show')
         ->where('slug', '(?!register|profile|password|passwordEdit|passwordReset|add|list|browse|clipboard|registration|view|verify)[a-zA-Z0-9][a-zA-Z0-9._-]*');
 });
-Route::match(['get', 'post'], '/user/register', [UserController::class, 'register'])->name('user.register');
+// /user/register lives in routes/web.php (LoginController, gated by the registration setting).
 Route::get('/user/verify/{token}', [UserController::class, 'verify'])->name('user.verify');
 // Admin-only: userView() reuses show(), which populates username, email,
 // roles, security clearance AND live REST/OAI API keys. Previously anonymous

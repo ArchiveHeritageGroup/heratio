@@ -172,7 +172,7 @@ class VoiceLLMService
         // does DB-driven node selection + failover, so we no longer pick the
         // host ourselves. AhgGpuPoolService / vramFloorForModel are kept for
         // diagnostics and operator tooling; they no longer choose the POST URL.
-        $base = rtrim(AiServicesSettings::apiUrl() ?: 'https://ai.theahg.co.za/ai/v1', '/');
+        $base = rtrim(AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base(), '/');
         $url = $base . '/ollama';
         $key = $this->resolveGatewayKey();
 

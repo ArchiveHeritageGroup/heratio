@@ -127,7 +127,7 @@ class ProcedureEvidenceController extends Controller
 
     private function objectIdFromSlug(string $slug): ?int
     {
-        $id = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = \AhgCore\Models\Slug::idFor($slug);
 
         return $id ? (int) $id : null;
     }

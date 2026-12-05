@@ -27,7 +27,7 @@ namespace AhgThemeB5\Services;
 
 use AhgCore\Services\AclService;
 use AhgCore\Services\AhgSettingsService;
-use AhgCore\Services\MenuService;
+use AhgCore\Services\MenuTreeReader;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -46,7 +46,7 @@ class ThemeService
         // hard-coded to 'en' which kept the BROWSE / mainMenu / quickLinks in
         // English regardless of the user's language pick.
         $culture = (string) app()->getLocale();
-        $enabledPlugins = MenuService::getEnabledPlugins();
+        $enabledPlugins = MenuTreeReader::getEnabledPlugins();
         $isAdmin = $user ? AclService::isAdministrator($user) : false;
 
         return [
@@ -64,9 +64,9 @@ class ThemeService
             'toggleDescription' => $this->getSettingBool('toggleDescription', false),
             'toggleLanguageMenu' => $this->getSettingBool('toggleLanguageMenu', false),
             'customLogo' => $this->getCustomLogo(),
-            'browseMenu' => MenuService::getBrowseMenu($culture),
-            'mainMenu' => MenuService::getMainMenu($culture),
-            'quickLinks' => MenuService::getQuickLinks($culture),
+            'browseMenu' => MenuTreeReader::getBrowseMenu($culture),
+            'mainMenu' => MenuTreeReader::getMainMenu($culture),
+            'quickLinks' => MenuTreeReader::getQuickLinks($culture),
             'enabledPlugins' => $enabledPlugins,
             'enabledPluginMap' => array_flip($enabledPlugins),
             'userGroups' => $user ? AclService::getUserGroups($user->id) : [],
@@ -185,6 +185,6 @@ class ThemeService
      */
     public function isPluginEnabled(string $name): bool
     {
-        return MenuService::isPluginEnabled($name);
+        return MenuTreeReader::isPluginEnabled($name);
     }
 }

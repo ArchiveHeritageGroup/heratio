@@ -231,14 +231,17 @@
     </div>
 </div>
 
-{{-- Training Data Approval --}}
+{{-- Training Data Approval: consent records (who agreed, when, scope) per client.
+     Rows come from ConditionTrainingService via a view composer ($trainingConsents). --}}
 <div class="card mb-3">
     <div class="card-header py-2 d-flex justify-content-between align-items-center">
         <h6 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>{{ __('Client Training Data Approval') }}</h6>
     </div>
     <div class="card-body">
+        @if(session('error'))<div class="alert alert-danger small">{{ session('error') }}</div>@endif
+        @if($errors->any())<div class="alert alert-danger small"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
         <p class="small text-muted mb-3">
-            {{ __('Review and approve client data for use as model training data. Client consent documentation must be uploaded before approval.') }}
+            {{ __('A client\'s confirmed assessments can go into training datasets only after you record their consent (who agreed, when, and to what) and approve it. Revoking keeps the record but stops new datasets from using their data. ConAss photos are never used for training.') }}
         </p>
 
         @php
@@ -251,86 +254,71 @@
         </div>
         @else
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
+            <table class="table table-sm align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th>{{ __('Client') }}</th>
-                        <th class="text-center">{{ __('Contributions') }}</th>
-                        <th class="text-center">{{ __('Pending') }}</th>
-                        <th class="text-center">{{ __('Approved') }}</th>
-                        <th>{{ __('Consent Document') }}</th>
-                        <th class="text-center">{{ __('Training Status') }}</th>
+                        <th>{{ __('Consent') }}</th>
+                        <th class="text-center">{{ __('Status') }}</th>
                         <th class="text-end">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($approvalClients as $ac)
-                    @php
-                        $cStats = $trainingContributions[$ac->id] ?? null;
-                        $totalContrib = $cStats ? $cStats->total : 0;
-                        $pendingContrib = $cStats ? $cStats->pending : 0;
-                        $approvedContrib = $cStats ? $cStats->approved : 0;
-                    @endphp
+                    @php $consent = ($trainingConsents ?? [])[$ac->id] ?? null; @endphp
                     <tr>
                         <td>
-                            <strong>{{ e($ac->name) }}</strong>
-                            <br><small class="text-muted">{{ e($ac->organization ?? '') }}</small>
+                            <strong>{{ $ac->name }}</strong>
+                            <br><small class="text-muted">{{ $ac->organization ?? '' }}</small>
                         </td>
-                        <td class="text-center"><span class="badge bg-secondary">{{ $totalContrib }}</span></td>
-                        <td class="text-center">
-                            @if($pendingContrib > 0)
-                            <span class="badge bg-warning text-dark">{{ $pendingContrib }}</span>
-                            @else
-                            <span class="text-muted">0</span>
-                            @endif
-                        </td>
-                        <td class="text-center">
-                            @if($approvedContrib > 0)
-                            <span class="badge bg-success">{{ $approvedContrib }}</span>
-                            @else
-                            <span class="text-muted">0</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if(!empty($ac->training_approval_doc))
-                                <a href="/{{ e($ac->training_approval_doc) }}" target="_blank" class="small text-success">
-                                    <i class="fas fa-file-alt me-1"></i>{{ __('View Document') }}
-                                </a>
-                            @else
-                                <span class="small text-warning"><i class="fas fa-exclamation-triangle me-1"></i>{{ __('Not uploaded') }}</span>
-                            @endif
-                            {{-- Consent upload, training approval and push have no server endpoints yet; hidden until they exist. --}}
-                            @if(\Illuminate\Support\Facades\Route::has('settings.ai-condition.client.approve-training'))
-                            <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="uploadConsent({{ $ac->id }}, '{{ e($ac->name) }}')">
-                                <i class="fas fa-upload"></i>
-                            </button>
-                            @endif
-                        </td>
-                        <td class="text-center">
-                            @if($ac->training_approved)
-                                <span class="badge bg-success"><i class="fas fa-check me-1"></i>{{ __('Approved') }}</span>
-                                @if($ac->training_approved_at)
-                                <br><small class="text-muted">{{ date('d M Y', strtotime($ac->training_approved_at)) }}</small>
+                        <td class="small">
+                            @if($consent)
+                                {{ __('Agreed by :name', ['name' => $consent->agreed_by_name]) }}@if($consent->agreed_by_role) ({{ $consent->agreed_by_role }})@endif
+                                {{ __('on :date', ['date' => $consent->agreed_at]) }}
+                                <br>{{ __(($consentScopes ?? [])[$consent->scope] ?? $consent->scope) }}
+                                @if($consent->document_path)
+                                    <br><a href="{{ route('settings.ai-condition.client.consent-document', $consent->id) }}"><i class="fas fa-file-alt me-1"></i>{{ __('Signed document') }}</a>
                                 @endif
                             @else
-                                <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>{{ __('Pending') }}</span>
+                                <span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>{{ __('No consent recorded') }}</span>
+                            @endif
+                        </td>
+                        <td class="text-center">
+                            @if($consent && $consent->approved_at)
+                                <span class="badge bg-success"><i class="fas fa-check me-1"></i>{{ __('Approved') }}</span>
+                                <br><small class="text-muted">{{ date('d M Y', strtotime($consent->approved_at)) }}</small>
+                            @elseif($consent)
+                                <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>{{ __('Awaiting approval') }}</span>
+                            @else
+                                <span class="badge bg-secondary">{{ __('Not eligible') }}</span>
                             @endif
                         </td>
                         <td class="text-end">
-                            @if(!\Illuminate\Support\Facades\Route::has('settings.ai-condition.client.approve-training'))
-                                <span class="small text-muted">{{ __('Training approval is not available yet.') }}</span>
-                            @elseif(!$ac->training_approved)
-                                <button type="button" class="btn btn-sm btn-success" onclick="approveTraining({{ $ac->id }}, '{{ e($ac->name) }}')"
-                                    @if(empty($ac->training_approval_doc)) disabled title="{{ __('Upload consent document first') }}" @endif>
-                                    <i class="fas fa-check me-1"></i>{{ __('Approve') }}
-                                </button>
-                            @else
-                                <button type="button" class="btn btn-sm btn-outline-info me-1" onclick="pushTrainingData({{ $ac->id }})" {{ $approvedContrib < 1 ? 'disabled' : '' }}>
-                                    <i class="fas fa-paper-plane me-1"></i>{{ __('Push to Training') }}
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="revokeTrainingApproval({{ $ac->id }})">
-                                    <i class="fas fa-ban"></i>
-                                </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary mb-1" data-bs-toggle="modal" data-bs-target="#consentModal{{ $ac->id }}">
+                                <i class="fas fa-file-signature me-1"></i>{{ $consent ? __('Replace Consent') : __('Record Consent') }}
+                            </button>
+                            @if($consent && !$consent->approved_at)
+                                <form method="POST" action="{{ route('settings.ai-condition.client.approve-training') }}" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="id" value="{{ $ac->id }}">
+                                    <input type="hidden" name="approve_action" value="approve">
+                                    <button type="submit" class="btn btn-sm btn-success mb-1"><i class="fas fa-check me-1"></i>{{ __('Approve') }}</button>
+                                </form>
+                            @endif
+                            @if($consent && $consent->approved_at)
+                                <form method="POST" action="{{ route('settings.ai-condition.client.push-training') }}" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="client_id" value="{{ $ac->id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-info mb-1"><i class="fas fa-box me-1"></i>{{ __('Package Dataset') }}</button>
+                                </form>
+                            @endif
+                            @if($consent)
+                                <form method="POST" action="{{ route('settings.ai-condition.client.approve-training') }}" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="id" value="{{ $ac->id }}">
+                                    <input type="hidden" name="approve_action" value="revoke">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger mb-1" title="{{ __('Revoke consent') }}"><i class="fas fa-ban me-1"></i>{{ __('Revoke') }}</button>
+                                </form>
                             @endif
                         </td>
                     </tr>
@@ -338,35 +326,58 @@
                 </tbody>
             </table>
         </div>
-        @endif
-    </div>
-</div>
 
-{{-- Upload Consent Document Modal --}}
-<div class="modal fade" id="uploadConsentModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-file-upload me-2"></i>{{ __('Upload Consent Document') }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p class="small text-muted">{{ __('Upload a signed consent/approval document from the client authorizing use of their data for model training.') }}</p>
-                <p class="small"><strong>{{ __('Client:') }}</strong> <span id="consentClientName"></span></p>
-                <input type="hidden" id="consentClientId">
-                <div class="mb-3">
-                    <label class="form-label">{{ __('Document') }} <span class="text-danger">*</span></label>
-                    <input type="file" class="form-control form-control-sm" id="consentFile" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                    <div class="form-text">{{ __('Accepted formats: PDF, DOC, DOCX, JPG, PNG') }}</div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
-                <button type="button" class="btn btn-primary" onclick="submitConsent()">
-                    <i class="fas fa-upload me-1"></i>{{ __('Upload') }}
-                </button>
+        @foreach($approvalClients as $ac)
+        {{-- Record Consent Modal - real POST form --}}
+        <div class="modal fade" id="consentModal{{ $ac->id }}" tabindex="-1" aria-labelledby="consentModalLabel{{ $ac->id }}">
+            <div class="modal-dialog">
+                <form class="modal-content" method="POST" action="{{ route('settings.ai-condition.client.upload-consent') }}" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="id" value="{{ $ac->id }}">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="consentModalLabel{{ $ac->id }}"><i class="fas fa-file-signature me-2"></i>{{ __('Record Consent') }} - {{ $ac->name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-2">
+                            <label class="form-label small" for="agreedBy{{ $ac->id }}">{{ __('Agreed by (name)') }} <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="agreedBy{{ $ac->id }}" name="agreed_by_name" maxlength="255" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="agreedRole{{ $ac->id }}">{{ __('Role or position') }}</label>
+                            <input type="text" class="form-control form-control-sm" id="agreedRole{{ $ac->id }}" name="agreed_by_role" maxlength="255">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="agreedAt{{ $ac->id }}">{{ __('Date agreed') }} <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control form-control-sm" id="agreedAt{{ $ac->id }}" name="agreed_at" max="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="scope{{ $ac->id }}">{{ __('What they agreed to') }} <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="scope{{ $ac->id }}" name="scope" required>
+                                @foreach(($consentScopes ?? []) as $code => $label)
+                                    <option value="{{ $code }}">{{ __($label) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="consentDoc{{ $ac->id }}">{{ __('Signed consent document') }} <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control form-control-sm" id="consentDoc{{ $ac->id }}" name="consent_doc" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>
+                            <div class="form-text">{{ __('PDF, DOC, DOCX, JPG or PNG, up to 20 MB. Kept in private storage.') }}</div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="consentNotes{{ $ac->id }}">{{ __('Notes') }}</label>
+                            <textarea class="form-control form-control-sm" id="consentNotes{{ $ac->id }}" name="notes" rows="2" maxlength="5000"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>{{ __('Save Consent') }}</button>
+                    </div>
+                </form>
             </div>
         </div>
+        @endforeach
+        @endif
     </div>
 </div>
 
@@ -477,85 +488,5 @@ function toggleTraining(id, enabled) {
     });
 }
 
-function uploadConsent(clientId, clientName) {
-    document.getElementById('consentClientId').value = clientId;
-    document.getElementById('consentClientName').textContent = clientName;
-    document.getElementById('consentFile').value = '';
-    var modal = new bootstrap.Modal(document.getElementById('uploadConsentModal'));
-    modal.show();
-}
-
-function submitConsent() {
-    var clientId = document.getElementById('consentClientId').value;
-    var fileInput = document.getElementById('consentFile');
-    if (!fileInput.files.length) {
-        alert('Please select a file.');
-        return;
-    }
-    var formData = new FormData();
-    formData.append('id', clientId);
-    formData.append('consent_doc', fileInput.files[0]);
-    formData.append('_token', '{{ csrf_token() }}');
-
-    fetch('{{ url("/admin/ai/condition/client/upload-consent") }}', {
-        method: 'POST',
-        body: formData
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-        if (d.success) {
-            bootstrap.Modal.getInstance(document.getElementById('uploadConsentModal')).hide();
-            location.reload();
-        } else {
-            alert(d.error || 'Upload failed');
-        }
-    });
-}
-
-function approveTraining(clientId, clientName) {
-    if (!confirm('Approve training data usage for client "' + clientName + '"?\n\nThis will allow their contributed assessment data to be used for model training.')) return;
-
-    fetch('{{ url("/admin/ai/condition/client/approve-training") }}', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-        body: 'id=' + clientId + '&approve_action=approve'
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-        if (d.success) location.reload();
-        else alert(d.error || 'Approval failed');
-    });
-}
-
-function revokeTrainingApproval(clientId) {
-    if (!confirm('Revoke training approval for this client? Pending contributions will remain but no new data will be used.')) return;
-
-    fetch('{{ url("/admin/ai/condition/client/approve-training") }}', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-        body: 'id=' + clientId + '&approve_action=revoke'
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(d) { if (d.success) location.reload(); });
-}
-
-function pushTrainingData(clientId) {
-    if (!confirm('Push approved contributions to the training pipeline? This will build a dataset from the client\'s approved data.')) return;
-
-    fetch('{{ url("/admin/ai/condition/client/push-training") }}', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-        body: 'client_id=' + clientId
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-        if (d.success) {
-            alert('Training data pushed successfully!');
-            location.reload();
-        } else {
-            alert(d.error || 'Push failed');
-        }
-    });
-}
 </script>
 @endsection

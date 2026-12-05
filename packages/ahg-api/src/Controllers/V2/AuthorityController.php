@@ -220,7 +220,7 @@ class AuthorityController extends BaseApiController
      */
     public function update(string $slug, Request $request): JsonResponse
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId || ! DB::table('actor')->where('id', $objectId)->exists()) {
             return $this->error('Not Found', "Authority '{$slug}' not found.", 404);
         }
@@ -267,7 +267,7 @@ class AuthorityController extends BaseApiController
      */
     public function destroy(string $slug): JsonResponse
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId || ! DB::table('actor')->where('id', $objectId)->exists()) {
             return $this->error('Not Found', "Authority '{$slug}' not found.", 404);
         }

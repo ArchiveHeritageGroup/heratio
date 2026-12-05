@@ -117,12 +117,7 @@
                         <div class="mb-3">
                             <label for="category" class="form-label">{{ __('Category') }}</label>
                             <select class="form-select" id="category" name="category">
-                                <option value="search_engine">{{ __('Search Engine') }}</option>
-                                <option value="social">{{ __('Social Media') }}</option>
-                                <option value="monitoring">{{ __('Monitoring') }}</option>
-                                <option value="crawler" selected>{{ __('Crawler') }}</option>
-                                <option value="spam">{{ __('Spam') }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $botCategoryOptions, 'selected' => 'crawler'])
                             </select>
                         </div>
 

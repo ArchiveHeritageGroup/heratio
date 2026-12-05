@@ -119,6 +119,10 @@ Open **Admin -> AI Services -> Configuration** (`/admin/ai/config`). The page is
 | API key | `general.api_key` | empty | Key for the configured AI service |
 | Timeout | `general.api_timeout` | `60` | Request timeout in seconds |
 
+When the Service URL is empty, every AI feature falls back to the gateway address in the server's `.env` file: `HERATIO_AI_GATEWAY_URL` (for example `https://gateway.example/ai/v1`). Heratio has no built-in gateway address. If neither is set, AI features report that they are not configured instead of calling any host. Feature routes are built from that base, for example `<base>/translate`, `<base>/htr` and `<base>/ollama/api/chat`.
+
+The PageIndex reader adds RiC content from a triple store only when a Fuseki endpoint is set in Settings or `HERATIO_PAGEINDEX_FUSEKI_URL` is set in `.env`; otherwise it leaves RiC content out.
+
 ### Feature toggles and defaults (selected)
 
 | Feature | Keys |

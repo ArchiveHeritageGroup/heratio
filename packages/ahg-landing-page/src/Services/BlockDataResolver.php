@@ -278,7 +278,7 @@ class BlockDataResolver
         if (! empty($collection)) {
             $parentId = is_numeric($collection)
                 ? (int) $collection
-                : (int) DB::table('slug')->where('slug', $collection)->value('object_id');
+                : (int) \AhgCore\Models\Slug::idFor($collection);
 
             if ($parentId) {
                 $q->where(function ($w) use ($parentId) {

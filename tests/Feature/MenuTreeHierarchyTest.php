@@ -13,7 +13,7 @@
 namespace Tests\Feature;
 
 use AhgCore\Models\User;
-use AhgCore\Services\MenuService as Nav;
+use AhgCore\Services\MenuTreeReader as Nav;
 use AhgMenuManage\Services\MenuService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;

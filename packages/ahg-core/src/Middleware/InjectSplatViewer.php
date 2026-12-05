@@ -43,7 +43,7 @@ class InjectSplatViewer
             if ($slug === '') {
                 return $response;
             }
-            $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+            $objectId = \AhgCore\Models\Slug::idFor($slug);
             if (! $objectId) {
                 return $response;
             }

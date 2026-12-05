@@ -2897,7 +2897,7 @@ class DisplayController extends Controller
     /** /explore/{slug}: the relationship explorer for a collection and everything in it. */
     public function exploreCollection(string $slug)
     {
-        $id = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = (int) \AhgCore\Models\Slug::idFor($slug);
         abort_unless($id > 1 && DB::table('information_object')->where('id', $id)->exists(), 404);
 
         // ?lang=af opens the explorer in Afrikaans (its interface language switch).

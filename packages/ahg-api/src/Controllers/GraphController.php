@@ -114,7 +114,7 @@ class GraphController extends Controller
         // Resolve numeric id or slug to an object id.
         $objectId = is_numeric($idOrSlug)
             ? (int) $idOrSlug
-            : (int) DB::table('slug')->where('slug', $idOrSlug)->value('object_id');
+            : (int) \AhgCore\Models\Slug::idFor($idOrSlug);
 
         if (! $objectId) {
             return $this->notFound($idOrSlug, $this->contentTypeFor($format));
@@ -191,7 +191,7 @@ class GraphController extends Controller
             // endpoint never hard-fails on a slimmer install.
             $objectId = is_numeric($idOrSlug)
                 ? (int) $idOrSlug
-                : (int) DB::table('slug')->where('slug', $idOrSlug)->value('object_id');
+                : (int) \AhgCore\Models\Slug::idFor($idOrSlug);
 
             $node = $objectId ? $this->loadNode($objectId) : null;
             if (! $node) {
@@ -228,7 +228,7 @@ class GraphController extends Controller
             // Last-resort fail-soft: never 500. Fall back to the local graph.
             $objectId = is_numeric($idOrSlug)
                 ? (int) $idOrSlug
-                : (int) DB::table('slug')->where('slug', $idOrSlug)->value('object_id');
+                : (int) \AhgCore\Models\Slug::idFor($idOrSlug);
 
             $node = $objectId ? $this->loadNode($objectId) : null;
             if (! $node) {

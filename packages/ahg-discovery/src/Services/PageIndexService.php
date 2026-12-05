@@ -53,10 +53,11 @@ class PageIndexService
     {
         // heratio#131 - default through the AI gateway's legacy HTR proxy
         // (the pageindex.ocr_endpoint setting below still overrides it).
-        $this->ocrEndpoint = 'https://ai.theahg.co.za/ai/v1/htr/legacy';
+        $this->ocrEndpoint = \AhgCore\Support\AiGateway::url('htr/legacy');
 
-        // Load Fuseki config from ahg_settings (same as RicSyncService)
-        $this->fusekiEndpoint = 'http://192.168.0.112:3030/ric';
+        // Load Fuseki config from ahg_settings (same as RicSyncService).
+        // Default from HERATIO_PAGEINDEX_FUSEKI_URL; empty = RiC content off.
+        $this->fusekiEndpoint = (string) config('heratio.pageindex_fuseki_url', '');
         $this->fusekiUsername = 'admin';
         $this->fusekiPassword = '';
 
@@ -824,6 +825,9 @@ SPARQL;
      */
     private function executeSparqlQuery(string $sparql): array
     {
+        if (trim($this->fusekiEndpoint) === '') {
+            return [];
+        }
         try {
             [$url, $sparql] = $this->sparqlRequest($sparql);
         } catch (\InvalidArgumentException $e) {

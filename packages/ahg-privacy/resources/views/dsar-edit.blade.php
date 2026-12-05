@@ -147,10 +147,7 @@
                         <div class="mb-3">
                             <label class="form-label">{{ __('Priority') }}</label>
                             <select name="priority" class="form-select">
-                                <option value="low" {{ ($dsar->priority ?? '') === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
-                                <option value="normal" {{ ($dsar->priority ?? 'normal') === 'normal' ? 'selected' : '' }}>{{ __('Normal') }}</option>
-                                <option value="high" {{ ($dsar->priority ?? '') === 'high' ? 'selected' : '' }}>{{ __('High') }}</option>
-                                <option value="urgent" {{ ($dsar->priority ?? '') === 'urgent' ? 'selected' : '' }}>{{ __('Urgent') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $priorityOptions, 'selected' => $dsar->priority ?? 'normal'])
                             </select>
                         </div>
 

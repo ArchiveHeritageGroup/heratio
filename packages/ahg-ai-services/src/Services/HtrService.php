@@ -40,7 +40,7 @@ class HtrService
         // heratio#131 - resolve the HTR endpoint from settings, routed through
         // the gateway's legacy HTR proxy. HTR_SERVICE_URL stays a developer-
         // only override, no longer the production source of truth.
-        $htrUrl = rtrim($this->setting('htr_url', 'https://ai.theahg.co.za/ai/v1/htr'), '/');
+        $htrUrl = rtrim($this->setting('htr_url', \AhgCore\Support\AiGateway::url('htr')), '/');
 
         // A HTR_SERVICE_URL pointing at a raw node is IGNORED, matching what
         // DonutService already does for DONUT_SERVICE_URL (#1368). The comment

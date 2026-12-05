@@ -27,9 +27,7 @@
                 <label class="form-label form-label-sm mb-0">{{ __('Status') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="status" class="form-select form-select-sm">
                     <option value="">{{ __('All') }}</option>
-                    <option value="proposed" {{ request('status') === 'proposed' ? 'selected' : '' }}>{{ __('Proposed') }}</option>
-                    <option value="accepted" {{ request('status') === 'accepted' ? 'selected' : '' }}>{{ __('Accepted') }}</option>
-                    <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $statusOptions, 'selected' => request('status')])
                 </select>
             </div>
             <div class="col-auto">
@@ -45,10 +43,7 @@
                 <label class="form-label form-label-sm mb-0">{{ __('Relationship') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="relationship_type" class="form-select form-select-sm">
                     <option value="">{{ __('All') }}</option>
-                    <option value="sameAs" {{ request('relationship_type') === 'sameAs' ? 'selected' : '' }}>sameAs</option>
-                    <option value="relatedTo" {{ request('relationship_type') === 'relatedTo' ? 'selected' : '' }}>relatedTo</option>
-                    <option value="partOf" {{ request('relationship_type') === 'partOf' ? 'selected' : '' }}>partOf</option>
-                    <option value="memberOf" {{ request('relationship_type') === 'memberOf' ? 'selected' : '' }}>memberOf</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $relationshipOptions, 'selected' => request('relationship_type')])
                 </select>
             </div>
             <div class="col-auto"><button type="submit" class="btn btn-outline-secondary btn-sm">{{ __('Filter') }}</button></div>
@@ -175,20 +170,14 @@
                     <div class="mb-3">
                         <label class="form-label form-label-sm">{{ __('Relationship Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                         <select name="relationship_type" class="form-select form-select-sm">
-                            <option value="sameAs">{{ __('sameAs (identical entities)') }}</option>
-                            <option value="relatedTo">{{ __('relatedTo (associated entities)') }}</option>
-                            <option value="partOf">{{ __('partOf (hierarchical)') }}</option>
-                            <option value="memberOf">{{ __('memberOf (group membership)') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $relationshipOptions, 'selected' => null])
                         </select>
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label class="form-label form-label-sm">{{ __('Match Method') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                             <select name="match_method" class="form-select form-select-sm">
-                                <option value="manual">{{ __('Manual') }}</option>
-                                <option value="name_similarity">{{ __('Name Similarity') }}</option>
-                                <option value="identifier_match">{{ __('Identifier Match') }}</option>
-                                <option value="authority_record">{{ __('Authority Record') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $matchMethodOptions, 'selected' => null])
                             </select>
                         </div>
                         <div class="col-md-6">

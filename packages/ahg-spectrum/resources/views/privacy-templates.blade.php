@@ -115,12 +115,7 @@ $categories = [
                         <label class="form-label">{{ __('Category *') }}</label>
                         <select name="category" class="form-select" required>
                             <option value="">{{ __('-- Select --') }}</option>
-                            <option value="paia_manual">{{ __('PAIA Manual') }}</option>
-                            <option value="privacy_notice">{{ __('Privacy Notice') }}</option>
-                            <option value="dsar_response">{{ __('DSAR Response') }}</option>
-                            <option value="breach_notification">{{ __('Breach Notification') }}</option>
-                            <option value="consent_form">{{ __('Consent Form') }}</option>
-                            <option value="retention_schedule">{{ __('Retention Schedule') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $categoryOptions, 'selected' => old('category')])
                         </select>
                     </div>
                     <div class="mb-3">

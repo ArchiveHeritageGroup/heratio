@@ -63,11 +63,7 @@
             <label class="form-label">{{ __('Preferred contact method') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="contacts[{{ $index }}][preferred_contact_method]" class="form-select">
               <option value="">{{ __('Select...') }}</option>
-              <option value="email" @selected(($contact->preferred_contact_method ?? '') === 'email')>{{ __('Email') }}</option>
-              <option value="phone" @selected(($contact->preferred_contact_method ?? '') === 'phone')>{{ __('Phone') }}</option>
-              <option value="cell" @selected(($contact->preferred_contact_method ?? '') === 'cell')>{{ __('Cell/Mobile') }}</option>
-              <option value="fax" @selected(($contact->preferred_contact_method ?? '') === 'fax')>{{ __('Fax') }}</option>
-              <option value="mail" @selected(($contact->preferred_contact_method ?? '') === 'mail')>{{ __('Post/Mail') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $contactMethodOptions ?? [], 'selected' => $contact->preferred_contact_method ?? null])
             </select>
           </div>
           <div class="col-md-4 mb-3">
@@ -250,11 +246,7 @@
             <label class="form-label">{{ __('Preferred contact method') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="contacts[__INDEX__][preferred_contact_method]" class="form-select">
               <option value="">{{ __('Select...') }}</option>
-              <option value="email">{{ __('Email') }}</option>
-              <option value="phone">{{ __('Phone') }}</option>
-              <option value="cell">{{ __('Cell/Mobile') }}</option>
-              <option value="fax">{{ __('Fax') }}</option>
-              <option value="mail">{{ __('Post/Mail') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $contactMethodOptions ?? [], 'selected' => null])
             </select>
           </div>
           <div class="col-md-4 mb-3">

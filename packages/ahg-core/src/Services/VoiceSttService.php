@@ -136,9 +136,12 @@ class VoiceSttService
     /** Gateway origin (scheme + host + port) from the AI services API URL. */
     public function endpoint(): string
     {
-        $api = (string) (AiServicesSettings::apiUrl() ?: 'https://ai.theahg.co.za/ai/v1');
+        $api = (string) (AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base());
         $p = parse_url($api) ?: [];
-        $origin = ($p['scheme'] ?? 'https').'://'.($p['host'] ?? 'ai.theahg.co.za').(isset($p['port']) ? ':'.$p['port'] : '');
+        if (empty($p['host'])) {
+            return '';
+        }
+        $origin = ($p['scheme'] ?? 'https').'://'.$p['host'].(isset($p['port']) ? ':'.$p['port'] : '');
 
         $path = $this->setting('voice_stt_path', self::DEFAULT_PATH);
         if (! str_starts_with($path, '/') || str_contains($path, '://')) {

@@ -46,7 +46,7 @@ class DonutService
         $override = (string) (config('ahg-env.donut_service_url') ?? '');
         $this->baseUrl = ($override !== '' && ! $this->looksLikeNode($override))
             ? rtrim($override, '/')
-            : 'https://ai.theahg.co.za/ai/v1/donut';
+            : \AhgCore\Support\AiGateway::url('donut');
         $this->apiKey = $this->resolveGatewayKey();
     }
 

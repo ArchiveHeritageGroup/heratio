@@ -108,7 +108,7 @@ class ScholarshipController extends Controller
 
         // Slug -> object id, then verify it is an information object.
         if (Schema::hasTable('slug')) {
-            $id = DB::table('slug')->where('slug', $value)->value('object_id');
+            $id = \AhgCore\Models\Slug::idFor($value);
             if ($id) {
                 $id = (int) $id;
                 if (! Schema::hasTable('information_object')

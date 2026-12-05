@@ -64,11 +64,7 @@
                     <div class="mb-3">
                         <label class="form-label">{{ __('Document Type *') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                         <select name="document_type" class="form-select">
-                            <option value="research_report">{{ __('Research Report') }}</option>
-                            <option value="finding_aid">{{ __('Finding Aid') }}</option>
-                            <option value="accession_form">{{ __('Accession Form') }}</option>
-                            <option value="condition_report">{{ __('Condition Report') }}</option>
-                            <option value="other">{{ __('Other') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $documentTypeOptions, 'selected' => null])
                         </select>
                     </div>
                     <div class="mb-3">
@@ -109,11 +105,7 @@
                     <div class="mb-3">
                         <label class="form-label">{{ __('Document Type *') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                         <select name="document_type" id="editTemplateType" class="form-select">
-                            <option value="research_report">{{ __('Research Report') }}</option>
-                            <option value="finding_aid">{{ __('Finding Aid') }}</option>
-                            <option value="accession_form">{{ __('Accession Form') }}</option>
-                            <option value="condition_report">{{ __('Condition Report') }}</option>
-                            <option value="other">{{ __('Other') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $documentTypeOptions, 'selected' => null])
                         </select>
                     </div>
                     <div class="mb-3">

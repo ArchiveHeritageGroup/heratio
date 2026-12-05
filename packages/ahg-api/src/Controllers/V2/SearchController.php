@@ -52,7 +52,7 @@ class SearchController extends BaseApiController
         // Filters
         $filters = $input['filters'] ?? [];
         if (! empty($filters['repository'])) {
-            $repoId = is_numeric($filters['repository']) ? $filters['repository'] : $this->slugToId($filters['repository']);
+            $repoId = is_numeric($filters['repository']) ? $filters['repository'] : \AhgCore\Models\Slug::idFor($filters['repository']);
             if ($repoId) {
                 $query->where('io.repository_id', $repoId);
             }

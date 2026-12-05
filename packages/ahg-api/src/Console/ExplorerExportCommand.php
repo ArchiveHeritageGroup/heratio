@@ -117,7 +117,7 @@ class ExplorerExportCommand extends Command
         app(DisclosureGate::class)->excludeRestricted($q, 'io.id');
 
         if ($a = $this->option('ancestor')) {
-            $root = DB::table('information_object')->where('id', ctype_digit((string) $a) ? (int) $a : DB::table('slug')->where('slug', $a)->value('object_id'))->first(['lft', 'rgt']);
+            $root = DB::table('information_object')->where('id', ctype_digit((string) $a) ? (int) $a : \AhgCore\Models\Slug::idFor($a))->first(['lft', 'rgt']);
             if (! $root) {
                 $this->error("No collection {$a}.");
 

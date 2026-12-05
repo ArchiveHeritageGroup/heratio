@@ -225,7 +225,7 @@ class ShaclValidationService
     private function entityExistsInDatabase(string $uri): bool
     {
         $slug = $this->extractSlug($uri);
-        $objectId = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = (int) \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             return false;
         }

@@ -76,10 +76,7 @@
                   <label class="form-label">{{ __('ID Type') }}</label>
                   <select name="id_type" class="form-select">
                     <option value="">--</option>
-                    <option value="passport" {{ old('id_type') == 'passport' ? 'selected' : '' }}>{{ __('Passport') }}</option>
-                    <option value="national_id" {{ old('id_type') == 'national_id' ? 'selected' : '' }}>{{ __('National ID') }}</option>
-                    <option value="drivers_license" {{ old('id_type') == 'drivers_license' ? 'selected' : '' }}>{{ __('Driver\'s License') }}</option>
-                    <option value="student_card" {{ old('id_type') == 'student_card' ? 'selected' : '' }}>{{ __('Student Card') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $idTypeOptions, 'selected' => old('id_type')])
                   </select>
                 </div>
                 <div class="col-md-7">
@@ -98,11 +95,7 @@
                   <label class="form-label">{{ __('Title') }}</label>
                   <select name="title" class="form-select">
                     <option value="">--</option>
-                    <option value="Mr" {{ old('title') == 'Mr' ? 'selected' : '' }}>{{ __('Mr') }}</option>
-                    <option value="Mrs" {{ old('title') == 'Mrs' ? 'selected' : '' }}>{{ __('Mrs') }}</option>
-                    <option value="Ms" {{ old('title') == 'Ms' ? 'selected' : '' }}>{{ __('Ms') }}</option>
-                    <option value="Dr" {{ old('title') == 'Dr' ? 'selected' : '' }}>{{ __('Dr') }}</option>
-                    <option value="Prof" {{ old('title') == 'Prof' ? 'selected' : '' }}>{{ __('Prof') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $titleOptions, 'selected' => old('title')])
                   </select>
                 </div>
                 <div class="col-md-4">
@@ -133,12 +126,7 @@
               <div class="mb-3">
                 <label class="form-label">{{ __('Affiliation Type') }} <span class="text-danger">*</span></label>
                 <select name="affiliation_type" class="form-select" required>
-                  <option value="independent" {{ old('affiliation_type', 'independent') == 'independent' ? 'selected' : '' }}>{{ __('Independent Researcher') }}</option>
-                  <option value="academic" {{ old('affiliation_type') == 'academic' ? 'selected' : '' }}>{{ __('Academic Institution') }}</option>
-                  <option value="government" {{ old('affiliation_type') == 'government' ? 'selected' : '' }}>{{ __('Government') }}</option>
-                  <option value="private" {{ old('affiliation_type') == 'private' ? 'selected' : '' }}>{{ __('Private Organization') }}</option>
-                  <option value="student" {{ old('affiliation_type') == 'student' ? 'selected' : '' }}>{{ __('Student') }}</option>
-                  <option value="other" {{ old('affiliation_type') == 'other' ? 'selected' : '' }}>{{ __('Other') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $affiliationOptions, 'selected' => old('affiliation_type', 'independent')])
                 </select>
               </div>
 

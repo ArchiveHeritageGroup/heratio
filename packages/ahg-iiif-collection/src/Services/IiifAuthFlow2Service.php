@@ -257,7 +257,7 @@ class IiifAuthFlow2Service
                 return null;
             }
             $slug = $m[1];
-            $ioId = DB::table('slug')->where('slug', $slug)->value('object_id');
+            $ioId = \AhgCore\Models\Slug::idFor($slug);
             if (!$ioId) {
                 return null;
             }

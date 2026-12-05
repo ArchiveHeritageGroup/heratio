@@ -44,7 +44,7 @@ class OllamaPageIndexClient
         $override = $config['endpoint'] ?? null;
         $base = (is_string($override) && $override !== '' && !self::looksLikeNode($override))
             ? $override
-            : (AiServicesSettings::apiUrl() ?: 'https://ai.theahg.co.za/ai/v1');
+            : (AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base());
         $this->endpoint = rtrim($base, '/');
         $this->apiKey = $config['api_key'] ?? self::resolveApiKey();
         // Default switched from llama3.1:8b (not pulled locally as of 2026-04-28)

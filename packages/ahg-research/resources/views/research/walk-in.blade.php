@@ -121,12 +121,7 @@
                     <div class="mb-3">
                         <label class="form-label">{{ __('Purpose of Visit') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                         <select name="purpose" class="form-select">
-                            <option value="research">{{ __('Research') }}</option>
-                            <option value="genealogy">{{ __('Genealogy') }}</option>
-                            <option value="academic">{{ __('Academic') }}</option>
-                            <option value="personal">{{ __('Personal Interest') }}</option>
-                            <option value="professional">{{ __('Professional') }}</option>
-                            <option value="other">{{ __('Other') }}</option>
+                            @include('ahg-core::components.dropdown-options', ['options' => $purposeOptions, 'selected' => old('purpose')])
                         </select>
                     </div>
                     <div class="mb-3">

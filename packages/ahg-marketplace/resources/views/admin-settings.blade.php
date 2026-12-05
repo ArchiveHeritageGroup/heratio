@@ -42,7 +42,7 @@
     <input type="hidden" name="form_action" value="save">
 
     {{-- One switch for the whole marketplace: off hides every marketplace banner, button,
-         menu entry and record-page card (MenuService::marketplaceEnabled). --}}
+         menu entry and record-page card (MenuTreeReader::marketplaceEnabled). --}}
     <div class="card mb-4">
       <div class="card-header">{{ __('Marketplace') }}</div>
       <div class="card-body">

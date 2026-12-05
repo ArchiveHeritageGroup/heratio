@@ -21,14 +21,14 @@
     <section class="heritage-hero" id="heritage-hero" style="height: calc(100vh - 280px); min-height: 450px;">
 
         <!-- Marketplace CTA (top-right corner) - only when the marketplace is on; Sell only for those who may sell -->
-        @if(\AhgCore\Services\MenuService::marketplaceEnabled())
+        @if(\AhgCore\Services\MenuTreeReader::marketplaceEnabled())
         <div class="position-absolute d-flex flex-wrap gap-2"
              style="top: 1rem; right: 1rem; z-index: 5;">
             <a href="{{ url('/marketplace/browse') }}"
                class="btn btn-warning btn-sm fw-semibold shadow-sm">
                 <i class="fas fa-shopping-bag me-1"></i> {{ __('Browse & Buy') }}
             </a>
-            @if(\AhgCore\Services\MenuService::marketplaceSellingAllowed())
+            @if(\AhgCore\Services\MenuTreeReader::marketplaceSellingAllowed())
             <a href="{{ url('/marketplace/register') }}"
                class="btn btn-light btn-sm fw-semibold shadow-sm">
                 <i class="fas fa-tag me-1"></i> {{ __('Sell') }}

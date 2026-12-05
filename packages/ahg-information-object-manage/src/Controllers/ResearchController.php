@@ -90,7 +90,9 @@ class ResearchController extends Controller
 
         $metrics = DB::table('research_quality_metric')->where('object_id', $io->id)->orderByDesc('created_at')->get()->toArray();
 
-        return view('ahg-io-manage::research.assessment', compact('io', 'assessment', 'metrics'));
+        return view('ahg-io-manage::research.assessment', compact('io', 'assessment', 'metrics') + [
+            'metricTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('quality_metric_type', []),
+        ]);
     }
 
     /**

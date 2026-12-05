@@ -38,14 +38,7 @@
         <label for="destruction_method" class="form-label">{{ __('Method of Destruction') }}</label>
         <select name="destruction_method" id="destruction_method" class="form-select" required>
           <option value="">{{ __('-- Select method --') }}</option>
-          <option value="secure_delete" {{ old('destruction_method') === 'secure_delete' ? 'selected' : '' }}>{{ __('Secure Delete (Digital)') }}</option>
-          <option value="overwrite" {{ old('destruction_method') === 'overwrite' ? 'selected' : '' }}>{{ __('Overwrite (Digital)') }}</option>
-          <option value="degaussing" {{ old('destruction_method') === 'degaussing' ? 'selected' : '' }}>{{ __('Degaussing') }}</option>
-          <option value="shredding" {{ old('destruction_method') === 'shredding' ? 'selected' : '' }}>{{ __('Shredding (Physical)') }}</option>
-          <option value="incineration" {{ old('destruction_method') === 'incineration' ? 'selected' : '' }}>{{ __('Incineration (Physical)') }}</option>
-          <option value="pulping" {{ old('destruction_method') === 'pulping' ? 'selected' : '' }}>{{ __('Pulping (Physical)') }}</option>
-          <option value="chemical" {{ old('destruction_method') === 'chemical' ? 'selected' : '' }}>{{ __('Chemical Destruction') }}</option>
-          <option value="other" {{ old('destruction_method') === 'other' ? 'selected' : '' }}>{{ __('Other') }}</option>
+          @include('ahg-core::components.dropdown-options', ['options' => $destructionMethodOptions, 'selected' => old('destruction_method')])
         </select>
         @error('destruction_method')
         <div class="text-danger small">{{ $message }}</div>

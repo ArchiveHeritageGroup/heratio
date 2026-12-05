@@ -62,7 +62,7 @@ class TtsService
         }
         $text = mb_substr($text, 0, 2000);
 
-        $base = rtrim($this->setting('api_url', 'https://ai.theahg.co.za/ai/v1'), '/');
+        $base = rtrim($this->setting('api_url', \AhgCore\Support\AiGateway::base()), '/');
         if ($base === '') {
             return null;
         }

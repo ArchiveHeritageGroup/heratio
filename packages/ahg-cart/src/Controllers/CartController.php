@@ -422,7 +422,9 @@ class CartController extends Controller
 
         $totals = $isEcommerce ? $this->ecommerceService->calculateCartTotals($items) : null;
 
-        return view('ahg-cart::checkout', compact('items', 'isEcommerce', 'totals'));
+        return view('ahg-cart::checkout', compact('items', 'isEcommerce', 'totals') + [
+            'plannedUseOptions' => \AhgCore\Support\DropdownOptions::resolve('cart_planned_use', []),
+        ]);
     }
 
     private function processStandardCheckout(Request $request, $items): \Illuminate\Http\RedirectResponse

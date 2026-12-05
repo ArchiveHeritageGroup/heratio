@@ -200,7 +200,9 @@ class StatisticsController extends Controller
 
         $bots = $this->service->getBotList();
 
-        return view('ahg-statistics::bots', compact('bots'));
+        return view('ahg-statistics::bots', compact('bots') + [
+            'botCategoryOptions' => \AhgCore\Support\DropdownOptions::resolve('statistics_bot_category', []),
+        ]);
     }
 
     public function export(Request $request)

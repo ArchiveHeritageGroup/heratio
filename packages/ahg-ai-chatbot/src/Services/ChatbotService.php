@@ -685,7 +685,7 @@ PROMPT;
             return null;
         }
         try {
-            $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+            $objectId = \AhgCore\Models\Slug::idFor($slug);
             if (! $objectId) {
                 return null;
             }

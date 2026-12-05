@@ -140,17 +140,20 @@ return [
     \AhgLoan\Controllers\TourController::class => [
         'checkJson' => 'read',
     ],
-    \AhgMarketplace\Controllers\MarketplaceController::class => [
+    \AhgMarketplace\Controllers\MarketplaceBuyerController::class => [
+        'toggleFavouriteApi' => 'own',
+    ],
+    \AhgMarketplace\Controllers\MarketplaceCheckoutController::class => [
         'cancelReservation' => 'own',
         'checkoutBuy' => 'own',
         'checkoutWin' => 'own',
         'reserveListing' => 'own',
-        'toggleFavouriteApi' => 'own',
     ],
     \AhgMultiTenant\Controllers\TenantController::class => [
         'switchTo' => 'own',
     ],
     \AhgPrivacy\Controllers\PrivacyController::class => [
+        'complaintSubmit' => 'design', // a data subject lodges their own complaint; throttled, cannot assign it
         'dsarRequestStore' => 'design',
     ],
     \AhgRdm\Controllers\DatasetController::class => [

@@ -82,12 +82,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('Request Type') }} *</label>
                             <select name="request_type" class="form-select" required>
-                                <option value="access">{{ __('Access (POPIA S23 / GDPR Art.15)') }}</option>
-                                <option value="rectification">{{ __('Rectification (POPIA S24 / GDPR Art.16)') }}</option>
-                                <option value="erasure">{{ __('Erasure (POPIA S24 / GDPR Art.17)') }}</option>
-                                <option value="restriction">{{ __('Restriction (GDPR Art.18)') }}</option>
-                                <option value="portability">{{ __('Portability (GDPR Art.20)') }}</option>
-                                <option value="objection">{{ __('Objection (POPIA S11(3) / GDPR Art.21)') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $requestTypeOptions, 'selected' => old('request_type')])
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">
@@ -110,10 +105,7 @@
                             <label class="form-label">{{ __('ID Verification Type') }}</label>
                             <select name="data_subject_id_type" class="form-select">
                                 <option value="">{{ __('-- Select --') }}</option>
-                                <option value="id_document">{{ __('ID Document') }}</option>
-                                <option value="passport">{{ __('Passport') }}</option>
-                                <option value="drivers_license">{{ __("Driver's License") }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $idTypeOptions, 'selected' => old('data_subject_id_type')])
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">

@@ -10,7 +10,7 @@
      does not bleed onto other records. Without the pair it falls back to the
      old session-global `ric_view_mode` key so any un-migrated include still
      works. Falls back to a generic 'Record' label if no standard is supplied. --}}
-@if(\AhgCore\Services\MenuService::isPluginEnabled('ahgRicExplorerPlugin'))
+@if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgRicExplorerPlugin'))
   @php
     $objectId = $objectId ?? null;
     $entityType = $entityType ?? null;

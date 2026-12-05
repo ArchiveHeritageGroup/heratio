@@ -66,12 +66,7 @@
                             <label class="form-label">{{ __('Lawful Basis (POPIA S11)') }}</label>
                             <select name="lawful_basis" class="form-select">
                                 <option value="">{{ __('-- Select --') }}</option>
-                                <option value="consent">{{ __('Consent (S11(1)(a))') }}</option>
-                                <option value="contract">{{ __('Contract (S11(1)(b))') }}</option>
-                                <option value="legal_obligation">{{ __('Legal Obligation (S11(1)(c))') }}</option>
-                                <option value="legitimate_interest">{{ __('Legitimate Interest (S11(1)(d))') }}</option>
-                                <option value="vital_interest">{{ __('Vital Interest (S11(1)(d))') }}</option>
-                                <option value="public_interest">{{ __('Public Interest (S11(1)(e))') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $lawfulBasisOptions, 'selected' => old('lawful_basis')])
                             </select>
                         </div>
                     </div>
@@ -109,9 +104,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('Status') }}</label>
                             <select name="status" class="form-select">
-                                <option value="active">{{ __('Active') }}</option>
-                                <option value="inactive">{{ __('Inactive') }}</option>
-                                <option value="under_review">{{ __('Under Review') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $ropaStatusOptions, 'selected' => old('status', 'active')])
                             </select>
                         </div>
                     </div>

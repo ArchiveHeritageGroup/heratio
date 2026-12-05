@@ -172,7 +172,7 @@ class SeedDemo extends Command
      */
     private function ensure(string $type, string $slug, array $data): int
     {
-        $existingId = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $existingId = (int) \AhgCore\Models\Slug::idFor($slug);
         if ($existingId) {
             $this->line("  exists  {$type}  slug={$slug}  id={$existingId}");
             return $existingId;

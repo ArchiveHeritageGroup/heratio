@@ -335,6 +335,8 @@ class WorkflowController extends Controller
         return view('ahg-workflow::edit-workflow', [
             'workflow' => $workflow,
             'spectrumProcedures' => SpectrumProcedureCatalog::all(),
+            'stepTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('workflow_step_type', []),
+            'actionRequiredOptions' => \AhgCore\Support\DropdownOptions::resolve('workflow_step_action_required', []),
         ]);
     }
 

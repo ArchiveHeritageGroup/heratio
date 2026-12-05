@@ -218,6 +218,8 @@ class RetentionController extends Controller
 
         return view('ahg-records::retention.class-create', [
             'schedule' => $schedule,
+            'retentionTriggerOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_class_retention_trigger', []),
+            'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_class_disposal_action', []),
         ]);
     }
 
@@ -273,6 +275,8 @@ class RetentionController extends Controller
         return view('ahg-records::retention.class-edit', [
             'schedule' => $schedule,
             'class' => $class,
+            'retentionTriggerOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_class_retention_trigger', []),
+            'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_class_disposal_action', []),
         ]);
     }
 

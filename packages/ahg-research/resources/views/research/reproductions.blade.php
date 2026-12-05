@@ -89,13 +89,7 @@
                 <label class="form-label">{{ __('Purpose of Reproduction *') }}</label>
                 <select name="purpose" class="form-select" required>
                     <option value="">{{ __('Select purpose...') }}</option>
-                    <option value="Academic Research">{{ __('Academic Research') }}</option>
-                    <option value="Publication">{{ __('Publication') }}</option>
-                    <option value="Exhibition">{{ __('Exhibition') }}</option>
-                    <option value="Documentary/Film">{{ __('Documentary/Film') }}</option>
-                    <option value="Personal Use">{{ __('Personal Use') }}</option>
-                    <option value="Commercial Use">{{ __('Commercial Use') }}</option>
-                    <option value="Other">{{ __('Other') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $purposeOptions, 'selected' => old('purpose')])
                 </select>
             </div>
             <div class="mb-3">
@@ -111,18 +105,13 @@
                 <div class="col-md-6">
                     <label class="form-label">{{ __('Delivery Method') }}</label>
                     <select name="delivery_method" class="form-select">
-                        <option value="digital">{{ __('Digital Download') }}</option>
-                        <option value="email">{{ __('Email') }}</option>
-                        <option value="physical">{{ __('Physical Copy (Post)') }}</option>
-                        <option value="collect">{{ __('Collect in Person') }}</option>
+                        @include('ahg-core::components.dropdown-options', ['options' => $deliveryOptions, 'selected' => old('delivery_method')])
                     </select>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">{{ __('Urgency') }}</label>
                     <select name="urgency" class="form-select">
-                        <option value="normal">{{ __('Normal (10-15 working days)') }}</option>
-                        <option value="high">{{ __('High Priority (5-7 working days)') }}</option>
-                        <option value="rush">{{ __('Rush (2-3 working days) - additional fee') }}</option>
+                        @include('ahg-core::components.dropdown-options', ['options' => $urgencyOptions, 'selected' => old('urgency')])
                     </select>
                 </div>
             </div>

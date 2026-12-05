@@ -12,3 +12,22 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('storage_location_type', 'Storage Location Type', 'core', 'shelf',        'Shelf',        70, 0, 1, NOW(), NOW()),
   ('storage_location_type', 'Storage Location Type', 'core', 'container',    'Container',    80, 0, 1, NOW(), NOW()),
   ('storage_location_type', 'Storage Location Type', 'core', 'storage_unit', 'Storage Unit', 90, 0, 1, NOW(), NOW());
+
+-- Form vocabularies moved out of hard-coded <option> lists, second pass (Dec 2026).
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'boxes', 'Boxes', 10, 0, 1, NULL, NOW(), NOW()),
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'files', 'Files', 20, 0, 1, NULL, NOW(), NOW()),
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'folders', 'Folders', 30, 0, 1, NULL, NOW(), NOW()),
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'items', 'Items', 40, 0, 1, NULL, NOW(), NOW()),
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'volumes', 'Volumes', 50, 0, 1, NULL, NOW(), NOW()),
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'metres', 'Linear metres', 60, 0, 1, NULL, NOW(), NOW()),
+  ('storage_status', 'Storage location status', 'storage', 'active', 'Active', 10, 0, 1, NULL, NOW(), NOW()),
+  ('storage_status', 'Storage location status', 'storage', 'full', 'Full', 20, 0, 1, NULL, NOW(), NOW()),
+  ('storage_status', 'Storage location status', 'storage', 'maintenance', 'Under Maintenance', 30, 0, 1, NULL, NOW(), NOW()),
+  ('storage_status', 'Storage location status', 'storage', 'decommissioned', 'Decommissioned', 40, 0, 1, NULL, NOW(), NOW()),
+  ('storage_security_level', 'Storage security level', 'storage', 'public', 'Public', 10, 0, 1, NULL, NOW(), NOW()),
+  ('storage_security_level', 'Storage security level', 'storage', 'restricted', 'Restricted', 20, 0, 1, NULL, NOW(), NOW()),
+  ('storage_security_level', 'Storage security level', 'storage', 'confidential', 'Confidential', 30, 0, 1, NULL, NOW(), NOW()),
+  ('storage_security_level', 'Storage security level', 'storage', 'secure', 'Secure', 40, 0, 1, NULL, NOW(), NOW()),
+  ('storage_security_level', 'Storage security level', 'storage', 'vault', 'Vault', 50, 0, 1, NULL, NOW(), NOW());

@@ -66,7 +66,7 @@ class IiifAccess
     /** May the viewer read the record with this slug? Unknown slugs answer false. */
     public static function allowsSlug(string $slug): bool
     {
-        $id = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = (int) \AhgCore\Models\Slug::idFor($slug);
 
         return $id > 1 && (self::viewerSeesAll() || app(DisclosureGate::class)->allows($id));
     }

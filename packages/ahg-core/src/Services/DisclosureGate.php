@@ -310,6 +310,20 @@ class DisclosureGate
         if (in_array($ioId, $this->restrictedIds(), true)) {
             return false;
         }
+
+        return self::isPublished($ioId);
+    }
+
+    /**
+     * Publication status only: does this record carry the Published status
+     * row (status.type_id=158, status_id=160)? Unlike allows(), this applies
+     * NO restriction checks (ICIP, ODRL, embargo, classification) and no root
+     * guard - use it where a caller wants publication alone. Fail-closed when
+     * the status table is missing. The shared replacement for the private
+     * isPublished() copies that used to live in each package.
+     */
+    public static function isPublished(int $ioId): bool
+    {
         if (! Schema::hasTable('status')) {
             return false;
         }
