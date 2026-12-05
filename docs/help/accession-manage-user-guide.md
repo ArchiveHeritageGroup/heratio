@@ -2,6 +2,8 @@
 
 # Accession Management
 
+> **Who can open accession pages:** staff only - administrators, editors and contributors. Other signed-in accounts, such as researchers, are refused.
+
 ## A Guide for Archivists and Registrars
 
 ---

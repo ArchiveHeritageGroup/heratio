@@ -157,6 +157,14 @@ class DigitalObjectApiController extends Controller
         }
 
         $file = $request->file('file');
+
+        // Same blocked-extension list as the v2 upload and the web upload: a
+        // script (.php, .phtml, ...) must never land under the public disk.
+        $denied = \AhgCore\Services\DigitalObjectService::deniedUploadExtension($file);
+        if ($denied !== null) {
+            return response()->json(['error' => \AhgCore\Services\DigitalObjectService::deniedUploadMessage($denied)], 422);
+        }
+
         $mime = $file->getMimeType();
 
         $type = match (true) {

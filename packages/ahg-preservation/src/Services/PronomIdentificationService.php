@@ -406,11 +406,8 @@ class PronomIdentificationService
         $rel = ltrim($path, '/') . $name;
         $candidates = [
             rtrim((string) config('heratio.uploads_path', config('heratio.storage_path') . '/uploads'), '/') . '/' . $rel,
-            '/usr/share/nginx/heratio/uploads/' . $rel,
+            rtrim((string) config('heratio.storage_path'), '/') . '/' . $rel,
         ];
-        if (str_starts_with($path, '/uploads/')) {
-            $candidates[] = '/usr/share/nginx/heratio/public' . $path . $name;
-        }
         foreach ($candidates as $c) {
             if (is_file($c)) {
                 return $c;

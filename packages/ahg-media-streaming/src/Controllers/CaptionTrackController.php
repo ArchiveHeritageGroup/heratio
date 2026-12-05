@@ -62,6 +62,7 @@ class CaptionTrackController extends Controller
             'digitalObjectId' => $digitalObjectId,
             'track' => null,
             'mode' => 'create',
+            'trackTypes' => \AhgCore\Support\DropdownOptions::resolve('media_caption_track_type', []),
             'prefillLanguage' => $request->query('language', 'en'),
         ]);
     }
@@ -72,7 +73,7 @@ class CaptionTrackController extends Controller
     public function store(int $digitalObjectId, Request $request)
     {
         $request->validate([
-            'track_type' => 'required|in:caption,subtitle,description,chapters',
+            'track_type' => ['required', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('media_caption_track_type', ['caption', 'subtitle', 'description', 'chapters']))],
             'label' => 'required|string|max:120',
             'language_code' => 'required|string|max:10',
             'is_sdh' => 'nullable|boolean',
@@ -113,6 +114,7 @@ class CaptionTrackController extends Controller
             'digitalObjectId' => $digitalObjectId,
             'track' => $track,
             'mode' => 'edit',
+            'trackTypes' => \AhgCore\Support\DropdownOptions::resolve('media_caption_track_type', []),
             'prefillLanguage' => null,
         ]);
     }
@@ -123,7 +125,7 @@ class CaptionTrackController extends Controller
     public function update(int $digitalObjectId, int $trackId, Request $request)
     {
         $request->validate([
-            'track_type' => 'required|in:caption,subtitle,description,chapters',
+            'track_type' => ['required', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('media_caption_track_type', ['caption', 'subtitle', 'description', 'chapters']))],
             'label' => 'required|string|max:120',
             'language_code' => 'required|string|max:10',
             'is_sdh' => 'nullable|boolean',

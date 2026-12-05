@@ -107,7 +107,7 @@
                     <td>{{ $check->check_date ?? '' }}</td>
                     <td>{{ $check->checked_by ?? '' }}</td>
                     <td>
-                      <a href="{{ url('/condition/check/' . $check->id . '/photos') }}" class="btn btn-sm btn-outline-primary" title="{{ __('View photos') }}">
+                      <a href="{{ route('condition.photos', $check->id) }}" class="btn btn-sm btn-outline-primary" title="{{ __('View photos') }}">
                         <i class="fas fa-camera"></i>
                       </a>
                     </td>

@@ -7,7 +7,7 @@ single ImageMagick process, which ran out of memory on large documents (e.g.
 hundreds of 40 MB+ scans). The merge is now **memory-safe**: each page is
 converted to its own single-page PDF (bounded limits + JPEG compression),
 concatenated with `qpdf` in batches, then a single Ghostscript pass produces the
-**PDF/A** (the archival target — always applied). Peak memory is about one page's
+**PDF/A** (the archival target - always applied). Peak memory is about one page's
 worth regardless of page count.
 
 ## The web tool

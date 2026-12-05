@@ -8,11 +8,12 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { loadRoleCredentials } from '../fixtures/credentials';
 
 // Load fixtures
 const fixturesDir = path.join(path.dirname(new URL(import.meta.url).pathname), '../fixtures');
 const seedUrls = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'seed-urls.json'), 'utf-8'));
-const credentials = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'role-credentials.json'), 'utf-8'));
+const credentials = loadRoleCredentials();
 
 // Support both PSID_URL and PSIS_URL env vars for compatibility
 const PSIS_BASE = process.env.PSIS_URL || process.env.PSID_URL || 'https://psis.theahg.co.za';

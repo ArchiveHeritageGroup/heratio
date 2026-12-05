@@ -32,10 +32,7 @@
             <div class="mb-3">
                 <label class="form-label" for="track_type">{{ __('Track type') }}</label>
                 <select name="track_type" id="track_type" class="form-select" required>
-                    <option value="subtitle" {{ ($track->track_type ?? request()->query('type', 'subtitle')) === 'subtitle' ? 'selected' : '' }}>{{ __('Subtitle') }}</option>
-                    <option value="caption" {{ ($track->track_type ?? '') === 'caption' ? 'selected' : '' }}>{{ __('Caption') }}</option>
-                    <option value="description" {{ ($track->track_type ?? '') === 'description' ? 'selected' : '' }}>{{ __('Audio Description') }}</option>
-                    <option value="chapters" {{ ($track->track_type ?? '') === 'chapters' ? 'selected' : '' }}>{{ __('Chapters') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $trackTypes ?? [], 'selected' => $track->track_type ?? request()->query('type', 'subtitle')])
                 </select>
             </div>
 

@@ -915,57 +915,6 @@ class AclService
     }
 
     /**
-     * Check if a user has permission to perform an action on an object.
-     *
-     * Looks up all groups the user belongs to, then checks acl_permission
-     * for a matching group+action+object. Grant (1) wins over deny (0)
-     * if found; returns false if no matching permission exists.
-     */
-    public function check(int $userId, string $action, ?int $objectId = null): bool
-    {
-        // Get all group IDs for this user
-        $groupIds = DB::table('acl_user_group')
-            ->where('user_id', $userId)
-            ->pluck('group_id')
-            ->toArray();
-
-        if (empty($groupIds)) {
-            return false;
-        }
-
-        // Also check user-level permissions
-        $query = DB::table('acl_permission')
-            ->where('action', $action)
-            ->where(function ($q) use ($userId, $groupIds) {
-                $q->whereIn('group_id', $groupIds)
-                    ->orWhere('user_id', $userId);
-            });
-
-        if ($objectId !== null) {
-            $query->where(function ($q) use ($objectId) {
-                $q->where('object_id', $objectId)
-                    ->orWhereNull('object_id');
-            });
-        }
-
-        $permissions = $query->get();
-
-        if ($permissions->isEmpty()) {
-            return false;
-        }
-
-        // If any permission explicitly grants access (grant_deny = 1), allow.
-        // If any permission explicitly denies (grant_deny = 0), deny.
-        // Object-specific permissions take precedence over general ones.
-        $objectSpecific = $permissions->whereNotNull('object_id');
-        if ($objectSpecific->isNotEmpty()) {
-            return $objectSpecific->contains('grant_deny', 1);
-        }
-
-        return $permissions->contains('grant_deny', 1);
-    }
-
-    /**
      * Get all users for dropdown selection (from user + actor_i18n).
      */
     public function getAllUsers(): \Illuminate\Support\Collection

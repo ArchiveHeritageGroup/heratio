@@ -7,7 +7,7 @@
 
 CREATE TABLE IF NOT EXISTS openric_audit_log (
     id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    action          ENUM('create','update','delete') NOT NULL,
+    action          VARCHAR(20) NOT NULL,
     entity_type     VARCHAR(32)  NOT NULL,
     entity_id       INT          NOT NULL,
     api_key_id      INT          NULL,

@@ -7,7 +7,7 @@ How Heratio preserves 3D models for the long term (master-mesh scope).
 Each 3D model is kept in two roles: the **preservation master** (the
 authoritative, lossless file) and the **access copy** (the web-delivery
 glTF/GLB, often Draco-compressed). Heratio never treats the compressed delivery
-copy as the master — where a model was optimised for the web, the uncompressed
+copy as the master - where a model was optimised for the web, the uncompressed
 original is the master.
 
 ## What is recorded
@@ -17,7 +17,7 @@ Running `php artisan ahg:3d-preserve` enrols every 3D master as a PREMIS object:
 - a SHA-256 **checksum** (fixity) of the master, plus fixity coverage on the
   access copy;
 - **PRONOM format identification** (PUID / MIME / risk);
-- the **significant properties** read from the master file — geometry (vertices,
+- the **significant properties** read from the master file - geometry (vertices,
   faces), format and version, compression, bounding box, materials / PBR maps,
   animation, plus the curator's scale + units, coordinate system and colour space;
 - a flag marking the file as the preservation master.

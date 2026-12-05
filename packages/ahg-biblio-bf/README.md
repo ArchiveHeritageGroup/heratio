@@ -17,8 +17,7 @@ BIBFRAME 2.0 model (Library of Congress):
 ## What's implemented
 - [x] `composer.json` scaffold
 - [x] `BibframeService` - full BF <-> Heratio conversion (catalogToRdf, importRdf, validateRdf)
-- [x] `BibframeSerializer` - InformationObjectFetcher-based serializer for archival description
-- [x] `BibframeController` + `BiblioBfController` (two controllers)
+- [x] `BibframeController` + `GraphEditorController`
 - [x] `AhgBiblioBfServiceProvider` with web routes + view namespace
 - [x] Routes: index, export, import, validate, agent pages
 - [x] Views: index, export, import, validate, agent
@@ -26,7 +25,7 @@ BIBFRAME 2.0 model (Library of Congress):
 - [x] README
 
 ## What's missing (TODO)
-- [ ] Full information-object (archival description) serialization via BibframeSerializer
+- [ ] Full information-object (archival description) serialization (the unrouted BibframeSerializer draft was removed in the dead-code clean-up)
 - [ ] EasyRdf/integration for Turtle / N-Triples / JSON-LD output (currently stubs)
 - [ ] OpenRiC proxy endpoints wired (stub in proxyToOpenric)
 - [ ] PSIS sidebar/footer link registration

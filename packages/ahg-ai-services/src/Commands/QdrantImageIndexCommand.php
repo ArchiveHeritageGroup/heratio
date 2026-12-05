@@ -262,8 +262,7 @@ class QdrantImageIndexCommand extends Command
      *
      * Mirrors AiController::getDigitalObjectPath() (#1272): the stored path
      * already begins with "/uploads/", so the NAS storage_path is the primary
-     * base; uploads_path and the AtoM mirror are fallbacks for legacy/mirrored
-     * data.
+     * base; uploads_path is the fallback.
      */
     protected function resolveImagePath(string $path, string $name): ?string
     {
@@ -271,9 +270,6 @@ class QdrantImageIndexCommand extends Command
         $candidates = [
             rtrim((string) config('heratio.storage_path'), '/') . '/' . $rel,
             rtrim((string) config('heratio.uploads_path'), '/') . '/' . $rel,
-            '/usr/share/nginx/archive/' . $rel,
-            '/usr/share/nginx/archive/uploads/'
-                . ltrim(str_replace('/uploads/', '', $path), '/') . $name,
         ];
         foreach ($candidates as $full) {
             if (is_file($full)) {

@@ -3,8 +3,8 @@
   <div>
     @if(Auth::check() && Auth::user()->can('update', $relatedObject))
       <div>
-        <a href="{{ route('right.edit', ['slug' => $resource->slug]) }}">{{ __('Edit') }}</a> |
-        <a href="{{ route('right.delete', ['slug' => $resource->slug]) }}">{{ __('Delete') }}</a>
+        {{-- Rights are edited (and removed) on the record's rights page; there is no per-right edit or delete route. --}}
+        <a href="{{ route('io.rights.manage', ['slug' => $relatedObject->slug]) }}">{{ __('Edit') }}</a>
       </div>
     @endif
 

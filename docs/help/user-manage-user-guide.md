@@ -101,6 +101,8 @@ The pages divide into three audiences:
 
 Public visitors begin the process at the registration form (`/user/register`) and confirm their email through the verification link (`/user/verify/{token}`).
 
+The open registration form at `/user/register` is **off by default**: while it is off the page answers "not found" and the login page shows no Register button. An administrator turns it on with **Allow self-registration** under Admin -> Settings -> Security. Accounts created there start **inactive**; activate them from the user list (**Show inactive only**, then edit the user and set Active).
+
 ## Configuration
 
 The package has no dedicated config file; behaviour is driven by data and shared settings:

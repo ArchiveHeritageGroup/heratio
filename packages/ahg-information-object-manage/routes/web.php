@@ -262,7 +262,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/privacy/scan/{id}', [PrivacyController::class, 'saveScan'])->name('io.privacy.scan.save')->middleware('acl:update')->where('id', '[0-9]+');
     Route::get('/privacy/redaction/{slug}', [PrivacyController::class, 'redaction'])->name('io.privacy.redaction');
     Route::post('/privacy/redaction/{slug}/save', [PrivacyController::class, 'saveRedactions'])->name('io.privacy.redaction.save')->middleware('acl:update');
-    Route::get('/privacy/dashboard', [PrivacyController::class, 'dashboard'])->name('io.privacy.dashboard');
+    Route::get('/privacy/dashboard', [PrivacyController::class, 'dashboard'])->name('io.privacy.dashboard')->middleware('staff');
     Route::get('/privacy/dsar-request', fn () => redirect('/admin/privacy/dsar-request'));
     Route::get('/privacy/dsar-status', fn () => redirect('/admin/privacy/dsar-status'));
     Route::get('/privacy/complaint', fn () => redirect('/admin/privacy/dsar-add'));

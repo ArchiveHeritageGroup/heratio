@@ -1,6 +1,6 @@
 > Heratio Help Center article. Category: Reference.
 
-# Time-Limited Share Link — Feature Overview
+# Time-Limited Share Link - Feature Overview
 
 **Plugin:** `ahgTimeLimitedShareLinkPlugin` (AtoM) / `ahg-share-link` (Heratio)
 **Version:** 0.1.0 (initial release)
@@ -19,9 +19,9 @@ Designed for archives that need to share a record with a researcher, journalist,
 - **HMAC-derived, unguessable tokens.** 43-character URL-safe tokens generated with HMAC-SHA256 over a per-install secret. The secret is auto-bootstrapped on first use; rotation invalidates every existing token.
 - **Optional visit quota.** Issuers can cap the number of times a link can be opened. Once the quota is exhausted the URL returns a friendly "denied" page; the access is still recorded.
 - **Recipient hint.** Issuers can attach a recipient email and free-text note. Both are stored alongside the token for audit and to help admins recognise the link in the management UI.
-- **Anonymous bearer access.** No login required on the recipient side — the token is the credential. The recipient lands on a clean record view branded "Shared by *issuer* · expires *date*" with a `Referrer-Policy: no-referrer` header to prevent token leakage via the Referer header.
+- **Anonymous bearer access.** No login required on the recipient side - the token is the credential. The recipient lands on a clean record view branded "Shared by *issuer* · expires *date*" with a `Referrer-Policy: no-referrer` header to prevent token leakage via the Referer header.
 - **Classified-record guard.** Issuing a link for a classified record requires the `share_link.create_classified` permission **and** clearance at or above the record's current classification level, enforced via `ahgSecurityClearancePlugin`.
-- **Admin index + per-token detail.** `/admin/share-links` lists every link with status (active / expired / revoked / exhausted), issuer, recipient, expiry, visit count, and revoke button. Per-token detail page shows the full access log (last 200 hits — IP, user agent, outcome).
+- **Admin index + per-token detail.** `/admin/share-links` lists every link with status (active / expired / revoked / exhausted), issuer, recipient, expiry, visit count, and revoke button. Per-token detail page shows the full access log (last 200 hits - IP, user agent, outcome).
 - **One-click revocation.** Revoking a link sets `revoked_at` immediately. The very next click on the link returns a 410 with a "revoked" reason. Owners can revoke their own links; revoking another user's link requires the `share_link.revoke_others` permission.
 - **Retention sweeps.** A daily cron command (`php symfony share-link:prune` / `php artisan share-link:prune`) deletes tokens whose expiry or revocation date is older than the configured retention, and trims access-log rows older than the access-log retention. Defaults: 365 days for tokens, 180 days for access rows.
 - **End-to-end audit trail.** Issue, every access attempt (allowed and denied), every revoke, and every retention sweep are mirrored into `ahg_audit_log` with module=`share_link`. Compliance reviews see share-link events alongside every other auditable action.
@@ -48,13 +48,13 @@ Designed for archives that need to share a record with a researcher, journalist,
 
 | Permission                              | Admin (100) | Editor (101) | Contributor (102) | Translator (103) |
 |------------------------------------------|:-----------:|:------------:|:-----------------:|:----------------:|
-| `share_link.create`                      | bypass | ✓ | ✓ | — |
-| `share_link.create_classified`           | bypass | — | — | — |
-| `share_link.create_unlimited_expiry`     | bypass | — | — | — |
-| `share_link.list_all`                    | bypass | ✓ | — | — |
-| `share_link.revoke_others`               | bypass | ✓ | — | — |
+| `share_link.create`                      | bypass | ✓ | ✓ | - |
+| `share_link.create_classified`           | bypass | - | - | - |
+| `share_link.create_unlimited_expiry`     | bypass | - | - | - |
+| `share_link.list_all`                    | bypass | ✓ | - | - |
+| `share_link.revoke_others`               | bypass | ✓ | - | - |
 
-Administrators bypass all checks in code. Default seeds are idempotent and additive — re-running them never duplicates or overwrites existing grants.
+Administrators bypass all checks in code. Default seeds are idempotent and additive - re-running them never duplicates or overwrites existing grants.
 
 ## What's audited
 
@@ -73,9 +73,9 @@ Every operation writes a row to `ahg_audit_log` (module = `share_link`):
 - **Heratio** (Laravel 10+), MySQL 8, PHP 8.2+
 - **Required plugin:** `ahgCorePlugin`
 - **Recommended plugins (graceful fall-back if missing):**
-  - `ahgAuditTrailPlugin` — for the central audit feed
-  - `ahgSecurityClearancePlugin` — for classified-record guards
-  - `ahgSettingsPlugin` — for the integrated settings UI; if absent the plugin still reads defaults and runs
+  - `ahgAuditTrailPlugin` - for the central audit feed
+  - `ahgSecurityClearancePlugin` - for classified-record guards
+  - `ahgSettingsPlugin` - for the integrated settings UI; if absent the plugin still reads defaults and runs
 
 ## Out of scope (current release)
 

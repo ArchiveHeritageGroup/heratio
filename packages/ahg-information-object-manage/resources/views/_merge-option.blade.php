@@ -16,7 +16,7 @@ $io = $resource ?? $informationObject ?? null; @endphp
         <p class="mb-3">
             {{ __('Need to create a multi-page PDF from multiple TIFF or image files?') }}
         </p>
-        <a href="{{ url('/tiffpdfmerge/index/' . ($io->slug ?? '')) }}"
+        <a href="{{ route('preservation.tiffpdfmerge.index', array_filter(['io' => $io->id ?? null])) }}"
            class="btn atom-btn-white">
             <i class="fas fa-file-pdf me-1"></i>
             {{ __('Merge Images to PDF') }}

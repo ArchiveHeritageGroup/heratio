@@ -115,3 +115,23 @@ INSERT IGNORE INTO ahg_dropdown (taxonomy, taxonomy_label, taxonomy_section, cod
 INSERT IGNORE INTO ahg_dropdown (taxonomy, taxonomy_label, taxonomy_section, code, label, color, icon, sort_order, is_active, created_at) VALUES ('shared_via', 'Shared Via', 'research', 'link', 'Link', NULL, NULL, 10, 1, NOW());
 INSERT IGNORE INTO ahg_dropdown (taxonomy, taxonomy_label, taxonomy_section, code, label, color, icon, sort_order, is_active, created_at) VALUES ('shared_via', 'Shared Via', 'research', 'email', 'Email', NULL, NULL, 20, 1, NOW());
 INSERT IGNORE INTO ahg_dropdown (taxonomy, taxonomy_label, taxonomy_section, code, label, color, icon, sort_order, is_active, created_at) VALUES ('shared_via', 'Shared Via', 'research', 'direct', 'Direct', NULL, NULL, 30, 1, NOW());
+
+-- Form vocabularies moved out of hard-coded <option> lists (Dropdown Manager rule, Dec 2026).
+-- Stored values are unchanged; INSERT IGNORE on (taxonomy, code) leaves edited rows alone.
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('research_odrl_target_type', 'ODRL policy target type', 'research', 'archival_description', 'Archival Description', 10, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_target_type', 'ODRL policy target type', 'research', 'collection', 'Collection', 20, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_target_type', 'ODRL policy target type', 'research', 'project', 'Project', 30, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_target_type', 'ODRL policy target type', 'research', 'snapshot', 'Snapshot', 40, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_target_type', 'ODRL policy target type', 'research', 'annotation', 'Annotation', 50, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_target_type', 'ODRL policy target type', 'research', 'assertion', 'Assertion', 60, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_policy_type', 'ODRL policy type', 'research', 'permission', 'Permission', 10, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_policy_type', 'ODRL policy type', 'research', 'prohibition', 'Prohibition', 20, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_policy_type', 'ODRL policy type', 'research', 'obligation', 'Obligation', 30, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_action_type', 'ODRL action type', 'research', 'use', 'Use', 10, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_action_type', 'ODRL action type', 'research', 'reproduce', 'Reproduce', 20, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_action_type', 'ODRL action type', 'research', 'distribute', 'Distribute', 30, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_action_type', 'ODRL action type', 'research', 'modify', 'Modify', 40, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_action_type', 'ODRL action type', 'research', 'archive', 'Archive', 50, 0, 1, NULL, NOW(), NOW()),
+  ('research_odrl_action_type', 'ODRL action type', 'research', 'display', 'Display', 60, 0, 1, NULL, NOW(), NOW());

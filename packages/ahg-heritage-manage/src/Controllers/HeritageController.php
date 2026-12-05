@@ -606,7 +606,7 @@ class HeritageController extends Controller
                     $links = DB::table('heritage_entity_graph_edge')
                         ->whereIn('source_node_id', $nodeIds)
                         ->whereIn('target_node_id', $nodeIds)
-                        ->select('source_node_id as source', 'target_node_id as target', 'relation_type', 'weight')
+                        ->select('source_node_id as source', 'target_node_id as target', 'relationship_type as relation_type', 'weight')
                         ->get()
                         ->toArray();
                 }
@@ -620,10 +620,12 @@ class HeritageController extends Controller
                 ];
             }
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('heritage graph data failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'error' => $e->getMessage(),
-            ]);
+                'error' => __('The graph could not be loaded.'),
+            ], 500);
         }
 
         return response()->json([
@@ -723,7 +725,7 @@ class HeritageController extends Controller
                                 $thumbnail = rtrim($firstItem->thumb_path, '/') . '/' . $firstItem->thumb_name;
                             } elseif (!empty($firstItem->path) && !empty($firstItem->name)) {
                                 $candidate = rtrim($firstItem->path, '/') . '/' . pathinfo($firstItem->name, PATHINFO_FILENAME) . '_142.jpg';
-                                $rootDir = config('heratio.uploads_path', '/usr/share/nginx/archive');
+                                $rootDir = config('heratio.uploads_path');
                                 if (file_exists($rootDir . $candidate)) {
                                     $thumbnail = $candidate;
                                 }
@@ -780,7 +782,7 @@ class HeritageController extends Controller
                     }
                     if (!$thumbnail && !empty($collection->thumb_path) && !empty($collection->thumb_name)) {
                         $candidate = rtrim($collection->thumb_path, '/') . '/' . pathinfo($collection->thumb_name, PATHINFO_FILENAME) . '_142.jpg';
-                        $rootDir = config('heratio.uploads_path', '/usr/share/nginx/archive');
+                        $rootDir = config('heratio.uploads_path');
                         if (file_exists($rootDir . $candidate)) {
                             $thumbnail = $candidate;
                         }
@@ -805,7 +807,7 @@ class HeritageController extends Controller
                                 $thumbnail = rtrim($firstChild->tp, '/') . '/' . $firstChild->tn;
                             } elseif (!empty($firstChild->path) && !empty($firstChild->name)) {
                                 $candidate = rtrim($firstChild->path, '/') . '/' . pathinfo($firstChild->name, PATHINFO_FILENAME) . '_142.jpg';
-                                $rootDir = config('heratio.uploads_path', '/usr/share/nginx/archive');
+                                $rootDir = config('heratio.uploads_path');
                                 if (file_exists($rootDir . $candidate)) {
                                     $thumbnail = $candidate;
                                 }
@@ -1192,7 +1194,7 @@ class HeritageController extends Controller
                             $q->where('e.source_node_id', $entity->id)
                               ->orWhere('e.target_node_id', $entity->id);
                         })
-                        ->select('n.*', 'e.relation_type', 'e.weight')
+                        ->select('n.*', 'e.relationship_type as relation_type', 'e.weight')
                         ->orderByDesc('e.weight')
                         ->limit(20)
                         ->get();
@@ -2501,7 +2503,7 @@ class HeritageController extends Controller
                                 $q->where('e.source_node_id', $entity->id)
                                   ->orWhere('e.target_node_id', $entity->id);
                             })
-                            ->select('n.*', 'e.relation_type', 'e.weight')
+                            ->select('n.*', 'e.relationship_type as relation_type', 'e.weight')
                             ->orderByDesc('e.weight')
                             ->limit(20)
                             ->get()
@@ -2536,7 +2538,9 @@ class HeritageController extends Controller
                 'objects' => $objects,
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            \Illuminate\Support\Facades\Log::error('heritage entity lookup failed', ['error' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'error' => __('The request could not be completed.')], 500);
         }
     }
 
@@ -2560,7 +2564,7 @@ class HeritageController extends Controller
                         $q->where('e.source_node_id', $id)
                           ->orWhere('e.target_node_id', $id);
                     })
-                    ->select('n.*', 'e.relation_type', 'e.weight')
+                    ->select('n.*', 'e.relationship_type as relation_type', 'e.weight')
                     ->orderByDesc('e.weight')
                     ->limit($limit)
                     ->get()
@@ -2569,7 +2573,9 @@ class HeritageController extends Controller
 
             return response()->json(['success' => true, 'related_entities' => $related]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            \Illuminate\Support\Facades\Log::error('heritage related entities failed', ['error' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'error' => __('The request could not be completed.')], 500);
         }
     }
 

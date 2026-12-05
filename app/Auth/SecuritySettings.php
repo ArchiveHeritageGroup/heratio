@@ -60,6 +60,16 @@ class SecuritySettings
         return $n >= 0 ? $n : 5;
     }
 
+    /**
+     * Open self-registration at /user/register. Off by default: when off the
+     * form and its POST answer 404 and the login page hides the link. When on,
+     * new accounts start inactive until staff activate them.
+     */
+    public static function registrationEnabled(): bool
+    {
+        return AhgSettingsService::getBool('registration_enabled', false);
+    }
+
     public static function forcePasswordChange(): bool
     {
         return AhgSettingsService::getBool('security_force_password_change', false);

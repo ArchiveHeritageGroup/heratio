@@ -1,6 +1,6 @@
 > Heratio Help Center article. Category: User Guide.
 
-# Heratio — Accession Management V2: User Manual
+# Heratio - Accession Management V2: User Manual
 
 **Version:** 2.0.0
 **Date:** February 2026
@@ -181,8 +181,8 @@ Each event records the actor, timestamp, description, and optional metadata.
 
 When a template is applied, the scoring grid appears with:
 - **Criterion name**: What is being evaluated
-- **Weight**: Relative importance (0.00–1.00)
-- **Score**: 1–5 radio buttons (click to score)
+- **Weight**: Relative importance (0.00-1.00)
+- **Score**: 1-5 radio buttons (click to score)
 - **Weighted score**: Automatically calculated
 
 Scores update in real-time via AJAX. The weighted average is displayed in the sidebar.

@@ -377,13 +377,8 @@ class BagItService
         $candidates = [
             $uploads . '/' . $relStripped,             // canonical: uploads_path + stripped path
             $uploads . '/' . $rel,                     // paths that were not /uploads/-prefixed
-            '/usr/share/nginx/heratio/uploads/' . $relStripped,
-            '/usr/share/nginx/heratio/uploads/' . $rel,
+            rtrim((string) config('heratio.storage_path'), '/') . '/' . $rel,
         ];
-        // path columns sometimes look like /uploads/r/<hash>/file - try public/uploads as well
-        if (str_starts_with($path, '/uploads/')) {
-            $candidates[] = '/usr/share/nginx/heratio/public' . $path . $name;
-        }
         foreach ($candidates as $c) {
             if (is_file($c)) {
                 return $c;

@@ -10,10 +10,11 @@
 import { test, expect, Page, Response } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { loadRoleCredentials } from '../fixtures/credentials';
 
 // Load fixtures
 const seedUrls = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../fixtures/seed-urls.json'), 'utf-8'));
-const credentials = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../fixtures/role-credentials.json'), 'utf-8'));
+const credentials = loadRoleCredentials();
 
 interface CrawlResult {
   url: string;

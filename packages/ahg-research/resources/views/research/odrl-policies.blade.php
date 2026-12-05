@@ -27,27 +27,21 @@
                 <label class="form-label form-label-sm mb-0">{{ __('Target Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="filter_target_type" class="form-select form-select-sm">
                     <option value="">{{ __('All') }}</option>
-                    @foreach(['archival_description', 'collection', 'project', 'snapshot', 'annotation', 'assertion'] as $tt)
-                    <option value="{{ $tt }}" {{ request('filter_target_type') === $tt ? 'selected' : '' }}>{{ ucfirst($tt) }}</option>
-                    @endforeach
+                    @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['target_type'] ?? [], 'selected' => request('filter_target_type')])
                 </select>
             </div>
             <div class="col-auto">
                 <label class="form-label form-label-sm mb-0">{{ __('Policy Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="filter_policy_type" class="form-select form-select-sm">
                     <option value="">{{ __('All') }}</option>
-                    <option value="permission" {{ request('filter_policy_type') === 'permission' ? 'selected' : '' }}>{{ __('Permission') }}</option>
-                    <option value="prohibition" {{ request('filter_policy_type') === 'prohibition' ? 'selected' : '' }}>{{ __('Prohibition') }}</option>
-                    <option value="obligation" {{ request('filter_policy_type') === 'obligation' ? 'selected' : '' }}>{{ __('Obligation') }}</option>
+                    @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['policy_type'] ?? [], 'selected' => request('filter_policy_type')])
                 </select>
             </div>
             <div class="col-auto">
                 <label class="form-label form-label-sm mb-0">{{ __('Action Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="filter_action_type" class="form-select form-select-sm">
                     <option value="">{{ __('All') }}</option>
-                    @foreach(['use', 'reproduce', 'distribute', 'modify', 'archive', 'display'] as $at)
-                    <option value="{{ $at }}" {{ request('filter_action_type') === $at ? 'selected' : '' }}>{{ ucfirst($at) }}</option>
-                    @endforeach
+                    @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['action_type'] ?? [], 'selected' => request('filter_action_type')])
                 </select>
             </div>
             <div class="col-auto"><button type="submit" class="btn btn-outline-secondary btn-sm">{{ __('Filter') }}</button></div>
@@ -159,12 +153,7 @@
             <label class="form-label">{{ __('Target Type *') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
             <select name="target_type" id="policy-target-type" class="form-select" required>
               <option value="">{{ __('Select...') }}</option>
-              <option value="archival_description">{{ __('Archival Description') }}</option>
-              <option value="collection">{{ __('Collection') }}</option>
-              <option value="project">{{ __('Project') }}</option>
-              <option value="snapshot">{{ __('Snapshot') }}</option>
-              <option value="annotation">{{ __('Annotation') }}</option>
-              <option value="assertion">{{ __('Assertion') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['target_type'] ?? [], 'selected' => null])
             </select>
           </div>
           <input type="hidden" name="target_id" id="target-id-hidden" required>
@@ -176,20 +165,13 @@
           <div class="mb-3">
             <label class="form-label">{{ __('Policy Type *') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="policy_type" class="form-select">
-              <option value="permission">{{ __('Permission') }}</option>
-              <option value="prohibition">{{ __('Prohibition') }}</option>
-              <option value="obligation">{{ __('Obligation') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['policy_type'] ?? [], 'selected' => null])
             </select>
           </div>
           <div class="mb-3">
             <label class="form-label">{{ __('Action Type *') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="action_type" class="form-select">
-              <option value="use">{{ __('Use') }}</option>
-              <option value="reproduce">{{ __('Reproduce') }}</option>
-              <option value="distribute">{{ __('Distribute') }}</option>
-              <option value="modify">{{ __('Modify') }}</option>
-              <option value="archive">{{ __('Archive') }}</option>
-              <option value="display">{{ __('Display') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['action_type'] ?? [], 'selected' => null])
             </select>
           </div>
           <div class="mb-3">
@@ -241,12 +223,7 @@
           <div class="mb-3">
             <label class="form-label">{{ __('Target Type *') }}</label>
             <select name="target_type" id="edit-target-type" class="form-select" required>
-              <option value="archival_description">{{ __('Archival Description') }}</option>
-              <option value="collection">{{ __('Collection') }}</option>
-              <option value="project">{{ __('Project') }}</option>
-              <option value="snapshot">{{ __('Snapshot') }}</option>
-              <option value="annotation">{{ __('Annotation') }}</option>
-              <option value="assertion">{{ __('Assertion') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['target_type'] ?? [], 'selected' => null])
             </select>
           </div>
           <input type="hidden" name="target_id" id="edit-target-id-hidden">
@@ -257,20 +234,13 @@
           <div class="mb-3">
             <label class="form-label">{{ __('Policy Type *') }}</label>
             <select name="policy_type" id="edit-policy-type" class="form-select">
-              <option value="permission">{{ __('Permission') }}</option>
-              <option value="prohibition">{{ __('Prohibition') }}</option>
-              <option value="obligation">{{ __('Obligation') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['policy_type'] ?? [], 'selected' => null])
             </select>
           </div>
           <div class="mb-3">
             <label class="form-label">{{ __('Action Type *') }}</label>
             <select name="action_type" id="edit-action-type" class="form-select">
-              <option value="use">{{ __('Use') }}</option>
-              <option value="reproduce">{{ __('Reproduce') }}</option>
-              <option value="distribute">{{ __('Distribute') }}</option>
-              <option value="modify">{{ __('Modify') }}</option>
-              <option value="archive">{{ __('Archive') }}</option>
-              <option value="display">{{ __('Display') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $odrlOptions['action_type'] ?? [], 'selected' => null])
             </select>
           </div>
           <div class="mb-3">

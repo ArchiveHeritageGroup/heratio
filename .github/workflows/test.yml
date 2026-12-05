@@ -58,6 +58,7 @@ jobs:
       - name: Prepare .env.testing (copy template, blank placeholders)
         run: |
           cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
           sed -i "s|<<set in your local .env.testing>>||g" .env.testing
           sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
           # PDO MySQL treats DB_HOST=localhost as "use the unix socket" even
@@ -190,6 +191,7 @@ jobs:
       - name: Prepare .env.testing (copy template, blank placeholders)
         run: |
           cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
           sed -i "s|<<set in your local .env.testing>>||g" .env.testing
           sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
           # PDO MySQL treats DB_HOST=localhost as "use the unix socket" even
@@ -274,6 +276,7 @@ jobs:
       - name: Prepare .env.testing (copy template, blank placeholders)
         run: |
           cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
           sed -i "s|<<set in your local .env.testing>>||g" .env.testing
           sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
           # PDO MySQL treats DB_HOST=localhost as "use the unix socket" even
@@ -355,6 +358,7 @@ jobs:
       - name: Prepare .env.testing (copy template, blank placeholders)
         run: |
           cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
           sed -i "s|<<set in your local .env.testing>>||g" .env.testing
           sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
           # PDO MySQL treats DB_HOST=localhost as "use the unix socket" even
@@ -489,6 +493,7 @@ jobs:
       - name: Prepare .env.testing (copy template, blank placeholders)
         run: |
           cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
           sed -i "s|<<set in your local .env.testing>>||g" .env.testing
           sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
           # PDO MySQL treats DB_HOST=localhost as "use the unix socket" even
@@ -574,6 +579,7 @@ jobs:
       - name: Prepare .env.testing (copy template, blank placeholders)
         run: |
           cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
           sed -i "s|<<set in your local .env.testing>>||g" .env.testing
           sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
           # PDO MySQL treats DB_HOST=localhost as "use the unix socket" even

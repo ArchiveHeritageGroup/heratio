@@ -844,31 +844,7 @@
     $culture = app()->getLocale();
 
     // PREMIS rights (base - authoritative source)
-    $premisRights = \Illuminate\Support\Facades\DB::table('rights')
-        ->join('relation', function ($j) use ($item) {
-            $j->on('rights.id', '=', 'relation.subject_id')
-               ->where('relation.object_id', '=', $item->id)
-               ->where('relation.type_id', '=', 168);
-        })
-        ->leftJoin('rights_i18n', function ($j) use ($culture) {
-            $j->on('rights.id', '=', 'rights_i18n.id')->where('rights_i18n.culture', '=', $culture);
-        })
-        ->select('rights.*', 'rights_i18n.rights_note', 'rights_i18n.copyright_note',
-                 'rights_i18n.license_terms', 'rights_i18n.license_note',
-                 'rights_i18n.statute_note', 'rights_i18n.identifier_type',
-                 'rights_i18n.identifier_value')
-        ->get()
-        ->map(function ($r) use ($culture) {
-            $r->basis_name = $r->basis_id ? \Illuminate\Support\Facades\DB::table('term_i18n')->where('id', $r->basis_id)->where('culture', $culture)->value('name') : null;
-            $r->copyright_status_name = $r->copyright_status_id ? \Illuminate\Support\Facades\DB::table('term_i18n')->where('id', $r->copyright_status_id)->where('culture', $culture)->value('name') : null;
-            $r->rights_holder_name = $r->rights_holder_id ? \Illuminate\Support\Facades\DB::table('actor_i18n')->where('id', $r->rights_holder_id)->where('culture', $culture)->value('authorized_form_of_name') : null;
-            $r->granted = \Illuminate\Support\Facades\DB::table('granted_right')->where('rights_id', $r->id)->get()->map(function ($gr) use ($culture) {
-                $gr->act_name = $gr->act_id ? \Illuminate\Support\Facades\DB::table('term_i18n')->where('id', $gr->act_id)->where('culture', $culture)->value('name') : null;
-                $gr->restriction_label = match((int)($gr->restriction ?? -1)) { 0 => 'Allow', 1 => 'Disallow', 2 => 'Conditional', default => '' };
-                return $gr;
-            });
-            return $r;
-        });
+    $premisRights = $premisRights ?? \AhgCore\Services\RecordPageDataService::premisRights((int) $item->id, $culture); // passed by the controller
 
     // Extended rights (supplements PREMIS - CC license, TK labels, usage conditions)
     $extRights = \Illuminate\Support\Facades\Schema::hasTable('rights_record')
@@ -1500,16 +1476,8 @@
 
   {{-- Physical Storage --}}
   @php
-    $physicalObjects = \Illuminate\Support\Facades\DB::table('relation')
-      ->where('relation.object_id', $item->id)
-      ->where('relation.type_id', 161)
-      ->join('physical_object', 'relation.subject_id', '=', 'physical_object.id')
-      ->leftJoin('physical_object_i18n', function($join) {
-        $join->on('physical_object.id', '=', 'physical_object_i18n.id')
-             ->where('physical_object_i18n.culture', '=', app()->getLocale());
-      })
-      ->select('physical_object.*', 'physical_object_i18n.name as po_name', 'physical_object_i18n.location as po_location')
-      ->get();
+    // Read in the controller (RecordPageDataService::physicalStorage), with slug, type and location attached.
+    $physicalObjects = $physicalStorage ?? \AhgCore\Services\RecordPageDataService::physicalStorage((int) $item->id, app()->getLocale());
   @endphp
   @if($physicalObjects->isNotEmpty())
     <section class="card mb-3">
@@ -1519,20 +1487,9 @@
       <div class="card-body">
         @foreach($physicalObjects as $po)
           @php
-            $poSlug = \Illuminate\Support\Facades\DB::table('slug')
-              ->where('object_id', $po->id)->value('slug');
-            $poTypeName = null;
-            if ($po->type_id ?? null) {
-              $poTypeName = \Illuminate\Support\Facades\DB::table('term_i18n')
-                ->where('id', $po->type_id)
-                ->where('culture', app()->getLocale())
-                ->value('name');
-            }
-            $extData = [];
-            if (\Illuminate\Support\Facades\Schema::hasTable('physical_object_extended')) {
-              $extData = (array) \Illuminate\Support\Facades\DB::table('physical_object_extended')
-                ->where('physical_object_id', $po->id)->first();
-            }
+            $poSlug = $po->po_slug;
+            $poTypeName = $po->po_type_name;
+            $extData = $po->po_ext;
           @endphp
           <div class="mb-3 pb-3 border-bottom">
             <strong>

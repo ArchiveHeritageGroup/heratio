@@ -625,6 +625,10 @@ class LoginController extends Controller
      */
     public function showRegister()
     {
+        // Open self-registration is off unless an administrator turns it on
+        // (Security settings, registration_enabled).
+        abort_unless(SecuritySettings::registrationEnabled(), 404);
+
         if (Auth::check()) {
             return redirect('/');
         }
@@ -637,6 +641,8 @@ class LoginController extends Controller
      */
     public function register(Request $request)
     {
+        abort_unless(SecuritySettings::registrationEnabled(), 404);
+
         $request->validate([
             'username' => 'required|string|max:255|unique:user,username',
             'email' => 'required|email|max:255|unique:user,email',
@@ -674,7 +680,9 @@ class LoginController extends Controller
             'email' => $request->input('email'),
             'password_hash' => $hashed['password_hash'],
             'salt' => $hashed['salt'],
-            'active' => 1,
+            // Self-registered accounts wait for staff approval: an administrator
+            // activates them from the user list (Show inactive only > Edit).
+            'active' => 0,
         ]);
 
         // Add to authenticated group (99)
@@ -696,7 +704,7 @@ class LoginController extends Controller
         ]);
 
         return redirect()->route('login')
-            ->with('success', 'Account created successfully. Please log in.');
+            ->with('success', 'Account created. A staff member must approve it before you can log in.');
     }
 
     /**

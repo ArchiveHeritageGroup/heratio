@@ -21,12 +21,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/rightsholder/{slug}/edit', [RightsHolderController::class, 'update'])->name('rightsholder.update')->middleware('acl:update');
 
     // Embargo routes
-    Route::get('/embargo', [EmbargoController::class, 'index'])->name('embargo.index');
-    Route::get('/embargo/{objectId}/add', [EmbargoController::class, 'create'])->name('embargo.create')->where('objectId', '[0-9]+');
-    Route::post('/embargo/{objectId}/add', [EmbargoController::class, 'store'])->name('embargo.store')->middleware('acl:create')->where('objectId', '[0-9]+');
-    Route::get('/embargo/{id}', [EmbargoController::class, 'show'])->name('embargo.show')->where('id', '[0-9]+');
-    Route::get('/embargo/{id}/lift', [EmbargoController::class, 'liftForm'])->name('embargo.liftForm')->where('id', '[0-9]+');
-    Route::post('/embargo/{id}/lift', [EmbargoController::class, 'lift'])->name('embargo.lift')->middleware('acl:update')->where('id', '[0-9]+');
+    Route::get('/embargo', [EmbargoController::class, 'index'])->middleware('staff')->name('embargo.index');
+    Route::get('/embargo/{objectId}/add', [EmbargoController::class, 'create'])->middleware('staff')->name('embargo.create')->where('objectId', '[0-9]+');
+    Route::post('/embargo/{objectId}/add', [EmbargoController::class, 'store'])->middleware('staff')->name('embargo.store')->middleware('acl:create')->where('objectId', '[0-9]+');
+    Route::get('/embargo/{id}', [EmbargoController::class, 'show'])->middleware('staff')->name('embargo.show')->where('id', '[0-9]+');
+    Route::get('/embargo/{id}/lift', [EmbargoController::class, 'liftForm'])->middleware('staff')->name('embargo.liftForm')->where('id', '[0-9]+');
+    Route::post('/embargo/{id}/lift', [EmbargoController::class, 'lift'])->middleware('staff')->name('embargo.lift')->middleware('acl:update')->where('id', '[0-9]+');
 
     // Extended Rights routes
     Route::get('/extended-rights', [ExtendedRightsController::class, 'index'])->name('extended-rights.index');

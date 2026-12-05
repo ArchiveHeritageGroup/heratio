@@ -34,6 +34,15 @@
 @endsection
 
 @section('content')
+  {{-- The training service endpoints (model info, status, upload, datasets, start) are not built in Heratio yet.
+       The controls stay hidden until routes named admin.ai.condition.api.training.* exist. --}}
+  @php $trainingApiReady = \Illuminate\Support\Facades\Route::has('admin.ai.condition.api.training.status'); @endphp
+  @unless($trainingApiReady)
+    <div class="alert alert-info" id="trainingUnavailable">
+      <i class="fas fa-info-circle me-1"></i>{{ __('Model training from this page is not available yet. Condition assessments still work as normal.') }}
+    </div>
+  @endunless
+  @if($trainingApiReady)
 
   {{-- Row 1: Model Info + Training Status --}}
   <div class="row mb-3">
@@ -130,9 +139,11 @@
       <span class="small text-muted ms-2" id="trainHint">{{ __('Select a dataset from the table above to enable training.') }}</span>
     </div>
   </div>
+@endif
 @endsection
 
 @push('scripts')
+@if($trainingApiReady)
 <script>
 (function() {
   var selectedDatasetId = null;
@@ -440,4 +451,5 @@
   loadDatasets();
 })();
 </script>
+@endif
 @endpush

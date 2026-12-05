@@ -92,7 +92,17 @@ class LocalFsOffsiteDriver implements OffsiteDriverInterface
         }
 
         // Sidecar SHA-256 file alongside the archive so verify() is cheap.
-        @file_put_contents($remote.'.sha256', $sha."  ".basename($localPath)."\n");
+        if (@file_put_contents($remote.'.sha256', $sha."  ".basename($localPath)."\n") === false) {
+            $err = error_get_last();
+            throw new RuntimeException(
+                'LocalFsOffsiteDriver: could not write checksum sidecar: '.($err['message'] ?? 'unknown error')
+            );
+        }
+        // The copy must have arrived whole before the backup is reported as off-site.
+        clearstatcache(true, $remote);
+        if ((int) @filesize($remote) !== $size) {
+            throw new RuntimeException("LocalFsOffsiteDriver: copy incomplete: {$remote} is not {$size} bytes");
+        }
 
         return [
             'remote_path' => $remote,

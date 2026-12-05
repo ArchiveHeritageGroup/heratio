@@ -272,7 +272,7 @@ class CdpaController extends Controller
                 ->with('success', __('Processing activity created.'));
         }
 
-        return view('cdpa::processing-create');
+        return view('cdpa::processing-create', ['cdpaOptions' => ['category' => \AhgCore\Support\DropdownOptions::resolve('cdpa_processing_category', []), 'legal_basis' => \AhgCore\Support\DropdownOptions::resolve('legal_basis', [])]]);
     }
 
     public function processingEdit(Request $request)
@@ -320,7 +320,7 @@ class CdpaController extends Controller
                 ->with('success', __('Processing activity updated.'));
         }
 
-        return view('cdpa::processing-edit', compact('activity'));
+        return view('cdpa::processing-edit', compact('activity') + ['cdpaOptions' => ['category' => \AhgCore\Support\DropdownOptions::resolve('cdpa_processing_category', []), 'legal_basis' => \AhgCore\Support\DropdownOptions::resolve('legal_basis', [])]]);
     }
 
     // ─── consent ──────────────────────────────────────────────────────

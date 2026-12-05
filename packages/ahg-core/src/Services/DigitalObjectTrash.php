@@ -47,7 +47,7 @@ class DigitalObjectTrash
 
     public static function root(): string
     {
-        return rtrim((string) (config('heratio.trash_path') ?: rtrim((string) config('heratio.uploads_path', DigitalObjectService::UPLOAD_DIR), '/').'/.trash'), '/');
+        return rtrim((string) (config('heratio.trash_path') ?: rtrim((string) config('heratio.uploads_path'), '/').'/.trash'), '/');
     }
 
     /**

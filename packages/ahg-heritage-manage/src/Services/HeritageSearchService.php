@@ -279,7 +279,7 @@ class HeritageSearchService
     private function formatResults($rows): array
     {
         $results = [];
-        $uploadsPath = config('heratio.uploads_path', '/usr/share/nginx/archive');
+        $uploadsPath = config('heratio.uploads_path');
 
         foreach ($rows as $row) {
             // Resolve thumbnail

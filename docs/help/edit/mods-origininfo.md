@@ -28,9 +28,9 @@ The form pre-fills from the first creation / publication event already on the re
 
 The Subject / name access points accordion previously displayed read-only badges. It now uses the autocomplete-driven multi-select component for all three lists:
 
-- **subject (topic)** — taxonomy 35
-- **subject (geographic)** — taxonomy 42
-- **name** — actor autocomplete
+- **subject (topic)** - taxonomy 35
+- **subject (geographic)** - taxonomy 42
+- **name** - actor autocomplete
 
 Removing a chip removes the link; selecting a suggestion adds a chip. Save the form to persist.
 

@@ -706,31 +706,7 @@
     $culture = app()->getLocale();
 
     // PREMIS rights
-    $premisRights = \Illuminate\Support\Facades\DB::table('rights')
-        ->join('relation', function ($j) use ($io) {
-            $j->on('rights.id', '=', 'relation.subject_id')
-               ->where('relation.object_id', '=', $io->id)
-               ->where('relation.type_id', '=', 168);
-        })
-        ->leftJoin('rights_i18n', function ($j) use ($culture) {
-            $j->on('rights.id', '=', 'rights_i18n.id')->where('rights_i18n.culture', '=', $culture);
-        })
-        ->select('rights.*', 'rights_i18n.rights_note', 'rights_i18n.copyright_note',
-                 'rights_i18n.license_terms', 'rights_i18n.license_note',
-                 'rights_i18n.statute_note', 'rights_i18n.identifier_type',
-                 'rights_i18n.identifier_value')
-        ->get()
-        ->map(function ($r) use ($culture) {
-            $r->basis_name = $r->basis_id ? \Illuminate\Support\Facades\DB::table('term_i18n')->where('id', $r->basis_id)->where('culture', $culture)->value('name') : null;
-            $r->copyright_status_name = $r->copyright_status_id ? \Illuminate\Support\Facades\DB::table('term_i18n')->where('id', $r->copyright_status_id)->where('culture', $culture)->value('name') : null;
-            $r->rights_holder_name = $r->rights_holder_id ? \Illuminate\Support\Facades\DB::table('actor_i18n')->where('id', $r->rights_holder_id)->where('culture', $culture)->value('authorized_form_of_name') : null;
-            $r->granted = \Illuminate\Support\Facades\DB::table('granted_right')->where('rights_id', $r->id)->get()->map(function ($gr) use ($culture) {
-                $gr->act_name = $gr->act_id ? \Illuminate\Support\Facades\DB::table('term_i18n')->where('id', $gr->act_id)->where('culture', $culture)->value('name') : null;
-                $gr->restriction_label = match((int)($gr->restriction ?? -1)) { 0 => 'Allow', 1 => 'Disallow', 2 => 'Conditional', default => '' };
-                return $gr;
-            });
-            return $r;
-        });
+    $premisRights = $premisRights ?? \AhgCore\Services\RecordPageDataService::premisRights((int) $io->id, $culture); // passed by the controller
 
     // Extended rights
     $extRightsData = \Illuminate\Support\Facades\Schema::hasTable('rights_record')

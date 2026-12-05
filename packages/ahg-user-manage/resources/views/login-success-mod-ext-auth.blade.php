@@ -18,9 +18,9 @@
   @endphp
 
   @if($authMode === 'cas')
-    <form action="{{ route('cas.login') }}" method="POST">
+    <form action="{{ \Illuminate\Support\Facades\Route::has('cas.login') ? route('cas.login') : route('login') }}" method="POST">
   @else
-    <form action="{{ route('oidc.login') }}" method="POST">
+    <form action="{{ \Illuminate\Support\Facades\Route::has('oidc.login') ? route('oidc.login') : route('login') }}" method="POST">
   @endif
     @csrf
 

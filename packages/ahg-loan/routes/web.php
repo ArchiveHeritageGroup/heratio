@@ -4,7 +4,7 @@ use AhgLoan\Controllers\LoanController;
 use AhgLoan\Controllers\TourController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () { // loans: staff only (administrator, editor, contributor)
     // Touring-exhibition scheduling (#1190). Multi-segment URLs keep these
     // clear of the single-segment /{slug} information-object catch-all.
     Route::get('/loan/tour/object/{objectId}', [TourController::class, 'objectSchedule'])->where('objectId', '[0-9]+')->name('loan.tour.object');

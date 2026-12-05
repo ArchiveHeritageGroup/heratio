@@ -2,7 +2,7 @@
 
 namespace AhgCore\Commands;
 
-use AhgIntegrity\Services\RetentionService;
+use AhgRecordsManage\Services\RetentionService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

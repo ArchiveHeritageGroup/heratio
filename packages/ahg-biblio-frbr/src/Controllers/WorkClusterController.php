@@ -32,7 +32,10 @@ class WorkClusterController extends Controller
             // #1356 - guests see published editions only (status type_id=158,
             // status_id=160); an authenticated editor still sees drafts. Mirrors
             // the #1353 ahg-display gate.
-            ->when(! auth()->check(), function ($q) {
+            // Staff (administrator, editor, contributor) see drafts; everyone
+            // else sees published, unrestricted editions only.
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), function ($q) {
+                app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'information_object.id');
                 $q->where('information_object.id', '!=', 1)
                   ->whereExists(function ($sub) {
                       $sub->select(DB::raw(1))

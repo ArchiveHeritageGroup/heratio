@@ -24,7 +24,15 @@ class AccessibleNamesTest extends TestCase
 
     public function test_register_progress_bar_has_a_name(): void
     {
-        $this->get('/user/register')->assertOk()->assertSee('role="progressbar" aria-label="Password strength:"', false);
+        // Self-registration is off by default; turn it on for this request only.
+        \Illuminate\Support\Facades\DB::beginTransaction();
+        try {
+            \AhgCore\Services\AhgSettingsService::set('registration_enabled', 'true', 'security');
+            $this->get('/user/register')->assertOk()->assertSee('role="progressbar" aria-label="Password strength:"', false);
+        } finally {
+            \Illuminate\Support\Facades\DB::rollBack();
+            \AhgCore\Services\AhgSettingsService::clearCache();
+        }
     }
 
     public function test_media_player_controls_have_names(): void

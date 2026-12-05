@@ -106,7 +106,7 @@
                 @endphp
                 <tr>
                   <td>
-                    <a href="{{ route('donor.agreement.show', ['id' => $agreement->id]) }}" class="fw-bold">
+                    <a href="{{ route('donor.agreement.view', ['id' => $agreement->id]) }}" class="fw-bold">
                       {{ $agreement->agreement_number }}
                     </a>
                   </td>
@@ -134,7 +134,7 @@
                   </td>
                   <td class="text-end">
                     <div class="btn-group btn-group-sm">
-                      <a href="{{ route('donor.agreement.show', ['id' => $agreement->id]) }}" class="btn btn-outline-primary"><i class="fas fa-eye"></i></a>
+                      <a href="{{ route('donor.agreement.view', ['id' => $agreement->id]) }}" class="btn btn-outline-primary"><i class="fas fa-eye"></i></a>
                       <a href="{{ route('donor.agreement.edit', ['id' => $agreement->id]) }}" class="btn btn-outline-secondary"><i class="fas fa-edit"></i></a>
                     </div>
                   </td>

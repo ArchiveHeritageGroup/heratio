@@ -4,10 +4,11 @@ use AhgDonorManage\Controllers\DonorController;
 use Illuminate\Support\Facades\Route;
 
 // Donor records carry contact PII (address/email/phone) - staff-only read surface;
-// gate browse + show under auth so anon can't harvest donor contacts (#1370).
-Route::get('/donor/browse', [DonorController::class, 'browse'])->name('donor.browse')->middleware('auth');
+// gate browse + show under auth so anon can't harvest donor contacts (#1370),
+// and to staff (administrator, editor, contributor) so a researcher cannot either.
+Route::get('/donor/browse', [DonorController::class, 'browse'])->name('donor.browse')->middleware(['auth', 'staff']);
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/donor/add', [DonorController::class, 'create'])->name('donor.create');
     Route::post('/donor/add', [DonorController::class, 'store'])->name('donor.store')->middleware('acl:create');
     Route::get('/donor/{slug}/edit', [DonorController::class, 'edit'])->name('donor.edit');
@@ -19,10 +20,10 @@ Route::middleware('admin')->group(function () {
     Route::delete('/donor/{slug}/delete', [DonorController::class, 'destroy'])->name('donor.destroy')->middleware('acl:delete');
 });
 
-Route::get('/donor/{slug}', [DonorController::class, 'show'])->name('donor.show')->middleware('auth')
+Route::get('/donor/{slug}', [DonorController::class, 'show'])->name('donor.show')->middleware(['auth', 'staff'])
     ->where('slug', '(?!browse|add|agreements|agreement|index|view|dashboard)[a-z0-9\-]+');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/donor/agreements', [DonorController::class, 'agreementDashboard'])->name('donor.agreements');
     Route::match(['get', 'post'], '/donor/agreement/add', [DonorController::class, 'agreementAdd'])->name('donor.agreement.add')->middleware('acl:create'); // #1370: route-gate; the in-controller ACL comment was not enforced
     Route::match(['get', 'post'], '/donor/agreement/{id}/edit', [DonorController::class, 'agreementEdit'])->name('donor.agreement.edit')->whereNumber('id')->middleware('acl:update'); // #1370

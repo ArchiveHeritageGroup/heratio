@@ -4,7 +4,7 @@
 
 ## Overview
 
-Every archival-description show page now exposes a **METS 1.12 XML** download alongside the existing Dublin Core / EAD / MODS / MARC / PROV-O exports. METS is the Library of Congress "Metadata Encoding and Transmission Standard" — a single XML envelope that bundles descriptive, administrative, file, and structural metadata for one logical archival object. It is the dissemination format Archivematica, Islandora, and most digital-preservation pipelines consume.
+Every archival-description show page now exposes a **METS 1.12 XML** download alongside the existing Dublin Core / EAD / MODS / MARC / PROV-O exports. METS is the Library of Congress "Metadata Encoding and Transmission Standard" - a single XML envelope that bundles descriptive, administrative, file, and structural metadata for one logical archival object. It is the dissemination format Archivematica, Islandora, and most digital-preservation pipelines consume.
 
 ## Where to find it
 
@@ -18,11 +18,11 @@ The browser will download `{slug}.mets.xml`.
 
 Each METS file produced by Heratio includes the four canonical METS sections:
 
-- `<metsHdr>` — creation timestamp, last-modified timestamp, and a CREATOR `<agent>` row identifying the Heratio instance that produced the file.
-- `<dmdSec>` — Dublin Core 1.1 descriptive metadata. The element list mirrors the per-record DC download byte-for-byte at the element level (title, creator, subject, description, publisher, date, type, format, identifier, source, language, coverage, rights).
-- `<amdSec>` — administrative metadata. One `<digiprovMD>` child per row in `preservation_event` for this IO (or any digital object it owns), wrapping a PREMIS 3 `<event>` element with eventType, eventDateTime, eventOutcome, eventDetail, and linkingAgentIdentifier.
-- `<fileSec>` — `<fileGrp USE="master">`, `<fileGrp USE="preservation">`, and `<fileGrp USE="access">` over the IO's `digital_object` rows. Each `<file>` carries MIMETYPE, SIZE, CHECKSUM (SHA-256), and an `<FLocat xlink:href>` pointing at the on-disk path.
-- `<structMap TYPE="logical">` — one `<div>` per direct child IO so downstream tools (Archivematica, IIIF presentation builders) can walk the hierarchy.
+- `<metsHdr>` - creation timestamp, last-modified timestamp, and a CREATOR `<agent>` row identifying the Heratio instance that produced the file.
+- `<dmdSec>` - Dublin Core 1.1 descriptive metadata. The element list mirrors the per-record DC download byte-for-byte at the element level (title, creator, subject, description, publisher, date, type, format, identifier, source, language, coverage, rights).
+- `<amdSec>` - administrative metadata. One `<digiprovMD>` child per row in `preservation_event` for this IO (or any digital object it owns), wrapping a PREMIS 3 `<event>` element with eventType, eventDateTime, eventOutcome, eventDetail, and linkingAgentIdentifier.
+- `<fileSec>` - `<fileGrp USE="master">`, `<fileGrp USE="preservation">`, and `<fileGrp USE="access">` over the IO's `digital_object` rows. Each `<file>` carries MIMETYPE, SIZE, CHECKSUM (SHA-256), and an `<FLocat xlink:href>` pointing at the on-disk path.
+- `<structMap TYPE="logical">` - one `<div>` per direct child IO so downstream tools (Archivematica, IIIF presentation builders) can walk the hierarchy.
 
 The root `<mets>` element carries `PROFILE="https://heratio.theahg.co.za/profiles/mets/io-v1"`. Implementations that key off PROFILE attributes can rely on this URL to opt into Heratio-specific extensions in future revisions of the profile.
 
@@ -36,7 +36,7 @@ For the per-event audit trail in JSON form (W3C PROV-O), use the **PROV-JSON** d
 
 ## Limitations (Phase 1)
 
-- The structMap is flat — only direct children appear in the logical map. Multi-level hierarchies are still discoverable via the `<dc:source>` URL and the children's own METS files.
+- The structMap is flat - only direct children appear in the logical map. Multi-level hierarchies are still discoverable via the `<dc:source>` URL and the children's own METS files.
 - METS Schematron / XSD validation is not performed server-side; the output targets METS 1.12 but downstream consumers should validate before ingest if strict conformance is required.
 - File checksums are emitted with `CHECKSUMTYPE="SHA-256"` only. Multi-algorithm digests are tracked in the roadmap but not in Phase 1.
 

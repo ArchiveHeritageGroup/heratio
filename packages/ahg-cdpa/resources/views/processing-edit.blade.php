@@ -44,13 +44,7 @@
                             <label class="form-label">{{ __('Category') }}</label>
                             <select name="category" class="form-select">
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="hr" {{ ($activity->category ?? '') === 'hr' ? 'selected' : '' }}>{{ __('HR/Employment') }}</option>
-                                <option value="customer" {{ ($activity->category ?? '') === 'customer' ? 'selected' : '' }}>{{ __('Customer Data') }}</option>
-                                <option value="marketing" {{ ($activity->category ?? '') === 'marketing' ? 'selected' : '' }}>{{ __('Marketing') }}</option>
-                                <option value="research" {{ ($activity->category ?? '') === 'research' ? 'selected' : '' }}>{{ __('Research') }}</option>
-                                <option value="operations" {{ ($activity->category ?? '') === 'operations' ? 'selected' : '' }}>{{ __('Operations') }}</option>
-                                <option value="archive" {{ ($activity->category ?? '') === 'archive' ? 'selected' : '' }}>{{ __('Archives') }}</option>
-                                <option value="other" {{ ($activity->category ?? '') === 'other' ? 'selected' : '' }}>{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $cdpaOptions['category'] ?? [], 'selected' => $activity->category ?? ''])
                             </select>
                         </div>
                         <div class="col-12">
@@ -65,12 +59,7 @@
                             <label class="form-label">{{ __('Legal Basis') }} <span class="text-danger">*</span></label>
                             <select name="legal_basis" class="form-select" required>
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="consent" {{ ($activity->legal_basis ?? '') === 'consent' ? 'selected' : '' }}>{{ __('Consent') }}</option>
-                                <option value="contract" {{ ($activity->legal_basis ?? '') === 'contract' ? 'selected' : '' }}>{{ __('Contractual Necessity') }}</option>
-                                <option value="legal_obligation" {{ ($activity->legal_basis ?? '') === 'legal_obligation' ? 'selected' : '' }}>{{ __('Legal Obligation') }}</option>
-                                <option value="vital_interest" {{ ($activity->legal_basis ?? '') === 'vital_interest' ? 'selected' : '' }}>{{ __('Vital Interest') }}</option>
-                                <option value="public_interest" {{ ($activity->legal_basis ?? '') === 'public_interest' ? 'selected' : '' }}>{{ __('Public Interest') }}</option>
-                                <option value="legitimate_interest" {{ ($activity->legal_basis ?? '') === 'legitimate_interest' ? 'selected' : '' }}>{{ __('Legitimate Interest') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $cdpaOptions['legal_basis'] ?? [], 'selected' => $activity->legal_basis ?? ''])
                             </select>
                         </div>
                         <div class="col-md-6">

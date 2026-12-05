@@ -272,14 +272,14 @@
           @if($submission->status === 'approved' && $isAdmin)
             <a href="{{ route('researcher.publish', ['id' => $submission->id]) }}"
                class="btn atom-btn-white">
-              <i class="bi bi-globe me-1"></i>{{ __('Publish to AtoM') }}
+              <i class="bi bi-globe me-1"></i>{{ __('Publish to the catalogue') }}
             </a>
           @endif
 
           @if($submission->status === 'published')
             <div class="alert alert-success mb-0">
               <i class="bi bi-check-circle me-1"></i>
-              {{ __('This submission has been published to AtoM to Heratio.') }}
+              {{ __('This submission has been published to the catalogue.') }}
             </div>
           @endif
         </div>

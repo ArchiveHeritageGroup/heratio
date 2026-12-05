@@ -21,7 +21,7 @@
     </section>
   @endif
 
-  {{-- Browse by — labels go through __() so lang/{locale}.json + setting_i18n
+  {{-- Browse by - labels go through __() so lang/{locale}.json + setting_i18n
        overrides apply (no per-locale menu_i18n inserts needed). --}}
   @if($browseItems->isNotEmpty())
     <section class="card mb-3">
@@ -62,7 +62,7 @@
     // marketplace hero + featured carousel can render between the new hero copy
     // (top half) and the legacy AHG feature list (bottom half). If the marker
     // isn't present, the whole page renders in $heroPart and $featuresPart is
-    // empty — preserves the old single-block behaviour for other static pages.
+    // empty - preserves the old single-block behaviour for other static pages.
     $homeParts = $page ? preg_split('/<!--\s*HERATIO_MIDPAGE\s*-->/', (string) ($page->content ?? ''), 2) : [''];
     $heroPart = $homeParts[0] ?? '';
     $featuresPart = $homeParts[1] ?? '';
@@ -84,7 +84,7 @@
     </div>
   @endif
 
-  {{-- Marketplace hero CTA — only when ahgMarketplacePlugin is enabled --}}
+  {{-- Marketplace hero CTA - only when ahgMarketplacePlugin is enabled --}}
   @if(\AhgCore\Services\MenuService::marketplaceEnabled())
   <section class="marketplace-hero rounded shadow-sm mb-4 p-4"
            style="background:linear-gradient(135deg, var(--ahg-primary, #1d6a52) 0%, var(--ahg-secondary, #134537) 100%); color:#fff;">
@@ -277,7 +277,7 @@
     </style>
   @endif
 
-  {{-- Static page features list (bottom half — only when HERATIO_MIDPAGE marker
+  {{-- Static page features list (bottom half - only when HERATIO_MIDPAGE marker
        is present in the static_page content). --}}
   @if($page && $featuresPart !== '')
     <div class="page p-3">

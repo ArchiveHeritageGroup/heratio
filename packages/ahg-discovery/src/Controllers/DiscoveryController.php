@@ -555,7 +555,9 @@ class DiscoveryController extends Controller
             ->where('ioi.title', 'like', "%{$query}%")
             ->where('ioi.id', '!=', 1)
             // Guests: published-only, no draft-title suggestions to anon (#1367).
-            ->when(! auth()->check(), fn ($q) => $q->whereExists(function ($s) {
+            // Restricted records (ICIP, ODRL, embargo, classification) are left out for non-staff.
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'ioi.id'))
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($q) => $q->whereExists(function ($s) {
                 $s->select(DB::raw(1))->from('status as pub_st')
                     ->whereColumn('pub_st.object_id', 'ioi.id')
                     ->where('pub_st.type_id', 158)->where('pub_st.status_id', 160);

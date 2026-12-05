@@ -48,7 +48,7 @@ publication status are updated together.
 
 ## How to use
 
-1. Log in with an account that has edit rights (the route requires `auth` plus the `acl:update` permission — it is not restricted to administrators).
+1. Log in with an account that has edit rights (the route requires `auth` plus the `acl:update` permission - it is not restricted to administrators).
 2. Open the Dublin Core editor for a record at
    **`/admin/dc-manage/edit/{slug}`**, where `{slug}` is the record's slug.
 3. Work through the sections:

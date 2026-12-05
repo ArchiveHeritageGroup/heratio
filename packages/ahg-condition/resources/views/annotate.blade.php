@@ -34,7 +34,7 @@
         <li class="breadcrumb-item"><a href="{{ url('/'.$conditionCheck->slug) }}">{{ $conditionCheck->identifier ?? '' }}</a></li>
       @endif
       @if(!empty($photo->condition_check_id))
-        <li class="breadcrumb-item"><a href="{{ url('/condition/check/'.$photo->condition_check_id.'/photos') }}">{{ __('Condition Photos') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('condition.photos', $photo->condition_check_id) }}">{{ __('Condition Photos') }}</a></li>
       @endif
       <li class="breadcrumb-item active">{{ __('Annotate') }}</li>
     </ol>
@@ -74,7 +74,7 @@
 <div class="row mb-3">
   <div class="col">
     @if(!empty($photo->condition_check_id))
-      <a href="{{ url('/condition/check/'.$photo->condition_check_id.'/photos') }}" class="btn btn-outline-secondary">
+      <a href="{{ route('condition.photos', $photo->condition_check_id) }}" class="btn btn-outline-secondary">
         <i class="fas fa-arrow-left me-1"></i> {{ __('Back to Photos') }}
       </a>
     @endif

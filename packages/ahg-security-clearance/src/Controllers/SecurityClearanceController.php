@@ -278,7 +278,7 @@ class SecurityClearanceController extends Controller
      */
     public function twoFactor(Request $request)
     {
-        $returnUrl = $request->input('return', '/');
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', '/'));
         $userId = (int) auth()->id();
         $hasTotp = $this->totp->userHasMfa($userId);
         $hasPasskey = $this->webauthn->userHasCredential($userId);
@@ -314,7 +314,7 @@ class SecurityClearanceController extends Controller
      */
     public function twoFactorChooser(Request $request)
     {
-        $returnUrl = $request->input('return', '/');
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', '/'));
         $userId = (int) auth()->id();
 
         return view('ahg-security-clearance::webauthn.chooser', [
@@ -337,7 +337,7 @@ class SecurityClearanceController extends Controller
 
         $userId = auth()->id();
         $code = trim($request->input('code'));
-        $returnUrl = $request->input('return', $request->session()->pull('mfa_return_url', '/'));
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', $request->session()->pull('mfa_return_url', '/')));
 
         if (! $this->totp->verifyCode($userId, $code)) {
             \Log::info('mfa.verify.failed', ['user_id' => $userId, 'ip' => $request->ip()]);
@@ -379,7 +379,7 @@ class SecurityClearanceController extends Controller
     public function setupTwoFactor(Request $request)
     {
         $userId = auth()->id();
-        $returnUrl = $request->input('return', '/');
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', '/'));
 
         if ($this->totp->userHasMfa($userId)) {
             return redirect($returnUrl)
@@ -412,7 +412,7 @@ class SecurityClearanceController extends Controller
 
         $userId = auth()->id();
         $code = trim($request->input('code'));
-        $returnUrl = $request->input('return', '/');
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', '/'));
 
         $result = $this->totp->confirmEnrolment($userId, $code);
 
@@ -435,7 +435,7 @@ class SecurityClearanceController extends Controller
     public function showRecoveryCodes(Request $request)
     {
         $codes = $request->session()->get('mfa_recovery_codes', []);
-        $returnUrl = $request->input('return', '/');
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', '/'));
 
         return view('ahg-security-clearance::twofactor.recovery-codes', [
             'codes' => $codes,
@@ -452,7 +452,7 @@ class SecurityClearanceController extends Controller
     public function regenerateRecoveryCodes(Request $request)
     {
         $userId = auth()->id();
-        $returnUrl = $request->input('return', '/');
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', '/'));
 
         $codes = $this->totp->regenerateRecoveryCodes($userId);
         if (empty($codes)) {

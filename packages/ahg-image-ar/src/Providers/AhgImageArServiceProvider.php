@@ -34,10 +34,11 @@ class AhgImageArServiceProvider extends ServiceProvider
             \AhgImageAr\Commands\ImageArCommand::class,
         ]);
 
-        $this->ensureInstalled();
+        // Install/seed check once per release (ReleaseOnce), not per request.
+        \AhgCore\Support\ReleaseOnce::run('image-ar-install', fn () => $this->ensureInstalled());
     }
 
-    protected function ensureInstalled(): void
+    protected function ensureInstalled(): bool
     {
         try {
             if (! Schema::hasTable('image_ar_settings') || ! Schema::hasTable('object_image_ar')) {
@@ -47,8 +48,12 @@ class AhgImageArServiceProvider extends ServiceProvider
             if (DB::table('image_ar_settings')->count() === 0) {
                 DB::unprepared(file_get_contents(__DIR__.'/../../database/seed_settings.sql'));
             }
+
+            return true;
         } catch (\Throwable $e) {
             \Log::warning('[ahg-image-ar] install/seed failed: '.$e->getMessage());
+
+            return false;
         }
     }
 

@@ -1,6 +1,6 @@
 > Heratio Help Center article. Category: Browse & Search.
 
-# PageIndex Discovery — LLM-Powered Search
+# PageIndex Discovery - LLM-Powered Search
 
 ## What is PageIndex?
 
@@ -82,7 +82,7 @@ Each indexed record shows:
 - **LLM**: Ollama running locally at 192.168.0.112:11434
 - **Model**: llama3.1:8b (configurable)
 - **No external API calls**: All processing happens on the local network
-- **No vector database**: No Qdrant, no embeddings — pure reasoning
+- **No vector database**: No Qdrant, no embeddings - pure reasoning
 - **Storage**: Trees stored as JSON in the ahg_pageindex_tree table
 - **Query logging**: All queries logged to ahg_pageindex_query_log for analytics
 

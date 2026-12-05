@@ -16,7 +16,7 @@ The dashboard displays tiles for all available settings pages, grouped by functi
 
 ---
 
-## Settings Pages — Complete Reference
+## Settings Pages - Complete Reference
 
 ### Core Settings (AtoM scope cards)
 
@@ -96,7 +96,7 @@ Read-aloud of a PDF works only for a PDF the visitor may open. For a draft or re
 
 All enumerated values (statuses, types, grades) are managed via the Dropdown Manager at `/admin/settings/dropdown`.
 
-**Never hardcode select options** — always use the `ahg_dropdown` table via the Dropdown Manager.
+**Never hardcode select options** - always use the `ahg_dropdown` table via the Dropdown Manager.
 
 ---
 

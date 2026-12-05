@@ -41,9 +41,7 @@
     <div class="col-md-2">
       <select name="edi_type" class="form-select form-select-sm">
         <option value="">{{ __('All types') }}</option>
-        @foreach(['EANCOM','X12','UN/EDIFACT','CUSTOM'] as $t)
-          <option value="{{ $t }}" {{ request('edi_type')==$t ? 'selected' : '' }}>{{ $t }}</option>
-        @endforeach
+        @include('ahg-core::components.dropdown-options', ['options' => $ediOptions['edi_type'] ?? [], 'selected' => request('edi_type')])
       </select>
     </div>
     <div class="col-md-2">

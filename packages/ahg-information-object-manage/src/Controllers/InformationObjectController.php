@@ -1144,6 +1144,8 @@ class InformationObjectController extends Controller
         \AhgCore\Services\DeliveryLog::view((int) $io->id); // heratio#1739/#1772: counted where delivered
         return view(\AhgCore\Services\SettingHelper::resolveObjectTemplateView('informationobject', 'ahg-io-manage::show', 'isad', $io->display_standard_id ?? null), [
             'io' => $io,
+            // PREMIS rights block, read in a fixed number of queries (shared with the library page).
+            'premisRights' => \AhgCore\Services\RecordPageDataService::premisRights((int) $io->id, app()->getLocale()),
             'dacsExt' => $dacsExt,
             'radExt'  => $radExt,
             'modsExt' => $modsExt,

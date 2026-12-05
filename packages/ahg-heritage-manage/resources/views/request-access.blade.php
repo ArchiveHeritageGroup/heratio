@@ -18,7 +18,7 @@
     <h1><i class="fas fa-key me-2"></i>{{ __('Request Access') }}</h1>
 
     @if(!auth()->check())
-    <div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i><strong>{{ __('Login Required') }}</strong><br>{{ __('You must be logged in to request access.') }} <a href="{{ route('user.login') }}" class="alert-link">{{ __('Login here') }}</a></div>
+    <div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i><strong>{{ __('Login Required') }}</strong><br>{{ __('You must be logged in to request access.') }} <a href="{{ route('login') }}" class="alert-link">{{ __('Login here') }}</a></div>
     @else
     <form method="post">@csrf
       <div class="card border-0 shadow-sm mb-4">

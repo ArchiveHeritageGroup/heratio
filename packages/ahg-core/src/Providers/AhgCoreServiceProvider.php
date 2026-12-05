@@ -108,6 +108,11 @@ class AhgCoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Package PHP migrations (only *.php run; the .sql files beside them are
+        // applied by the installer). Each one guards with hasTable, so it is safe on
+        // databases where the table already exists.
+        $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
+
         // Afrikaans relative times: the date library's own Afrikaans says
         // "1 sekond gelede"; the singular is "sekonde".
         // Applied after each locale switch: switching reloads the library's own file.
@@ -701,13 +706,20 @@ class AhgCoreServiceProvider extends ServiceProvider
                     \Illuminate\Support\Facades\DB::unprepared($sql);
                 }
             }
-            if (\Illuminate\Support\Facades\Schema::hasTable('ahg_dropdown')
-                && ! \Illuminate\Support\Facades\DB::table('ahg_dropdown')->where('taxonomy', 'capture_queue_status')->exists()) {
-                $seed = file_get_contents(__DIR__.'/../../database/seed_capture_queue_dropdowns.sql');
-                if (is_string($seed) && trim($seed) !== '') {
-                    \Illuminate\Support\Facades\DB::unprepared($seed);
+            // Asked once per release (ReleaseOnce), not on every request.
+            \AhgCore\Support\ReleaseOnce::run('core-dropdown-capture_queue_status', function () {
+                if (! \Illuminate\Support\Facades\Schema::hasTable('ahg_dropdown')) {
+                    return false;
                 }
-            }
+                if (! \Illuminate\Support\Facades\DB::table('ahg_dropdown')->where('taxonomy', 'capture_queue_status')->exists()) {
+                    $seed = file_get_contents(__DIR__.'/../../database/seed_capture_queue_dropdowns.sql');
+                    if (is_string($seed) && trim($seed) !== '') {
+                        \Illuminate\Support\Facades\DB::unprepared($seed);
+                    }
+                }
+
+                return true;
+            });
         } catch (\Throwable $e) {
             \Log::warning('[ahg-core] ahg_capture_queue install failed: '.$e->getMessage());
         }
@@ -753,13 +765,20 @@ class AhgCoreServiceProvider extends ServiceProvider
                     \Illuminate\Support\Facades\DB::unprepared($sql);
                 }
             }
-            if (\Illuminate\Support\Facades\Schema::hasTable('ahg_dropdown')
-                && ! \Illuminate\Support\Facades\DB::table('ahg_dropdown')->where('taxonomy', 'assessment_model')->exists()) {
-                $seed = file_get_contents(__DIR__.'/../../database/seed_preservation_self_assessment_dropdowns.sql');
-                if (is_string($seed) && trim($seed) !== '') {
-                    \Illuminate\Support\Facades\DB::unprepared($seed);
+            // Asked once per release (ReleaseOnce), not on every request.
+            \AhgCore\Support\ReleaseOnce::run('core-dropdown-assessment_model', function () {
+                if (! \Illuminate\Support\Facades\Schema::hasTable('ahg_dropdown')) {
+                    return false;
                 }
-            }
+                if (! \Illuminate\Support\Facades\DB::table('ahg_dropdown')->where('taxonomy', 'assessment_model')->exists()) {
+                    $seed = file_get_contents(__DIR__.'/../../database/seed_preservation_self_assessment_dropdowns.sql');
+                    if (is_string($seed) && trim($seed) !== '') {
+                        \Illuminate\Support\Facades\DB::unprepared($seed);
+                    }
+                }
+
+                return true;
+            });
         } catch (\Throwable $e) {
             \Log::warning('[ahg-core] preservation_self_assessment install failed: '.$e->getMessage());
         }
@@ -798,13 +817,20 @@ class AhgCoreServiceProvider extends ServiceProvider
                     });
                 }
             }
-            if (\Illuminate\Support\Facades\Schema::hasTable('ahg_dropdown')
-                && ! \Illuminate\Support\Facades\DB::table('ahg_dropdown')->where('taxonomy', 'warc_capture_status')->exists()) {
-                $seed = file_get_contents(__DIR__.'/../../database/seed_warc_capture_dropdowns.sql');
-                if (is_string($seed) && trim($seed) !== '') {
-                    \Illuminate\Support\Facades\DB::unprepared($seed);
+            // Asked once per release (ReleaseOnce), not on every request.
+            \AhgCore\Support\ReleaseOnce::run('core-dropdown-warc_capture_status', function () {
+                if (! \Illuminate\Support\Facades\Schema::hasTable('ahg_dropdown')) {
+                    return false;
                 }
-            }
+                if (! \Illuminate\Support\Facades\DB::table('ahg_dropdown')->where('taxonomy', 'warc_capture_status')->exists()) {
+                    $seed = file_get_contents(__DIR__.'/../../database/seed_warc_capture_dropdowns.sql');
+                    if (is_string($seed) && trim($seed) !== '') {
+                        \Illuminate\Support\Facades\DB::unprepared($seed);
+                    }
+                }
+
+                return true;
+            });
         } catch (\Throwable $e) {
             \Log::warning('[ahg-core] warc_capture install failed: '.$e->getMessage());
         }

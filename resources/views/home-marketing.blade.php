@@ -97,7 +97,7 @@
     </a>
   </section>
 
-  {{-- #1323 Featured walkthroughs strip — curated 3D twins, incl. Lost Places. --}}
+  {{-- #1323 Featured walkthroughs strip - curated 3D twins, incl. Lost Places. --}}
   <section class="container pt-2">
     <div class="row g-2">
       <div class="col-12 col-md-6">

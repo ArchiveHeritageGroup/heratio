@@ -36,7 +36,7 @@ Route::get('/ahgVoice/getSettings', [VoiceController::class, 'getSettings'])->na
 // the speech API). Public like voice search itself; sign-in, size, type and rate
 // limits are enforced in the controller from the voice_stt_* settings.
 Route::get('/voice/stt/config', [\AhgCore\Controllers\VoiceSttController::class, 'config'])->name('voice.stt.config');
-Route::post('/voice/stt', [\AhgCore\Controllers\VoiceSttController::class, 'transcribe'])->name('voice.stt.transcribe');
+Route::post('/voice/stt', [\AhgCore\Controllers\VoiceSttController::class, 'transcribe'])->name('voice.stt.transcribe')->middleware('throttle:10,1');
 
 // IIIF viewer settings endpoint (closes audit issue #81). The master
 // layout injects window.AHG_IIIF synchronously so the viewer init can
@@ -237,7 +237,7 @@ Route::match(['get', 'post'], '/ask-the-collection/ask', [\AhgCore\Controllers\A
 // archival-record catch-all in ahg-information-object-manage (that route only ever matches ONE path
 // segment via its '[a-z0-9][a-z0-9-]*$' constraint). The POST ajax route is registered BEFORE the
 // GET show route so '/record/translate' is never captured as an {idOrSlug} value.
-Route::post('/record/translate', [\AhgCore\Controllers\MultilingualController::class, 'translateAjax'])->name('record.translate.ajax');
+Route::post('/record/translate', [\AhgCore\Controllers\MultilingualController::class, 'translateAjax'])->name('record.translate.ajax')->middleware('throttle:10,1'); // each call costs a machine translation
 Route::get('/record/{idOrSlug}/translate', [\AhgCore\Controllers\MultilingualController::class, 'show'])
     ->where('idOrSlug', '[A-Za-z0-9][A-Za-z0-9_-]*')->name('record.translate');
 
@@ -271,7 +271,7 @@ Route::post('/reading-language', [\AhgCore\Controllers\ReadingLanguageController
 // and wins the match (first-registered route wins). The POST translate route is
 // MULTI-SEGMENT, so it can never be captured as a /{slug} value either way.
 Route::get('/language-coverage', [\AhgCore\Controllers\LanguageCoverageController::class, 'index'])->name('language-coverage.index');
-Route::post('/language-coverage/translate', [\AhgCore\Controllers\LanguageCoverageController::class, 'translate'])->name('language-coverage.translate');
+Route::post('/language-coverage/translate', [\AhgCore\Controllers\LanguageCoverageController::class, 'translate'])->name('language-coverage.translate')->middleware('throttle:10,1');
 
 // heratio#1211 - universal multilingual access (north-star NEXT slice): a standalone,
 // shareable public "READ THIS RECORD IN YOUR LANGUAGE" page. It shows a PUBLISHED
@@ -299,7 +299,7 @@ Route::post('/language-coverage/translate', [\AhgCore\Controllers\LanguageCovera
 //                                  '/read/translate'-style path can never be captured as
 //                                  an {idOrSlug} value.
 Route::post('/read/{idOrSlug}/translate', [\AhgCore\Controllers\ReadInLanguageController::class, 'translate'])
-    ->where('idOrSlug', '[A-Za-z0-9][A-Za-z0-9_-]*')->name('read-in-language.translate');
+    ->where('idOrSlug', '[A-Za-z0-9][A-Za-z0-9_-]*')->name('read-in-language.translate')->middleware('throttle:10,1');
 Route::get('/read/{idOrSlug}', [\AhgCore\Controllers\ReadInLanguageController::class, 'show'])
     ->where('idOrSlug', '[A-Za-z0-9][A-Za-z0-9_-]*')->name('read-in-language.show');
 

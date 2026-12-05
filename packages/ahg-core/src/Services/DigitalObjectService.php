@@ -50,10 +50,6 @@ class DigitalObjectService
 
     const MEDIA_OTHER = 139;
 
-    // Upload base directory
-    /** @deprecated Use config('heratio.uploads_path') - kept as fallback only */
-    const UPLOAD_DIR = '/mnt/nas/heratio/archive';
-
     /**
      * Security deny-list: browser-executable / server-executable extensions
      * that must never be accepted as a digital object. These are served
@@ -224,7 +220,7 @@ class DigitalObjectService
         if (! $digitalObject || empty($digitalObject->name)) {
             return null;
         }
-        $uploads = rtrim((string) config('heratio.uploads_path', self::UPLOAD_DIR), '/');
+        $uploads = rtrim((string) config('heratio.uploads_path'), '/');
         $storage = rtrim((string) config('heratio.storage_path', '/mnt/nas/heratio'), '/');
         $rawPath = ltrim((string) $digitalObject->path, '/');
 
@@ -385,7 +381,7 @@ class DigitalObjectService
         // the DB web path ($webPath = '/uploads/r/<id>/') and the nginx /uploads
         // alias + IIIF delegates. Without the 'r/' the files landed in
         // uploads/<id>/ while the DB/viewer expected uploads/r/<id>/ -> 404.
-        $uploadDir = config('heratio.uploads_path', self::UPLOAD_DIR).'/r/'.$objectId;
+        $uploadDir = config('heratio.uploads_path').'/r/'.$objectId;
         if (! is_dir($uploadDir)) {
             mkdir($uploadDir, 0775, true);
         }
@@ -629,7 +625,7 @@ class DigitalObjectService
             // empty - it can be shared with the record's other digital objects).
             $master = $objects->firstWhere('usage_id', self::USAGE_MASTER) ?: $objects->first();
             if ($master && ! empty($master->object_id)) {
-                $uploads = rtrim((string) config('heratio.uploads_path', self::UPLOAD_DIR), '/');
+                $uploads = rtrim((string) config('heratio.uploads_path'), '/');
                 foreach ([$uploads.'/r/'.$master->object_id, $uploads.'/'.$master->object_id] as $dir) {
                     if (is_dir($dir) && count(scandir($dir)) <= 2) {
                         @rmdir($dir);
@@ -1400,7 +1396,7 @@ class DigitalObjectService
         // upload()/generateImageDerivatives. Without it is_file() always missed
         // and this no-op'd, so masters created outside upload() (e.g. the
         // multiFileUpload import) never got derivatives.
-        $uploadDir = config('heratio.uploads_path', self::UPLOAD_DIR).'/r/'.$master->object_id;
+        $uploadDir = config('heratio.uploads_path').'/r/'.$master->object_id;
         $masterPath = $uploadDir.'/'.$master->name;
         if (! is_file($masterPath)) {
             return;
@@ -1486,7 +1482,7 @@ class DigitalObjectService
         // the DB web path ($webPath = '/uploads/r/<id>/') and the nginx /uploads
         // alias + IIIF delegates. Without the 'r/' the files landed in
         // uploads/<id>/ while the DB/viewer expected uploads/r/<id>/ -> 404.
-        $uploadDir = config('heratio.uploads_path', self::UPLOAD_DIR).'/r/'.$objectId;
+        $uploadDir = config('heratio.uploads_path').'/r/'.$objectId;
 
         // Load source image. GD (and getimagesize) CANNOT read TIFF, so a TIFF
         // master would otherwise get NO browser-viewable derivative and render

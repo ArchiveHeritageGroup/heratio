@@ -1,5 +1,5 @@
 {{--
-  Spectrum / Collections - collections management settings
+  Collections procedures - collections management settings
   Cloned from AtoM ahgSettingsPlugin section.blade.php @case('spectrum')
 
   @copyright  Johan Pieterse / Plain Sailing
@@ -15,7 +15,7 @@
 
 @section('title-block')
 <h1><i class="fas fa-archive me-2"></i>{{ __('Museum / Collections') }}</h1>
-<p class="text-muted">{{ __('Spectrum collections management procedures') }}</p>
+<p class="text-muted">{{ __('Collections management procedures') }}</p>
 @endsection
 
 @section('content')

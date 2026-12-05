@@ -4,12 +4,12 @@ use AhgAccessionManage\Controllers\AccessionController;
 use AhgDonorManage\Controllers\DonorController;
 use Illuminate\Support\Facades\Route;
 
-// Accession create form requires auth
-Route::middleware('auth')->group(function () {
+// Accession create form: staff only (administrator, editor, contributor)
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/accession/add', [AccessionController::class, 'create'])->name('accession.create');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/accession/browse', [AccessionController::class, 'browse'])->name('accession.browse');
     Route::post('/accession/add', [AccessionController::class, 'store'])->name('accession.store')->middleware('acl:create');
     Route::get('/accession/{slug}/edit', [AccessionController::class, 'edit'])->name('accession.edit');
@@ -98,11 +98,11 @@ Route::middleware('admin')->group(function () {
 // Accession records hold donor contact PII (address/email/phone) + acquisition
 // terms and have no publication-status concept - staff-only. Gate the show page
 // under auth so anon can't read donor PII (#1381, web twin of #1370/#1377).
-Route::get('/accession/{slug}', [AccessionController::class, 'show'])->name('accession.show')->middleware('auth');
+Route::get('/accession/{slug}', [AccessionController::class, 'show'])->name('accession.show')->middleware(['auth', 'staff']);
 
 // Donor typeahead/lookup for the accession edit form - gate under auth so anon
 // can't enumerate donor names/ids (#1381).
-Route::middleware(['web', 'auth'])->group(function () {
+Route::middleware(['web', 'auth', 'staff'])->group(function () {
 
     // Donor typeahead for the "Related donor" modal. Returns an HTML table
     // consumed by the YUI form-autocomplete widget (TYPE_HTMLTABLE), not JSON.

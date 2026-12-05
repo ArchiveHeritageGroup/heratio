@@ -65,7 +65,8 @@
 
   <hr class="my-4">
 
-  {{-- User Registration --}}
+  {{-- User Registration (only when an administrator has turned it on) --}}
+  @if (\App\Auth\SecuritySettings::registrationEnabled())
   <div class="card border-primary mb-3">
     <div class="card-body text-center">
       <h5 class="card-title"><i class="fas fa-user-plus text-primary me-2"></i>{{ __('New User?') }}</h5>
@@ -77,6 +78,7 @@
       </a>
     </div>
   </div>
+  @endif
 
   {{-- Researcher Registration --}}
   <div class="card border-success mb-3">

@@ -50,7 +50,7 @@ class MultilingualController extends Controller
         $record = $this->service->resolve($idOrSlug);
 
         // Unknown record, or unpublished + anonymous viewer -> 404 (no leak).
-        if ($record === null || (! $record['published'] && ! Auth::check())) {
+        if ($record === null || ! $this->service->viewerMayRead((int) $record['id'])) {
             abort(404);
         }
 
@@ -112,7 +112,7 @@ class MultilingualController extends Controller
         $objectId = (int) $data['object_id'];
 
         // Publication gate - a draft must never be exposed to the public.
-        if (! $this->service->isPublished($objectId) && ! Auth::check()) {
+        if (! $this->service->viewerMayRead($objectId)) {
             abort(404);
         }
 

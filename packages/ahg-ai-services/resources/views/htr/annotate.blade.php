@@ -29,14 +29,9 @@
       <div class="col-md-4">
         <div class="input-group input-group-sm">
           <select id="folder-preset" class="form-select form-select-sm">
-            <option value="/usr/share/nginx/heratio/FamilySearch" selected>{{ __('FamilySearch (all)') }}</option>
-            <option value="/usr/share/nginx/heratio/FamilySearch/1898">{{ __('FamilySearch / 1898') }}</option>
-            <option value="/usr/share/nginx/heratio/FamilySearch/1904">{{ __('FamilySearch / 1904') }}</option>
-            <option value="/usr/share/nginx/heratio/FamilySearch/1912">{{ __('FamilySearch / 1912') }}</option>
-            <option value="/usr/share/nginx/heratio/FamilySearch/1920">{{ __('FamilySearch / 1920') }}</option>
-            <option value="/usr/share/nginx/heratio/FamilySearch/1930">{{ __('FamilySearch / 1930') }}</option>
-            <option value="/usr/share/nginx/heratio/FamilySearch/wynberg_death_1925-1929">{{ __('Wynberg Deaths 1925-1929 (248)') }}</option>
-            <option value="/tmp">{{ __('Temp (/tmp)') }}</option>
+            @foreach(($folders ?? []) as $folderPath => $folderLabel)
+              <option value="{{ $folderPath }}" @if($loop->first) selected @endif>{{ $folderLabel }}</option>
+            @endforeach
             <option value="type_a">{{ __('Training: Type A') }}</option>
             <option value="type_b">{{ __('Training: Type B') }}</option>
             <option value="type_c">{{ __('Training: Type C') }}</option>

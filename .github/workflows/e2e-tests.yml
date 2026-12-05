@@ -33,6 +33,12 @@ env:
   CACHE_DRIVER: array
   SESSION_DRIVER: array
   QUEUE_CONNECTION: sync
+  # Role passwords for tests/e2e/fixtures/role-credentials.json (the file holds
+  # only ${E2E_...} placeholders). Set these as repository secrets.
+  E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+  E2E_EDITOR_PASSWORD: ${{ secrets.E2E_EDITOR_PASSWORD }}
+  E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+  E2E_RESEARCHER_PASSWORD: ${{ secrets.E2E_RESEARCHER_PASSWORD }}
 
 jobs:
   # ===========================================================================
@@ -72,6 +78,7 @@ jobs:
       - name: Prepare .env.testing (copy template, blank placeholders)
         run: |
           cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
           sed -i "s|<<set in your local .env.testing>>||g" .env.testing
           sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
           # PDO MySQL treats DB_HOST=localhost as "use the unix socket" even

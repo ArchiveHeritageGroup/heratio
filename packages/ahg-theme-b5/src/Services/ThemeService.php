@@ -47,11 +47,14 @@ class ThemeService
         // English regardless of the user's language pick.
         $culture = (string) app()->getLocale();
         $enabledPlugins = MenuService::getEnabledPlugins();
+        $isAdmin = $user ? AclService::isAdministrator($user) : false;
 
         return [
             'user' => $user,
             'isAuthenticated' => (bool) $user,
-            'isAdmin' => $user ? AclService::isAdministrator($user) : false,
+            'isAdmin' => $isAdmin,
+            // Header badge counts + notification bars (cached, one read per request).
+            'pending' => $user ? app(PendingCountsService::class)->forUser($user, $isAdmin) : PendingCountsService::empty(),
             'isEditor' => $user ? AclService::isEditor($user) : false,
             'culture' => $culture,
             'siteTitle' => $this->getSetting('siteTitle', 'Heratio'),

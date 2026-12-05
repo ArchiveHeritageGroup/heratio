@@ -1,0 +1,23 @@
+-- ahg-gallery dropdown seed. Loaded on fresh installs; the values are managed in the
+-- Dropdown Manager (/admin/dropdowns) afterwards.
+
+-- Form vocabularies moved out of hard-coded <option> lists (Dropdown Manager rule, Dec 2026).
+-- Stored values are unchanged; INSERT IGNORE on (taxonomy, code) leaves edited rows alone.
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('gallery_work_type_qualifier', 'Work type qualifier', 'forms_metadata', 'possibly', 'Possibly', 10, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_work_type_qualifier', 'Work type qualifier', 'forms_metadata', 'probably', 'Probably', 20, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_work_type_qualifier', 'Work type qualifier', 'forms_metadata', 'formerly classified as', 'Formerly classified as', 30, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_impression_quality', 'Print impression quality', 'forms_metadata', 'excellent', 'Excellent', 10, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_impression_quality', 'Print impression quality', 'forms_metadata', 'very_good', 'Very good', 20, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_impression_quality', 'Print impression quality', 'forms_metadata', 'good', 'Good', 30, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_impression_quality', 'Print impression quality', 'forms_metadata', 'fair', 'Fair', 40, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_impression_quality', 'Print impression quality', 'forms_metadata', 'poor', 'Poor', 50, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'study_for', 'Study for', 10, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'copy_of', 'Copy of', 20, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'copy_after', 'Copy after', 30, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'pendant_to', 'Pendant to', 40, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'part_of', 'Part of (series)', 50, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'variant_of', 'Variant of', 60, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'model_for', 'Model for', 70, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_relationship_type', 'Related work relationship', 'forms_metadata', 'related_to', 'Related to', 80, 0, 1, NULL, NOW(), NOW());

@@ -73,7 +73,9 @@ class DamService
             ->leftJoin('dam_iptc_metadata as iptc', 'io.id', '=', 'iptc.object_id')
             ->where('io.id', $id)
             // Guests see only published assets (status 158/160) - draft-leak fix (#1358).
-            ->when(! auth()->check(), fn ($q) => $q->whereExists(function ($s) {
+            // Restricted records (ICIP, ODRL, embargo, classification) are left out for non-staff.
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'))
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($q) => $q->whereExists(function ($s) {
                 $s->select(DB::raw(1))->from('status as pub_st')
                     ->whereColumn('pub_st.object_id', 'io.id')
                     ->where('pub_st.type_id', 158)->where('pub_st.status_id', 160);
@@ -179,7 +181,8 @@ class DamService
             ->leftJoin('dam_iptc_metadata as iptc', 'io.id', '=', 'iptc.object_id');
 
         // Guests see only published assets (status 158/160) - draft-leak fix (#1358).
-        if (! auth()->check()) {
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
+            app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($baseQuery, 'io.id');
             $baseQuery->whereExists(function ($s) {
                 $s->select(DB::raw(1))->from('status as pub_st')
                     ->whereColumn('pub_st.object_id', 'io.id')
@@ -713,6 +716,19 @@ class DamService
             'repositories' => $repositories,
             'levels' => $levels,
             'parents' => $parents,
+            // Enumerated vocabularies from the Dropdown Manager (ahg_dropdown).
+            'dropdowns' => [
+                'asset_type' => \AhgCore\Support\DropdownOptions::grouped('dam_asset_type', []),
+                'color_type' => \AhgCore\Support\DropdownOptions::resolve('dam_color_type', []),
+                'license_type' => \AhgCore\Support\DropdownOptions::resolve('dam_iptc_license_type', []),
+                'model_release_status' => \AhgCore\Support\DropdownOptions::resolve('dam_model_release_status', []),
+                'property_release_status' => \AhgCore\Support\DropdownOptions::resolve('dam_property_release_status', []),
+                'version_type' => \AhgCore\Support\DropdownOptions::resolve('version_type', []),
+                'format_type' => \AhgCore\Support\DropdownOptions::grouped('dam_format_type', []),
+                'holding_condition' => \AhgCore\Support\DropdownOptions::resolve('dam_holding_condition', []),
+                'access_status' => \AhgCore\Support\DropdownOptions::resolve('dam_access_status', []),
+                'link_type' => \AhgCore\Support\DropdownOptions::grouped('dam_link_type', []),
+            ],
         ];
     }
 

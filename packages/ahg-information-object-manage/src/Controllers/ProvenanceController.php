@@ -381,7 +381,8 @@ class ProvenanceController extends Controller
 
     /**
      * Stream a stored supporting document. Private by default - only public
-     * documents are anonymously downloadable; everything else needs auth.
+     * documents on published, unrestricted records are downloadable by
+     * visitors; private documents and drafts are for staff.
      */
     public function downloadDocument(int $id)
     {
@@ -390,8 +391,17 @@ class ProvenanceController extends Controller
             abort(404);
         }
 
-        if (!$doc->is_public && !auth()->check()) {
-            abort(403);
+        // Same gate as the record itself (mirrors exportCsv): the ACL read
+        // check on the document's record, then for anyone who is not staff
+        // (administrator, editor, contributor) the record must be published and
+        // unrestricted, and the document must be marked public.
+        $ioId = (int) $doc->information_object_id;
+        abort_unless(\AhgCore\Services\AclService::hasPermission(\Illuminate\Support\Facades\Auth::id(), 'read', $ioId), 403);
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
+            abort_unless(app(\AhgCore\Services\DisclosureGate::class)->allows($ioId), 404);
+            if (! $doc->is_public) {
+                abort(403);
+            }
         }
 
         $disk = \Illuminate\Support\Facades\Storage::disk('local');

@@ -98,7 +98,7 @@
   <div class="d-flex flex-wrap gap-2 mb-4">
     <a href="{{ url('/integrity/schedules') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-clock me-1"></i>{{ __('Schedules') }}</a>
     <a href="{{ url('/integrity/ledger') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-clipboard-list me-1"></i>{{ __('Ledger') }}</a>
-    <a href="{{ url('/integrity/dead-letters') }}" class="btn btn-sm atom-btn-white">
+    <a href="{{ route('integrity.dead-letter') }}" class="btn btn-sm atom-btn-white">
       <i class="fas fa-exclamation-circle me-1"></i>{{ __('Dead Letters') }}
       @if($stats['open_dead_letters'] > 0)
         <span class="badge bg-danger ms-1">{{ number_format($stats['open_dead_letters']) }}</span>

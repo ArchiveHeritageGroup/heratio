@@ -12,11 +12,11 @@ This guide covers what the integration does, how to set it up against an Azure A
 
 Two complementary modes, both backed by the same ingest pipeline:
 
-### Mode A — Manual push (Phase 2.B)
+### Mode A - Manual push (Phase 2.B)
 
 A SharePoint user clicks **Send to Archive** on selected documents in any document library. A dialog opens (delivered via the SharePoint Framework command set), the user picks a target repository + parent description and reviews/edits the metadata, then submits. The system fetches the file via Microsoft Graph using **on-behalf-of** auth (so SharePoint permissions are preserved), creates a description with the digital object attached, and records the pushing user as the actor in the audit trail.
 
-### Mode B — Auto / declare (Phase 2.A)
+### Mode B - Auto / declare (Phase 2.A)
 
 When a Microsoft Purview retention label in a configured allowlist is applied to a SharePoint document, Microsoft Graph fires a webhook to the archive. The archive validates the notification, fetches the document and its metadata, and ingests it automatically using the drive's default repository / parent / sector. Items whose retention label is NOT in the allowlist are ignored.
 
@@ -32,10 +32,10 @@ Both modes share:
 
 | Phase | Includes | Status |
 |-------|----------|--------|
-| Phase 1 — Foundation | Tenant config, drive registration, manual delta sync (`sharepoint:sync`), settings UI | **Implemented** |
-| Phase 2.A — Webhooks (auto / declare) | Subscription lifecycle, webhook receiver, retention mapping, label allowlist filter | **Scaffold complete; runs end-to-end against a real tenant once the AAD app is registered** |
-| Phase 2.B — Manual push | SPFx command set, AAD JWT validation, OBO file fetch, user mapping admin | **Scaffold complete; SPFx package needs `gulp bundle`; user provisioning needs platform-specific wiring** |
-| Phase 3 — Discovery surfaces | Federated search tab, M365 Microsoft Search connector | **Package-owned SharePoint search live** at `/sharepoint/federated-search` (self-contained, issue #1221 step 2); general cross-peer dispatch via `/federation/search` pending the operator-only dispatcher cutover |
+| Phase 1 - Foundation | Tenant config, drive registration, manual delta sync (`sharepoint:sync`), settings UI | **Implemented** |
+| Phase 2.A - Webhooks (auto / declare) | Subscription lifecycle, webhook receiver, retention mapping, label allowlist filter | **Scaffold complete; runs end-to-end against a real tenant once the AAD app is registered** |
+| Phase 2.B - Manual push | SPFx command set, AAD JWT validation, OBO file fetch, user mapping admin | **Scaffold complete; SPFx package needs `gulp bundle`; user provisioning needs platform-specific wiring** |
+| Phase 3 - Discovery surfaces | Federated search tab, M365 Microsoft Search connector | **Package-owned SharePoint search live** at `/sharepoint/federated-search` (self-contained, issue #1221 step 2); general cross-peer dispatch via `/federation/search` pending the operator-only dispatcher cutover |
 
 ---
 
@@ -49,14 +49,14 @@ In your Azure AD admin portal:
 2. **Note the values** you will plug into the archive admin UI:
    - **Directory (tenant) ID**
    - **Application (client) ID**
-3. **Add a client secret**. Note the value — it is shown only once. The archive encrypts it at rest before storing.
+3. **Add a client secret**. Note the value - it is shown only once. The archive encrypts it at rest before storing.
 4. **Add API permissions** (then grant admin consent for each):
    - Microsoft Graph → Application → `Sites.Read.All`
    - Microsoft Graph → Application → `Files.Read.All`
-   - Microsoft Graph → Delegated → `Files.Read.All` *(only needed for Mode A — manual push)*
+   - Microsoft Graph → Delegated → `Files.Read.All` *(only needed for Mode A - manual push)*
 5. **Expose an API** scope on this same app registration *(only needed for Mode A)*:
    - Application ID URI: `api://<client-id>` (default)
-   - Add a scope, e.g. `SharePointPush.Submit` — admin consent required.
+   - Add a scope, e.g. `SharePointPush.Submit` - admin consent required.
 6. **Authorize SharePoint Online** to use it: under **API permissions → SharePoint** the request will appear once SPFx is installed; admin grants consent there.
 
 ### 2. Install the dependency and schema
@@ -72,7 +72,7 @@ composer install
 php artisan sharepoint:install
 ```
 
-`sharepoint:install` is idempotent — safe to re-run after upgrades.
+`sharepoint:install` is idempotent - safe to re-run after upgrades.
 
 ### 3. Configure the tenant in the admin UI
 
@@ -96,7 +96,7 @@ Then go to **SharePoint admin** (`/sharepoint/tenants`) and create a tenant row:
 - Friendly name (e.g., "AHG Production")
 - Tenant ID (from step 1.2)
 - Client ID (from step 1.2)
-- Client secret (from step 1.3) — encrypted on save; the field shows blank on next view.
+- Client secret (from step 1.3) - encrypted on save; the field shows blank on next view.
 
 Verify it works:
 
@@ -113,12 +113,12 @@ At `/sharepoint/drives`:
 1. Pick a SharePoint site (autocomplete browses sites the app has access to).
 2. Pick a document library (drive) within that site.
 3. Set the drive's **sector** (archive / museum / library / gallery / dam) and **default repository / parent description**.
-4. Optionally set the **auto-ingest label allowlist**: a JSON array of compliance tag names, e.g. `["Archive-Permanent", "Records-Manage"]`. When empty/null, Mode B is OFF for this drive (Mode A — manual push — still works). Items whose `_ComplianceTag` is NOT in the list are silently skipped, even if they otherwise qualify.
+4. Optionally set the **auto-ingest label allowlist**: a JSON array of compliance tag names, e.g. `["Archive-Permanent", "Records-Manage"]`. When empty/null, Mode B is OFF for this drive (Mode A - manual push - still works). Items whose `_ComplianceTag` is NOT in the list are silently skipped, even if they otherwise qualify.
 5. Toggle **ingest_enabled**.
 
 Edit the per-drive **column mapping** at `/sharepoint/drives/<id>/mapping`. Map source SharePoint columns (e.g. `Title`, `Author`, `fields._ComplianceTag`) to Heratio target fields (e.g. `title`, `creators`, `_compliance_tag`). Supported transforms: `date_iso`, `html_strip`, `lowercase`, `uppercase`. The `fields.` prefix tells the mapper to read from the listItem fields object rather than the driveItem itself.
 
-### 5. Mode A — install the SPFx package
+### 5. Mode A - install the SPFx package
 
 The SharePoint Framework command set lives at `atom-extensions-catalog/spfx/atom-archive-push/`. Build and install once per tenant:
 
@@ -137,11 +137,11 @@ Then in the SharePoint admin centre:
 3. Install the app on every site that should expose the **Send to Archive** button.
 4. Configure the SPFx command set's tenant properties:
    - `atomBaseUrl` - e.g. `https://your-heratio-host`
-   - `atomTenantId` — the `sharepoint_tenant.id` row created in step 3 (numeric)
+   - `atomTenantId` - the `sharepoint_tenant.id` row created in step 3 (numeric)
 
 The button now appears in the document-library command bar whenever one or more files are selected.
 
-### 6. Mode B — create webhook subscriptions
+### 6. Mode B - create webhook subscriptions
 
 For each ingest-enabled drive that should auto-ingest:
 
@@ -149,7 +149,7 @@ For each ingest-enabled drive that should auto-ingest:
 php artisan sharepoint:subscribe --drive=1
 ```
 
-This creates **two subscriptions** per drive — one on the drive's content (catches file additions/changes) and one on the underlying list (catches retention-label changes that may not surface as content changes). Status visible at `/sharepoint/subscriptions`.
+This creates **two subscriptions** per drive - one on the drive's content (catches file additions/changes) and one on the underlying list (catches retention-label changes that may not surface as content changes). Status visible at `/sharepoint/subscriptions`.
 
 Subscriptions expire (driveItem subscriptions max 30 days). Schedule the renewal cron:
 
@@ -165,14 +165,14 @@ Both entries are also documented under **Admin > AHG Settings > Cron Jobs > Exte
 
 ## Day-to-day usage
 
-### Mode A — pushing manually
+### Mode A - pushing manually
 
 1. Open a SharePoint document library, select one or more files.
 2. Click **Send to Archive** in the command bar.
 3. Review the metadata (prefilled by the column mapping), pick the target repository and parent description, edit any fields that need correction, and submit.
 4. The dialog shows the ingest job ID and polls until completion. The new descriptions appear in Heratio with the digital objects attached.
 
-### Mode B — automatic on label
+### Mode B - automatic on label
 
 1. In SharePoint, apply a retention label that's in the drive's allowlist (e.g., set the label manually, or have a Purview auto-apply policy assign it).
 2. Within ~5 minutes, Microsoft Graph fires a webhook. The archive ingests the document.
@@ -223,10 +223,10 @@ php artisan sharepoint:sync --drive=1 --full
 | Webhook subscription create returns `Subscription validation request failed` | The `Public webhook URL` (admin settings) is not reachable from Microsoft IP space, or returns non-200/text-plain on the validation handshake. The webhook URL must be HTTPS, public, and respond within 10 seconds. |
 | Events stay at `queued` and never advance | Queue worker is not running. Start it: `php artisan queue:work --queue=integrations`. |
 | `skipped_not_allowlisted` for items that should ingest | The drive's `auto_ingest_labels` list does not include the item's `_ComplianceTag` value. Check at `/sharepoint/drives/<id>` and update the allowlist. |
-| `skipped_duplicate` shows up after a Purview policy fires | Idempotency working as intended — the same (drive, item, etag) was already ingested. To force re-ingest, change the etag (edit the file content) or bump `_ComplianceTagWrittenTime`. |
+| `skipped_duplicate` shows up after a Purview policy fires | Idempotency working as intended - the same (drive, item, etag) was already ingested. To force re-ingest, change the etag (edit the file content) or bump `_ComplianceTagWrittenTime`. |
 | Manual push returns `aad_user_not_mapped` | Auto-create is OFF and there is no row in `sharepoint_user_mapping` for this AAD user. Either enable auto-create in settings, or create a mapping row at `/sharepoint/user-mappings`. |
-| Manual push returns `403 Files.Read.All` from Graph | OBO flow failed — the AAD app does not have *delegated* `Files.Read.All` granted, or the user has not consented to the SPFx app. Re-grant in Azure portal. |
-| Subscriptions silently expired and stopped delivering | The renewal cron is not running. Check `/sharepoint/subscriptions` — any sub with `expires_at` in the past needs `sharepoint:subscribe` re-run. |
+| Manual push returns `403 Files.Read.All` from Graph | OBO flow failed - the AAD app does not have *delegated* `Files.Read.All` granted, or the user has not consented to the SPFx app. Re-grant in Azure portal. |
+| Subscriptions silently expired and stopped delivering | The renewal cron is not running. Check `/sharepoint/subscriptions` - any sub with `expires_at` in the past needs `sharepoint:subscribe` re-run. |
 
 ---
 
@@ -255,7 +255,7 @@ There are two ways to run a SharePoint search:
 
 1. **Package-owned search (live now).** Go to `/sharepoint/federated-search`.
    This page runs a Graph search using a tenant from this package's own
-   SharePoint tenant store — no federation peer row needed. If no SharePoint
+   SharePoint tenant store - no federation peer row needed. If no SharePoint
    tenant is configured on the instance, the page shows an honest
    "SharePoint is not configured" panel (HTTP 200, never an error) with a link
    to add a tenant. A JSON variant at `/sharepoint/federated-search.json` lets

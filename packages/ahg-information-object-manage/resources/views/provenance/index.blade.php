@@ -647,8 +647,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var timeline = new ProvenanceTimeline('#provenance-timeline', {
       data: timelineData,
       width: container.offsetWidth || 800,
-      height: 300,
-      onNodeClick: function(node) { console.log('Clicked:', node); }
+      height: 300
     });
 
     window.addEventListener('resize', function() {

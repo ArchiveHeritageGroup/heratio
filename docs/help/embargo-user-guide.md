@@ -2,6 +2,8 @@
 
 # Embargo System - User Guide
 
+> **Who can open the embargo pages (/embargo):** staff only - administrators, editors and contributors. Other signed-in accounts, such as researchers, are refused.
+
 ## What is an Embargo?
 
 An embargo restricts access to archival records for a specified period or indefinitely. This is used to protect sensitive materials, comply with donor agreements, or meet legal requirements.

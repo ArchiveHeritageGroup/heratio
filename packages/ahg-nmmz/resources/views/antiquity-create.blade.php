@@ -49,17 +49,7 @@
               <label class="form-label">{{ __('Object Type') }}</label>
               <select name="object_type" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="ceramic">{{ __('Ceramic') }}</option>
-                <option value="stone">{{ __('Stone Tool/Object') }}</option>
-                <option value="metal">{{ __('Metal Work') }}</option>
-                <option value="bone">{{ __('Bone/Ivory') }}</option>
-                <option value="textile">{{ __('Textile') }}</option>
-                <option value="wooden">{{ __('Wooden') }}</option>
-                <option value="document">{{ __('Document') }}</option>
-                <option value="jewelry">{{ __('Jewelry') }}</option>
-                <option value="sculpture">{{ __('Sculpture') }}</option>
-                <option value="painting">{{ __('Painting') }}</option>
-                <option value="other">{{ __('Other') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['antiquity_object_type'] ?? [], 'selected' => old('object_type')])
               </select>
             </div>
             <div class="col-md-6">
@@ -107,11 +97,7 @@
               <label class="form-label">{{ __('Condition') }}</label>
               <select name="condition_rating" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="excellent">{{ __('Excellent') }}</option>
-                <option value="good">{{ __('Good') }}</option>
-                <option value="fair">{{ __('Fair') }}</option>
-                <option value="poor">{{ __('Poor') }}</option>
-                <option value="fragmentary">{{ __('Fragmentary') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['condition_rating'] ?? [], 'selected' => old('condition_rating')])
               </select>
             </div>
             <div class="col-md-6">

@@ -28,11 +28,11 @@ Budgets are the funds orders spend against, identified by a **budget code** (for
 
 A purchase order records what was ordered from a vendor and tracks it through to receipt.
 
-1. **Create an order** — choose the vendor and the budget it draws from.
-2. **Add order lines** — one line per title/item, with quantity, unit price and the catalogue or bibliographic detail. The line total rolls up into the order total and the budget commitment.
-3. **Move the order through its status** — orders advance through their workflow (for example draft → ordered → received) using the status actions on the order page.
-4. **Receive items** — receive lines individually, or use **Receive all** to mark every line on the order as received in one step. Receiving converts committed spend into actual spend on the budget.
-5. **Write-off** — an order (or its outstanding balance) can be written off when it will not be fulfilled, releasing the commitment from the budget.
+1. **Create an order** - choose the vendor and the budget it draws from.
+2. **Add order lines** - one line per title/item, with quantity, unit price and the catalogue or bibliographic detail. The line total rolls up into the order total and the budget commitment.
+3. **Move the order through its status** - orders advance through their workflow (for example draft → ordered → received) using the status actions on the order page.
+4. **Receive items** - receive lines individually, or use **Receive all** to mark every line on the order as received in one step. Receiving converts committed spend into actual spend on the budget.
+5. **Write-off** - an order (or its outstanding balance) can be written off when it will not be fulfilled, releasing the commitment from the budget.
 
 ## Tips
 

@@ -115,6 +115,23 @@ class DisplayTypeDetector
             DB::table('display_object_config')->where('object_id', $objectId)->delete();
         }
 
+        $type = self::compute($objectId);
+        self::saveType($objectId, $type);
+
+        return $type;
+    }
+
+    /**
+     * The detected type without storing it - for read paths such as the GLAM
+     * browse, so a GET never writes display_object_config.
+     */
+    public static function detectWithoutSaving(int $objectId): string
+    {
+        return $objectId <= 1 ? 'archive' : self::compute($objectId);
+    }
+
+    protected static function compute(int $objectId): string
+    {
         $culture = app()->getLocale();
         $object = DB::table('information_object as io')
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as level', 'io.level_of_description_id', $culture))
@@ -126,16 +143,12 @@ class DisplayTypeDetector
             return 'archive';
         }
 
-        $type = self::detectByDisplayStandard($object->display_standard_id)
+        return self::detectByDisplayStandard($object->display_standard_id)
             ?? self::detectByLevel($object->level_name)
             ?? self::detectByParent($object->parent_id)
             ?? self::detectByEvents($objectId, $culture)
             ?? self::detectByMediaType($objectId, $culture)
             ?? 'archive';
-
-        self::saveType($objectId, $type);
-
-        return $type;
     }
 
     /**

@@ -244,7 +244,7 @@ class CameraBookmarkController extends Controller
         }
 
         try {
-            return DB::table('user_group')
+            return DB::table('acl_user_group')
                 ->where('user_id', $user->id)
                 ->where('group_id', 100)
                 ->exists();

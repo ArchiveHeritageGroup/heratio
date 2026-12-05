@@ -19,15 +19,15 @@ The admin report at **Admin → Fixity / integrity** (`/admin/fixity`) is
 read-only. It shows:
 
 - **Digital objects** in scope (local files only; remote references are excluded).
-- **With checksum baseline** — how many objects carry a stored checksum and
+- **With checksum baseline** - how many objects carry a stored checksum and
   algorithm, so they can be verified, shown as a coverage bar.
-- **Without baseline** — objects that cannot be verified until a checksum is
+- **Without baseline** - objects that cannot be verified until a checksum is
   recorded.
-- **Never verified** — objects with a baseline that have not yet been checked.
-- **Last sweep** — when the most recent verification ran and what it found.
-- **Latest result per object** — a roll-up of match / mismatch / missing file /
+- **Never verified** - objects with a baseline that have not yet been checked.
+- **Last sweep** - when the most recent verification ran and what it found.
+- **Latest result per object** - a roll-up of match / mismatch / missing file /
   skipped (oversize) / error, as labelled CSS bars.
-- **Recent checks** — the most recent individual results.
+- **Recent checks** - the most recent individual results.
 
 The page never runs a verification itself, so it always loads quickly.
 
@@ -58,7 +58,7 @@ is ever changed.
 
 | Result | Meaning |
 |---|---|
-| Match | The file is intact — its checksum matches the baseline. |
+| Match | The file is intact - its checksum matches the baseline. |
 | Mismatch | The file has changed since ingest. Investigate (restore from a known-good copy). |
 | Missing file | No file was found on disk for the object's stored path. |
 | No baseline | The object has no stored checksum to verify against yet. |

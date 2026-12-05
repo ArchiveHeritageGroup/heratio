@@ -137,9 +137,7 @@
               <div class="field-input">
                 <select class="form-select" id="work_type_qualifier" name="work_type_qualifier">
                   <option value="">{{ __('-- Select --') }}</option>
-                  <option value="possibly" @selected(old('work_type_qualifier', $artwork->work_type_qualifier ?? '') === 'possibly')>{{ __('Possibly') }}</option>
-                  <option value="probably" @selected(old('work_type_qualifier', $artwork->work_type_qualifier ?? '') === 'probably')>{{ __('Probably') }}</option>
-                  <option value="formerly classified as" @selected(old('work_type_qualifier', $artwork->work_type_qualifier ?? '') === 'formerly classified as')>{{ __('Formerly classified as') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['work_type_qualifier'] ?? [], 'selected' => old('work_type_qualifier', $artwork->work_type_qualifier ?? '')])
                 </select>
               </div>
               <div class="field-help" id="help-work_type_qualifier" style="display: none;">
@@ -264,13 +262,7 @@
               </div>
               <div class="field-input">
                 <select class="form-select" id="title_type" name="title_type">
-                  <option value="repository" @selected(old('title_type', $artwork->title_type ?? 'repository') === 'repository')>{{ __('Repository') }}</option>
-                  <option value="creator" @selected(old('title_type', $artwork->title_type ?? '') === 'creator')>{{ __('Creator') }}</option>
-                  <option value="inscribed" @selected(old('title_type', $artwork->title_type ?? '') === 'inscribed')>{{ __('Inscribed') }}</option>
-                  <option value="popular" @selected(old('title_type', $artwork->title_type ?? '') === 'popular')>{{ __('Popular') }}</option>
-                  <option value="descriptive" @selected(old('title_type', $artwork->title_type ?? '') === 'descriptive')>{{ __('Descriptive') }}</option>
-                  <option value="former" @selected(old('title_type', $artwork->title_type ?? '') === 'former')>{{ __('Former') }}</option>
-                  <option value="translated" @selected(old('title_type', $artwork->title_type ?? '') === 'translated')>{{ __('Translated') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['title_type'] ?? [], 'selected' => old('title_type', $artwork->title_type ?? 'repository')])
                 </select>
               </div>
               <div class="field-help" id="help-title_type" style="display: none;">
@@ -443,15 +435,7 @@
               <div class="field-input">
                 <select class="form-select" id="attribution_qualifier" name="attribution_qualifier">
                   <option value="">{{ __('(No qualifier)') }}</option>
-                  <option value="attributed_to" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'attributed_to')>{{ __('Attributed to') }}</option>
-                  <option value="workshop_of" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'workshop_of')>{{ __('Workshop of') }}</option>
-                  <option value="studio_of" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'studio_of')>{{ __('Studio of') }}</option>
-                  <option value="circle_of" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'circle_of')>{{ __('Circle of') }}</option>
-                  <option value="school_of" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'school_of')>{{ __('School of') }}</option>
-                  <option value="follower_of" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'follower_of')>{{ __('Follower of') }}</option>
-                  <option value="manner_of" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'manner_of')>{{ __('Manner of') }}</option>
-                  <option value="after" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'after')>{{ __('After') }}</option>
-                  <option value="copy_after" @selected(old('attribution_qualifier', $artwork->attribution_qualifier ?? '') === 'copy_after')>{{ __('Copy after') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['attribution_qualifier'] ?? [], 'selected' => old('attribution_qualifier', $artwork->attribution_qualifier ?? '')])
                 </select>
               </div>
               <div class="field-help" id="help-attribution_qualifier" style="display: none;">
@@ -1274,9 +1258,7 @@
               <div class="field-input">
                 <select class="form-select" id="impression_quality" name="impression_quality">
                   <option value="">{{ __('-- Select --') }}</option>
-                  @foreach(['excellent' => 'Excellent', 'very_good' => 'Very good', 'good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor'] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('impression_quality', $artwork->impression_quality ?? '') == $val)>{{ __($label) }}</option>
-                  @endforeach
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['impression_quality'] ?? [], 'selected' => old('impression_quality', $artwork->impression_quality ?? '')])
                 </select>
               </div>
               <div class="field-help" id="help-impression_quality" style="display: none;">
@@ -1564,9 +1546,7 @@
               <div class="field-input">
                 <select class="form-select" id="relationship_type" name="relationship_type">
                   <option value="">{{ __('-- Select --') }}</option>
-                  @foreach(['study_for' => 'Study for', 'copy_of' => 'Copy of', 'copy_after' => 'Copy after', 'pendant_to' => 'Pendant to', 'part_of' => 'Part of (series)', 'variant_of' => 'Variant of', 'model_for' => 'Model for', 'related_to' => 'Related to'] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('relationship_type', $artwork->relationship_type ?? '') == $val)>{{ __($label) }}</option>
-                  @endforeach
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['relationship_type'] ?? [], 'selected' => old('relationship_type', $artwork->relationship_type ?? '')])
                 </select>
               </div>
               <div class="field-help" id="help-relationship_type" style="display: none;">
@@ -1756,9 +1736,7 @@
                 <label class="form-label">{{ __('Extent unit') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="item_extent_unit" class="form-select">
                   <option value="">{{ __('-- Select --') }}</option>
-                  @foreach(['items' => 'Items', 'pages' => 'Pages', 'folders' => 'Folders', 'boxes' => 'Boxes', 'cm' => 'cm', 'm' => 'metres', 'cubic_m' => 'cubic metres'] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('item_extent_unit', $itemLocation['extent_unit'] ?? '') == $val)>{{ __($label) }}</option>
-                  @endforeach
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['extent_unit'] ?? [], 'selected' => old('item_extent_unit', $itemLocation['extent_unit'] ?? '')])
                 </select>
               </div>
             </div>
@@ -1769,17 +1747,13 @@
                 <label class="form-label">{{ __('Condition') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="item_condition_status" class="form-select">
                   <option value="">{{ __('-- Select --') }}</option>
-                  @foreach(['excellent' => 'Excellent', 'good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor', 'critical' => 'Critical'] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('item_condition_status', $itemLocation['condition_status'] ?? '') == $val)>{{ __($label) }}</option>
-                  @endforeach
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['condition_status'] ?? [], 'selected' => old('item_condition_status', $itemLocation['condition_status'] ?? '')])
                 </select>
               </div>
               <div class="col-md-3">
                 <label class="form-label">{{ __('Access status') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="item_access_status" class="form-select">
-                  @foreach(['available' => 'Available', 'in_use' => 'In Use', 'restricted' => 'Restricted', 'offsite' => 'Offsite', 'missing' => 'Missing'] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('item_access_status', $itemLocation['access_status'] ?? 'available') == $val)>{{ __($label) }}</option>
-                  @endforeach
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['access_status'] ?? [], 'selected' => old('item_access_status', $itemLocation['access_status'] ?? 'available')])
                 </select>
               </div>
               <div class="col-md-6">

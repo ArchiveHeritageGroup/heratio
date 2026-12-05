@@ -44,10 +44,7 @@
             <div class="col-md-6">
               <label class="form-label">{{ __('Applicant Type') }}</label>
               <select name="applicant_type" class="form-select">
-                <option value="individual">{{ __('Individual') }}</option>
-                <option value="institution">{{ __('Institution/Museum') }}</option>
-                <option value="dealer">{{ __('Art Dealer') }}</option>
-                <option value="researcher">{{ __('Researcher') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['permit_applicant_type'] ?? [], 'selected' => old('applicant_type')])
               </select>
             </div>
             <div class="col-12">
@@ -98,12 +95,7 @@
               <label class="form-label">{{ __('Export Purpose') }} <span class="text-danger">*</span></label>
               <select name="export_purpose" class="form-select" required>
                 <option value="">{{ __('Select...') }}</option>
-                <option value="exhibition">{{ __('Exhibition') }}</option>
-                <option value="research">{{ __('Research/Study') }}</option>
-                <option value="conservation">{{ __('Conservation/Restoration') }}</option>
-                <option value="sale">{{ __('Sale') }}</option>
-                <option value="permanent">{{ __('Permanent Export') }}</option>
-                <option value="loan">{{ __('Temporary Loan') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['export_purpose'] ?? [], 'selected' => old('export_purpose')])
               </select>
             </div>
             <div class="col-md-6">

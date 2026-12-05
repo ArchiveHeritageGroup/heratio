@@ -1,37 +1,13 @@
 @php
   $plugins = $themeData['enabledPluginMap'] ?? [];
 
-  // Pending-count badges for menu items
-  $pendingResearchers = 0;
-  $pendingBookings = 0;
-  $pendingReview = 0;
-  $pendingDuplicates = 0;
-  $pendingDoi = 0;
-  try {
-      if (\Illuminate\Support\Facades\Schema::hasTable('research_researcher')) {
-          $pendingResearchers = \Illuminate\Support\Facades\DB::table('research_researcher')->where('status', 'pending')->count();
-      }
-  } catch (\Throwable $e) {}
-  try {
-      if (\Illuminate\Support\Facades\Schema::hasTable('research_booking')) {
-          $pendingBookings = \Illuminate\Support\Facades\DB::table('research_booking')->where('status', 'pending')->count();
-      }
-  } catch (\Throwable $e) {}
-  try {
-      if (\Illuminate\Support\Facades\Schema::hasTable('researcher_submission')) {
-          $pendingReview = \Illuminate\Support\Facades\DB::table('researcher_submission')->whereIn('status', ['submitted', 'under_review'])->count();
-      }
-  } catch (\Throwable $e) {}
-  try {
-      if (\Illuminate\Support\Facades\Schema::hasTable('ahg_duplicate_detection')) {
-          $pendingDuplicates = \Illuminate\Support\Facades\DB::table('ahg_duplicate_detection')->where('status', 'pending')->count();
-      }
-  } catch (\Throwable $e) {}
-  try {
-      if (\Illuminate\Support\Facades\Schema::hasTable('ahg_doi_queue')) {
-          $pendingDoi = \Illuminate\Support\Facades\DB::table('ahg_doi_queue')->where('status', 'pending')->count();
-      }
-  } catch (\Throwable $e) {}
+  // Pending-count badges for menu items (PendingCountsService, cached; no queries here)
+  $pending = $themeData['pending'] ?? \AhgThemeB5\Services\PendingCountsService::empty();
+  $pendingResearchers = $pending['researchers'];
+  $pendingBookings = $pending['bookings'];
+  $pendingReview = $pending['submissions'];
+  $pendingDuplicates = $pending['duplicates'];
+  $pendingDoi = $pending['doi'];
 @endphp
 
 {{-- AHG Plugins menu (admin only) --}}
@@ -58,14 +34,7 @@
     @endif
 
     {{-- Translation --}}
-    @php
-      $pendingDrafts = 0;
-      try {
-          if (\Illuminate\Support\Facades\Schema::hasTable('ahg_translation_draft')) {
-              $pendingDrafts = \Illuminate\Support\Facades\DB::table('ahg_translation_draft')->where('status', 'draft')->count();
-          }
-      } catch (\Throwable $e) {}
-    @endphp
+    @php $pendingDrafts = $pending['drafts']; @endphp
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Translation') }}</h6></li>
     <li><a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ route('ahgtranslation.drafts') }}">
@@ -203,29 +172,19 @@
     @endif
 
     {{-- Storage (gated by ahg_strongroom table existence - ahg-storage-manage feature) --}}
-    @php
-      $hasStrongrooms = false;
-      try {
-          $hasStrongrooms = \Illuminate\Support\Facades\Schema::hasTable('ahg_strongroom');
-      } catch (\Throwable $e) {}
-    @endphp
+    @php $hasStrongrooms = $pending['tables']['ahg_strongroom']; @endphp
     @if($hasStrongrooms)
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Storage') }}</h6></li>
     <li><a class="dropdown-item" href="{{ route('strongroom.browse') }}"><i class="fas fa-warehouse me-2"></i>{{ __('Strongrooms') }}</a></li>
     {{-- heratio#1514 - hierarchical storage locations (same package; gated on its own table) --}}
-    @if(\Illuminate\Support\Facades\Schema::hasTable('ahg_storage_location'))
+    @if($pending['tables']['ahg_storage_location'])
     <li><a class="dropdown-item" href="{{ route('storagelocation.browse') }}"><i class="fas fa-sitemap me-2"></i>{{ __('Storage locations') }}</a></li>
     @endif
     @endif
 
     {{-- heratio#146 - front-of-house exhibition spaces (gated by ahg_exhibition_space table) --}}
-    @php
-      $hasExhibitionSpace = false;
-      try {
-          $hasExhibitionSpace = \Illuminate\Support\Facades\Schema::hasTable('ahg_exhibition_space');
-      } catch (\Throwable $e) {}
-    @endphp
+    @php $hasExhibitionSpace = $pending['tables']['ahg_exhibition_space']; @endphp
     @if($hasExhibitionSpace)
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Exhibition spaces') }}</h6></li>
@@ -252,12 +211,8 @@
 
     {{-- Workflow (gated by ahg_workflow table existence - ahg-workflow feature, heratio#143) --}}
     @php
-      $hasWorkflow = false;
-      $hasSpectrumCompliance = false;
-      try {
-          $hasWorkflow = \Illuminate\Support\Facades\Schema::hasTable('ahg_workflow');
-          $hasSpectrumCompliance = \Illuminate\Support\Facades\Schema::hasTable('ahg_spectrum_object_compliance');
-      } catch (\Throwable $e) {}
+      $hasWorkflow = $pending['tables']['ahg_workflow'];
+      $hasSpectrumCompliance = $pending['tables']['ahg_spectrum_object_compliance'];
     @endphp
     @if($hasWorkflow)
     <li><hr class="dropdown-divider"></li>

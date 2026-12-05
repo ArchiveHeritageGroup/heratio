@@ -47,6 +47,8 @@ class DescriptionPrivacyController extends Controller
             'redactableFields' => $this->redactableFields(),
             'patterns' => ['email_partial', 'phone_partial', 'id_last4', 'year_only'],
             'activeDsar' => $activeDsar,
+            'redactionStatuses' => \AhgCore\Support\DropdownOptions::resolve('privacy_description_redaction_status', []),
+            'redactionTypes' => \AhgCore\Support\DropdownOptions::resolve('privacy_field_redaction_type', []),
         ]);
     }
 
@@ -55,7 +57,7 @@ class DescriptionPrivacyController extends Controller
     {
         $data = $request->validate([
             'privacy_reason_id' => 'required|integer|exists:privacy_reason,id',
-            'redaction_status' => 'required|in:none,partial,full,pending',
+            'redaction_status' => ['required', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('privacy_description_redaction_status', ['none', 'partial', 'full', 'pending']))],
             'legal_basis_reference' => 'nullable|string|max:500',
             'notes' => 'nullable|string',
         ]);
@@ -75,7 +77,7 @@ class DescriptionPrivacyController extends Controller
     {
         $data = $request->validate([
             'field_name' => 'required|string|max:100',
-            'redaction_type' => 'required|in:full,partial,pseudonymised',
+            'redaction_type' => ['required', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('privacy_field_redaction_type', ['full', 'partial', 'pseudonymised']))],
             'redaction_pattern' => 'nullable|string|max:100',
             'reason' => 'required|string|max:500',
             'is_sensitive' => 'nullable|boolean',

@@ -25,11 +25,11 @@
 
 namespace AhgIntegrity\Controllers;
 
-use AhgIntegrity\Services\DestructionCertificateService;
+use AhgRecordsManage\Services\DestructionCertificateService;
 use AhgIntegrity\Services\LegalHoldService;
-use AhgIntegrity\Services\RecordDeclarationService;
-use AhgIntegrity\Services\RetentionService;
-use AhgIntegrity\Services\VitalRecordService;
+use AhgRecordsManage\Services\RecordDeclarationService;
+use AhgRecordsManage\Services\RetentionService;
+use AhgRecordsManage\Services\VitalRecordService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

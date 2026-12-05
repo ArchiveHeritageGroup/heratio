@@ -2874,7 +2874,7 @@ class SettingsController extends Controller
             'translation_enabled' => '1',
             'processing_mode' => 'job',
             'summary_field' => 'scopeAndContent',
-            'api_url' => 'https://ai.theahg.co.za/ai/v1',
+            'api_url' => (string) config('heratio.ai_gateway_url', ''),
             'api_key' => '<set in ahg_settings>',
             'api_timeout' => '60',
             'auto_extract_on_upload' => '0',
@@ -2883,7 +2883,7 @@ class SettingsController extends Controller
             'summarizer_min_length' => '100',
             'spellcheck_language' => 'en_ZA',
             'spellcheck_fields' => '["title","scopeAndContent"]',
-            'mt_endpoint' => 'https://ai.theahg.co.za/ai/v1/translate',
+            'mt_endpoint' => config('heratio.ai_gateway_url') ? rtrim((string) config('heratio.ai_gateway_url'), '/').'/translate' : '',
             'mt_timeout' => '30',
             'translation_source_lang' => 'en',
             'translation_target_lang' => 'af',
@@ -3121,7 +3121,7 @@ class SettingsController extends Controller
                 try {
                     DB::table('ahg_translation_settings')->updateOrInsert(
                         ['setting_key' => 'mt.endpoint'],
-                        ['setting_value' => $request->input('mt_endpoint', 'https://ai.theahg.co.za/ai/v1/translate')]
+                        ['setting_value' => (string) $request->input('mt_endpoint', '')]
                     );
                     DB::table('ahg_translation_settings')->updateOrInsert(
                         ['setting_key' => 'mt.timeout_seconds'],
@@ -3132,7 +3132,12 @@ class SettingsController extends Controller
                         ['setting_value' => $request->input('translation_target_lang', 'af')]
                     );
                 } catch (\Throwable $e) {
-                    // Table might not exist yet
+                    // The table exists (checked above), so a failure here is a real
+                    // lost write: log it and tell the operator instead of "saved".
+                    \Illuminate\Support\Facades\Log::error('[ahg-settings] translation settings save failed: '.$e->getMessage());
+
+                    return redirect()->route('settings.ai-services')
+                        ->with('error', __('AI Services settings saved, but the machine translation settings could not be saved. See the error log.'));
                 }
             }
 
@@ -4266,7 +4271,7 @@ class SettingsController extends Controller
 
         return $this->buildGroupSettings($request, 'security', 'security-settings', 'Security', [
             'security_lockout_enabled', 'security_force_password_change', 'security_password_expiry_notify',
-            'protect_masters',
+            'protect_masters', 'registration_enabled',
         ]);
     }
 

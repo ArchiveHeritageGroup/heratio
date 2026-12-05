@@ -638,6 +638,9 @@ class AiController extends Controller
         $pdfPath = $this->getDigitalObjectPath($id, 'pdf');
 
         $apiUrl = $this->getAiApiUrl();
+        if ($apiUrl === '') {
+            return $this->aiNotConfigured();
+        }
         $apiKey = $this->getAiApiKey();
 
         $result = null;
@@ -976,6 +979,9 @@ class AiController extends Controller
     public function nerHealth()
     {
         $apiUrl = $this->getAiApiUrl();
+        if ($apiUrl === '') {
+            return $this->aiNotConfigured();
+        }
         $apiKey = $this->getAiApiKey();
 
         try {
@@ -1253,7 +1259,10 @@ class AiController extends Controller
 
         // heratio#131 - htr_url is the full gateway HTR endpoint; do NOT
         // append /ai/v1/htr (that produced a double /ai/v1 prefix -> 404).
-        $htrUrl = $this->loadGeneralAiSetting('htr_url', 'https://ai.theahg.co.za/ai/v1/htr');
+        $htrUrl = $this->getHtrUrl();
+        if ($htrUrl === '') {
+            return $this->aiNotConfigured();
+        }
         $apiKey = $this->getAiApiKey();
 
         $startTime = microtime(true);
@@ -1322,6 +1331,9 @@ class AiController extends Controller
         }
 
         $apiUrl = rtrim($this->getAiApiUrl(), '/');
+        if ($apiUrl === '') {
+            return $this->aiNotConfigured();
+        }
         $apiKey = $this->getAiApiKey();
 
         // Prefer the digitised document itself; fall back to catalogue metadata.
@@ -2001,7 +2013,26 @@ class AiController extends Controller
      */
     private function getAiApiUrl(): string
     {
-        return $this->loadGeneralAiSetting('api_url', 'https://ai.theahg.co.za/ai/v1');
+        return $this->loadGeneralAiSetting('api_url', (string) config('heratio.ai_gateway_url', ''));
+    }
+
+    /**
+     * Full HTR endpoint: the htr_url setting, else <ai_gateway_url>/htr.
+     * Empty when neither is set - callers answer aiNotConfigured().
+     */
+    private function getHtrUrl(): string
+    {
+        $gateway = rtrim((string) config('heratio.ai_gateway_url', ''), '/');
+
+        return rtrim($this->loadGeneralAiSetting('htr_url', $gateway === '' ? '' : $gateway . '/htr'), '/');
+    }
+
+    private function aiNotConfigured(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'error'   => 'The AI service is not configured. Set the API URL in AI Services settings or HERATIO_AI_GATEWAY_URL.',
+        ], 503);
     }
 
     private function getAiApiKey(): string
@@ -2115,15 +2146,11 @@ class AiController extends Controller
 
             // The stored path already begins with "/uploads/", so the NAS
             // storage root (heratio.storage_path) is the correct base on this
-            // install. uploads_path and the AtoM mirror are kept as fallbacks
-            // for legacy / mirrored data.
+            // install; uploads_path is the fallback.
             $rel = ltrim($path, '/') . $name;
             $candidates = [
                 rtrim((string) config('heratio.storage_path'), '/') . '/' . $rel,
                 rtrim((string) config('heratio.uploads_path'), '/') . '/' . $rel,
-                '/usr/share/nginx/archive/' . $rel,
-                '/usr/share/nginx/archive/uploads/'
-                    . ltrim(str_replace('/uploads/', '', $path), '/') . $name,
             ];
 
             foreach ($candidates as $fullPath) {
@@ -2712,6 +2739,9 @@ class AiController extends Controller
 
     private function processAiJob(object $job): void
     {
+        if ($this->getAiApiUrl() === '') {
+            throw new \Exception('The AI service is not configured. Set the API URL in AI Services settings or HERATIO_AI_GATEWAY_URL.');
+        }
         $taskType = $job->task_type;
         $objectId = $job->object_id;
 
@@ -2773,7 +2803,7 @@ class AiController extends Controller
         }
     }
 
-    // TODO: wire ai_condition_service_url setting - use AhgSettingsService::get('ai_condition_service_url', 'http://192.168.0.78:5000') when condition API call is built
+    // TODO: wire ai_condition_service_url setting - use AhgSettingsService::get('ai_condition_service_url', config('heratio.ai_gateway_url')) when condition API call is built
     // TODO: wire ai_condition_api_key setting - use AhgSettingsService::get('ai_condition_api_key', '') when condition API call is built
     // TODO: wire ai_condition_min_confidence setting - use (float) AhgSettingsService::get('ai_condition_min_confidence', '0.5') when condition result filtering is built
     // TODO: wire ai_condition_overlay_enabled setting - use AhgSettingsService::getBool('ai_condition_overlay_enabled', true) when overlay generation is built
@@ -3305,7 +3335,21 @@ PY;
 
     public function htrAnnotate()
     {
-        return view('ahg-ai-services::htr.annotate');
+        // Folder presets: each configured HTR root that exists, then its
+        // immediate subfolders. Built from heratio.htr_roots, never hard-coded.
+        $folders = [];
+        foreach ((array) config('heratio.htr_roots', []) as $root) {
+            $root = rtrim((string) $root, '/');
+            if ($root === '' || ! is_dir($root)) {
+                continue;
+            }
+            $folders[$root] = basename($root);
+            foreach (glob($root . '/*', GLOB_ONLYDIR) ?: [] as $sub) {
+                $folders[$sub] = basename($root) . ' / ' . basename($sub);
+            }
+        }
+
+        return view('ahg-ai-services::htr.annotate', ['folders' => $folders]);
     }
 
     /**
@@ -3330,7 +3374,10 @@ PY;
 
         try {
             // heratio#131 - through the gateway (legacy HTR proxy) + Bearer.
-            $htrUrl = $this->loadGeneralAiSetting('htr_url', 'https://ai.theahg.co.za/ai/v1/htr');
+            $htrUrl = $this->getHtrUrl();
+            if ($htrUrl === '') {
+                return $this->aiNotConfigured();
+            }
             $response = \Illuminate\Support\Facades\Http::timeout(30)
                 ->withHeaders(['Authorization' => 'Bearer ' . $this->getAiApiKey()])
                 ->post("{$htrUrl}/legacy/crop-ocr", [
@@ -3668,8 +3715,12 @@ PY;
             if (!$folder) $folder = dirname($imagePath);
             if ($imagePath && file_exists($imagePath)) {
                 $reworkDir = $folder . '/rework';
-                @mkdir($reworkDir, 0777, true);
-                @rename($imagePath, $reworkDir . '/' . basename($imagePath));
+                if (! is_dir($reworkDir)) {
+                    @mkdir($reworkDir, 0777, true);
+                }
+                if (! @rename($imagePath, $reworkDir . '/' . basename($imagePath))) {
+                    return response()->json(['success' => false, 'error' => 'Could not move the image to the rework folder']);
+                }
             }
             return response()->json(['success' => true]);
         }
@@ -3764,7 +3815,13 @@ PY;
 
         $results = [];
         // heratio#131 - through the gateway (legacy HTR proxy) + Bearer.
-        $htrUrl = $this->loadGeneralAiSetting('htr_url', 'https://ai.theahg.co.za/ai/v1/htr') . '/legacy/ocr-finetuned';
+        $htrBase = $this->getHtrUrl();
+        if ($htrBase === '') {
+            imagedestroy($im);
+
+            return $this->aiNotConfigured();
+        }
+        $htrUrl = $htrBase . '/legacy/ocr-finetuned';
         $htrKey = $this->getAiApiKey();
 
         foreach ($annotations as $ann) {
@@ -4861,16 +4918,23 @@ PY;
         $imgDir = $trainingDir . '/images';
         $annDir = $trainingDir . '/annotations';
         $cropDir = $trainingDir . '/crops';
-        @mkdir($imgDir, 0777, true);
-        @mkdir($annDir, 0777, true);
-        @mkdir($cropDir, 0777, true);
+        foreach ([$imgDir, $annDir, $cropDir] as $dir) {
+            if (! is_dir($dir) && ! @mkdir($dir, 0777, true) && ! is_dir($dir)) {
+                return response()->json(['success' => false, 'error' => "Cannot create training folder {$dir}"], 500);
+            }
+        }
 
-        // Copy image to training images
+        // Copy image to training images. A failed copy or annotation write is
+        // reported, not passed off as saved (the source is then moved away below).
         $baseName = pathinfo($fname, PATHINFO_FILENAME);
-        copy($imagePath, "{$imgDir}/{$fname}");
+        if (! @copy($imagePath, "{$imgDir}/{$fname}")) {
+            return response()->json(['success' => false, 'error' => 'Could not copy the image into the training data'], 500);
+        }
 
         // Save annotation JSON
-        file_put_contents("{$annDir}/{$fname}.json", json_encode($annData, JSON_PRETTY_PRINT));
+        if (@file_put_contents("{$annDir}/{$fname}.json", json_encode($annData, JSON_PRETTY_PRINT)) === false) {
+            return response()->json(['success' => false, 'error' => 'Could not write the annotation file'], 500);
+        }
 
         // Crop each annotated region and save
         try {
@@ -4899,9 +4963,12 @@ PY;
 
         // Move original image to processed folder
         $processedDir = $folder . '/processed';
-        @mkdir($processedDir, 0777, true);
-        if (file_exists($imagePath)) {
-            @rename($imagePath, "{$processedDir}/{$fname}");
+        if (! is_dir($processedDir)) {
+            @mkdir($processedDir, 0777, true);
+        }
+        if (file_exists($imagePath) && ! @rename($imagePath, "{$processedDir}/{$fname}")) {
+            // The training data is saved; the scan just stays in the queue folder.
+            \Illuminate\Support\Facades\Log::warning("[ahg-ai] could not move {$imagePath} to {$processedDir}");
         }
 
         // Check if all images are processed - if so, move CSV too

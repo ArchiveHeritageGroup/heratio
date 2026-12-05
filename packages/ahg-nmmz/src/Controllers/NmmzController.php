@@ -66,7 +66,7 @@ class NmmzController extends Controller
         $monuments = $this->service->getMonuments($filters);
         $categories = $this->service->getCategories();
 
-        return view('ahg-nmmz::monuments', compact('monuments', 'categories', 'filters'));
+        return view('ahg-nmmz::monuments', compact('monuments', 'categories', 'filters') + ['nmmzOptions' => $this->nmmzOptions(['province'])]);
     }
 
     public function monumentCreate(Request $request)
@@ -84,7 +84,7 @@ class NmmzController extends Controller
             return redirect()->route('nmmz.monument.view', $id)->with('notice', __('Monument registered'));
         }
 
-        return view('ahg-nmmz::monument-create', compact('categories'));
+        return view('ahg-nmmz::monument-create', compact('categories') + ['nmmzOptions' => $this->nmmzOptions(['province', 'protection_level', 'legal_status', 'ownership_type', 'condition_rating'])]);
     }
 
     public function monumentView(int $id)
@@ -123,7 +123,7 @@ class NmmzController extends Controller
             return redirect()->route('nmmz.antiquity.view', $id)->with('notice', __('Antiquity registered'));
         }
 
-        return view('ahg-nmmz::antiquity-create');
+        return view('ahg-nmmz::antiquity-create', ['nmmzOptions' => $this->nmmzOptions(['antiquity_object_type', 'condition_rating'])]);
     }
 
     public function antiquityView(int $id)
@@ -157,7 +157,7 @@ class NmmzController extends Controller
             return redirect()->route('nmmz.permit.view', $id)->with('notice', __('Permit application submitted'));
         }
 
-        return view('ahg-nmmz::permit-create');
+        return view('ahg-nmmz::permit-create', ['nmmzOptions' => $this->nmmzOptions(['permit_applicant_type', 'export_purpose'])]);
     }
 
     public function permitView(Request $request, int $id)
@@ -189,7 +189,7 @@ class NmmzController extends Controller
         ]);
         $currentStatus = $request->get('status');
 
-        return view('ahg-nmmz::sites', compact('sites', 'currentStatus'));
+        return view('ahg-nmmz::sites', compact('sites', 'currentStatus') + ['nmmzOptions' => $this->nmmzOptions(['province'])]);
     }
 
     public function siteCreate(Request $request)
@@ -205,7 +205,7 @@ class NmmzController extends Controller
             return redirect()->route('nmmz.site.view', $id)->with('notice', __('Site registered'));
         }
 
-        return view('ahg-nmmz::site-create');
+        return view('ahg-nmmz::site-create', ['nmmzOptions' => $this->nmmzOptions(['site_type', 'research_potential', 'province', 'site_protection_status'])]);
     }
 
     public function siteView(int $id)
@@ -225,7 +225,7 @@ class NmmzController extends Controller
         ]);
         $currentStatus = $request->get('status');
 
-        return view('ahg-nmmz::hia', compact('hias', 'currentStatus'));
+        return view('ahg-nmmz::hia', compact('hias', 'currentStatus') + ['nmmzOptions' => $this->nmmzOptions(['province'])]);
     }
 
     public function hiaCreate(Request $request)
@@ -242,7 +242,7 @@ class NmmzController extends Controller
             return redirect()->route('nmmz.hia')->with('notice', __('HIA submitted'));
         }
 
-        return view('ahg-nmmz::hia-create');
+        return view('ahg-nmmz::hia-create', ['nmmzOptions' => $this->nmmzOptions(['hia_project_type', 'province', 'impact_level'])]);
     }
 
     // Reports
@@ -314,5 +314,22 @@ class NmmzController extends Controller
         }
 
         return redirect()->back()->with('error', __('Invalid action.'));
+    }
+
+    /**
+     * Enumerated vocabularies for the NMMZ forms, from the Dropdown Manager
+     * (taxonomies nmmz_<key>), as key => [code => label].
+     *
+     * @param  array<int,string>  $keys
+     * @return array<string,array<string,string>>
+     */
+    private function nmmzOptions(array $keys): array
+    {
+        $out = [];
+        foreach ($keys as $key) {
+            $out[$key] = \AhgCore\Support\DropdownOptions::resolve('nmmz_'.$key, []);
+        }
+
+        return $out;
     }
 }

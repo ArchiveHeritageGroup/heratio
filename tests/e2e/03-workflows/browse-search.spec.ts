@@ -14,9 +14,10 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { loadRoleCredentials } from '../fixtures/credentials';
 
 // Load fixtures
-const credentials = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../fixtures/role-credentials.json'), 'utf-8'));
+const credentials = loadRoleCredentials();
 
 const HERATIO_URL = process.env.HERATIO_URL || 'https://heratio.theahg.co.za';
 

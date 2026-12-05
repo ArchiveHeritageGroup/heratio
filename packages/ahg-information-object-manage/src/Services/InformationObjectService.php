@@ -841,8 +841,10 @@ class InformationObjectService
             // Custom field values (heratio#1530)
             DB::table('custom_field_value')->whereIn('object_id', $descendantIds)->delete();
 
-            // Delete digital objects
-            try {
+            // Delete digital objects. The table may be absent on minimal installs, so
+            // that is checked up front; any real failure now rolls the whole delete
+            // back instead of being swallowed (it left records half deleted).
+            if (\Illuminate\Support\Facades\Schema::hasTable('digital_object')) {
                 $doIds = DB::table('digital_object')
                     ->whereIn('object_id', $descendantIds)
                     ->pluck('id')
@@ -851,8 +853,6 @@ class InformationObjectService
                     DB::table('digital_object')->whereIn('id', $doIds)->delete();
                     DB::table('object')->whereIn('id', $doIds)->delete();
                 }
-            } catch (\Exception $e) {
-                // digital_object table may not exist in all installs
             }
 
             // Delete i18n rows

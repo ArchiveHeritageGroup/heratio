@@ -40,11 +40,17 @@ class AhgIcipServiceProvider extends ServiceProvider
 
         $this->loadRoutesFrom(__DIR__.'/../../routes/web.php');
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'icip');
-        $this->ensureOcapColumns();
-        $this->ensureProtocolColumns();
-        $this->ensureGovernanceTables();
-        $this->ensureRegionPacks();
-        $this->ensureHubIntegration();
+        // Schema self-heal + seed checks run once per release (ReleaseOnce), not
+        // per request; a step that failed is tried again on the next request.
+        \AhgCore\Support\ReleaseOnce::run('icip-schema-seeds', function () {
+            $ok = $this->ensureOcapColumns();
+            $ok = $this->ensureProtocolColumns() && $ok;
+            $ok = $this->ensureGovernanceTables() && $ok;
+            $ok = $this->ensureRegionPacks() && $ok;
+            $ok = $this->ensureHubIntegration() && $ok;
+
+            return $ok && Schema::hasTable('icip_config');
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -62,7 +68,7 @@ class AhgIcipServiceProvider extends ServiceProvider
      * by supplying a Hub URL, API key and project id(s) and flipping
      * local_contexts_hub_enabled.
      */
-    private function ensureHubIntegration(): void
+    private function ensureHubIntegration(): bool
     {
         try {
             DB::statement(
@@ -97,8 +103,11 @@ class AhgIcipServiceProvider extends ServiceProvider
                     }
                 }
             }
+
+            return true;
         } catch (\Throwable $e) {
             // Don't break boot if the DB isn't reachable yet
+            return false;
         }
     }
 
@@ -112,7 +121,7 @@ class AhgIcipServiceProvider extends ServiceProvider
      * governance, so it is never mutated or deleted. Idempotent (CREATE TABLE
      * IF NOT EXISTS), mirrors the install.sql style.
      */
-    private function ensureGovernanceTables(): void
+    private function ensureGovernanceTables(): bool
     {
         try {
             // heratio#1409 - OCAP governance event log. Append-only record of every
@@ -215,8 +224,11 @@ class AhgIcipServiceProvider extends ServiceProvider
                     INDEX idx_iral_created (created_at)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
             );
+
+            return true;
         } catch (\Throwable $e) {
             // Don't break boot if the DB isn't reachable yet
+            return false;
         }
     }
 
@@ -237,7 +249,7 @@ class AhgIcipServiceProvider extends ServiceProvider
      *
      * Idempotent (CREATE TABLE IF NOT EXISTS + INSERT IGNORE by code).
      */
-    private function ensureRegionPacks(): void
+    private function ensureRegionPacks(): bool
     {
         try {
             DB::statement(
@@ -296,8 +308,11 @@ class AhgIcipServiceProvider extends ServiceProvider
                     'created_at'    => now(),
                 ]);
             }
+
+            return true;
         } catch (\Throwable $e) {
             // Don't break boot if the DB isn't reachable yet
+            return false;
         }
     }
 
@@ -317,7 +332,7 @@ class AhgIcipServiceProvider extends ServiceProvider
      *    and its Australian `state_territory NOT NULL` is relaxed to NULL so non-AU
      *    communities are representable.
      */
-    private function ensureProtocolColumns(): void
+    private function ensureProtocolColumns(): bool
     {
         // Local Contexts label code -> engine access_condition. RESTRICTED members
         // (sacred_secret/restricted/gendered/seasonal/community_voice) hide the record
@@ -379,8 +394,11 @@ class AhgIcipServiceProvider extends ServiceProvider
                     DB::statement('ALTER TABLE icip_community MODIFY state_territory VARCHAR(57) NULL');
                 }
             }
+
+            return true;
         } catch (\Throwable $e) {
             // Don't break boot if the install hasn't run yet
+            return false;
         }
     }
 
@@ -393,7 +411,7 @@ class AhgIcipServiceProvider extends ServiceProvider
      *   - icip_community.ocap_assertion (JSON)         which of the 4 principles the community asserts
      *   - icip_object_summary.possession_assertion     which party holds possession ('community' | 'repository' | 'shared' | null)
      */
-    private function ensureOcapColumns(): void
+    private function ensureOcapColumns(): bool
     {
         try {
             if (Schema::hasTable('icip_community') && ! Schema::hasColumn('icip_community', 'ocap_assertion')) {
@@ -414,8 +432,11 @@ class AhgIcipServiceProvider extends ServiceProvider
                     ]);
                 }
             }
+
+            return true;
         } catch (\Throwable $e) {
             // Don't break boot if the install hasn't run yet
+            return false;
         }
     }
 }

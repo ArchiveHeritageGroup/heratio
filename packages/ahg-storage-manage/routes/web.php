@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Route;
 
 // Physical storage locations + security levels are staff-only - require auth on
 // the read surface so anon can't map the building/vault layout (#1364).
-Route::get('/physicalobject/browse', [StorageController::class, 'browse'])->name('physicalobject.browse')->middleware('auth');
+Route::get('/physicalobject/browse', [StorageController::class, 'browse'])->name('physicalobject.browse')->middleware(['auth', 'staff']);
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/physicalobject/add', [StorageController::class, 'create'])->name('physicalobject.create');
     Route::post('/physicalobject/add', [StorageController::class, 'store'])->name('physicalobject.store')->middleware('acl:create');
     Route::get('/physicalobject/{slug}/edit', [StorageController::class, 'edit'])->name('physicalobject.edit');
@@ -21,7 +21,7 @@ Route::middleware('admin')->group(function () {
     Route::delete('/physicalobject/{slug}/delete', [StorageController::class, 'destroy'])->name('physicalobject.destroy')->middleware('acl:delete');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/physicalobject/holdingsReportExport', [StorageController::class, 'holdingsReportExport'])->name('physicalobject.holdings-export');
     Route::get('/physicalobject/box-list', [StorageController::class, 'boxList'])->name('physicalobject.box-list');
     Route::get('/physicalobject/link-to/{slug}', [StorageController::class, 'linkTo'])->name('physicalobject.link-to');
@@ -30,18 +30,18 @@ Route::middleware('auth')->group(function () {
 });
 
 // Specific routes MUST come before /{slug} or they get swallowed.
-Route::get('/physicalobject/autocomplete', [StorageController::class, 'autocomplete'])->name('physicalobject.autocomplete')->middleware('auth');
+Route::get('/physicalobject/autocomplete', [StorageController::class, 'autocomplete'])->name('physicalobject.autocomplete')->middleware(['auth', 'staff']);
 Route::get('/physicalobject/boxList', fn () => redirect('/physicalobject/box-list', 301));
 
 // heratio#1514 - move one object between storage locations, or out of storage.
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/physicalobject/{slug}/move', [StorageController::class, 'move'])->name('physicalobject.move');
     Route::post('/physicalobject/{slug}/move', [StorageController::class, 'moveStore'])->name('physicalobject.move.store')->middleware('acl:update');
 });
 
 Route::get('/physicalobject/{slug}', [StorageController::class, 'show'])
     ->name('physicalobject.show')
-    ->middleware('auth')
+    ->middleware(['auth', 'staff'])
     ->where('slug', '(?!browse|add|autocomplete|box-list|boxList|holdingsReportExport|link-to|unlink)[a-z0-9][a-z0-9-]*');
 
 // ---------------------------------------------------------------------------
@@ -49,9 +49,9 @@ Route::get('/physicalobject/{slug}', [StorageController::class, 'show'])
 // Mirrors the PSIS Symfony pattern shipped in atom-ahg-plugins v3.40.0:
 // standalone CRUD only, no physicalobject-form integration.
 // ---------------------------------------------------------------------------
-Route::get('/strongroom/browse', [StrongroomController::class, 'browse'])->name('strongroom.browse')->middleware('auth');
+Route::get('/strongroom/browse', [StrongroomController::class, 'browse'])->name('strongroom.browse')->middleware(['auth', 'staff']);
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/strongroom/add', [StrongroomController::class, 'create'])->name('strongroom.create');
     Route::post('/strongroom/add', [StrongroomController::class, 'store'])->name('strongroom.store')->middleware('acl:create');
     Route::get('/strongroom/{slug}/edit', [StrongroomController::class, 'edit'])->name('strongroom.edit');
@@ -67,7 +67,7 @@ Route::middleware('admin')->group(function () {
 // last and excludes those paths so they aren't swallowed.
 Route::get('/strongroom/{slug}', [StrongroomController::class, 'show'])
     ->name('strongroom.show')
-    ->middleware('auth')
+    ->middleware(['auth', 'staff'])
     ->where('slug', '(?!browse|add)[a-z0-9][a-z0-9-]*');
 
 // ---------------------------------------------------------------------------
@@ -75,7 +75,7 @@ Route::get('/strongroom/{slug}', [StrongroomController::class, 'show'])
 // Port of the AtoM storageLocation module. Staff-only like the rest of the
 // storage surface (#1364): reads need auth, writes acl, delete admin.
 // ---------------------------------------------------------------------------
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/storagelocation/browse', [StorageLocationController::class, 'browse'])->name('storagelocation.browse');
     Route::get('/storagelocation/add', [StorageLocationController::class, 'create'])->name('storagelocation.create');
     Route::post('/storagelocation/add', [StorageLocationController::class, 'store'])->name('storagelocation.store')->middleware('acl:create');
@@ -97,5 +97,5 @@ Route::middleware('admin')->group(function () {
 
 Route::get('/storagelocation/{slug}', [StorageLocationController::class, 'show'])
     ->name('storagelocation.show')
-    ->middleware('auth')
+    ->middleware(['auth', 'staff'])
     ->where('slug', '(?!browse|add|api)[a-z0-9][a-z0-9-]*');

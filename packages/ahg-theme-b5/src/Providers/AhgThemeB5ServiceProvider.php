@@ -11,6 +11,8 @@ class AhgThemeB5ServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ThemeService::class);
+        // Per request: header badge counts are read once and shared by every partial.
+        $this->app->scoped(\AhgThemeB5\Services\PendingCountsService::class);
     }
 
     public function boot(): void

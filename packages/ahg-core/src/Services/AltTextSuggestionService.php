@@ -253,7 +253,6 @@ class AltTextSuggestionService
             $candidates = [
                 rtrim((string) config('heratio.storage_path'), '/').'/'.$rel,
                 rtrim((string) config('heratio.uploads_path'), '/').'/'.$rel,
-                '/usr/share/nginx/archive/'.$rel,
             ];
 
             $file = null;

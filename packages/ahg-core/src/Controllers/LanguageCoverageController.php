@@ -112,7 +112,7 @@ class LanguageCoverageController extends Controller
         $objectId = (int) $data['object_id'];
 
         // Publication gate - a draft must never be exposed to the public.
-        if (! $this->translator->isPublished($objectId) && ! Auth::check()) {
+        if (! $this->translator->viewerMayRead($objectId)) {
             abort(404);
         }
 

@@ -102,7 +102,7 @@ class ShareLinkAdminController extends Controller
         }
 
         $reason = trim((string) $request->input('reason')) ?: null;
-        $backUrl = (string) $request->input('back', route('share-link.admin.index'));
+        $backUrl = \AhgCore\Support\LocalRedirect::path($request->input('back'), route('share-link.admin.index'));
 
         try {
             $result = $revokeService->revoke(userId: $userId, tokenId: $id, reason: $reason);

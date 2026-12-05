@@ -9,13 +9,13 @@
     </div>
   @endif
 
-  <form method="post" action="{{ route('user.login') }}">
+  <form method="post" action="{{ route('login') }}">
     @csrf
     <div class="accordion mb-3">
       <div class="accordion-item">
         <h2 class="accordion-header" id="login-heading">
           <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#login-collapse" aria-expanded="true" aria-controls="login-collapse">
-            @if(request()->route() && request()->route()->getName() !== 'user.login')
+            @if(request()->route() && request()->route()->getName() !== 'login')
               {{ __('Please log in to access that page') }}
             @else
               {{ __('Log in') }}

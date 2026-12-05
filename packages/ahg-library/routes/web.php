@@ -143,6 +143,8 @@ Route::middleware('auth')->group(function () {
     // the list + order-detail routes are flipped off the quick-restore stubs.
     Route::get('/library-manage/acquisitions', [LibraryAcquisitionController::class, 'index'])->name('library.acquisitions');
     Route::get('/library-manage/acquisition/dashboard', [LibraryAcquisitionController::class, 'dashboard'])->name('library.acquisition-dashboard');
+    Route::get('/library-manage/acquisition/batch-capture', [LibraryController::class, 'batchCapture'])->name('library.batch-capture');
+    Route::post('/library-manage/acquisition/batch-capture', [LibraryController::class, 'batchCaptureLookup'])->name('library.batch-capture-lookup')->middleware('acl:update');
     Route::get('/library-manage/acquisition/order/create', [LibraryAcquisitionController::class, 'create'])->name('library.acquisition-order-create');
     Route::post('/library-manage/acquisition/order', [LibraryAcquisitionController::class, 'store'])->name('library.acquisition-order-store')->middleware('acl:create');
     Route::get('/library-manage/acquisition/order/{id}', [LibraryAcquisitionController::class, 'show'])->name('library.acquisition-order')->where('id', '[0-9]+');

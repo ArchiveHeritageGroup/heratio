@@ -3,6 +3,7 @@
 @section('title', $asset ? __('Edit DAM Asset') : __('Create DAM Asset'))
 
 @section('content')
+@php $dd = $formChoices['dropdowns'] ?? []; @endphp
   <div class="multiline-header d-flex align-items-center mb-3">
     <i class="fas fa-{{ $asset ? 'edit' : 'plus-circle' }} fa-2x text-success me-3"></i>
     <div>
@@ -109,29 +110,7 @@
           <label for="asset_type" class="form-label">{{ __('Asset type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
           <select name="asset_type" id="asset_type" class="form-select">
             <option value="">{{ __('-- Select asset type --') }}</option>
-            <optgroup label="Image">
-              <option value="photo" @selected(old('asset_type', $asset->asset_type ?? '') === 'photo')>{{ __('Photo / Image') }}</option>
-              <option value="artwork" @selected(old('asset_type', $asset->asset_type ?? '') === 'artwork')>{{ __('Artwork / Painting') }}</option>
-              <option value="scan" @selected(old('asset_type', $asset->asset_type ?? '') === 'scan')>{{ __('Scan / Digitized') }}</option>
-            </optgroup>
-            <optgroup label="Video / Film">
-              <option value="documentary" @selected(old('asset_type', $asset->asset_type ?? '') === 'documentary')>{{ __('Documentary') }}</option>
-              <option value="feature" @selected(old('asset_type', $asset->asset_type ?? '') === 'feature')>{{ __('Feature Film') }}</option>
-              <option value="short" @selected(old('asset_type', $asset->asset_type ?? '') === 'short')>{{ __('Short Film') }}</option>
-              <option value="news" @selected(old('asset_type', $asset->asset_type ?? '') === 'news')>{{ __('News / Footage') }}</option>
-              <option value="interview" @selected(old('asset_type', $asset->asset_type ?? '') === 'interview')>{{ __('Interview') }}</option>
-              <option value="home_movie" @selected(old('asset_type', $asset->asset_type ?? '') === 'home_movie')>{{ __('Home Movie') }}</option>
-            </optgroup>
-            <optgroup label="Audio">
-              <option value="oral_history" @selected(old('asset_type', $asset->asset_type ?? '') === 'oral_history')>{{ __('Oral History') }}</option>
-              <option value="music" @selected(old('asset_type', $asset->asset_type ?? '') === 'music')>{{ __('Music Recording') }}</option>
-              <option value="podcast" @selected(old('asset_type', $asset->asset_type ?? '') === 'podcast')>{{ __('Podcast / Radio') }}</option>
-              <option value="speech" @selected(old('asset_type', $asset->asset_type ?? '') === 'speech')>{{ __('Speech / Lecture') }}</option>
-            </optgroup>
-            <optgroup label="Document">
-              <option value="document" @selected(old('asset_type', $asset->asset_type ?? '') === 'document')>{{ __('Document / PDF') }}</option>
-              <option value="manuscript" @selected(old('asset_type', $asset->asset_type ?? '') === 'manuscript')>{{ __('Manuscript') }}</option>
-            </optgroup>
+            @include('ahg-core::components.dropdown-options', ['options' => $dd['asset_type'] ?? [], 'selected' => old('asset_type', $asset->asset_type ?? '')])
           </select>
           <div class="form-text text-muted small">{{ __('The type classification of this digital asset.') }}</div>
         </div>
@@ -147,10 +126,7 @@
           <label for="color_type" class="form-label">{{ __('Color type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
           <select name="color_type" id="color_type" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
-            <option value="Color" @selected(old('color_type', $asset->color_type ?? '') === 'Color')>{{ __('Color') }}</option>
-            <option value="Black & White" @selected(old('color_type', $asset->color_type ?? '') === 'Black & White')>{{ __('Black & White') }}</option>
-            <option value="Sepia" @selected(old('color_type', $asset->color_type ?? '') === 'Sepia')>{{ __('Sepia') }}</option>
-            <option value="Mixed" @selected(old('color_type', $asset->color_type ?? '') === 'Mixed')>{{ __('Mixed') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $dd['color_type'] ?? [], 'selected' => old('color_type', $asset->color_type ?? '')])
           </select>
           <div class="form-text text-muted small">{{ __('The color mode of the asset.') }}</div>
         </div>
@@ -517,21 +493,7 @@
               <label for="iptc_license_type" class="form-label">{{ __('License type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
               <select name="iptc_license_type" id="iptc_license_type" class="form-select">
                 <option value="">{{ __('-- Select --') }}</option>
-                @foreach([
-                  'All Rights Reserved' => 'All Rights Reserved',
-                  'Creative Commons BY' => 'Creative Commons BY',
-                  'CC BY-SA' => 'CC BY-SA',
-                  'CC BY-NC' => 'CC BY-NC',
-                  'CC BY-NC-SA' => 'CC BY-NC-SA',
-                  'CC BY-ND' => 'CC BY-ND',
-                  'CC BY-NC-ND' => 'CC BY-NC-ND',
-                  'Public Domain' => 'Public Domain',
-                  'Editorial Use Only' => 'Editorial Use Only',
-                  'Rights Managed' => 'Rights Managed',
-                  'Royalty Free' => 'Royalty Free',
-                ] as $val => $label)
-                  <option value="{{ $val }}" @selected(old('license_type', $asset->license_type ?? '') === $val)>{{ __($label) }}</option>
-                @endforeach
+                @include('ahg-core::components.dropdown-options', ['options' => $dd['license_type'] ?? [], 'selected' => old('license_type', $asset->license_type ?? '')])
               </select>
               <div class="form-text text-muted small">{{ __('The type of license governing use of this asset.') }}</div>
             </div>
@@ -566,14 +528,7 @@
                 <label for="iptc_model_release_status" class="form-label">{{ __('Model release status') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="iptc_model_release_status" id="iptc_model_release_status" class="form-select">
                   <option value="">{{ __('-- Select --') }}</option>
-                  @foreach([
-                    'None' => 'None',
-                    'Not Applicable' => 'Not Applicable',
-                    'Unlimited Model Release' => 'Unlimited Model Release',
-                    'Limited Model Release' => 'Limited Model Release',
-                  ] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('model_release_status', $asset->model_release_status ?? '') === $val)>{{ __($label) }}</option>
-                  @endforeach
+                  @include('ahg-core::components.dropdown-options', ['options' => $dd['model_release_status'] ?? [], 'selected' => old('model_release_status', $asset->model_release_status ?? '')])
                 </select>
                 <div class="form-text text-muted small">{{ __('The status of model releases for persons depicted.') }}</div>
               </div>
@@ -589,14 +544,7 @@
                 <label for="iptc_property_release_status" class="form-label">{{ __('Property release status') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="iptc_property_release_status" id="iptc_property_release_status" class="form-select">
                   <option value="">{{ __('-- Select --') }}</option>
-                  @foreach([
-                    'None' => 'None',
-                    'Not Applicable' => 'Not Applicable',
-                    'Unlimited Property Release' => 'Unlimited Property Release',
-                    'Limited Property Release' => 'Limited Property Release',
-                  ] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('property_release_status', $asset->property_release_status ?? '') === $val)>{{ __($label) }}</option>
-                  @endforeach
+                  @include('ahg-core::components.dropdown-options', ['options' => $dd['property_release_status'] ?? [], 'selected' => old('property_release_status', $asset->property_release_status ?? '')])
                 </select>
                 <div class="form-text text-muted small">{{ __('The status of property releases for depicted properties.') }}</div>
               </div>
@@ -709,12 +657,7 @@
               <div class="col-md-2">
                 <label class="form-label small">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select class="form-select form-select-sm" name="version_type[]">
-                  <option value="language" @selected($v->version_type === 'language')>{{ __('Language') }}</option>
-                  <option value="format" @selected($v->version_type === 'format')>{{ __('Format') }}</option>
-                  <option value="restoration" @selected($v->version_type === 'restoration')>{{ __('Restoration') }}</option>
-                  <option value="directors_cut" @selected($v->version_type === 'directors_cut')>{{ __('Director\'s Cut') }}</option>
-                  <option value="censored" @selected($v->version_type === 'censored')>{{ __('Censored') }}</option>
-                  <option value="other" @selected($v->version_type === 'other')>{{ __('Other') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dd['version_type'] ?? [], 'selected' => $v->version_type])
                 </select>
               </div>
               <div class="col-md-2">
@@ -763,36 +706,7 @@
               <div class="col-md-2">
                 <label class="form-label small">{{ __('Format') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select class="form-select form-select-sm" name="holding_format[]">
-                  <optgroup label="Film">
-                    <option value="35mm" @selected($h->format_type === '35mm')>{{ __('35mm') }}</option>
-                    <option value="16mm" @selected($h->format_type === '16mm')>{{ __('16mm') }}</option>
-                    <option value="8mm" @selected($h->format_type === '8mm')>{{ __('8mm') }}</option>
-                    <option value="Super8" @selected($h->format_type === 'Super8')>{{ __('Super 8') }}</option>
-                    <option value="Nitrate" @selected($h->format_type === 'Nitrate')>{{ __('Nitrate') }}</option>
-                    <option value="Safety" @selected($h->format_type === 'Safety')>{{ __('Safety') }}</option>
-                    <option value="Polyester" @selected($h->format_type === 'Polyester')>{{ __('Polyester') }}</option>
-                  </optgroup>
-                  <optgroup label="Video">
-                    <option value="VHS" @selected($h->format_type === 'VHS')>VHS</option>
-                    <option value="Betacam" @selected($h->format_type === 'Betacam')>{{ __('Betacam') }}</option>
-                    <option value="U-matic" @selected($h->format_type === 'U-matic')>{{ __('U-matic') }}</option>
-                    <option value="DV" @selected($h->format_type === 'DV')>DV</option>
-                  </optgroup>
-                  <optgroup label="Digital">
-                    <option value="DVD" @selected($h->format_type === 'DVD')>DVD</option>
-                    <option value="Blu-ray" @selected($h->format_type === 'Blu-ray')>{{ __('Blu-ray') }}</option>
-                    <option value="LaserDisc" @selected($h->format_type === 'LaserDisc')>{{ __('LaserDisc') }}</option>
-                    <option value="Digital_File" @selected($h->format_type === 'Digital_File')>{{ __('Digital File') }}</option>
-                    <option value="DCP" @selected($h->format_type === 'DCP')>DCP</option>
-                    <option value="ProRes" @selected($h->format_type === 'ProRes')>{{ __('ProRes') }}</option>
-                  </optgroup>
-                  <optgroup label="Audio">
-                    <option value="Audio_Reel" @selected($h->format_type === 'Audio_Reel')>{{ __('Audio Reel') }}</option>
-                    <option value="Audio_Cassette" @selected($h->format_type === 'Audio_Cassette')>{{ __('Audio Cassette') }}</option>
-                    <option value="Vinyl" @selected($h->format_type === 'Vinyl')>{{ __('Vinyl') }}</option>
-                    <option value="CD" @selected($h->format_type === 'CD')>CD</option>
-                  </optgroup>
-                  <option value="Other" @selected($h->format_type === 'Other')>{{ __('Other') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dd['format_type'] ?? [], 'selected' => $h->format_type])
                 </select>
               </div>
               <div class="col-md-2">
@@ -816,24 +730,13 @@
               <div class="col-md-2">
                 <label class="form-label small">{{ __('Condition') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select class="form-select form-select-sm" name="holding_condition[]">
-                  <option value="unknown" @selected($h->condition_status === 'unknown')>{{ __('Unknown') }}</option>
-                  <option value="excellent" @selected($h->condition_status === 'excellent')>{{ __('Excellent') }}</option>
-                  <option value="good" @selected($h->condition_status === 'good')>{{ __('Good') }}</option>
-                  <option value="fair" @selected($h->condition_status === 'fair')>{{ __('Fair') }}</option>
-                  <option value="poor" @selected($h->condition_status === 'poor')>{{ __('Poor') }}</option>
-                  <option value="deteriorating" @selected($h->condition_status === 'deteriorating')>{{ __('Deteriorating') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dd['holding_condition'] ?? [], 'selected' => $h->condition_status])
                 </select>
               </div>
               <div class="col-md-2">
                 <label class="form-label small">{{ __('Access') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select class="form-select form-select-sm" name="holding_access[]">
-                  <option value="unknown" @selected($h->access_status === 'unknown')>{{ __('Unknown') }}</option>
-                  <option value="available" @selected($h->access_status === 'available')>{{ __('Available') }}</option>
-                  <option value="restricted" @selected($h->access_status === 'restricted')>{{ __('Restricted') }}</option>
-                  <option value="preservation_only" @selected($h->access_status === 'preservation_only')>{{ __('Preservation Only') }}</option>
-                  <option value="digitized_available" @selected($h->access_status === 'digitized_available')>{{ __('Digitized') }}</option>
-                  <option value="on_request" @selected($h->access_status === 'on_request')>{{ __('On Request') }}</option>
-                  <option value="staff_only" @selected($h->access_status === 'staff_only')>{{ __('Staff Only') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dd['access_status'] ?? [], 'selected' => $h->access_status])
                 </select>
               </div>
               <div class="col-md-3">
@@ -889,35 +792,7 @@
               <div class="col-md-2">
                 <label class="form-label small">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select class="form-select form-select-sm" name="link_type[]">
-                  <optgroup label="South African">
-                    <option value="ESAT" @selected($l->link_type === 'ESAT')>ESAT</option>
-                    <option value="SAFILM" @selected($l->link_type === 'SAFILM')>{{ __('SA Film') }}</option>
-                    <option value="NFVSA" @selected($l->link_type === 'NFVSA')>NFVSA</option>
-                  </optgroup>
-                  <optgroup label="Film Databases">
-                    <option value="IMDb" @selected($l->link_type === 'IMDb')>{{ __('IMDb') }}</option>
-                    <option value="BFI" @selected($l->link_type === 'BFI')>BFI</option>
-                    <option value="AFI" @selected($l->link_type === 'AFI')>AFI</option>
-                    <option value="Letterboxd" @selected($l->link_type === 'Letterboxd')>{{ __('Letterboxd') }}</option>
-                    <option value="MUBI" @selected($l->link_type === 'MUBI')>MUBI</option>
-                    <option value="Filmography" @selected($l->link_type === 'Filmography')>{{ __('Filmography') }}</option>
-                  </optgroup>
-                  <optgroup label="Knowledge Bases">
-                    <option value="Wikipedia" @selected($l->link_type === 'Wikipedia')>{{ __('Wikipedia') }}</option>
-                    <option value="Wikidata" @selected($l->link_type === 'Wikidata')>{{ __('Wikidata') }}</option>
-                    <option value="VIAF" @selected($l->link_type === 'VIAF')>VIAF</option>
-                  </optgroup>
-                  <optgroup label="Media Platforms">
-                    <option value="YouTube" @selected($l->link_type === 'YouTube')>{{ __('YouTube') }}</option>
-                    <option value="Vimeo" @selected($l->link_type === 'Vimeo')>{{ __('Vimeo') }}</option>
-                    <option value="Archive_org" @selected($l->link_type === 'Archive_org')>{{ __('Archive.org') }}</option>
-                  </optgroup>
-                  <optgroup label="Other">
-                    <option value="Review" @selected($l->link_type === 'Review')>{{ __('Review') }}</option>
-                    <option value="Academic" @selected($l->link_type === 'Academic')>{{ __('Academic') }}</option>
-                    <option value="Press" @selected($l->link_type === 'Press')>{{ __('Press') }}</option>
-                    <option value="Other" @selected($l->link_type === 'Other')>{{ __('Other') }}</option>
-                  </optgroup>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dd['link_type'] ?? [], 'selected' => $l->link_type])
                 </select>
               </div>
               <div class="col-md-4">
@@ -974,10 +849,18 @@
       <i class="fas fa-info-circle"></i> {{ __('After creating the asset, you can attach digital files through the standard interface.') }}
     </div>
   </form>
+{{-- Option rows used by the add-row buttons (JS clones them). --}}
+<template id="dam-options-version-type">@include('ahg-core::components.dropdown-options', ['options' => $dd['version_type'] ?? [], 'selected' => null])</template>
+<template id="dam-options-format-type">@include('ahg-core::components.dropdown-options', ['options' => $dd['format_type'] ?? [], 'selected' => null])</template>
+<template id="dam-options-holding-condition">@include('ahg-core::components.dropdown-options', ['options' => $dd['holding_condition'] ?? [], 'selected' => null])</template>
+<template id="dam-options-access-status">@include('ahg-core::components.dropdown-options', ['options' => $dd['access_status'] ?? [], 'selected' => null])</template>
+<template id="dam-options-link-type">@include('ahg-core::components.dropdown-options', ['options' => $dd['link_type'] ?? [], 'selected' => null])</template>
 @endsection
 
 @push('js')
 <script>
+  // Option rows for added repeat rows come from the Dropdown Manager (rendered into the <template> elements above).
+  function damOptions(key) { var t = document.getElementById('dam-options-' + key.replace(/_/g, '-')); return t ? t.innerHTML : ''; }
 document.addEventListener('DOMContentLoaded', function () {
   const assetTypeSelect = document.getElementById('asset_type');
   const videoTypes = ['documentary', 'feature', 'short', 'news', 'interview', 'home_movie'];
@@ -1065,7 +948,7 @@ document.addEventListener('DOMContentLoaded', function () {
       row.innerHTML = '<input type="hidden" name="version_id[]" value="">' +
         '<div class="row mb-2">' +
         '<div class="col-md-4"><label class="form-label small">Title <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="version_title[]" placeholder="e.g., Kuddes van die veld"></div>' +
-        '<div class="col-md-2"><label class="form-label small">Type <span class="badge bg-secondary ms-1">Optional</span></label><select class="form-select form-select-sm" name="version_type[]"><option value="language">Language</option><option value="format">Format</option><option value="restoration">Restoration</option><option value="directors_cut">Director\'s Cut</option><option value="censored">Censored</option><option value="other">Other</option></select></div>' +
+        '<div class="col-md-2"><label class="form-label small">Type <span class="badge bg-secondary ms-1">Optional</span></label><select class="form-select form-select-sm" name="version_type[]">' + damOptions('version_type') + '</select></div>' +
         '<div class="col-md-2"><label class="form-label small">Language <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="version_language[]" placeholder="Afrikaans"></div>' +
         '<div class="col-md-2"><label class="form-label small">ISO Code <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="version_language_code[]" maxlength="3" placeholder="afr"></div>' +
         '<div class="col-md-2"><label class="form-label small">Year <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="version_year[]" placeholder="1954"></div>' +
@@ -1089,19 +972,15 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="row mb-2">' +
         '<div class="col-md-2"><label class="form-label small">Format <span class="badge bg-secondary ms-1">Optional</span></label>' +
         '<select class="form-select form-select-sm" name="holding_format[]">' +
-        '<optgroup label="Film"><option value="35mm">35mm</option><option value="16mm">16mm</option><option value="8mm">8mm</option><option value="Super8">Super 8</option><option value="Nitrate">Nitrate</option><option value="Safety">Safety</option><option value="Polyester">Polyester</option></optgroup>' +
-        '<optgroup label="Video"><option value="VHS">VHS</option><option value="Betacam">Betacam</option><option value="U-matic">U-matic</option><option value="DV">DV</option></optgroup>' +
-        '<optgroup label="Digital"><option value="DVD">DVD</option><option value="Blu-ray">Blu-ray</option><option value="LaserDisc">LaserDisc</option><option value="Digital_File">Digital File</option><option value="DCP">DCP</option><option value="ProRes">ProRes</option></optgroup>' +
-        '<optgroup label="Audio"><option value="Audio_Reel">Audio Reel</option><option value="Audio_Cassette">Audio Cassette</option><option value="Vinyl">Vinyl</option><option value="CD">CD</option></optgroup>' +
-        '<option value="Other">Other</option></select></div>' +
+        damOptions('format_type') + '</select></div>' +
         '<div class="col-md-2"><label class="form-label small">Format Details <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="holding_format_details[]" placeholder="Color, sound"></div>' +
         '<div class="col-md-3"><label class="form-label small">Institution <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="holding_institution[]" placeholder="e.g., NFVSA"></div>' +
         '<div class="col-md-3"><label class="form-label small">Location <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="holding_location[]" placeholder="Department/vault"></div>' +
         '<div class="col-md-2"><label class="form-label small">Accession # <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="holding_accession[]" placeholder="Ref number"></div>' +
         '</div>' +
         '<div class="row mb-2">' +
-        '<div class="col-md-2"><label class="form-label small">Condition <span class="badge bg-secondary ms-1">Optional</span></label><select class="form-select form-select-sm" name="holding_condition[]"><option value="unknown">Unknown</option><option value="excellent">Excellent</option><option value="good">Good</option><option value="fair">Fair</option><option value="poor">Poor</option><option value="deteriorating">Deteriorating</option></select></div>' +
-        '<div class="col-md-2"><label class="form-label small">Access <span class="badge bg-secondary ms-1">Optional</span></label><select class="form-select form-select-sm" name="holding_access[]"><option value="unknown">Unknown</option><option value="available">Available</option><option value="restricted">Restricted</option><option value="preservation_only">Preservation Only</option><option value="digitized_available">Digitized</option><option value="on_request">On Request</option><option value="staff_only">Staff Only</option></select></div>' +
+        '<div class="col-md-2"><label class="form-label small">Condition <span class="badge bg-secondary ms-1">Optional</span></label><select class="form-select form-select-sm" name="holding_condition[]">' + damOptions('holding_condition') + '</select></div>' +
+        '<div class="col-md-2"><label class="form-label small">Access <span class="badge bg-secondary ms-1">Optional</span></label><select class="form-select form-select-sm" name="holding_access[]">' + damOptions('access_status') + '</select></div>' +
         '<div class="col-md-3"><label class="form-label small">Access URL <span class="badge bg-secondary ms-1">Optional</span></label><input type="url" class="form-control form-control-sm" name="holding_url[]" placeholder="Streaming URL"></div>' +
         '<div class="col-md-2"><label class="form-label small">Verified Date <span class="badge bg-secondary ms-1">Optional</span></label><input type="date" class="form-control form-control-sm" name="holding_verified[]"></div>' +
         '<div class="col-md-2"><label class="form-label small">Primary <span class="badge bg-secondary ms-1">Optional</span></label><div class="form-check mt-1"><input type="checkbox" class="form-check-input" name="holding_primary[]" value="new"><label class="form-check-label small">Primary copy <span class="badge bg-secondary ms-1">Optional</span></label></div></div>' +
@@ -1126,11 +1005,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="row mb-2">' +
         '<div class="col-md-2"><label class="form-label small">Type <span class="badge bg-secondary ms-1">Optional</span></label>' +
         '<select class="form-select form-select-sm" name="link_type[]">' +
-        '<optgroup label="South African"><option value="ESAT">ESAT</option><option value="SAFILM">SA Film</option><option value="NFVSA">NFVSA</option></optgroup>' +
-        '<optgroup label="Film Databases"><option value="IMDb">IMDb</option><option value="BFI">BFI</option><option value="AFI">AFI</option><option value="Letterboxd">Letterboxd</option><option value="MUBI">MUBI</option><option value="Filmography">Filmography</option></optgroup>' +
-        '<optgroup label="Knowledge Bases"><option value="Wikipedia">Wikipedia</option><option value="Wikidata">Wikidata</option><option value="VIAF">VIAF</option></optgroup>' +
-        '<optgroup label="Media Platforms"><option value="YouTube">YouTube</option><option value="Vimeo">Vimeo</option><option value="Archive_org">Archive.org</option></optgroup>' +
-        '<optgroup label="Other"><option value="Review">Review</option><option value="Academic">Academic</option><option value="Press">Press</option><option value="Other">Other</option></optgroup>' +
+        damOptions('link_type') +
         '</select></div>' +
         '<div class="col-md-4"><label class="form-label small">URL <span class="badge bg-secondary ms-1">Optional</span></label><input type="url" class="form-control form-control-sm" name="link_url[]" placeholder="https://..."></div>' +
         '<div class="col-md-3"><label class="form-label small">Title <span class="badge bg-secondary ms-1">Optional</span></label><input type="text" class="form-control form-control-sm" name="link_title[]" placeholder="Link display text"></div>' +

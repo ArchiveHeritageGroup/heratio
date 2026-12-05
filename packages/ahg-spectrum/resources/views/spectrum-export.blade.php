@@ -5,7 +5,7 @@
 @section('content')
 <h1 class="h3 mb-4"><i class="fas fa-download me-2"></i>{{ __('Museum Procedure History Export') }}</h1>
 
-<p class="text-muted mb-4">{{ __('Export Spectrum procedure histories for audit and compliance purposes.') }}</p>
+<p class="text-muted mb-4">{{ __('Export collections procedure histories for audit and compliance purposes.') }}</p>
 
 <div class="row">
 @foreach($exportTypes as $type => $label)

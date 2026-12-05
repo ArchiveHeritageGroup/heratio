@@ -22,9 +22,9 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('vendor_id')->nullable()->index();
             $table->string('edi_partner_code', 20)->unique();
-            $table->enum('edi_type', ['EANCOM', 'X12', 'UN/EDIFACT', 'CUSTOM'])->default('EANCOM');
-            $table->enum('message_profile', ['EANCOM_S93', 'EANCOM_S94', 'X12_850', 'CUSTOM'])->default('EANCOM_S93');
-            $table->enum('endpoint_type', ['SFTP', 'AS2', 'HTTP_HTTPS', 'EMAIL', 'MANUAL'])->default('SFTP');
+            $table->string('edi_type', 20)->default('EANCOM'); // values: ahg_dropdown library_edi_type
+            $table->string('message_profile', 20)->default('EANCOM_S93'); // values: ahg_dropdown library_edi_message_profile
+            $table->string('endpoint_type', 20)->default('SFTP'); // values: ahg_dropdown library_edi_endpoint_type
             $table->json('endpoint_config')->nullable();
             $table->string('outbound_directory', 255)->default('/outbox/');
             $table->string('inbound_directory', 255)->default('/inbox/');

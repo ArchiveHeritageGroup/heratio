@@ -79,6 +79,15 @@
             </div>
             <div class="form-text">{{ __('Redirect users to the password change page when their password has expired.') }}</div>
           </div>
+          <div class="col-md-4">
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" id="registration_enabled"
+                     name="settings[registration_enabled]" value="true"
+                     {{ ($settings['registration_enabled'] ?? 'false') === 'true' ? 'checked' : '' }}>
+              <label class="form-check-label" for="registration_enabled"><strong>{{ __('Allow self-registration') }}</strong></label>
+            </div>
+            <div class="form-text">{{ __('Let visitors create their own account at /user/register. New accounts stay inactive until staff activate them in the user list. Off by default.') }}</div>
+          </div>
         </div>
       </div>
     </div>

@@ -1802,8 +1802,13 @@ class MarketplaceController extends Controller
         }
 
         $sectors = ['gallery', 'museum', 'archive', 'library', 'dam'];
+        // Operator-configured seller terms page; there is no built-in /marketplace/terms page.
+        $termsUrl = (string) $this->service->getSetting('terms_url', '');
+        if ($termsUrl === '/marketplace/terms') {
+            $termsUrl = '';
+        }
 
-        return view('marketplace::seller-register', compact('sectors'));
+        return view('marketplace::seller-register', compact('sectors', 'termsUrl'));
     }
 
     /**
@@ -1864,7 +1869,7 @@ class MarketplaceController extends Controller
                 $requestedGateway,
                 implode(', ', $supported),
             ));
-            return redirect()->route('ahgmarketplace.listings');
+            return redirect()->route('ahgmarketplace.listing');
         }
 
         $listing = $this->service->getListingById($listingId);

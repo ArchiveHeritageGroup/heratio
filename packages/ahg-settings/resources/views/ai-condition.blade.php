@@ -299,9 +299,12 @@
                             @else
                                 <span class="small text-warning"><i class="fas fa-exclamation-triangle me-1"></i>{{ __('Not uploaded') }}</span>
                             @endif
+                            {{-- Consent upload, training approval and push have no server endpoints yet; hidden until they exist. --}}
+                            @if(\Illuminate\Support\Facades\Route::has('settings.ai-condition.client.approve-training'))
                             <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="uploadConsent({{ $ac->id }}, '{{ e($ac->name) }}')">
                                 <i class="fas fa-upload"></i>
                             </button>
+                            @endif
                         </td>
                         <td class="text-center">
                             @if($ac->training_approved)
@@ -314,7 +317,9 @@
                             @endif
                         </td>
                         <td class="text-end">
-                            @if(!$ac->training_approved)
+                            @if(!\Illuminate\Support\Facades\Route::has('settings.ai-condition.client.approve-training'))
+                                <span class="small text-muted">{{ __('Training approval is not available yet.') }}</span>
+                            @elseif(!$ac->training_approved)
                                 <button type="button" class="btn btn-sm btn-success" onclick="approveTraining({{ $ac->id }}, '{{ e($ac->name) }}')"
                                     @if(empty($ac->training_approval_doc)) disabled title="{{ __('Upload consent document first') }}" @endif>
                                     <i class="fas fa-check me-1"></i>{{ __('Approve') }}

@@ -15,12 +15,12 @@
         <!-- Confirmation -->
         <div class="card">
           <div class="card-header bg-primary text-white">
-            <h5 class="mb-0"><i class="bi bi-globe me-2"></i>{{ __('Publish to AtoM to Heratio') }}</h5>
+            <h5 class="mb-0"><i class="bi bi-globe me-2"></i>{{ __('Publish to the catalogue') }}</h5>
           </div>
           <div class="card-body">
             <div class="alert alert-warning">
               <i class="bi bi-exclamation-triangle me-2"></i>
-              <strong>{{ __('This action will create permanent records in AtoM.') }}</strong>
+              <strong>{{ __('This action will create permanent records in Heratio.') }}</strong>
               {{ __('Information objects, digital objects, access points, and related records will be created from the items in this submission. This cannot be easily undone.') }}
             </div>
 
@@ -39,7 +39,7 @@
                    class="btn btn-outline-secondary">
                   <i class="bi bi-arrow-left me-1"></i>{{ __('Cancel') }}
                 </a>
-                <button type="submit" class="btn atom-btn-white" onclick="return confirm('Publish this submission? Records will be created in AtoM.')">
+                <button type="submit" class="btn atom-btn-white" onclick="return confirm('Publish this submission? Records will be created in Heratio.')">
                   <i class="bi bi-globe me-1"></i>{{ __('Publish Now') }}
                 </button>
               </div>
@@ -86,7 +86,7 @@
                       <tr>
                         <th>{{ __('Title') }}</th>
                         <th>{{ __('Level') }}</th>
-                        <th>{{ __('AtoM Link') }}</th>
+                        <th>{{ __('Record link') }}</th>
                       </tr>
                     </thead>
                     <tbody>

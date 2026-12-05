@@ -970,6 +970,15 @@ class Model3dController extends Controller
 
     public function apiModels(Request $request, int $objectId): JsonResponse
     {
+        // Public route: a visitor (anyone who is not staff) only gets models of a
+        // record they may read that is published and unrestricted, as on the
+        // record page. Staff (administrator, editor, contributor) see drafts.
+        $userId = \Illuminate\Support\Facades\Auth::id();
+        if (! \AhgCore\Services\AclService::hasPermission($userId, 'read', $objectId)
+            || (! \AhgCore\Services\MediaProtection::isStaff() && ! app(\AhgCore\Services\DisclosureGate::class)->allows($objectId))) {
+            return response()->json(['models' => []], 200, ['Access-Control-Allow-Origin' => '*']);
+        }
+
         $models = DB::table('object_3d_model as m')
             ->leftJoin('object_3d_model_i18n as i18n', function ($join) {
                 $join->on('m.id', '=', 'i18n.model_id')
@@ -979,7 +988,15 @@ class Model3dController extends Controller
             ->where('m.is_public', 1)
             ->orderBy('m.is_primary', 'desc')
             ->orderBy('m.display_order')
-            ->select('m.*', 'i18n.title as model_title', 'i18n.description', 'i18n.alt_text')
+            // Explicit viewer columns only: no stored file names or paths, no user ids.
+            ->select(
+                'm.id', 'm.object_id', 'm.format', 'm.mime_type', 'm.file_size',
+                'm.vertex_count', 'm.face_count', 'm.texture_count', 'm.animation_count', 'm.has_materials',
+                'm.auto_rotate', 'm.rotation_speed', 'm.camera_orbit', 'm.min_camera_orbit', 'm.max_camera_orbit',
+                'm.field_of_view', 'm.exposure', 'm.shadow_intensity', 'm.shadow_softness', 'm.background_color',
+                'm.ar_enabled', 'm.ar_scale', 'm.ar_placement', 'm.is_primary', 'm.display_order',
+                'i18n.title as model_title', 'i18n.description', 'i18n.alt_text'
+            )
             ->get();
 
         return response()->json(['models' => $models], 200, [

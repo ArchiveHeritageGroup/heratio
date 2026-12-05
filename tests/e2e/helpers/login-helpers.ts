@@ -5,7 +5,9 @@
  */
 
 import { Page } from '@playwright/test';
-import credentials from '../fixtures/role-credentials.json';
+import { loadRoleCredentials } from '../fixtures/credentials';
+
+const credentials = loadRoleCredentials();
 
 export type UserRole = 'guest' | 'authenticated' | 'editor' | 'admin' | 'researcher';
 

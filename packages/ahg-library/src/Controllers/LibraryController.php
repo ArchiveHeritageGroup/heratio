@@ -187,6 +187,9 @@ class LibraryController extends Controller
         \AhgCore\Services\DeliveryLog::view((int) $item->id); // heratio#1739/#1772: counted where delivered
         return view('ahg-library::library.show', [
             'item' => $item,
+            // Rights + physical storage blocks, read in a fixed number of queries.
+            'premisRights' => \AhgCore\Services\RecordPageDataService::premisRights((int) $item->id, app()->getLocale()),
+            'physicalStorage' => \AhgCore\Services\RecordPageDataService::physicalStorage((int) $item->id, app()->getLocale()),
             'levelName' => $levelName,
             'creators' => $creators,
             'subjects' => $subjects,
@@ -676,45 +679,6 @@ class LibraryController extends Controller
         return view('ahg-library::acquisition.budgets', [
             'budgets' => collect($this->acq->listBudgets()),
         ]);
-    }
-
-    public function acquisitionOrder(int $id)
-    {
-        $order = $this->acq->getOrder($id)
-            ?? (object) ['id' => $id, 'order_number' => '', 'vendor_name' => '', 'order_date' => '', 'status' => ''];
-        return view('ahg-library::acquisition.order', [
-            'order' => $order,
-            'lines' => collect($this->acq->getOrderLines($id)),
-        ]);
-    }
-
-    public function acquisitionOrderEdit(int $id)
-    {
-        $order = $this->acq->getOrder($id)
-            ?? (object) ['id' => $id, 'order_number' => '', 'vendor_name' => '', 'order_date' => '', 'status' => 'draft'];
-        return view('ahg-library::acquisition.order-edit', compact('order'));
-    }
-
-    public function acquisitionOrderStore(Request $request, int $id)
-    {
-        $validated = $request->validate([
-            'order_number' => 'required|string|max:50',
-            'vendor_name'  => 'nullable|string|max:255',
-            'order_date'   => 'nullable|date',
-            'status'       => 'nullable|in:draft,ordered,received,cancelled',
-            'budget_id'    => 'nullable|integer|min:0',
-            'notes'        => 'nullable|string',
-        ]);
-
-        if ($id > 0 && $this->acq->getOrder($id)) {
-            $this->acq->updateOrder($id, $validated);
-        } else {
-            $id = $this->acq->createOrder($validated);
-        }
-
-        return $id > 0
-            ? redirect()->route('library.acquisition-order', $id)->with('success', __('Order saved.'))
-            : redirect()->route('library.acquisitions')->with('success', __('Order saved.'));
     }
 
     // ── Circulation ────────────────────────────────────────────────
@@ -1681,41 +1645,6 @@ class LibraryController extends Controller
         // A copy-less checkout form cannot render (needs a specific copy + loan
         // terms), so send the user to the desk where they scan a barcode.
         return redirect()->route('library.circulation.index');
-    }
-
-    public function checkoutStore(Request $request): \Illuminate\Http\RedirectResponse
-    {
-        $data = $request->validate([
-            'copy_barcode' => 'required_without:copy_id|nullable|string|max:100',
-            'copy_id'      => 'required_without:copy_barcode|nullable|integer',
-            'patron_id'    => 'required|integer',
-        ]);
-
-        // Resolve copy by barcode if an id wasn't supplied directly.
-        $copyId = $data['copy_id'] ?? null;
-        if (!$copyId && !empty($data['copy_barcode'])) {
-            $copyId = \Illuminate\Support\Facades\DB::table('library_copy')
-                ->where('barcode', $data['copy_barcode'])->value('id');
-        }
-        if (!$copyId) {
-            return back()->withInput()->with('error', __('No library copy found for that barcode.'));
-        }
-
-        $checkoutId = $this->circ->checkout((int) $copyId, (int) $data['patron_id'], \Illuminate\Support\Facades\Auth::id());
-        if (!$checkoutId) {
-            return back()->withInput()->with('error', __('Checkout failed - the copy may be unavailable or the patron over limit.') . ' ' . __('A loan rule may also mark this item as not for loan.'));
-        }
-        return redirect()->route('library.patron-view', (int) $data['patron_id'])->with('success', __('Item checked out.'));
-    }
-
-    public function returnItem(Request $request, int $checkoutId): \Illuminate\Http\RedirectResponse
-    {
-        $data = $request->validate([
-            'condition' => 'nullable|string|max:50',
-            'notes'     => 'nullable|string|max:1000',
-        ]);
-        $ok = $this->circ->return($checkoutId, \Illuminate\Support\Facades\Auth::id(), $data['condition'] ?? null, $data['notes'] ?? null);
-        return back()->with($ok ? 'success' : 'error', $ok ? __('Item returned.') : __('Return failed.'));
     }
 
     public function renewLoan(Request $request, int $checkoutId): \Illuminate\Http\RedirectResponse

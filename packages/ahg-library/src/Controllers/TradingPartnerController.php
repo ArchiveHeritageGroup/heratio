@@ -42,14 +42,14 @@ class TradingPartnerController
             'as2'     => TradingPartner::where('endpoint_type', 'AS2')->count(),
         ];
 
-        return view('ahg-library::circulation.trading-partners.index', compact('partners', 'stats'));
+        return view('ahg-library::circulation.trading-partners.index', compact('partners', 'stats') + ['ediOptions' => $this->ediOptions()]);
     }
 
     /** Create form */
     public function create(): View
     {
         $vendors = DB::table('library_vendor')->where('is_active', 1)->orderBy('name')->get(['id', 'name', 'vendor_code as code']);
-        return view('ahg-library::circulation.trading-partners.create', compact('vendors'));
+        return view('ahg-library::circulation.trading-partners.create', compact('vendors') + ['ediOptions' => $this->ediOptions()]);
     }
 
     /** Store new partner */
@@ -65,7 +65,7 @@ class TradingPartnerController
     public function edit(TradingPartner $partner): View
     {
         $vendors = DB::table('library_vendor')->where('is_active', 1)->orderBy('name')->get(['id', 'name', 'vendor_code as code']);
-        return view('ahg-library::circulation.trading-partners.edit', compact('partner', 'vendors'));
+        return view('ahg-library::circulation.trading-partners.edit', compact('partner', 'vendors') + ['ediOptions' => $this->ediOptions()]);
     }
 
     /** Update partner */
@@ -144,5 +144,19 @@ class TradingPartnerController
             'envelope' => $msg['envelope'],
             'preview' => $msg['raw'],
         ]);
+    }
+
+    /**
+     * EDI vocabularies from the Dropdown Manager.
+     *
+     * @return array<string,array<string,string>>
+     */
+    private function ediOptions(): array
+    {
+        return [
+            'edi_type' => \AhgCore\Support\DropdownOptions::resolve('library_edi_type', []),
+            'message_profile' => \AhgCore\Support\DropdownOptions::resolve('library_edi_message_profile', []),
+            'endpoint_type' => \AhgCore\Support\DropdownOptions::resolve('library_edi_endpoint_type', []),
+        ];
     }
 }

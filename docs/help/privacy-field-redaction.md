@@ -16,7 +16,7 @@ Each description can have a **privacy profile** (a reason, a status, and a legal
 basis) and a list of **redacted fields**. For each field you choose a redaction
 type:
 
-- **Full** - the value is replaced with `[REDACTED — personal data removed]`.
+- **Full** - the value is replaced with `[REDACTED - personal data removed]`.
 - **Partial** - a pattern keeps part of the value visible: `email_partial`
   (`j***@***`), `phone_partial` (`******4567`), `id_last4` (`********3456`),
   `year_only` (`1954`).

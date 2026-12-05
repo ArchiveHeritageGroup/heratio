@@ -85,7 +85,9 @@ class MuseumService
                     ->orWhereNotNull('display_object_config.object_id');
             })
             // Guests see only published objects (status 158/160) - draft-leak fix (#1360).
-            ->when(! auth()->check(), fn ($qq) => $qq->whereExists(function ($s) {
+            // Restricted records (ICIP, ODRL, embargo, classification) are left out for non-staff.
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($qq) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($qq, 'information_object.id'))
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($qq) => $qq->whereExists(function ($s) {
                 $s->select(DB::raw(1))->from('status as pub_st')
                     ->whereColumn('pub_st.object_id', 'information_object.id')
                     ->where('pub_st.type_id', 158)->where('pub_st.status_id', 160);
@@ -267,7 +269,8 @@ class MuseumService
                 ;
 
             // Guests see only published objects (status 158/160) - draft-leak fix (#1360).
-            if (! auth()->check()) {
+            if (! \AhgCore\Services\MediaProtection::isStaff()) {
+                app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($query, 'information_object.id');
                 $query->whereExists(function ($s) {
                     $s->select(DB::raw(1))->from('status as pub_st')
                         ->whereColumn('pub_st.object_id', 'information_object.id')
@@ -1020,7 +1023,17 @@ class MuseumService
             'Other',
         ];
 
-        return compact('levels', 'repositories', 'workTypes');
+        // Enumerated vocabularies from the Dropdown Manager (ahg_dropdown).
+        $dropdowns = [
+            'title_type' => \AhgCore\Support\DropdownOptions::resolve('cco_title_type', []),
+            'attribution_qualifier' => \AhgCore\Support\DropdownOptions::resolve('cco_attribution_qualifier', []),
+            'condition_summary' => \AhgCore\Support\DropdownOptions::resolve('museum_condition_summary', []),
+            'extent_unit' => \AhgCore\Support\DropdownOptions::resolve('physical_extent_unit', []),
+            'condition_status' => \AhgCore\Support\DropdownOptions::resolve('condition_rating', []),
+            'access_status' => \AhgCore\Support\DropdownOptions::resolve('physical_access_status', []),
+        ];
+
+        return compact('levels', 'repositories', 'workTypes', 'dropdowns');
     }
 
     /**

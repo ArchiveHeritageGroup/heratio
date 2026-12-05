@@ -452,7 +452,7 @@
 // Earlier sessions also wrote to a visible textarea on the page; that strip
 // has been removed now that Draw + Select are working again.
 function __heratioRedactDebug(msg) {
-  try { console.log('[redaction]', msg); } catch(e){}
+  // No-op in shipped builds; kept so existing calls stay valid.
 }
 
 __heratioRedactDebug('script loaded - registering tool handlers');
@@ -752,7 +752,6 @@ document.addEventListener('DOMContentLoaded', function() {
         fabricCanvas.remove(activeRect);
         activeRect = null;
         fabricCanvas.requestRenderAll();
-        try { console.log('[redaction] rect too small, dropped'); } catch(e){}
         return;
       }
 
@@ -787,7 +786,6 @@ document.addEventListener('DOMContentLoaded', function() {
       // can race with Fabric's internal rAF schedule and "lose" the object
       // until the next user interaction triggers a redraw.
       fabricCanvas.requestRenderAll();
-      try { console.log('[redaction] rect added, regionId=', regionId, 'rect=', saved); } catch(e){}
     });
 
     fabricCanvas.on('object:modified', function(opt) {

@@ -114,7 +114,7 @@ class MediaDerivativeService
      */
     public static function masterPath(object $master): ?string
     {
-        $flat = config('heratio.uploads_path', DigitalObjectService::UPLOAD_DIR).'/'.$master->object_id.'/'.$master->name;
+        $flat = config('heratio.uploads_path').'/'.$master->object_id.'/'.$master->name;
         if (is_file($flat)) {
             return $flat;
         }

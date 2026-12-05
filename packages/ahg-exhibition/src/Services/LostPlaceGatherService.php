@@ -292,7 +292,7 @@ class LostPlaceGatherService
         foreach ($rows as $row) {
             // digital_object stores the directory in `path` and the file in `name`;
             // resolve via the same multi-root layout as QdrantImageIndexCommand
-            // (#1272): NAS storage_path first, then uploads_path + the AtoM mirror.
+            // (#1272): NAS storage_path first, then uploads_path.
             $path = (string) $row->path;
             $name = (string) $row->name;
             if ($path === '' || $name === '') {
@@ -302,8 +302,6 @@ class LostPlaceGatherService
             $candidates = [
                 rtrim((string) config('heratio.storage_path', ''), '/').'/'.$rel,
                 rtrim((string) config('heratio.uploads_path', ''), '/').'/'.$rel,
-                '/usr/share/nginx/archive/'.$rel,
-                '/usr/share/nginx/archive/uploads/'.ltrim(str_replace('/uploads/', '', $path), '/').$name,
             ];
             foreach ($candidates as $abs) {
                 if (is_file($abs)) {
@@ -348,8 +346,6 @@ class LostPlaceGatherService
             $candidates = [
                 rtrim((string) config('heratio.storage_path', ''), '/').'/'.$rel,
                 rtrim((string) config('heratio.uploads_path', ''), '/').'/'.$rel,
-                '/usr/share/nginx/archive/'.$rel,
-                '/usr/share/nginx/archive/uploads/'.ltrim(str_replace('/uploads/', '', $path), '/').$name,
             ];
             foreach ($candidates as $abs) {
                 if (is_file($abs)) {

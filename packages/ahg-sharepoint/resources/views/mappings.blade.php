@@ -118,7 +118,7 @@
         <thead>
             <tr>
                 <th style="width:30%">{{ __('SharePoint field') }}</th>
-                <th style="width:30%">{{ __('AtoM target') }}</th>
+                <th style="width:30%">{{ __('Heratio target') }}</th>
                 <th style="width:15%">{{ __('Transform') }}</th>
                 <th style="width:20%">{{ __('Default value') }}</th>
                 <th></th>
@@ -138,7 +138,7 @@
                                 @endforeach
                             </optgroup>
                         @endif
-                        <optgroup label="{{ __('AtoM core fields') }}">
+                        <optgroup label="{{ __('Heratio core fields') }}">
                             @foreach($currentGroups['core'] as $tf)
                                 <option value="{{ $tf }}" @selected($m->target_field === $tf)>{{ $tf }}</option>
                             @endforeach
@@ -229,7 +229,7 @@
         }
         if (groups.core && groups.core.length) {
             var og2 = document.createElement('optgroup');
-            og2.label = 'AtoM core fields';
+            og2.label = @json(__('Heratio core fields'));
             groups.core.forEach(function (tf) { addOption(og2, tf); });
             sel.appendChild(og2);
         }

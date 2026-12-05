@@ -45,7 +45,8 @@ Route::middleware('web')->group(function () {
         ->where(['type' => '[a-zA-Z]+', 'id' => '[0-9]+'])
         ->name('ric.validate-entity');
     Route::get('/admin/ric/export/jsonld', [RicController::class, 'exportJsonLd'])->name('ric.export-jsonld');
-    Route::get('/admin/ric/lookup-external', [RicController::class, 'lookupExternal'])->name('ric.lookup-external');
+    // Calls out to external authority services: signed-in users only, rate limited.
+    Route::get('/admin/ric/lookup-external', [RicController::class, 'lookupExternal'])->name('ric.lookup-external')->middleware(['auth', 'throttle:10,1']);
 });
 
 // Operator/admin surface - dashboard, sync/queue/orphan status, config, RDF
@@ -149,14 +150,17 @@ Route::middleware('web')->group(function () {
     // held by an actor over a time-span (ISAAR(CPF) 5.2.6).
     // ============================================================
     Route::get('/admin/ric/occupations', [RicOccupationController::class, 'index'])
+        ->middleware(['auth', 'admin'])
         ->name('ric.occupations.index');
     Route::get('/admin/ric/occupations/create', [RicOccupationController::class, 'create'])
+        ->middleware(['auth', 'admin'])
         ->name('ric.occupations.create');
     Route::post('/admin/ric/occupations', [RicOccupationController::class, 'store'])
         ->middleware('acl:create')
         ->name('ric.occupations.store');
     Route::get('/admin/ric/occupations/{id}/edit', [RicOccupationController::class, 'edit'])
         ->where('id', '[0-9]+')
+        ->middleware(['auth', 'admin'])
         ->name('ric.occupations.edit');
     Route::put('/admin/ric/occupations/{id}', [RicOccupationController::class, 'update'])
         ->where('id', '[0-9]+')

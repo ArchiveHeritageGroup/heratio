@@ -58,7 +58,9 @@ class GalleryService
             ->leftJoin('museum_metadata as mm', 'io.id', '=', 'mm.object_id')
             ->where('slug.slug', $slug)
             // Guests see only published artworks (status 158/160) - draft-leak fix (#1360).
-            ->when(! auth()->check(), fn ($q) => $q->whereExists(function ($s) {
+            // Restricted records (ICIP, ODRL, embargo, classification) are left out for non-staff.
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'))
+            ->when(! \AhgCore\Services\MediaProtection::isStaff(), fn ($q) => $q->whereExists(function ($s) {
                 $s->select(DB::raw(1))->from('status as pub_st')
                     ->whereColumn('pub_st.object_id', 'io.id')
                     ->where('pub_st.type_id', 158)->where('pub_st.status_id', 160);
@@ -191,7 +193,8 @@ class GalleryService
             ->leftJoin('museum_metadata as mm', 'io.id', '=', 'mm.object_id');
 
         // Guests see only published artworks (status 158/160) - draft-leak fix (#1360).
-        if (! auth()->check()) {
+        if (! \AhgCore\Services\MediaProtection::isStaff()) {
+            app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($query, 'io.id');
             $query->whereExists(function ($s) {
                 $s->select(DB::raw(1))->from('status as pub_st')
                     ->whereColumn('pub_st.object_id', 'io.id')
@@ -923,7 +926,19 @@ class GalleryService
             'Other',
         ];
 
-        return compact('levels', 'repositories', 'workTypes', 'creatorRoles', 'artistTypes');
+        // Enumerated vocabularies from the Dropdown Manager (ahg_dropdown).
+        $dropdowns = [
+            'work_type_qualifier' => \AhgCore\Support\DropdownOptions::resolve('gallery_work_type_qualifier', []),
+            'title_type' => \AhgCore\Support\DropdownOptions::resolve('cco_title_type', []),
+            'attribution_qualifier' => \AhgCore\Support\DropdownOptions::resolve('cco_attribution_qualifier', []),
+            'impression_quality' => \AhgCore\Support\DropdownOptions::resolve('gallery_impression_quality', []),
+            'relationship_type' => \AhgCore\Support\DropdownOptions::resolve('gallery_relationship_type', []),
+            'extent_unit' => \AhgCore\Support\DropdownOptions::resolve('physical_extent_unit', []),
+            'condition_status' => \AhgCore\Support\DropdownOptions::resolve('condition_rating', []),
+            'access_status' => \AhgCore\Support\DropdownOptions::resolve('physical_access_status', []),
+        ];
+
+        return compact('levels', 'repositories', 'workTypes', 'creatorRoles', 'artistTypes', 'dropdowns');
     }
 
     /**

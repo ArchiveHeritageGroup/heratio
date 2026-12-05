@@ -2,6 +2,8 @@
 
 # Physical Storage Management
 
+> **Who can open storage, strongroom and storage location pages:** staff only - administrators, editors and contributors. Other signed-in accounts, such as researchers, are refused.
+
 Track where your physical holdings actually live. The Storage Management module records storage locations and containers (boxes, shelves, racks, folders, and similar), captures their building/floor/room/aisle/bay/rack/shelf/position coordinates, optional barcodes, capacity and environmental data, and links them to the archival descriptions and accessions they hold. It also models strongrooms as space-allocation units so you can see how much of each room's capacity is in use. This is about the physical whereabouts of your collections, not about file or disk storage.
 
 ## Overview

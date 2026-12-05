@@ -1,6 +1,6 @@
 # Collections Procedure Starter Pack
 
-The museum procedure starter pack installs 21 workflows on your Heratio install — one for each of the primary museum procedures defined by [UK Collections Trust](https://collectionstrust.org.uk/spectrum/). Each shipped workflow comes with a sensible set of paraphrased starter steps you can immediately use, customise, or replace.
+The museum procedure starter pack installs 21 workflows on your Heratio install - one for each of the primary museum procedures defined by [UK Collections Trust](https://collectionstrust.org.uk/spectrum/). Each shipped workflow comes with a sensible set of paraphrased starter steps you can immediately use, customise, or replace.
 
 ## What it is
 
@@ -28,7 +28,7 @@ The museum procedure starter pack installs 21 workflows on your Heratio install 
 | Deaccessioning and disposal | Deaccession proposal → Governance review → Authorisation → Disposal execution → Permanent record |
 | Retrospective documentation | Identify undocumented items → Prioritise → Catalogue → Verify → Integrate |
 
-## Important — what it is NOT
+## Important - what it is NOT
 
 > ⚠️ **These step names and instructions are paraphrased starting templates**, not the verbatim specification text. That specification is © UK Collections Trust and we do not redistribute their copyrighted text.
 >
@@ -44,15 +44,15 @@ The museum procedure starter pack installs 21 workflows on your Heratio install 
 4. Confirm the dialogue
 5. Workflows tagged with their museum procedure now appear in the list
 
-The button is **safe to re-click** — by default it only adds missing procedures. Existing workflows with the same `spectrum_procedure` tag are left untouched.
+The button is **safe to re-click** - by default it only adds missing procedures. Existing workflows with the same `spectrum_procedure` tag are left untouched.
 
 ### From the command line
 
 ```bash
-# Install missing procedures (default — safe, idempotent)
+# Install missing procedures (default - safe, idempotent)
 php artisan workflow:seed-spectrum
 
-# Dry-run — show what would change, write nothing
+# Dry-run - show what would change, write nothing
 php artisan workflow:seed-spectrum --dry-run
 
 # Install only a specific procedure (or several)
@@ -63,7 +63,7 @@ php artisan workflow:seed-spectrum --only=object_entry --only=cataloguing
 php artisan workflow:seed-spectrum --overwrite
 ```
 
-## The `--overwrite` flag — what it does
+## The `--overwrite` flag - what it does
 
 | Without `--overwrite` (default) | With `--overwrite` |
 |---|---|
@@ -71,7 +71,7 @@ php artisan workflow:seed-spectrum --overwrite
 | Steps are **not touched** | All steps for that workflow are **deleted and re-inserted** from the seed |
 | Safe to run repeatedly | Safe ONLY if you want a clean reset |
 
-If your team has hand-customised the steps for, say, Cataloguing — running with `--overwrite` will **lose those customisations**. Use `--only` to scope the reset to specific procedures if you only want to reset some.
+If your team has hand-customised the steps for, say, Cataloguing - running with `--overwrite` will **lose those customisations**. Use `--only` to scope the reset to specific procedures if you only want to reset some.
 
 ## Customising after install
 
@@ -93,11 +93,11 @@ If a procedure doesn't apply to your institution, delete the workflow normally f
 Once installed, you can:
 
 - Filter the workflow list to show only one procedure type
-- See compliance progress per object (when Phase C — compliance dashboard — ships)
+- See compliance progress per object (when Phase C - compliance dashboard - ships)
 - Surface the procedure name on the diagram and on tasks for that procedure
 
 ## Reference
 
-- UK Collections Trust — [museum procedures framework](https://collectionstrust.org.uk/spectrum/)
-- Seed file source — `packages/ahg-workflow/database/spectrum_procedures.json`
-- Command source — `packages/ahg-workflow/src/Console/Commands/SeedSpectrumCommand.php`
+- UK Collections Trust - [museum procedures framework](https://collectionstrust.org.uk/spectrum/)
+- Seed file source - `packages/ahg-workflow/database/spectrum_procedures.json`
+- Command source - `packages/ahg-workflow/src/Console/Commands/SeedSpectrumCommand.php`

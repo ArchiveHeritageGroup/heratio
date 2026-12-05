@@ -37,9 +37,7 @@
         <div class="col-md-3">
           <label class="form-label small fw-bold">{{ __('Status') }}</label>
           <select name="redaction_status" class="form-select form-select-sm">
-            @foreach(['none','partial','full','pending'] as $s)
-              <option value="{{ $s }}" @selected(optional($profile)->redaction_status === $s)>{{ ucfirst($s) }}</option>
-            @endforeach
+            @include('ahg-core::components.dropdown-options', ['options' => $redactionStatuses ?? [], 'selected' => optional($profile)->redaction_status])
           </select>
         </div>
         <div class="col-md-5">
@@ -103,7 +101,7 @@
         <div class="col-md-2">
           <label class="form-label small fw-bold">{{ __('Type') }}</label>
           <select name="redaction_type" class="form-select form-select-sm">
-            <option value="full">{{ __('Full') }}</option><option value="partial">{{ __('Partial') }}</option><option value="pseudonymised">{{ __('Pseudonymised') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $redactionTypes ?? [], 'selected' => null])
           </select>
         </div>
         <div class="col-md-3">

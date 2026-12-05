@@ -139,16 +139,13 @@ class AhgGpuPoolService
 
     private static function seedRow(string $name, string $url, string $models, int $priority, $now): array
     {
-        // vRAM defaults vary by host. The legacy URLs map to known hardware:
-        //   192.168.0.78  = RTX 3070 (8GB)
-        //   192.168.0.115 = incoming GPU (20GB)
-        //   anything else = conservative 8GB fallback (operator can edit)
+        // vRAM per host comes from heratio.gpu_node_vram_gb (host => GB);
+        // anything not listed gets a conservative 8GB (operator can edit).
         $vram = 8;
-        if (str_contains($url, '192.168.0.78')) {
-            $vram = 8;
-        }
-        if (str_contains($url, '192.168.0.115')) {
-            $vram = 20;
+        foreach ((array) config('heratio.gpu_node_vram_gb', []) as $host => $gb) {
+            if ($host !== '' && str_contains($url, (string) $host)) {
+                $vram = (int) $gb;
+            }
         }
 
         return [

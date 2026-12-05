@@ -15,7 +15,7 @@ occupations are emitted as `rico:hasOrHadOccupation` nodes.
 - **Use an Occupation** when you want to record *what role someone held* and
   *for how long*. Occupations describe an enduring relationship between an actor
   and a function/position (e.g. "Conservator at the National Archives,
-  1998–2014").
+  1998-2014").
 
 - **Use an Activity / Event** when you want to record a *specific dated action*
   carried out by an actor. Activities describe discrete things that happened

@@ -54,10 +54,11 @@ class AhgPreservationServiceProvider extends ServiceProvider
             ]);
         }
 
-        $this->bootCronRegistration();
+        // Seed-presence checks run once per release (ReleaseOnce), not per request.
+        \AhgCore\Support\ReleaseOnce::run('preservation-cron', fn () => $this->bootCronRegistration());
         $this->bootPremisRightsTable();
         $this->bootPremisObjectColumns();
-        $this->bootNormalizationRuleTable();
+        \AhgCore\Support\ReleaseOnce::run('preservation-normalization', fn () => $this->bootNormalizationRuleTable());
     }
 
     /**
@@ -66,7 +67,7 @@ class AhgPreservationServiceProvider extends ServiceProvider
      * convention: probe via Schema::hasTable and create/seed if absent so fresh
      * and overlay installs never need manual SQL.
      */
-    protected function bootNormalizationRuleTable(): void
+    protected function bootNormalizationRuleTable(): bool
     {
         try {
             if (! Schema::hasTable('preservation_normalization_rule')) {
@@ -169,8 +170,10 @@ class AhgPreservationServiceProvider extends ServiceProvider
                     'culture' => 'en',
                 ]);
             }
+
+            return true;
         } catch (\Throwable $e) {
-            // Never block boot.
+            return false; // never block boot; asked again next request
         }
     }
 
@@ -240,17 +243,17 @@ class AhgPreservationServiceProvider extends ServiceProvider
      * Runs once per app boot if the entry is missing - keeps fresh installs
      * (and overlay-installs onto existing AtoM DBs) from needing manual setup.
      */
-    protected function bootCronRegistration(): void
+    protected function bootCronRegistration(): bool
     {
         try {
             if (! Schema::hasTable('cron_schedule')) {
-                return;
+                return false;
             }
             // The legacy slug `preservation-fixity` already exists in some installs and points
             // at an older command. We register the P3.5 scheduled-runner under a distinct slug.
             $exists = DB::table('cron_schedule')->where('slug', 'preservation-fixity-scheduled')->exists();
             if ($exists) {
-                return;
+                return true;
             }
             DB::table('cron_schedule')->insert([
                 'slug'             => 'preservation-fixity-scheduled',
@@ -264,8 +267,10 @@ class AhgPreservationServiceProvider extends ServiceProvider
                 'duration_hint'    => 'long',
                 'log_file'         => 'logs/preservation-fixity-scheduled.log',
             ]);
+
+            return true;
         } catch (\Throwable $e) {
-            // Never block boot.
+            return false; // never block boot; asked again next request
         }
     }
 }

@@ -96,14 +96,14 @@ class LoanController extends Controller
             ->get();
 
         // Purpose mapping
-        $purposes = [
+        $purposes = \AhgCore\Support\DropdownOptions::resolve('loan_purpose', [
             'exhibition' => 'Exhibition',
             'research' => 'Research',
             'conservation' => 'Conservation',
             'photography' => 'Photography',
             'education' => 'Education',
             'other' => 'Other',
-        ];
+        ]);
 
         return view('ahg-loan::loan.index', compact('loans', 'stats', 'overdue', 'dueSoon', 'params', 'purposes'));
     }
@@ -159,7 +159,7 @@ class LoanController extends Controller
             }
         }
 
-        return view('ahg-loan::loan.create', compact('prefill'));
+        return view('ahg-loan::loan.create', ['prefill' => $prefill, 'loanOptions' => $this->loanFormOptions()]);
     }
 
     /**
@@ -191,6 +191,21 @@ class LoanController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Enumerated vocabularies for the loan form, from the Dropdown Manager.
+     *
+     * @return array<string,array<string,string>>
+     */
+    private function loanFormOptions(): array
+    {
+        return [
+            'sector' => \AhgCore\Support\DropdownOptions::resolve('loan_sector', []),
+            'purpose' => \AhgCore\Support\DropdownOptions::resolve('loan_purpose', []),
+            'insurance_type' => \AhgCore\Support\DropdownOptions::resolve('loan_agreement_insurance_type', []),
+            'currency' => \AhgCore\Support\DropdownOptions::resolve('loan_currency', []),
+        ];
     }
 
     /**
@@ -263,7 +278,7 @@ class LoanController extends Controller
             abort(404);
         }
 
-        return view('ahg-loan::loan.edit', compact('loan'));
+        return view('ahg-loan::loan.edit', ['loan' => $loan, 'loanOptions' => $this->loanFormOptions()]);
     }
 
     /**

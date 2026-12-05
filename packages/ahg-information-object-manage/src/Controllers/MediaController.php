@@ -348,9 +348,8 @@ class MediaController extends Controller
         $relative = ($do->path ?? '') . ($do->name ?? '');
         $candidates = [
             public_path($relative),
-            config('heratio.uploads_path') . '/' . $relative,
-            '/usr/share/nginx/archive/' . $relative,
-            '/usr/share/nginx/archive' . $relative,
+            rtrim((string) config('heratio.uploads_path'), '/') . '/' . ltrim($relative, '/'),
+            rtrim((string) config('heratio.storage_path'), '/') . '/' . ltrim($relative, '/'),
         ];
         foreach ($candidates as $path) {
             if (file_exists($path)) {

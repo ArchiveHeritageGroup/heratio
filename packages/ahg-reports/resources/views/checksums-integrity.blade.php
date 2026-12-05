@@ -37,10 +37,10 @@
                 <i class="fas fa-layer-group me-2"></i>{{ __('TIFF to PDF Merge Jobs') }}
             </h5>
             <div>
-                <a href="{{ url('/tiff-pdf-merge/browse') }}" class="btn atom-btn-light btn-sm me-2">
+                <a href="{{ route('preservation.tiffpdfmerge.browse') }}" class="btn atom-btn-light btn-sm me-2">
                     <i class="fas fa-list me-1"></i>{{ __('View All') }}
                 </a>
-                <a href="{{ url('/tiff-pdf-merge') }}" class="btn atom-btn-light btn-sm">
+                <a href="{{ route('preservation.tiffpdfmerge.index') }}" class="btn atom-btn-light btn-sm">
                     <i class="fas fa-plus me-1"></i>{{ __('New Merge') }}
                 </a>
             </div>
@@ -124,7 +124,7 @@
                                 <tr>
                                     <td><span class="badge bg-secondary">#{{ $job->id }}</span></td>
                                     <td>
-                                        <a href="{{ url('/tiff-pdf-merge/view/' . $job->id) }}">
+                                        <a href="{{ route('preservation.tiffpdfmerge.view', $job->id) }}">
                                             <i class="fas fa-file-pdf text-danger me-1"></i>{{ $job->job_name ?? 'Untitled' }}
                                         </a>
                                     </td>
@@ -138,11 +138,11 @@
                                     <td><small>{{ date('M j, g:i A', strtotime($job->created_at)) }}</small></td>
                                     <td class="text-end">
                                         @if ($job->status === 'completed' && !empty($job->output_path))
-                                            <a href="{{ url('/tiff-pdf-merge/download/' . $job->id) }}" class="btn btn-sm btn-success" title="{{ __('Download PDF') }}">
+                                            <a href="{{ route('preservation.tiffpdfmerge.download', $job->id) }}" class="btn btn-sm btn-success" title="{{ __('Download PDF') }}">
                                                 <i class="fas fa-download"></i>
                                             </a>
                                         @endif
-                                        <a href="{{ url('/tiff-pdf-merge/view/' . $job->id) }}" class="btn btn-sm atom-btn-outline-secondary" title="{{ __('View Details') }}">
+                                        <a href="{{ route('preservation.tiffpdfmerge.view', $job->id) }}" class="btn btn-sm atom-btn-outline-secondary" title="{{ __('View Details') }}">
                                             <i class="fas fa-eye"></i>
                                         </a>
                                     </td>
@@ -153,7 +153,7 @@
                 </div>
 
                 <div class="mt-3 text-center">
-                    <a href="{{ url('/tiff-pdf-merge/browse') }}" class="btn atom-btn-outline-primary">
+                    <a href="{{ route('preservation.tiffpdfmerge.browse') }}" class="btn atom-btn-outline-primary">
                         <i class="fas fa-list me-1"></i>{{ __('View All Jobs') }}
                     </a>
                 </div>
@@ -161,7 +161,7 @@
                 <div class="text-center py-4 text-muted">
                     <i class="fas fa-inbox fa-3x mb-3"></i>
                     <p class="mb-3">{{ __('No PDF merge jobs yet.') }}</p>
-                    <a href="{{ url('/tiff-pdf-merge') }}" class="btn btn-primary">
+                    <a href="{{ route('preservation.tiffpdfmerge.index') }}" class="btn btn-primary">
                         <i class="fas fa-plus me-1"></i>{{ __('Create Your First PDF') }}
                     </a>
                 </div>

@@ -94,17 +94,8 @@
       </div>
     </div>
 
-    {{-- Translation attribution - see ACKNOWLEDGMENTS.md --}}
-    <hr class="border-light my-2 opacity-25">
-    <div class="text-center">
-      <small class="text-white-50">
-        {!! __('UI translations courtesy of :atom, :artefactual, and the AtoM community.', [
-          'atom' => '<a href="https://www.accesstomemory.org/" target="_blank" rel="noopener" class="footer-link">AtoM</a>',
-          'artefactual' => '<a href="https://www.artefactual.com/" target="_blank" rel="noopener" class="footer-link">Artefactual Systems</a>',
-        ]) !!}
-        {{ __('South African languages by The AHG.') }}
-      </small>
-    </div>
+    {{-- Translation attribution (ACKNOWLEDGMENTS.md) is shown in the language
+         menu (partials/menus/culture-switcher), where the translations are chosen. --}}
 
   </div>
 </footer>

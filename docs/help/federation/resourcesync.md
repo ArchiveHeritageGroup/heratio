@@ -4,7 +4,7 @@
 
 Heratio publishes its archival inventory as a **ResourceSync 1.1 Source**, a
 sitemap-style protocol that lets external aggregators harvest your records
-without speaking OAI-PMH. The two surfaces are complementary — operators
+without speaking OAI-PMH. The two surfaces are complementary - operators
 don't have to choose between them.
 
 ## When to use ResourceSync vs OAI-PMH
@@ -56,10 +56,10 @@ RESOURCESYNC_CHANGELIST_DAYS=60
 
 Settings live in two places:
 
-1. **Page size** — honours the OAI `resumption_token_limit` setting (Admin
+1. **Page size** - honours the OAI `resumption_token_limit` setting (Admin
    → Settings → OAI) so you only have to tune one knob for both
    protocols. Falls back to `RESOURCESYNC_PAGE_SIZE=1000` in `.env`.
-2. **ChangeList horizon** — `RESOURCESYNC_CHANGELIST_DAYS=30` in `.env`.
+2. **ChangeList horizon** - `RESOURCESYNC_CHANGELIST_DAYS=30` in `.env`.
 
 ## Tombstones
 
@@ -86,18 +86,18 @@ to 120 requests per minute per IP.
 
 ## Troubleshooting
 
-- **Aggregator reports zero entries** — check at least one
+- **Aggregator reports zero entries** - check at least one
   `information_object` has publication status = published. The same filter
   that hides records from OAI-PMH hides them here.
-- **ChangeList misses recent edits** — `updated_at` on the `object` table
+- **ChangeList misses recent edits** - `updated_at` on the `object` table
   may not be advancing. Check the audit-trail package or whichever writer
   path updated the record. Heratio uses MySQL's `ON UPDATE CURRENT_TIMESTAMP`
   semantics for `object.updated_at`.
-- **Aggregator sees stale data** — ResourceSync documents are generated
+- **Aggregator sees stale data** - ResourceSync documents are generated
   per-request from the live DB; there is no snapshot file. A stale view is
   a caching layer in front of Heratio (nginx / Cloudflare), not the
   endpoint itself.
-- **429 Too Many Requests** — rate limit is 120 req/min/IP. A polite
+- **429 Too Many Requests** - rate limit is 120 req/min/IP. A polite
   aggregator walking the full chain stays well under. A 429 is almost
   always a scraper.
 

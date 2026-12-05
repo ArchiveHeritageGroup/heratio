@@ -608,6 +608,22 @@ class MultilingualRecordService
     }
 
     /**
+     * May the current viewer read this record in another language? The same
+     * rule as the record export: the ACL read check, then for anyone who is not
+     * staff (administrator, editor, contributor) the record must be published
+     * and not restricted (ICIP, ODRL, embargo, classification). Signing in alone
+     * no longer opens drafts.
+     */
+    public function viewerMayRead(int $objectId): bool
+    {
+        if (! AclService::hasPermission(Auth::id(), 'read', $objectId)) {
+            return false;
+        }
+
+        return MediaProtection::isStaff() || app(DisclosureGate::class)->allows($objectId);
+    }
+
+    /**
      * Is this record published? (status.type_id=158, status_id=160). Errors
      * resolve to "not published" so a DB hiccup never leaks a draft.
      */

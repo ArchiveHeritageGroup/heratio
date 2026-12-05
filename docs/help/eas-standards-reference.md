@@ -1,6 +1,6 @@
 > Heratio Help Center article. Category: Reference / Standards.
 
-# Encoded Archival Standards (EAS) — Reference Guide
+# Encoded Archival Standards (EAS) - Reference Guide
 
 ## Overview
 
@@ -25,14 +25,14 @@ The TS-EAS standards are converging with RiC rather than competing:
 
 ### Traditional XML (Hierarchical)
 
-- **EAD 4** — Describes archival records (fonds, series, files, items). Maps to `rico:Record` and `rico:RecordSet`.
-- **EAC-CPF 2.0** — Describes agents (persons, corporate bodies, families). Maps to `rico:Agent`.
-- **EAC-F** — Describes functions and activities (ISDF data). Maps to `rico:Activity` and the `ric_activity` table.
-- **EAG 3.0** — Describes repositories and institutions. Maps to `rico:CorporateBody` with repository role.
+- **EAD 4** - Describes archival records (fonds, series, files, items). Maps to `rico:Record` and `rico:RecordSet`.
+- **EAC-CPF 2.0** - Describes agents (persons, corporate bodies, families). Maps to `rico:Agent`.
+- **EAC-F** - Describes functions and activities (ISDF data). Maps to `rico:Activity` and the `ric_activity` table.
+- **EAG 3.0** - Describes repositories and institutions. Maps to `rico:CorporateBody` with repository role.
 
 ### Graph-Based (Linked Data)
 
-- **RiC-O** — The ICA Records in Contexts Ontology, expressed as JSON-LD and stored in a Fuseki triplestore.
+- **RiC-O** - The ICA Records in Contexts Ontology, expressed as JSON-LD and stored in a Fuseki triplestore.
 
 Official crosswalks exist between the XML standards and RiC-O, meaning the same data can be expressed in both formats.
 

@@ -156,7 +156,7 @@ class WorkflowController extends Controller
                 $svc = new SpectrumComplianceService;
                 $chain = $svc->applyChainOnTaskApproved($id);
                 if (($chain['spawned'] ?? 0) > 0) {
-                    return redirect()->route('workflow.my-tasks')->with('success', __('Task approved. Spectrum chain spawned downstream tasks: :count.', ['count' => $chain['spawned']]));
+                    return redirect()->route('workflow.my-tasks')->with('success', __('Task approved. The collections procedure chain started downstream tasks: :count.', ['count' => $chain['spawned']]));
                 }
             } catch (\Throwable $e) {
                 // chain spawn is best-effort - don't block approval
@@ -375,7 +375,7 @@ class WorkflowController extends Controller
             \Illuminate\Support\Facades\Artisan::call('workflow:seed-spectrum', $args);
             $output = \Illuminate\Support\Facades\Artisan::output();
 
-            return redirect()->route('workflow.admin')->with('success', __('Spectrum procedure pack installed. :output', ['output' => trim(strrchr($output, "\n") ?: $output)]));
+            return redirect()->route('workflow.admin')->with('success', __('Collections procedure pack installed. :output', ['output' => trim(strrchr($output, "\n") ?: $output)]));
         } catch (\Throwable $e) {
             return redirect()->route('workflow.admin')->with('error', __('Install failed: :error', ['error' => $e->getMessage()]));
         }

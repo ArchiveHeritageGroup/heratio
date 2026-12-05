@@ -8,7 +8,7 @@ Heratio supports exporting archival metadata in multiple EAS (Encoded Archival S
 
 ## Available Export Formats
 
-### EAD 4 — Archival Descriptions
+### EAD 4 - Archival Descriptions
 Export finding aids and archival descriptions in the latest EAD 4 format.
 
 **What it exports:** Information objects (fonds, series, files, items) with full ISAD(G) metadata including scope and content, arrangement, access conditions, dates, creators, and hierarchical structure.
@@ -19,7 +19,7 @@ Export finding aids and archival descriptions in the latest EAD 4 format.
 3. Choose a repository or specific record
 4. Click Export
 
-### EAC-CPF 2.0 — Authority Records
+### EAC-CPF 2.0 - Authority Records
 Export authority records (persons, corporate bodies, families) in EAC-CPF 2.0 format.
 
 **What it exports:** Actor records with authorized names, dates of existence, history, mandates, legal status, functions, relationships to other actors.
@@ -30,12 +30,12 @@ Export authority records (persons, corporate bodies, families) in EAC-CPF 2.0 fo
 3. Choose actors to export
 4. Click Export
 
-### EAC-F — Functions
+### EAC-F - Functions
 Export function descriptions in the new EAC-F format (ISDF encoding).
 
 **What it exports:** Function records from the function table and RiC activity entities, including classification, dates, description, history, legislation, and relationships.
 
-### EAG 3.0 — Repository Guides
+### EAG 3.0 - Repository Guides
 Export repository/institution descriptions in EAG 3.0 format.
 
 **What it exports:** Repository records with institution name, contact information, opening hours, history, holdings description, and services.

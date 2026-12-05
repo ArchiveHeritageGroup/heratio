@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
@@ -128,64 +129,9 @@ class HomeController extends Controller
                 ->applySiblingOrder($sq, 'menu', 'menu.id', 'menu.lft')->get();
         }
 
-        // Popular this week (from access_log)
-        $popularThisWeek = collect();
-        try {
-            $popularThisWeek = DB::table('access_log')
-                ->select('object_id', DB::raw('COUNT(*) as visits'))
-                ->where('access_date', '>=', now()->subDays(7))
-                ->groupBy('object_id')
-                ->orderByDesc('visits')
-                ->limit(10)
-                ->get()
-                ->map(function ($row) use ($culture, $fallback) {
-                    $obj = DB::table('object')->where('id', $row->object_id)->first();
-                    if (! $obj) {
-                        return null;
-                    }
-
-                    $slug = DB::table('slug')->where('object_id', $row->object_id)->value('slug');
-                    $title = null;
-                    $module = null;
-
-                    // Resolve a localised title with culture fallback, picking the
-                    // i18n table off class_name. Mirrors the entity-service pattern.
-                    $i18nTable = match ($obj->class_name) {
-                        'QubitInformationObject' => 'information_object_i18n',
-                        'QubitRepository' => 'repository_i18n',
-                        'QubitActor' => 'actor_i18n',
-                        default => null,
-                    };
-                    $titleColumn = $obj->class_name === 'QubitInformationObject' ? 'title' : 'authorized_form_of_name';
-                    $module = match ($obj->class_name) {
-                        'QubitInformationObject' => 'informationobject',
-                        'QubitRepository' => 'repository',
-                        'QubitActor' => 'actor',
-                        default => null,
-                    };
-                    if ($i18nTable) {
-                        $title = DB::table($i18nTable)
-                            ->where('id', $row->object_id)
-                            ->whereIn('culture', array_unique([$culture, $fallback]))
-                            ->orderByRaw('FIELD(culture, ?, ?)', [$culture, $fallback])
-                            ->value($titleColumn);
-                    }
-
-                    if (! $title || ! $slug) {
-                        return null;
-                    }
-
-                    return (object) [
-                        'title' => $title,
-                        'slug' => $slug,
-                        'visits' => $row->visits,
-                        'module' => $module,
-                    ];
-                })
-                ->filter();
-        } catch (\Exception $e) {
-            // access_log may not have data
-        }
+        // Popular this week (from access_log): ten rows resolved in a fixed
+        // number of queries and cached for five minutes per culture.
+        $popularThisWeek = Cache::remember('home:popular-week:'.$culture.':'.$fallback, 300, fn () => $this->popularThisWeek($culture, $fallback));
 
         // Featured collection carousel
         $carousel = $this->getFeaturedCarousel();
@@ -386,5 +332,65 @@ class HomeController extends Controller
         } catch (\Exception $e) {
             return [];
         }
+    }
+
+    /** The week's ten most visited records with a title and slug (see index()). */
+    private function popularThisWeek(string $culture, string $fallback): \Illuminate\Support\Collection
+    {
+        try {
+            $rows = DB::table('access_log')
+                ->select('object_id', DB::raw('COUNT(*) as visits'))
+                ->where('access_date', '>=', now()->subDays(7))
+                ->groupBy('object_id')
+                ->orderByDesc('visits')
+                ->limit(10)
+                ->get();
+        } catch (\Exception $e) {
+            return collect(); // access_log may not have data
+        }
+        $ids = $rows->pluck('object_id')->filter()->unique()->values()->all();
+        if (! $ids) {
+            return collect();
+        }
+
+        $classes = DB::table('object')->whereIn('id', $ids)->pluck('class_name', 'id');
+        $slugs = DB::table('slug')->whereIn('object_id', $ids)->orderBy('id')->get(['object_id', 'slug'])
+            ->unique('object_id')->pluck('slug', 'object_id');
+        $i18nTables = [
+            'QubitInformationObject' => ['information_object_i18n', 'title', 'informationobject'],
+            'QubitRepository' => ['repository_i18n', 'authorized_form_of_name', 'repository'],
+            'QubitActor' => ['actor_i18n', 'authorized_form_of_name', 'actor'],
+        ];
+        // One query per i18n table; the page culture wins over the fallback.
+        $titles = [];
+        foreach ($i18nTables as $class => [$table, $column]) {
+            $forClass = $classes->filter(fn ($c) => $c === $class)->keys()->all();
+            if (! $forClass) {
+                continue;
+            }
+            $i18n = DB::table($table)->whereIn('id', $forClass)->whereIn('culture', array_unique([$culture, $fallback]))
+                ->get(['id', 'culture', $column]);
+            foreach ([$fallback, $culture] as $c) {
+                foreach ($i18n->where('culture', $c) as $r) {
+                    $titles[$r->id] = $r->{$column};
+                }
+            }
+        }
+
+        return $rows->map(function ($row) use ($classes, $slugs, $titles, $i18nTables) {
+            $class = $classes[$row->object_id] ?? null;
+            $title = $titles[$row->object_id] ?? null;
+            $slug = $slugs[$row->object_id] ?? null;
+            if ($class === null || ! $title || ! $slug) {
+                return null;
+            }
+
+            return (object) [
+                'title' => $title,
+                'slug' => $slug,
+                'visits' => $row->visits,
+                'module' => $i18nTables[$class][2] ?? null,
+            ];
+        })->filter()->values();
     }
 }

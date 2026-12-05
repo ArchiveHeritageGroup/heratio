@@ -421,6 +421,34 @@ class PrivacyController extends Controller
         ]);
     }
 
+    /** Status + resolution update posted from the complaint view page. */
+    public function complaintUpdate(Request $request)
+    {
+        $request->validate([
+            'id' => 'required|integer|min:1',
+            'status' => 'required|string|in:' . implode(',', array_keys($this->complaintStatusClasses())),
+            'resolution' => 'nullable|string|max:10000',
+        ]);
+
+        $id = (int) $request->input('id');
+        $complaint = $this->findRow('privacy_complaint', $id);
+        if (! $complaint) {
+            return redirect()->route('ahgprivacy.complaint-list')->with('error', __('Complaint not found.'));
+        }
+
+        $status = $request->input('status');
+        DB::table('privacy_complaint')->where('id', $id)->update([
+            'status' => $status,
+            'resolution' => $request->input('resolution'),
+            'resolved_date' => in_array($status, ['resolved', 'closed'], true)
+                ? ($complaint->resolved_date ?: now()->toDateString())
+                : null,
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->route('ahgprivacy.complaint-view', ['id' => $id])->with('success', __('Complaint updated.'));
+    }
+
     public function config(Request $request)
     {
         $jurisdictions = \AhgPrivacy\Services\PrivacyService::activeJurisdictions();

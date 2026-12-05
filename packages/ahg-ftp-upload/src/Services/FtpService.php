@@ -572,7 +572,7 @@ class FtpService
         $userHost = escapeshellarg($this->username.'@'.$this->host);
         $port = (int) $this->port;
 
-        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>&1 <<SFTPEOF
+        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>&1 <<'SFTPEOF'
 ls {$this->remotePath}
 bye
 SFTPEOF";
@@ -627,7 +627,7 @@ SFTPEOF";
         $listPath = $this->remotePath.($relativeDir !== '' ? '/'.$relativeDir : '');
         // Wrap the listing path in double-quotes so spaces survive (the
         // sanitiser already blocks " \ \0 \r \n $ ` so this is safe).
-        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>/dev/null <<SFTPEOF\nls -l \"{$listPath}\"\nbye\nSFTPEOF";
+        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>/dev/null <<'SFTPEOF'\nls -l \"{$listPath}\"\nbye\nSFTPEOF";
 
         $output = [];
         $exitCode = 0;
@@ -736,7 +736,7 @@ SFTPEOF";
         $port = (int) $this->port;
         $userHost = escapeshellarg($this->username.'@'.$this->host);
 
-        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>&1 <<SFTPEOF\n{$body}\nSFTPEOF";
+        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>&1 <<'SFTPEOF'\n{$body}\nSFTPEOF";
 
         $output = [];
         $exitCode = 0;
@@ -818,7 +818,7 @@ SFTPEOF";
         $port = (int) $this->port;
         $userHost = escapeshellarg($this->username.'@'.$this->host);
 
-        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>&1 <<SFTPEOF\nrm {$remoteFull}\nbye\nSFTPEOF";
+        $cmd = "{$prefix} sftp -P {$port} {$opts} {$userHost} 2>&1 <<'SFTPEOF'\nrm \"{$remoteFull}\"\nbye\nSFTPEOF";
 
         $output = [];
         $exitCode = 0;
@@ -844,6 +844,12 @@ SFTPEOF";
     {
         $filename = basename($filename);
         if (str_contains($filename, '..') || str_contains($filename, "\0")) {
+            return '';
+        }
+        // Same characters sanitizeRelativePath() refuses: the SFTP batch quotes
+        // names in double quotes and rides through a shell heredoc, so a quote,
+        // CR/LF (an extra sftp command), $ or backtick must never get through.
+        if (strpbrk($filename, "\"\r\n$`\\") !== false) {
             return '';
         }
         if (str_starts_with($filename, '.')) {

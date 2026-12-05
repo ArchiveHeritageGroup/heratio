@@ -45,7 +45,7 @@ Route::get('/heritage/api/explore/{category}/items', [HeritageController::class,
 Route::get('/heritage/api/timeline-periods', [HeritageController::class, 'apiTimelinePeriods'])->name('heritage.api.timeline-periods');
 Route::get('/heritage/api/timeline/{period_id}/items', [HeritageController::class, 'apiTimelinePeriodItems'])->name('heritage.api.timeline-period-items');
 Route::get('/heritage/api/suggest-tags', [HeritageController::class, 'apiSuggestTags'])->name('heritage.api.suggest-tags');
-Route::get('/heritage/api/entity/{type}/{value}', [HeritageController::class, 'apiEntity'])->name('heritage.api.entity')->where('value', '.*');
+Route::get('/heritage/api/entity/{type}/{value}', [HeritageController::class, 'apiEntity'])->name('heritage.api.entity')->where(['type' => '[A-Za-z_]+', 'value' => '.*']); // a numeric first segment is {id}/related below
 Route::get('/heritage/api/entity/{id}/related', [HeritageController::class, 'apiEntityRelated'])->name('heritage.api.entity-related');
 Route::get('/heritage/api/entity/search', [HeritageController::class, 'apiEntitySearch'])->name('heritage.api.entity-search');
 Route::get('/heritage/api/graph/stats', [HeritageController::class, 'apiGraphStats'])->name('heritage.api.graph-stats');
@@ -70,7 +70,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Contributor auth (public)
-Route::match(['get', 'post'], '/heritage/register', [HeritageController::class, 'contributorRegister'])->name('heritage.contributor-register'); // ACL must be checked in controller (Route::match)
+Route::match(['get', 'post'], '/heritage/register', [HeritageController::class, 'contributorRegister'])->name('heritage.contributor-register')->middleware('throttle:login'); // ACL must be checked in controller (Route::match)
 Route::get('/heritage/logout', [HeritageController::class, 'contributorLogout'])->name('heritage.contributor-logout');
 Route::get('/heritage/verify/{token}', [HeritageController::class, 'contributorVerifyToken'])->name('heritage.contributor-verify-token');
 Route::get('/heritage/contributor/login', [HeritageController::class, 'contributorLogin'])->name('heritage.contributor-login');

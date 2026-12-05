@@ -26,7 +26,7 @@ return new class extends Migration
             $table->foreignId('digital_object_id')
                 ->constrained('digital_object')
                 ->cascadeOnDelete();
-            $table->enum('track_type', ['caption', 'subtitle', 'description', 'chapters'])
+            $table->string('track_type', 20) // values: ahg_dropdown media_caption_track_type
                 ->default('subtitle');
             $table->string('label', 120); // display label e.g. "English"
             $table->string('language_code', 10)->default('en'); // ISO 639-1

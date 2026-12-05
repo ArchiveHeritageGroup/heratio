@@ -21,7 +21,7 @@
     </div>
   @endif
 
-  <form method="POST" action="{{ route('rightsholder.manageStore', ['slug' => $resource->slug]) }}">
+  <form method="POST" action="{{ route('io.rights.manage.store', ['slug' => $resource->slug]) }}">
     @csrf
 
     <div class="accordion mb-3">

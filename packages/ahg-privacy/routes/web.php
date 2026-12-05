@@ -127,6 +127,7 @@ Route::prefix('admin/privacy')->middleware(['dp.enabled', 'auth', 'admin'])->gro
     // Phase X.2 - POST handlers cloned from PSIS privacyAdmin actions
     Route::post('/dsar-update', [PrivacyController::class, 'dsarUpdate'])->name('ahgprivacy.dsar-update');
     Route::post('/breach-update', [PrivacyController::class, 'breachUpdate'])->name('ahgprivacy.breach-update');
+    Route::post('/complaint-update', [PrivacyController::class, 'complaintUpdate'])->name('ahgprivacy.complaint-update');
     Route::post('/consent-withdraw', [PrivacyController::class, 'consentWithdraw'])->name('ahgprivacy.consent-withdraw');
     Route::post('/ropa-submit', [PrivacyController::class, 'ropaSubmit'])->name('ahgprivacy.ropa-submit');
     Route::post('/ropa-approve', [PrivacyController::class, 'ropaApprove'])->name('ahgprivacy.ropa-approve');

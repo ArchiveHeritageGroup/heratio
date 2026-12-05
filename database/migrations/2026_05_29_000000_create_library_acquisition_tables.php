@@ -60,7 +60,7 @@ return new class extends Migration
             $table->string('currency', 3)->default('ZAR');
             $table->string('category', 100)->nullable()->comment('e.g. monographs, serials, e-resources');
             $table->string('department', 100)->nullable();
-            $table->enum('status', ['active', 'closed', 'frozen'])->default('active');
+            $table->string('status', 20)->default('active'); // values: ahg_dropdown library_budget_status
             $table->text('notes')->nullable();
             $table->timestamps();
         });

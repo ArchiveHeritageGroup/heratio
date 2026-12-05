@@ -106,6 +106,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.required' => \App\Http\Middleware\RequireAuth::class,
             'auth.forbid' => \App\Http\Middleware\RequireAuthForbid::class,
             'admin' => \App\Http\Middleware\RequireAdmin::class,
+            // Administrators, editors and contributors (staff working pages).
+            'staff' => \App\Http\Middleware\RequireStaff::class,
             'acl' => \App\Http\Middleware\CheckAcl::class,
             // heratio#1760: declared records are read-only.
             'record.unlocked' => \AhgCore\Http\Middleware\DeclaredRecordLock::class,

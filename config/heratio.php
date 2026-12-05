@@ -64,7 +64,7 @@ return [
     // hour of a mount that will not answer. Set 0 to disable escalation.
     'nas_watchdog_degraded_escalate' => (int) env('NAS_WATCHDOG_DEGRADED_ESCALATE', 3),
 
-    // Uploads path — independently configurable for servers where the subdir
+    // Uploads path - independently configurable for servers where the subdir
     // name differs (e.g. "archive" on the AHG NAS vs "uploads" on a fresh install).
     'uploads_path' => env('HERATIO_UPLOADS_PATH', env('HERATIO_STORAGE_PATH', base_path('uploads'))),
 
@@ -80,6 +80,18 @@ return [
     // Condition sync (ConAss): photos and final reports. Staff only, so never
     // under the uploads path or any folder a web server serves.
     'condition_sync_path' => env('HERATIO_CONDITION_SYNC_PATH', storage_path('app/condition-sync')),
+
+    // AI gateway base URL (e.g. https://gateway.example/ai/v1). Empty = AI
+    // features that have no URL in AI Services settings report "not
+    // configured" instead of calling a host.
+    'ai_gateway_url' => env('HERATIO_AI_GATEWAY_URL', ''),
+
+    // GPU pool seeding: vRAM (GB) per node host, as "host=GB,host=GB".
+    'gpu_node_vram_gb' => collect(explode(',', (string) env('HERATIO_GPU_NODE_VRAM', '')))
+        ->map(fn ($p) => array_map('trim', explode('=', $p, 2)))
+        ->filter(fn ($p) => count($p) === 2 && $p[0] !== '')
+        ->mapWithKeys(fn ($p) => [$p[0] => (int) $p[1]])
+        ->all(),
 
     // HTR tools: the only folders their file and folder fields may point at
     // (AhgAiServices HtrPathGuard). Add more with HERATIO_HTR_ROOTS, a comma list.
@@ -97,7 +109,7 @@ return [
     // writable by the web worker, which cannot write inside the application tree.
     'ill_edi_outbound_path' => env('HERATIO_ILL_EDI_OUTBOUND_PATH', storage_path('app/library-edi/outbound')),
 
-    // Backups path — independently configurable.
+    // Backups path - independently configurable.
     'backups_path' => env('HERATIO_BACKUPS_PATH', env('HERATIO_STORAGE_PATH', base_path('uploads')).'/backups'),
 
     // HLS segment keys (heratio#1771). Must be OUTSIDE every folder the web
@@ -113,22 +125,22 @@ return [
     // path, the normal way) and the event folder is removed.
     'live_path' => env('HERATIO_LIVE_PATH', storage_path('app/live')),
 
-    // OAIS package storage — where SIP/AIP/DIP bundles are assembled and
+    // OAIS package storage - where SIP/AIP/DIP bundles are assembled and
     // exported to. Sessions can override via ingest_session.output_*_path.
     'packages_path' => env('HERATIO_PACKAGES_PATH', env('HERATIO_STORAGE_PATH', base_path('uploads')).'/packages'),
 
-    // 3D model optimisation (Draco) CLI tools — obj2gltf + gltf-transform.
+    // 3D model optimisation (Draco) CLI tools - obj2gltf + gltf-transform.
     // Installed per host (see docs/model-optimisation-setup.md), not in the repo.
     'model_tools_bin' => env('HERATIO_MODEL_TOOLS_BIN', '/opt/ahg-model-tools/node_modules/.bin'),
     // FBX2glTF standalone binary (Autodesk FBX -> glTF). ModelCompressionService uses it to
     // turn .fbx uploads into a web-ready GLB, then the same texture-cap + Draco pipeline as OBJ.
     'fbx2gltf_bin' => env('HERATIO_FBX2GLTF_BIN', '/opt/ahg-model-tools/FBX2glTF'),
-    // C2PA native embed binary (#1201) — the c2patool Rust CLI, installed per host
+    // C2PA native embed binary (#1201) - the c2patool Rust CLI, installed per host
     // (see docs/c2patool-setup.md), not in the repo. When present, C2paService::embed()
     // writes a signed JUMBF manifest into the media; absent, it degrades to a sidecar.
     'c2patool_bin' => env('HERATIO_C2PATOOL_BIN', '/usr/local/bin/c2patool'),
 
-    // Point-cloud converter (#1183) — PotreeConverter binary, installed per host
+    // Point-cloud converter (#1183) - PotreeConverter binary, installed per host
     // (built from source into /opt; see docs/pointcloud-setup.md), not in the repo.
     // Converts .las/.laz (and .ply) into a Potree octree for the web viewer.
     'pointcloud_bin' => env('HERATIO_POINTCLOUD_BIN', '/opt/PotreeConverter/build/PotreeConverter'),
@@ -137,7 +149,7 @@ return [
     // Where converted octrees are written (one subdir per cloud). Defaults under storage.
     'pointclouds_path' => env('HERATIO_POINTCLOUDS_PATH', env('HERATIO_STORAGE_PATH', base_path('uploads')).'/pointclouds'),
 
-    // Gaussian-splat captures (#1193) — uploaded .ply/.splat/.ksplat radiance-field scenes,
+    // Gaussian-splat captures (#1193) - uploaded .ply/.splat/.ksplat radiance-field scenes,
     // stored here and served to a standalone web viewer (no server-side conversion). Defaults
     // under storage. The viewer loads three.js + GaussianSplats3D from the CDN (same CDN the
     // walkthrough already uses).
@@ -149,7 +161,7 @@ return [
     'model_webp' => env('HERATIO_MODEL_WEBP', true),
     'model_texture_cap' => (int) env('HERATIO_MODEL_TEXTURE_CAP', 2048),
 
-    // Ingest wizard — at or above this row count, commit dispatches to the
+    // Ingest wizard - at or above this row count, commit dispatches to the
     // queue worker instead of running synchronously on the web request.
     // Set to 0 to force sync always; set very high to force queue always.
     'ingest' => [
@@ -161,13 +173,13 @@ return [
     | Homepage mode
     |--------------------------------------------------------------------------
     |
-    | 'marketing'      — product-pitch page (vision + pillars + sectors +
+    | 'marketing'      - product-pitch page (vision + pillars + sectors +
     |                    standards + CTAs). Used on the vendor's own marketing
     |                    site (heratio.theahg.co.za).
-    | 'institutional'  — operational homepage with browse, popular, marketplace,
+    | 'institutional'  - operational homepage with browse, popular, marketplace,
     |                    featured carousel, etc. Default for every other host
     |                    so new installs work out of the box.
-    | null             — autodetect by request host (marketing only when host
+    | null             - autodetect by request host (marketing only when host
     |                    is heratio.theahg.co.za, institutional otherwise).
     |
     */

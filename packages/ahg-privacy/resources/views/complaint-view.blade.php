@@ -95,7 +95,9 @@ $statusClasses = [
                     <h5 class="mb-0">{{ __('Update Status') }}</h5>
                 </div>
                 <div class="card-body">
-                    <form method="post" action="{{ route('ahgprivacy.complaint-update', ['id' => $complaint->id]) }}">
+                    <form method="post" action="{{ route('ahgprivacy.complaint-update') }}">
+                        @csrf
+                        <input type="hidden" name="id" value="{{ $complaint->id }}">
                         <div class="mb-3">
                             <label class="form-label">{{ __('Status') }}</label>
                             <select name="status" class="form-select">

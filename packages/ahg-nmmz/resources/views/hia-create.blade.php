@@ -15,9 +15,6 @@
 @section('title', 'Heritage Impact Assessment')
 
 @section('content')
-@php
-  $provinces = ['Bulawayo','Harare','Manicaland','Mashonaland Central','Mashonaland East','Mashonaland West','Masvingo','Matabeleland North','Matabeleland South','Midlands'];
-@endphp
 <div class="container-fluid">
   <div class="row mb-4">
     <div class="col">
@@ -48,13 +45,7 @@
               <label class="form-label">{{ __('Project Type') }}</label>
               <select name="project_type" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="construction">{{ __('Construction') }}</option>
-                <option value="mining">{{ __('Mining') }}</option>
-                <option value="infrastructure">{{ __('Infrastructure') }}</option>
-                <option value="agriculture">{{ __('Agriculture') }}</option>
-                <option value="tourism">{{ __('Tourism Development') }}</option>
-                <option value="energy">{{ __('Energy') }}</option>
-                <option value="other">{{ __('Other') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['hia_project_type'] ?? [], 'selected' => old('project_type')])
               </select>
             </div>
             <div class="col-12">
@@ -69,9 +60,7 @@
               <label class="form-label">{{ __('Province') }}</label>
               <select name="province" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                @foreach($provinces as $p)
-                  <option value="{{ $p }}">{{ $p }}</option>
-                @endforeach
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['province'] ?? [], 'selected' => old('province')])
               </select>
             </div>
             <div class="col-md-6">
@@ -118,10 +107,7 @@
               <label class="form-label">{{ __('Impact Level') }} <span class="text-danger">*</span></label>
               <select name="impact_level" class="form-select" required>
                 <option value="">{{ __('Select...') }}</option>
-                <option value="low">{{ __('Low - No significant heritage resources') }}</option>
-                <option value="medium">{{ __('Medium - Some heritage resources present') }}</option>
-                <option value="high">{{ __('High - Significant heritage resources at risk') }}</option>
-                <option value="critical">{{ __('Critical - Major heritage site threatened') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['impact_level'] ?? [], 'selected' => old('impact_level')])
               </select>
             </div>
             <div class="col-12">

@@ -116,7 +116,9 @@ class TreeviewService
      */
     public function getTreeViewData(int $id, int $limit = 10): array
     {
-        $isAuthenticated = auth()->check();
+        // Staff (administrator, editor, contributor) see drafts and restricted
+        // records; any other viewer, signed in or not, sees published ones only.
+        $isAuthenticated = \AhgCore\Services\MediaProtection::isStaff();
         $numberOfSiblings = $limit;
 
         $node = DB::table('information_object as io')
@@ -194,7 +196,9 @@ class TreeviewService
      */
     public function getChildren(int $parentId, int $limit = 10, int $offset = 0): array
     {
-        $isAuthenticated = auth()->check();
+        // Staff (administrator, editor, contributor) see drafts and restricted
+        // records; any other viewer, signed in or not, sees published ones only.
+        $isAuthenticated = \AhgCore\Services\MediaProtection::isStaff();
 
         $query = DB::table('information_object as io')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $this->culture))
@@ -208,6 +212,7 @@ class TreeviewService
 
         // Publication status filtering for unauthenticated users
         if (!$isAuthenticated) {
+            app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($query, 'io.id');
             $query->join('status as st', function ($j) {
                 $j->on('io.id', '=', 'st.object_id')
                     ->where('st.type_id', '=', 158);
@@ -308,7 +313,9 @@ class TreeviewService
      */
     public function getSiblings(int $id, string $direction = 'next', int $limit = 5): array
     {
-        $isAuthenticated = auth()->check();
+        // Staff (administrator, editor, contributor) see drafts and restricted
+        // records; any other viewer, signed in or not, sees published ones only.
+        $isAuthenticated = \AhgCore\Services\MediaProtection::isStaff();
 
         $node = DB::table('information_object')
             ->where('id', $id)
@@ -335,6 +342,7 @@ class TreeviewService
 
         // Publication status filtering for unauthenticated users
         if (!$isAuthenticated) {
+            app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($query, 'io.id');
             $query->join('status as st', function ($j) {
                 $j->on('io.id', '=', 'st.object_id')
                     ->where('st.type_id', '=', 158);

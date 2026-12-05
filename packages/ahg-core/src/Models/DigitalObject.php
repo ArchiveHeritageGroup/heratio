@@ -46,8 +46,8 @@ class DigitalObject extends Model
     /**
      * Get full path to the digital object file.
      */
-    public function getFullPath(string $uploadsDir = '/usr/share/nginx/archive'): string
+    public function getFullPath(?string $uploadsDir = null): string
     {
-        return rtrim($uploadsDir, '/').'/'.ltrim($this->path, '/').$this->name;
+        return rtrim($uploadsDir ?? (string) config('heratio.uploads_path'), '/').'/'.ltrim($this->path, '/').$this->name;
     }
 }

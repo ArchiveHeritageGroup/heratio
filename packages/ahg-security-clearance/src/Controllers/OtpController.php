@@ -67,7 +67,7 @@ class OtpController extends Controller
     public function setupPage(Request $request)
     {
         return view('ahg-security-clearance::otp.setup', [
-            'returnUrl' => $request->input('return', '/user/profile'),
+            'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
             'defaultEmail' => DB::table('user')->where('id', auth()->id())->value('email'),
         ]);
     }
@@ -99,7 +99,7 @@ class OtpController extends Controller
 
         return redirect()->route('security-clearance.otp.verify-enrolment', [
             'factor' => $factor->id,
-            'return' => $request->input('return', '/user/profile'),
+            'return' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
         ])->with('success', __('We have sent a verification code. Enter it below to finish enrolment.'));
     }
 
@@ -114,7 +114,7 @@ class OtpController extends Controller
 
         return view('ahg-security-clearance::otp.verify-enrolment', [
             'factor' => $row,
-            'returnUrl' => $request->input('return', '/user/profile'),
+            'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
         ]);
     }
 
@@ -129,7 +129,7 @@ class OtpController extends Controller
         if (! $ok) {
             return redirect()->route('security-clearance.otp.verify-enrolment', [
                 'factor' => $factor,
-                'return' => $request->input('return', '/user/profile'),
+                'return' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
             ])->with('error', __('Invalid or expired code. Try again, or resend a fresh code.'));
         }
 
@@ -150,7 +150,7 @@ class OtpController extends Controller
 
         return redirect()->route('security-clearance.otp.verify-enrolment', [
             'factor' => $factor,
-            'return' => $request->input('return', '/user/profile'),
+            'return' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
         ])->with('info', __('If 60 seconds have passed since the last send, a new code is on its way.'));
     }
 
@@ -161,7 +161,7 @@ class OtpController extends Controller
 
         return view('ahg-security-clearance::otp.list', [
             'factors' => $factors,
-            'returnUrl' => $request->input('return', '/user/profile'),
+            'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
         ]);
     }
 
@@ -185,7 +185,7 @@ class OtpController extends Controller
 
         return view('ahg-security-clearance::otp.verify', [
             'factors' => $factors,
-            'returnUrl' => $request->input('return', $request->session()->get('mfa_return_url', '/')),
+            'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', $request->session()->get('mfa_return_url', '/'))),
             'selectedFactorId' => (int) $request->input('factor', $factors->first()->id ?? 0),
             'codeSent' => (bool) $request->session()->get('otp_code_sent'),
         ]);
@@ -214,7 +214,7 @@ class OtpController extends Controller
 
         return redirect()->route('security-clearance.otp.verify', [
             'factor' => $factorId,
-            'return' => $request->input('return', $request->session()->get('mfa_return_url', '/')),
+            'return' => \AhgCore\Support\LocalRedirect::path($request->input('return', $request->session()->get('mfa_return_url', '/'))),
         ])->with('info', __('A verification code has been sent.'));
     }
 
@@ -228,7 +228,7 @@ class OtpController extends Controller
 
         $userId = (int) auth()->id();
         $factorId = (int) $request->input('factor');
-        $returnUrl = $request->input('return', $request->session()->pull('mfa_return_url', '/'));
+        $returnUrl = \AhgCore\Support\LocalRedirect::path($request->input('return', $request->session()->pull('mfa_return_url', '/')));
 
         if (! $this->otp->verify($userId, $factorId, (string) $request->input('code'))) {
             return redirect()->route('security-clearance.otp.verify', [

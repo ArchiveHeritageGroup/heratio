@@ -17,7 +17,6 @@
 @section('content')
 @php
   $statusColors = ['protected' => 'success', 'proposed' => 'info', 'at_risk' => 'warning', 'destroyed' => 'danger'];
-  $provinces = ['Bulawayo','Harare','Manicaland','Mashonaland Central','Mashonaland East','Mashonaland West','Masvingo','Matabeleland North','Matabeleland South','Midlands'];
 @endphp
 <div class="container-fluid">
   <div class="row mb-4">
@@ -44,9 +43,7 @@
         <div class="col-md-3">
           <select name="province" class="form-select">
             <option value="">{{ __('All Provinces') }}</option>
-            @foreach($provinces as $p)
-              <option value="{{ $p }}" @selected(request('province') === $p)>{{ $p }}</option>
-            @endforeach
+            @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['province'] ?? [], 'selected' => request('province')])
           </select>
         </div>
         <div class="col-md-3">

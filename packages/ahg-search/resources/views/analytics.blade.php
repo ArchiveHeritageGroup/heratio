@@ -158,6 +158,6 @@
 
   <p class="text-muted small">
     {{ __('Recorded via') }} <code>ahg_search_query_log</code>{{ __('. CTR = clicks / executions for a query string. See') }}
-    <a href="/help/search-analytics">{{ __('/help/search-analytics') }}</a> {{ __('for the full schema and POPIA / GDPR notes.') }}
+    <a href="{{ route('help.article', 'search-analytics') }}">{{ __('Search analytics help') }}</a> {{ __('for the full schema and POPIA / GDPR notes.') }}
   </p>
 @endsection

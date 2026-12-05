@@ -1,0 +1,27 @@
+-- ahg-loan dropdown seed. Loaded on fresh installs; the values are managed in the
+-- Dropdown Manager (/admin/dropdowns) afterwards.
+
+-- Form vocabularies moved out of hard-coded <option> lists (Dropdown Manager rule, Dec 2026).
+-- Stored values are unchanged; INSERT IGNORE on (taxonomy, code) leaves edited rows alone.
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('loan_sector', 'Loan sector', 'exhibition_loan', 'museum', 'Museum', 10, 0, 1, NULL, NOW(), NOW()),
+  ('loan_sector', 'Loan sector', 'exhibition_loan', 'archive', 'Archive', 20, 0, 1, NULL, NOW(), NOW()),
+  ('loan_sector', 'Loan sector', 'exhibition_loan', 'library', 'Library', 30, 0, 1, NULL, NOW(), NOW()),
+  ('loan_sector', 'Loan sector', 'exhibition_loan', 'gallery', 'Gallery', 40, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'exhibition', 'Exhibition', 10, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'research', 'Research', 20, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'conservation', 'Conservation', 30, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'photography', 'Photography', 40, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'education', 'Education', 50, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'display', 'Display', 60, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'other', 'Other', 70, 0, 1, NULL, NOW(), NOW()),
+  ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'borrower', 'Borrower', 10, 0, 1, NULL, NOW(), NOW()),
+  ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'lender', 'Lender', 20, 0, 1, NULL, NOW(), NOW()),
+  ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'shared', 'Shared', 30, 0, 1, NULL, NOW(), NOW()),
+  ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'waived', 'Waived', 40, 0, 1, NULL, NOW(), NOW()),
+  ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'government_indemnity', 'Government Indemnity', 50, 0, 1, NULL, NOW(), NOW()),
+  ('loan_currency', 'Loan currency', 'exhibition_loan', 'ZAR', 'ZAR', 10, 0, 1, NULL, NOW(), NOW()),
+  ('loan_currency', 'Loan currency', 'exhibition_loan', 'USD', 'USD', 20, 0, 1, NULL, NOW(), NOW()),
+  ('loan_currency', 'Loan currency', 'exhibition_loan', 'EUR', 'EUR', 30, 0, 1, NULL, NOW(), NOW()),
+  ('loan_currency', 'Loan currency', 'exhibition_loan', 'GBP', 'GBP', 40, 0, 1, NULL, NOW(), NOW());

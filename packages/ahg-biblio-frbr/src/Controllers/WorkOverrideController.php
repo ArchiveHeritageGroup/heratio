@@ -54,14 +54,14 @@ class WorkOverrideController extends Controller
 
     public function create()
     {
-        return view('ahg-biblio-frbr::overrides.create');
+        return view('ahg-biblio-frbr::overrides.create', ['modes' => \AhgCore\Support\DropdownOptions::resolve('library_work_override_mode', [])]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'library_item_id' => 'required|integer|exists:library_item,id',
-            'mode' => 'required|in:force_group,force_split',
+            'mode' => ['required', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('library_work_override_mode', ['force_group', 'force_split']))],
             'override_key' => 'required|string|max:64',
             'reason' => 'nullable|string|max:500',
         ]);

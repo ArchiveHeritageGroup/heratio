@@ -18,7 +18,7 @@ return new class extends Migration {
         Schema::create('library_work_override', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('library_item_id');
-            $t->enum('mode', ['force_group', 'force_split']);
+            $t->string('mode', 20); // values: ahg_dropdown library_work_override_mode
             // For force_group: target work-key the item should adopt.
             // For force_split: synthesized work-key prefixed with split:
             $t->string('override_key', 64);

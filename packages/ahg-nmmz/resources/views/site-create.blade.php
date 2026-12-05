@@ -15,9 +15,6 @@
 @section('title', 'Register Archaeological Site')
 
 @section('content')
-@php
-  $provinces = ['Bulawayo','Harare','Manicaland','Mashonaland Central','Mashonaland East','Mashonaland West','Masvingo','Matabeleland North','Matabeleland South','Midlands'];
-@endphp
 <div class="container-fluid">
   <div class="row mb-4">
     <div class="col">
@@ -47,15 +44,7 @@
               <label class="form-label">{{ __('Site Type') }}</label>
               <select name="site_type" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="rock_art">{{ __('Rock Art') }}</option>
-                <option value="settlement">{{ __('Settlement') }}</option>
-                <option value="burial">{{ __('Burial Site') }}</option>
-                <option value="industrial">{{ __('Industrial') }}</option>
-                <option value="religious">{{ __('Religious/Ceremonial') }}</option>
-                <option value="cave">{{ __('Cave/Shelter') }}</option>
-                <option value="iron_age">{{ __('Iron Age') }}</option>
-                <option value="stone_age">{{ __('Stone Age') }}</option>
-                <option value="other">{{ __('Other') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['site_type'] ?? [], 'selected' => old('site_type')])
               </select>
             </div>
             <div class="col-12">
@@ -70,10 +59,7 @@
               <label class="form-label">{{ __('Research Potential') }}</label>
               <select name="research_potential" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="high">{{ __('High') }}</option>
-                <option value="medium">{{ __('Medium') }}</option>
-                <option value="low">{{ __('Low') }}</option>
-                <option value="unknown">{{ __('Unknown') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['research_potential'] ?? [], 'selected' => old('research_potential')])
               </select>
             </div>
           </div>
@@ -88,9 +74,7 @@
               <label class="form-label">{{ __('Province') }}</label>
               <select name="province" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                @foreach($provinces as $p)
-                  <option value="{{ $p }}">{{ $p }}</option>
-                @endforeach
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['province'] ?? [], 'selected' => old('province')])
               </select>
             </div>
             <div class="col-md-6">
@@ -135,9 +119,7 @@
         <div class="card-header"><h5 class="mb-0">{{ __('Protection Status') }}</h5></div>
         <div class="card-body">
           <select name="protection_status" class="form-select">
-            <option value="proposed">{{ __('Proposed') }}</option>
-            <option value="protected">{{ __('Protected') }}</option>
-            <option value="at_risk">{{ __('At Risk') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['site_protection_status'] ?? [], 'selected' => old('protection_status')])
           </select>
         </div>
       </div>

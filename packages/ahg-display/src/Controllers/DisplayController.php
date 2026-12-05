@@ -524,74 +524,10 @@ class DisplayController extends Controller
         }
         $objects = $clusteredObjects;
 
-        // Enrich results
-        foreach ($objects as &$obj) {
-            $obj->child_count = DB::table('information_object')->where('parent_id', $obj->id)->count();
+        // Enrich results - batched per page (one query each for child counts,
+        // masters, derivatives and library covers) instead of four per row.
+        $this->enrichBrowseRows($objects);
 
-            if (!$obj->object_type) {
-                $obj->object_type = DisplayTypeDetector::detect($obj->id);
-            }
-
-            $obj->thumbnail = null;
-            $obj->reference = null;
-
-            $digitalObject = DB::table('digital_object')
-                ->where('object_id', $obj->id)
-                ->whereNull('parent_id')
-                ->select('id')
-                ->first();
-
-            $obj->has_digital = !empty($digitalObject);
-
-            if ($digitalObject) {
-                $thumb = DB::table('digital_object')
-                    ->where('parent_id', $digitalObject->id)
-                    ->where('usage_id', 142)
-                    ->select('path', 'name')
-                    ->first();
-                $ref = DB::table('digital_object')
-                    ->where('parent_id', $digitalObject->id)
-                    ->where('usage_id', 141)
-                    ->select('path', 'name')
-                    ->first();
-
-                // Only use a derivative as a browse thumbnail when it is actually an IMAGE.
-                // Audio/video/PDF masters often have no image derivative, so usage 142/141
-                // can resolve to the media file itself (e.g. an .mp3); rendering that as an
-                // <img> shows a blank/broken cell. Leaving the thumbnail null lets the card
-                // fall back to the type icon. (A jpg/png poster frame still passes through.)
-                $isImageName = static fn (?string $name): bool => is_string($name)
-                    && (bool) preg_match('/\.(jpe?g|png|gif|webp|avif|svg|tiff?|bmp)$/i', $name);
-
-                if ($thumb && $thumb->path && $thumb->name && $isImageName($thumb->name)) {
-                    $obj->thumbnail = rtrim($thumb->path, '/') . '/' . $thumb->name;
-                }
-                if ($ref && $ref->path && $ref->name && $isImageName($ref->name)) {
-                    $obj->reference = rtrim($ref->path, '/') . '/' . $ref->name;
-                }
-                // If no separate thumbnail, fall back to reference for the small slot too
-                if (!$obj->thumbnail && $obj->reference) {
-                    $obj->thumbnail = $obj->reference;
-                }
-            }
-
-            // Fallback to library_item cover_url for library items
-            if (!$obj->thumbnail) {
-                try {
-                    $libraryItem = DB::table('library_item')
-                        ->where('information_object_id', $obj->id)
-                        ->select('cover_url')
-                        ->first();
-                    if ($libraryItem && $libraryItem->cover_url) {
-                        $obj->thumbnail = $libraryItem->cover_url;
-                        $obj->has_digital = true;
-                    }
-                } catch (\Exception $e) {
-                    // table does not exist - ahgLibraryPlugin not installed
-                }
-            }
-        }
-        unset($obj);
 
         // Separate broken records (no slug) - admin-only diagnostics
         $brokenItems = [];
@@ -1491,6 +1427,105 @@ class DisplayController extends Controller
         return $u !== null && (\AhgCore\Services\AclService::isAdministrator($u)
             || \AhgCore\Services\AclService::isEditor($u)
             || \AhgCore\Services\AclService::isContributor($u));
+    }
+
+    /**
+     * Child counts, digital-object thumbnails and library covers for one page
+     * of browse rows, in a fixed number of queries. "First" rows are the lowest
+     * id, the order the old per-row ->first() lookups returned through their
+     * indexes. The display type of an unconfigured row is detected but not
+     * stored: a GET must not write display_object_config.
+     */
+    protected function enrichBrowseRows(array $objects): void
+    {
+        if (empty($objects)) {
+            return;
+        }
+        $ids = array_map(fn ($o) => (int) $o->id, $objects);
+
+        $childCounts = DB::table('information_object')
+            ->whereIn('parent_id', $ids)
+            ->groupBy('parent_id')
+            ->select('parent_id', DB::raw('COUNT(*) as cnt'))
+            ->pluck('cnt', 'parent_id');
+
+        $masters = DB::table('digital_object')
+            ->whereIn('object_id', $ids)
+            ->whereNull('parent_id')
+            ->orderBy('id')
+            ->get(['id', 'object_id'])
+            ->unique('object_id')
+            ->keyBy('object_id');
+
+        $derivatives = [];
+        if ($masters->isNotEmpty()) {
+            $rows = DB::table('digital_object')
+                ->whereIn('parent_id', $masters->pluck('id')->all())
+                ->whereIn('usage_id', [141, 142])
+                ->orderBy('id')
+                ->get(['parent_id', 'usage_id', 'path', 'name']);
+            foreach ($rows as $row) {
+                $derivatives[$row->parent_id][$row->usage_id] ??= $row;
+            }
+        }
+
+        // Only use a derivative as a browse thumbnail when it is actually an IMAGE.
+        // Audio/video/PDF masters often have no image derivative, so usage 142/141
+        // can resolve to the media file itself (e.g. an .mp3); rendering that as an
+        // <img> shows a blank/broken cell. Leaving the thumbnail null lets the card
+        // fall back to the type icon. (A jpg/png poster frame still passes through.)
+        $isImageName = static fn (?string $name): bool => is_string($name)
+            && (bool) preg_match('/\.(jpe?g|png|gif|webp|avif|svg|tiff?|bmp)$/i', $name);
+
+        foreach ($objects as $obj) {
+            $obj->child_count = (int) ($childCounts[$obj->id] ?? 0);
+
+            if (!$obj->object_type) {
+                $obj->object_type = DisplayTypeDetector::detectWithoutSaving((int) $obj->id);
+            }
+
+            $obj->thumbnail = null;
+            $obj->reference = null;
+            $master = $masters->get($obj->id);
+            $obj->has_digital = !empty($master);
+
+            if ($master) {
+                $thumb = $derivatives[$master->id][142] ?? null;
+                $ref = $derivatives[$master->id][141] ?? null;
+                if ($thumb && $thumb->path && $thumb->name && $isImageName($thumb->name)) {
+                    $obj->thumbnail = rtrim($thumb->path, '/') . '/' . $thumb->name;
+                }
+                if ($ref && $ref->path && $ref->name && $isImageName($ref->name)) {
+                    $obj->reference = rtrim($ref->path, '/') . '/' . $ref->name;
+                }
+                // If no separate thumbnail, fall back to reference for the small slot too
+                if (!$obj->thumbnail && $obj->reference) {
+                    $obj->thumbnail = $obj->reference;
+                }
+            }
+        }
+
+        // Fallback to library_item cover_url for library items without a thumbnail
+        $needCover = array_values(array_map(fn ($o) => (int) $o->id, array_filter($objects, fn ($o) => !$o->thumbnail)));
+        if (!empty($needCover)) {
+            try {
+                $covers = DB::table('library_item')
+                    ->whereIn('information_object_id', $needCover)
+                    ->orderBy('id')
+                    ->get(['information_object_id', 'cover_url'])
+                    ->unique('information_object_id')
+                    ->keyBy('information_object_id');
+            } catch (\Illuminate\Database\QueryException $e) {
+                $covers = collect(); // table does not exist - library package not installed
+            }
+            foreach ($objects as $obj) {
+                $cover = $obj->thumbnail ? null : $covers->get($obj->id);
+                if ($cover && $cover->cover_url) {
+                    $obj->thumbnail = $cover->cover_url;
+                    $obj->has_digital = true;
+                }
+            }
+        }
     }
 
     protected function applyFilters($query): void

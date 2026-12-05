@@ -83,7 +83,14 @@ class AhgAuditTrailServiceProvider extends ServiceProvider
         // swap on 22 Oct and 11 Nov 2026. The first boot after `artisan up` installs
         // anything still missing.
         try {
-            if (! $this->app->isDownForMaintenance() && Schema::hasTable('ahg_audit_log')) {
+            // Checked once per release (ReleaseOnce), not on every request: the
+            // trigger probe and column checks only change when a release ships.
+            // Not remembered while a trigger is still missing, so a failed
+            // install is retried as before.
+            if (! $this->app->isDownForMaintenance()) \AhgCore\Support\ReleaseOnce::run('audit-trail-schema', function () {
+                if (! Schema::hasTable('ahg_audit_log')) {
+                    return false;
+                }
                 if (!Schema::hasColumn('ahg_audit_log', 'seq')) {
                     $this->runSqlFile(__DIR__.'/../../database/install-chain.sql');
                 }
@@ -112,7 +119,12 @@ class AhgAuditTrailServiceProvider extends ServiceProvider
                 if (!Schema::hasColumn('ahg_audit_log', 'tenant_id')) {
                     $this->runSqlFile(__DIR__.'/../../database/install-tenant.sql');
                 }
-            }
+
+                return array_filter(
+                    ['ahg_audit_log_no_update_chained', 'ahg_audit_log_no_delete_chained'],
+                    fn (string $t) => ! $this->triggerExists($t)
+                ) === [];
+            });
         } catch (\Throwable $e) {
             // Boot must never abort. Operator can replay manually with
             // `mysql heratio < packages/ahg-audit-trail/database/install-chain.sql`.

@@ -45,42 +45,49 @@ class AhgFavoritesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        try {
-            // Probe + idempotent install. Skip if already present.
-            if (! Schema::hasTable('favorites') || ! Schema::hasTable('favorites_folder')) {
-                $sql = file_get_contents(__DIR__.'/../../database/install.sql');
-                if ($sql) {
-                    DB::unprepared($sql);
-                }
-            } elseif (Schema::hasTable('favorites') && ! Schema::hasColumn('favorites', 'url')) {
-                // Older installs created the table before the custom-entity
-                // URL column existed. Backfill it without touching anything
-                // else (idempotent if already added).
-                Schema::table('favorites', function ($t) {
-                    $t->string('url', 1024)->nullable()->after('slug');
-                });
-            }
-
-            // Seed dropdown values whenever the favorites taxonomy is empty.
-            if (Schema::hasTable('ahg_dropdown')) {
-                $missingTaxonomies = collect(['favorites_object_type', 'favorites_visibility', 'favorites_export_format'])
-                    ->filter(fn ($tax) => ! DB::table('ahg_dropdown')->where('taxonomy', $tax)->exists())
-                    ->values();
-                if ($missingTaxonomies->isNotEmpty()) {
+        // Install + dropdown-seed check once per release (ReleaseOnce), not per request.
+        \AhgCore\Support\ReleaseOnce::run('favorites-install', function () {
+            try {
+                // Probe + idempotent install. Skip if already present.
+                if (! Schema::hasTable('favorites') || ! Schema::hasTable('favorites_folder')) {
                     $sql = file_get_contents(__DIR__.'/../../database/install.sql');
-                    if ($sql && preg_match('/-- Dropdown seeds.*$/s', $sql, $m)) {
-                        // Run only the seed block to avoid re-attempting CREATE TABLE
-                        DB::unprepared($m[0]);
+                    if ($sql) {
+                        DB::unprepared($sql);
+                    }
+                } elseif (Schema::hasTable('favorites') && ! Schema::hasColumn('favorites', 'url')) {
+                    // Older installs created the table before the custom-entity
+                    // URL column existed. Backfill it without touching anything
+                    // else (idempotent if already added).
+                    Schema::table('favorites', function ($t) {
+                        $t->string('url', 1024)->nullable()->after('slug');
+                    });
+                }
+
+                // Seed dropdown values whenever the favorites taxonomy is empty.
+                if (Schema::hasTable('ahg_dropdown')) {
+                    $missingTaxonomies = collect(['favorites_object_type', 'favorites_visibility', 'favorites_export_format'])
+                        ->filter(fn ($tax) => ! DB::table('ahg_dropdown')->where('taxonomy', $tax)->exists())
+                        ->values();
+                    if ($missingTaxonomies->isNotEmpty()) {
+                        $sql = file_get_contents(__DIR__.'/../../database/install.sql');
+                        if ($sql && preg_match('/-- Dropdown seeds.*$/s', $sql, $m)) {
+                            // Run only the seed block to avoid re-attempting CREATE TABLE
+                            DB::unprepared($m[0]);
+                        }
                     }
                 }
+            } catch (\Throwable $e) {
+                // Boot must never fatal in production. CI catches install errors
+                // separately via the dedicated migration.
+                if (function_exists('logger')) {
+                    logger()->warning('[ahg-favorites] boot install failed: '.$e->getMessage());
+                }
+
+                return false;
             }
-        } catch (\Throwable $e) {
-            // Boot must never fatal in production. CI catches install errors
-            // separately via the dedicated migration.
-            if (function_exists('logger')) {
-                logger()->warning('[ahg-favorites] boot install failed: '.$e->getMessage());
-            }
-        }
+
+            return true;
+        });
 
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__.'/../../routes/web.php');

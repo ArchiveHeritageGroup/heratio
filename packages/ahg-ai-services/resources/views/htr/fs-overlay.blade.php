@@ -989,10 +989,7 @@
       }
       // Sanity check: if offset or scale is too extreme, ignore anchor
       if (Math.abs(offsetXPct) > 0.3 || Math.abs(offsetYPct) > 0.3 || scaleX < 0.5 || scaleX > 2) {
-        console.log('[FS Overlay] Anchor unreliable, ignoring. offset=(' + offsetXPct.toFixed(3) + ',' + offsetYPct.toFixed(3) + ') scale=' + scaleX.toFixed(3));
         offsetXPct = 0; offsetYPct = 0; scaleX = 1; scaleY = 1;
-      } else {
-        console.log('[FS Overlay] Anchor adjustment: offset=(' + offsetXPct.toFixed(3) + ',' + offsetYPct.toFixed(3) + ') scale=' + scaleX.toFixed(3));
       }
     }
 
@@ -1220,7 +1217,6 @@
       const resumeIdx = parseInt(localStorage.getItem(resumeKey) || '0', 10);
       if (resumeIdx > 0 && resumeIdx < images.length) {
         imgIdx = resumeIdx - 1; // nextImage() will increment
-        console.log('[FS Overlay] Resuming from image', resumeIdx + 1, '/', images.length);
       }
 
       // Form type: use dropdown selection or default
@@ -1233,7 +1229,6 @@
 
       // Load saved positions for current form type from server
       loadSavedPositions(() => {
-        console.log('[FS Overlay] Starting with form type:', currentFormType, 'saved fields:', Object.keys(savedPositions));
         nextImage();
         baSetTool('select');
       });
@@ -1277,9 +1272,7 @@
       const selectedType = document.getElementById('ba-form-type').value;
 
       function afterFieldsPlaced() {
-        // Debug: show what we have
         const annCount = annotations.filter(a => a).length;
-        console.log('[FS Overlay] COLUMNS:', COLUMNS, 'annotations:', annCount, 'skipped:', skipped.length, 'img:', img.width, 'x', img.height, 'savedPos:', Object.keys(savedPositions));
         if (annCount === 0) {
           console.warn('[FS Overlay] No annotations created. COLUMNS:', COLUMNS.join(', '), 'Form type:', currentFormType);
         }
@@ -1430,7 +1423,6 @@
       // one (which uses the saved manual layout, not printed-label OCR), this
       // late response would wipe the restored/saved positions ("Sync not saving").
       if (currentFormType !== _ocrStartedFor || isFsTemplate(currentFormType)) {
-        console.log('[FS Overlay] OCR result ignored (form type changed or FS template)');
         return;
       }
       if (data.success && data.positions) {
@@ -2208,8 +2200,6 @@
         });
       }
 
-      const conf = data.confidence ? (data.confidence * 100).toFixed(0) + '%' : '?';
-      console.log('[Donut] Values:', filled, 'Positions:', positioned, '(confidence:', conf + ')');
 
       // Auto-recognise each field individually (better accuracy than bulk)
       const fieldsWithBoxes = [];
@@ -2217,7 +2207,6 @@
         if (a && a.w > 5 && a.h > 5 && !hasCsvValue(a.label)) fieldsWithBoxes.push(i);
       });
       if (fieldsWithBoxes.length > 0) {
-        console.log('[Donut] Auto-triggering HTR on', fieldsWithBoxes.length, 'fields');
         autoRecogTimers.forEach(t => clearTimeout(t));
         autoRecogTimers = [];
         let delay = 300;
@@ -2245,7 +2234,6 @@
               setTimeout(() => { inp.style.background = ''; }, 3000);
             }
             if (annotations[i]) annotations[i].value = fixed;
-            console.log('[Donut] Fixed Event Date year:', currentVal, '→', fixed);
           }
         });
       }
@@ -2273,7 +2261,6 @@
         if (formSelect && formSelect.value === 'auto') {
           formSelect.value = donutFormType;
           currentFormType = donutFormType;
-          console.log('[Donut] Auto-selected form type:', donutFormType);
           // Apply the template positions if we don't have saved positions
           if (!Object.keys(savedPositions).length) {
             applyFormTemplate(donutFormType);
@@ -2601,11 +2588,9 @@
           const ls = JSON.parse(localStorage.getItem('fs-overlay-pos-' + currentFormType) || '{}');
           if (ls && typeof ls === 'object' && !Array.isArray(ls) && Object.keys(ls).length) {
             savedPositions = ls;
-            console.log('[FS Overlay] Loaded positions from localStorage fallback');
           }
         } catch(e) {}
       }
-      console.log('[FS Overlay] Loaded positions for:', currentFormType, 'fields:', Object.keys(savedPositions));
       if (cb) cb();
     })
     .catch(() => {
@@ -2776,7 +2761,6 @@
     btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Saving...';
 
     // Update savedPositions from ALL current annotations - save as % of image
-    console.log('[FS Overlay] Saving positions, image size:', imgNatW, 'x', imgNatH);
     annotations.forEach(function(ann) {
       if (ann && imgNatW > 0 && imgNatH > 0) {
         savedPositions[ann.label] = {

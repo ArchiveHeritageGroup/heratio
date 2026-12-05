@@ -2,6 +2,8 @@
 
 # Privacy & Compliance
 
+> **Who can open the record privacy dashboard (/privacy/dashboard):** staff only - administrators, editors and contributors. Other signed-in accounts, such as researchers, are refused.
+
 ## User Guide
 
 Data protection compliance for POPIA, GDPR, PAIA, and international privacy regulations. Includes DSAR management, breach register, consent tracking, PII detection, and PDF redaction.

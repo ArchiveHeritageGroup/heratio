@@ -246,37 +246,6 @@ class MediaProcessingController extends Controller
     }
 
     /**
-     * Save digital object derivative settings (POST from index form).
-     */
-    public function saveDerivativeSettings(Request $request)
-    {
-        $request->validate([
-            'pdf_page_number' => 'nullable|integer|min:1',
-            'reference_image_maxwidth' => 'nullable|integer|min:100|max:2000',
-        ]);
-
-        $pdfPage = $request->input('pdf_page_number');
-        $maxWidth = $request->input('reference_image_maxwidth');
-
-        if ($pdfPage !== null) {
-            DB::table('setting_i18n')->updateOrInsert(
-                ['id' => 158, 'culture' => 'en'],
-                ['value' => (string) $pdfPage]
-            );
-        }
-
-        if ($maxWidth !== null) {
-            DB::table('setting_i18n')->updateOrInsert(
-                ['id' => 5, 'culture' => 'en'],
-                ['value' => (string) $maxWidth]
-            );
-        }
-
-        return redirect()->route('media-processing.index')
-            ->with('success', __('Digital object derivative settings saved.'));
-    }
-
-    /**
      * Queue management page.
      */
     public function queue()
@@ -306,7 +275,7 @@ class MediaProcessingController extends Controller
             ->whereIn('status', ['completed', 'failed'])
             ->delete();
 
-        return redirect()->route('media-processing.queue')
+        return redirect()->route('media-processing.index')
             ->with('success', __('Queue cleared.'));
     }
 

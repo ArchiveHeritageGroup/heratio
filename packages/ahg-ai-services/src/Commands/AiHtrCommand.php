@@ -161,8 +161,6 @@ class AiHtrCommand extends Command
             $candidates = [
                 rtrim((string) config('heratio.storage_path'), '/') . '/' . $rel,
                 rtrim((string) config('heratio.uploads_path'), '/') . '/' . $rel,
-                '/usr/share/nginx/archive/' . $rel,
-                '/usr/share/nginx/archive/uploads/' . ltrim(str_replace('/uploads/', '', $path), '/') . $name,
             ];
             foreach ($candidates as $full) {
                 if (is_file($full)) {

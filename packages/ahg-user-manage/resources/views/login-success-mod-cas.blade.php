@@ -13,7 +13,7 @@
     </div>
   @endif
 
-  <form action="{{ route('cas.login') }}" method="POST">
+  <form action="{{ \Illuminate\Support\Facades\Route::has('cas.login') ? route('cas.login') : route('login') }}" method="POST">
     @csrf
 
     <ul class="actions mb-3 nav gap-2">

@@ -32,26 +32,19 @@
       <div class="col-md-4">
         <label class="form-label">{{ __('EDI Type *') }}</label>
         <select name="edi_type" id="edi_type" class="form-select" required>
-          @foreach(['EANCOM','X12','UN/EDIFACT','CUSTOM'] as $t)
-            <option value="{{ $t }}" {{ old('edi_type', 'EANCOM')==$t ? 'selected' : '' }}>{{ $t }}</option>
-          @endforeach
+          @include('ahg-core::components.dropdown-options', ['options' => $ediOptions['edi_type'] ?? [], 'selected' => old('edi_type', 'EANCOM')])
         </select>
       </div>
       <div class="col-md-4">
         <label class="form-label">{{ __('Message Profile *') }}</label>
         <select name="message_profile" id="message_profile" class="form-select" required>
-          <option value="EANCOM_S93" {{ old('message_profile')=='EANCOM_S93' ? 'selected' : '' }}>{{ __('EANCOM S93') }}</option>
-          <option value="EANCOM_S94" {{ old('message_profile')=='EANCOM_S94' ? 'selected' : '' }}>{{ __('EANCOM S94') }}</option>
-          <option value="X12_850" {{ old('message_profile')=='X12_850' ? 'selected' : '' }}>{{ __('X12 850') }}</option>
-          <option value="CUSTOM" {{ old('message_profile')=='CUSTOM' ? 'selected' : '' }}>{{ __('Custom') }}</option>
+          @include('ahg-core::components.dropdown-options', ['options' => $ediOptions['message_profile'] ?? [], 'selected' => old('message_profile')])
         </select>
       </div>
       <div class="col-md-4">
         <label class="form-label">{{ __('Endpoint Type *') }}</label>
         <select name="endpoint_type" id="endpoint_type" class="form-select" required>
-          @foreach(['SFTP','AS2','HTTP_HTTPS','EMAIL','MANUAL'] as $e)
-            <option value="{{ $e }}" {{ old('endpoint_type', 'SFTP')==$e ? 'selected' : '' }}>{{ $e }}</option>
-          @endforeach
+          @include('ahg-core::components.dropdown-options', ['options' => $ediOptions['endpoint_type'] ?? [], 'selected' => old('endpoint_type', 'SFTP')])
         </select>
       </div>
 

@@ -15,6 +15,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import * as fs from 'fs';
 import * as path from 'path';
+import { loadRoleCredentials } from '../fixtures/credentials';
 
 const HERATIO_URL = process.env.HERATIO_URL || 'https://heratio.theahg.co.za';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -85,7 +86,7 @@ test.describe('Accessibility (WCAG 2.2 AA, automated), staff pages', () => {
     // The test administrator exists on the CI host; anywhere else, skip rather
     // than report a login failure as an accessibility one. Credentials are read
     // with fs (as the baseline is): importing the JSON fails under ESM.
-    const roles = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'tests/e2e/fixtures/role-credentials.json'), 'utf8')).roles;
+    const roles = loadRoleCredentials().roles;
     const admin = { email: process.env.TEST_ADMIN_EMAIL || roles.admin.email, password: process.env.TEST_ADMIN_PASSWORD || roles.admin.password };
     await page.goto(`${HERATIO_URL}/login`, { waitUntil: 'domcontentloaded' });
     await page.locator('input[name="email"], input[type="email"]').first().fill(admin.email);

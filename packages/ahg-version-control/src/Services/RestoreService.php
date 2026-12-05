@@ -90,7 +90,9 @@ class RestoreService
                     DB::table($cfg['i18n_table'])->insert($row);
                 }
 
-                try {
+                // Only "ahg-custom-fields not installed" is skipped; any other
+                // failure rolls the restore back instead of losing the values.
+                if (\Illuminate\Support\Facades\Schema::hasTable('custom_field_value')) {
                     DB::table('custom_field_value')->where('object_id', $entityId)->delete();
                     foreach ($customFields as $cfRow) {
                         if (! is_array($cfRow) || empty($cfRow['field_definition_id'])) {
@@ -107,8 +109,6 @@ class RestoreService
                             'sequence' => $cfRow['sequence'] ?? 0,
                         ]);
                     }
-                } catch (\Throwable $e) {
-                    // ahg-custom-fields not installed - silently skip.
                 }
             });
         } finally {

@@ -6,7 +6,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->prefix('condition')->group(function () {
     Route::get('/check/{slug}', [ConditionController::class, 'conditionCheck'])->name('condition.check');
     Route::get('/{id}/view', [ConditionController::class, 'view'])->name('condition.view')->where('id', '[0-9]+');
-    Route::get('/check/{id}/photos', [ConditionController::class, 'photos'])->name('condition.photos');
+    // /condition/check/{numeric id}/photos belongs to the record condition page (ahg-information-object-manage),
+    // so this photo manager has its own URI. 'new' creates a check and redirects to it.
+    Route::get('/check/{id}/manage-photos', [ConditionController::class, 'photos'])->name('condition.photos')->where('id', '[0-9]+|new');
+    Route::get('/check/new/photos', fn (\Illuminate\Http\Request $request) => app(ConditionController::class)->photos($request, 'new'))->name('condition.photos.new');
     Route::get('/photo/{id}/annotate', [ConditionController::class, 'annotate'])->name('condition.annotate');
     Route::get('/export/{id}', [ConditionController::class, 'exportReport'])->name('condition.export');
     Route::get('/templates', [ConditionController::class, 'templateList'])->name('condition.templates');

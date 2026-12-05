@@ -1,6 +1,6 @@
 > Heratio Help Center article. Category: User Manual.
 
-# Time-Limited Share Link — User Manual
+# Time-Limited Share Link - User Manual
 
 **Plugin:** `ahgTimeLimitedShareLinkPlugin` (AtoM) / `ahg-share-link` (Heratio)
 **Version:** 0.1.0
@@ -25,13 +25,13 @@ To grant a non-default permission such as `share_link.create_classified` to a sp
 
 ## 2. Issuing a share link
 
-### Step 1 — Open the record
+### Step 1 - Open the record
 
 Navigate to any information object's view page. You'll see a **"Share this record"** button at the top of the record's content area, next to the version-history banner if `ahgVersionControlPlugin` is also enabled.
 
 > The button only appears if you have `share_link.create`. If you can't see it, ask an administrator to grant the permission to your role.
 
-### Step 2 — Open the modal
+### Step 2 - Open the modal
 
 Clicking **"Share this record"** opens a modal with four fields:
 
@@ -42,7 +42,7 @@ Clicking **"Share this record"** opens a modal with four fields:
 | Note for recipient | no     | Free text stored alongside the token. Visible to admins on the per-link detail page. |
 | Max visits       | no       | Optional cap on how many times the link can be opened. Leave blank for unlimited within the expiry window. |
 
-### Step 3 — Generate
+### Step 3 - Generate
 
 Click **"Create share link"**. On success the modal shows the public URL with a **Copy** button:
 
@@ -52,7 +52,7 @@ https://psis.theahg.co.za/share/abc1234567890123456789012345678901234567890
 
 Share that URL via whatever channel you trust (email, secure messaging, signed letter). Once expired or revoked the URL returns a friendly **"This share link is no longer valid"** page; the record is never publicly leaked.
 
-> The URL is the credential. Anyone who has the URL can open the record — that's the point. Treat it like a temporary password.
+> The URL is the credential. Anyone who has the URL can open the record - that's the point. Treat it like a temporary password.
 
 ### What happens if a guard fails
 
@@ -89,25 +89,25 @@ Revocation is immediate. The very next click on that URL returns a 410 page with
 
 ---
 
-## 4. The admin list — what each column means
+## 4. The admin list - what each column means
 
 | Column     | Meaning |
 |------------|---------|
 | Status     | **Active** (currently usable) · **Expired** (past `expires_at`) · **Revoked** (admin-revoked) · **Exhausted** (visit quota reached). |
 | Record     | The information-object title (current culture, first available fall-back) plus the numeric ID. |
 | Issuer     | The user who created the link. |
-| Recipient  | The recipient hint email, or `—` if not supplied. |
+| Recipient  | The recipient hint email, or ` - ` if not supplied. |
 | Issued     | Token creation timestamp. |
 | Expires    | The token's `expires_at`. |
-| Visits     | Used / max — e.g. `3 / 5`. Shows just the count if no quota. |
+| Visits     | Used / max - e.g. `3 / 5`. Shows just the count if no quota. |
 | Token      | First 12 characters of the URL token. Full token visible on the detail page. |
 | Actions    | **View** opens the detail page · **Revoke** revokes the link. |
 
 ### Filters
 
-- **Status** — drop-down: Active (default) · Expired · Revoked · Exhausted · All.
-- **Issuer** — drop-down of users who have issued at least one link.
-- **Search** — free-text match against token, recipient email, or record title.
+- **Status** - drop-down: Active (default) · Expired · Revoked · Exhausted · All.
+- **Issuer** - drop-down of users who have issued at least one link.
+- **Search** - free-text match against token, recipient email, or record title.
 
 Pagination is 25 rows per page.
 
@@ -117,13 +117,13 @@ Pagination is 25 rows per page.
 
 Shows everything captured at issuance time plus the access log:
 
-- **Record** — title and ID.
-- **Issuer** — username and email.
-- **Recipient** — email and free-text note.
-- **Issued / Expires / Visits / Revoked at** — lifecycle dates.
-- **Classification level at issuance** — captured value, so subsequent re-classification doesn't quietly broaden the link's scope.
-- **Public URL** — the exact URL recipients have.
-- **Access log (last 200)** — every hit. Columns: when, outcome (Viewed / Denied — expired / Denied — revoked / Denied — quota exhausted), IP, user agent.
+- **Record** - title and ID.
+- **Issuer** - username and email.
+- **Recipient** - email and free-text note.
+- **Issued / Expires / Visits / Revoked at** - lifecycle dates.
+- **Classification level at issuance** - captured value, so subsequent re-classification doesn't quietly broaden the link's scope.
+- **Public URL** - the exact URL recipients have.
+- **Access log (last 200)** - every hit. Columns: when, outcome (Viewed / Denied - expired / Denied - revoked / Denied - quota exhausted), IP, user agent.
 
 ---
 
@@ -159,7 +159,7 @@ A daily cron job applies the two retention values:
 15 3 * * *   cd /usr/share/nginx/heratio && php artisan share-link:prune >> /var/log/heratio/share-link-prune.log 2>&1
 ```
 
-Add `--dry-run` to either command to preview what would be deleted without changing anything. Both commands are idempotent — a no-op run is safe and writes no audit row.
+Add `--dry-run` to either command to preview what would be deleted without changing anything. Both commands are idempotent - a no-op run is safe and writes no audit row.
 
 Each non-empty run writes a `share_link_prune` row to `ahg_audit_log` with the counts and the retention values used.
 
@@ -200,11 +200,11 @@ For unresolved problems, check `ahg_audit_log` (filter `module=share_link`) and 
 
 ## 10. Glossary
 
-- **Token** — the unguessable 43-character URL-safe string that uniquely identifies a share link. HMAC-SHA256 derived; stored verbatim in `information_object_share_token.token`.
-- **Bearer authentication** — the recipient doesn't log in. The token IS the credential. Whoever holds it gets the access the token permits.
-- **HMAC secret** — a 64-character hex string stored in `ahg_settings.share_link.hmac_secret`. Used as the HMAC key when generating tokens. Auto-generated on first use; rotation invalidates every token.
-- **Quota** — the optional `max_access` cap on a single token. Once the visit count meets the quota every subsequent hit returns `denied_quota`.
-- **Retention** — the `_retain_days` settings. The prune sweep deletes tokens / access rows older than these thresholds.
+- **Token** - the unguessable 43-character URL-safe string that uniquely identifies a share link. HMAC-SHA256 derived; stored verbatim in `information_object_share_token.token`.
+- **Bearer authentication** - the recipient doesn't log in. The token IS the credential. Whoever holds it gets the access the token permits.
+- **HMAC secret** - a 64-character hex string stored in `ahg_settings.share_link.hmac_secret`. Used as the HMAC key when generating tokens. Auto-generated on first use; rotation invalidates every token.
+- **Quota** - the optional `max_access` cap on a single token. Once the visit count meets the quota every subsequent hit returns `denied_quota`.
+- **Retention** - the `_retain_days` settings. The prune sweep deletes tokens / access rows older than these thresholds.
 
 ---
 

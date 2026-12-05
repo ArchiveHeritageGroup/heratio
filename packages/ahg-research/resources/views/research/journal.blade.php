@@ -4,15 +4,7 @@
 <div class="d-flex justify-content-between align-items-center">
   <h1><i class="fas fa-book text-primary me-2"></i>{{ __('Research Journal') }}</h1>
   <div class="d-flex gap-2">
-    <div class="dropdown">
-      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-        <i class="fas fa-file-export me-1"></i>{{ __('Export Journal') }}
-      </button>
-      <ul class="dropdown-menu">
-        <li><a class="dropdown-item" href="{{ url('/research/export-journal?format=pdf') }}"><i class="fas fa-file-pdf me-2 text-danger"></i>PDF</a></li>
-        <li><a class="dropdown-item" href="{{ url('/research/export-journal?format=docx') }}"><i class="fas fa-file-word me-2 text-primary"></i>{{ __('DOCX') }}</a></li>
-      </ul>
-    </div>
+    {{-- Journal export removed: no export route exists. --}}
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newEntryModal">
       <i class="fas fa-plus me-1"></i>{{ __('New Entry') }}
     </button>

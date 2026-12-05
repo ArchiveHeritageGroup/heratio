@@ -2,9 +2,9 @@
 
 The Lecture Builder in the research portal authors and records lectures. One tool covers three uses, chosen by the lecture **type**:
 
-- **Curriculum lecture** — teaching content that feeds the structured training curriculum (#1099): outline, sections, readings.
-- **Talk / seminar** — a record of a public lecture or seminar: speaker, schedule, venue, slides and recording.
-- **Standalone lecture** — a reusable authored lecture built from ordered sections and media.
+- **Curriculum lecture** - teaching content that feeds the structured training curriculum (#1099): outline, sections, readings.
+- **Talk / seminar** - a record of a public lecture or seminar: speaker, schedule, venue, slides and recording.
+- **Standalone lecture** - a reusable authored lecture built from ordered sections and media.
 
 Open it from the research portal sidebar → **Lectures** (`/research/lectures`).
 
@@ -27,7 +27,7 @@ A lecture's body is a list of ordered **sections**, each with a heading, Markdow
 
 ## Resources
 
-Attach **resources** to a lecture — readings, slides, videos, links or files. Each resource has a label, a URL and a type, and appears in the lecture's resource list for attendees/learners.
+Attach **resources** to a lecture - readings, slides, videos, links or files. Each resource has a label, a URL and a type, and appears in the lecture's resource list for attendees/learners.
 
 ## Status and publishing
 
@@ -37,9 +37,9 @@ Lectures move through draft → scheduled → delivered → published → archiv
 
 - For talks, set the schedule and speaker so the lecture lists sort and read correctly.
 - For curriculum lectures, fill in the curriculum reference so the lecture ties back to its training session.
-- Keep sections focused — one idea per section makes a lecture easy to follow and reuse.
+- Keep sections focused - one idea per section makes a lecture easy to follow and reuse.
 
 ## Related
 
-- **Training curriculum** — issue #1099 (curriculum lectures supply its teaching content).
-- **Journal builder** — the other half of the research-portal content tools (#1105).
+- **Training curriculum** - issue #1099 (curriculum lectures supply its teaching content).
+- **Journal builder** - the other half of the research-portal content tools (#1105).

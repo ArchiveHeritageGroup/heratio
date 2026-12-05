@@ -57,7 +57,7 @@ $summary = (array)($contentData['summary'] ?? ['total_items'=>0,'total_views'=>0
           <div class="card-body p-0">
             @if(!empty($lowPerforming))
             <div class="table-responsive"><table class="table table-hover mb-0"><thead class="table-light"><tr><th>{{ __('Item') }}</th><th class="text-center">{{ __('Views') }}</th><th>{{ __('Issue') }}</th></tr></thead><tbody>
-              @foreach(array_slice($lowPerforming,0,10) as $item)<tr><td>{{ mb_strimwidth($item->title ?? '',0,30,'...') }}</td><td class="text-center text-muted">{{ isset($item->view_count) ? number_format($item->view_count) : '—' }}</td><td><span class="badge bg-warning">{{ $item->issue ?? 'Low visibility' }}</span></td></tr>@endforeach
+              @foreach(array_slice($lowPerforming,0,10) as $item)<tr><td>{{ mb_strimwidth($item->title ?? '',0,30,'...') }}</td><td class="text-center text-muted">{{ isset($item->view_count) ? number_format($item->view_count) : ' - ' }}</td><td><span class="badge bg-warning">{{ $item->issue ?? 'Low visibility' }}</span></td></tr>@endforeach
             </tbody></table></div>
             @else<p class="text-muted text-center py-4">{{ __('All content performing well!') }}</p>@endif
           </div>

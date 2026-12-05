@@ -24,25 +24,8 @@
 
 <div class="card">
     <div class="card-body">
-        @if(!empty($project->share_token))
-            <div class="mb-3">
-                <label class="form-label fw-bold">{{ __('Share URL') }}</label>
-                <div class="input-group">
-                    <input type="text" class="form-control" id="shareUrl" value="{{ url('/research/shared/' . $project->share_token) }}" readonly>
-                    <button type="button" class="btn btn-outline-secondary" id="copyShareUrl" data-copied="{{ __('Copied') }}">
-                        <i class="fas fa-copy"></i> <span>{{ __('Copy') }}</span>
-                    </button>
-                </div>
-                <small class="text-muted">{{ __('Anyone with this link can view the project.') }}</small>
-            </div>
-        @else
-            <p class="text-muted mb-3">{{ __('No share link has been generated for this project yet.') }}</p>
-            <form method="POST">
-                @csrf
-                <input type="hidden" name="form_action" value="generate_token">
-                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-link me-1"></i>{{ __('Generate Share Link') }}</button>
-            </form>
-        @endif
+        {{-- There is no public page for share tokens yet, so no share link is offered. --}}
+        <p class="text-muted mb-3">{{ __('Public share links are not available yet. To give someone access, invite them as a collaborator on the project.') }}</p>
     </div>
 </div>
 @endsection

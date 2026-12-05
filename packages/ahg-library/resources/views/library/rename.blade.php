@@ -115,7 +115,7 @@
 
         // Check for duplicate via AJAX
         if (slug.length > 2) {
-          fetch('/library-manage/slug-preview?slug=' + encodeURIComponent(slug) + '&exclude={{ $item->id }}')
+          fetch('{{ route('library.slug-preview') }}?slug=' + encodeURIComponent(slug) + '&exclude={{ $item->id }}')
             .then(function(r) { return r.json(); })
             .then(function(data) {
               if (data.exists) {

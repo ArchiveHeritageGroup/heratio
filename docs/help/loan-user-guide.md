@@ -2,6 +2,8 @@
 
 # Loan Management User Guide
 
+> **Who can open loan pages:** staff only - administrators, editors and contributors. Other signed-in accounts, such as researchers, are refused.
+
 Loan Management records and tracks objects moving in and out of your institution: outgoing loans (objects you lend to a partner venue) and incoming loans (objects you borrow). Every loan carries a unique loan number, a partner institution, key dates, insurance and fee details, the objects involved, supporting documents, condition and facility reports, shipments, costs, extensions, and a full status history. A separate touring-exhibition scheduler checks whether an object is already committed elsewhere before you book it into a new venue. The module is sector-agnostic and jurisdiction-neutral, so it works the same for museums, galleries, archives, libraries, and digital-asset collections in any market.
 
 ## Overview

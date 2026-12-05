@@ -69,7 +69,7 @@ class ReadInLanguageController extends Controller
         $record = $this->service->resolve($idOrSlug);
 
         // Unknown record, or a draft viewed by an anonymous visitor -> 404 (no leak).
-        if ($record === null || (! $record['published'] && ! Auth::check())) {
+        if ($record === null || ! $this->service->viewerMayRead((int) $record['id'])) {
             abort(404);
         }
 
@@ -129,7 +129,7 @@ class ReadInLanguageController extends Controller
     public function translate(string $idOrSlug, Request $request)
     {
         $record = $this->service->resolve($idOrSlug);
-        if ($record === null || (! $record['published'] && ! Auth::check())) {
+        if ($record === null || ! $this->service->viewerMayRead((int) $record['id'])) {
             abort(404);
         }
 

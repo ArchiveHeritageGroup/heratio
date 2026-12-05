@@ -1,4 +1,4 @@
-# Where to Publish — Target-Journal Directory
+# Where to Publish - Target-Journal Directory
 
 The target-journal directory is a curated list of journals you can publish **to**. Each entry records what the journal **mainly accepts** (subject scope) and its **submission rules** (reference style, word limits, peer-review type, open access, indexing). The directory feeds the manuscript side of the Journal Builder, so a manuscript can be checked and formatted against a real target journal.
 
@@ -13,7 +13,7 @@ Each journal lists its title, publisher, ISSN, subject scope, article types, acc
 
 ## Seeding DHET-accredited journals
 
-Use **Seed DHET starter** to load a curated starter set of DHET-accredited South African journals (with an emphasis on GLAM / LIS / archives / heritage plus multidisciplinary titles). The seed is idempotent — re-running refreshes the set without creating duplicates. You can also run it from the CLI:
+Use **Seed DHET starter** to load a curated starter set of DHET-accredited South African journals (with an emphasis on GLAM / LIS / archives / heritage plus multidisciplinary titles). The seed is idempotent - re-running refreshes the set without creating duplicates. You can also run it from the CLI:
 
 ```
 php artisan ahg:seed-target-journals
@@ -29,14 +29,14 @@ In the Journal Builder, a **manuscript** can point at a target journal from this
 - the manuscript must stay within the journal's **word limit** (when set),
 - plus the standard completeness checks (title, abstract, authors, body).
 
-The directory also supports **best-fit suggestions** — matching a manuscript's subject/abstract against journal scope to recommend where to submit.
+The directory also supports **best-fit suggestions** - matching a manuscript's subject/abstract against journal scope to recommend where to submit.
 
 ## Tips
 
 - Fill in `max_words` and `reference_style` on the journals you target so the manuscript checks are meaningful.
-- Keep `accreditation` accurate — it is how researchers find DHET/Scopus/WoS-listed venues.
+- Keep `accreditation` accurate - it is how researchers find DHET/Scopus/WoS-listed venues.
 
 ## Related
 
-- **Journal Builder** (#1105) — manuscripts target journals from this directory.
+- **Journal Builder** (#1105) - manuscripts target journals from this directory.
 - This directory is issue **#1107** (PSIS twin: atom-ahg-plugins#114).

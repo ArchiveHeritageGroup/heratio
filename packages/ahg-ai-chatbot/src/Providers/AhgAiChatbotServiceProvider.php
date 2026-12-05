@@ -95,7 +95,7 @@ class AhgAiChatbotServiceProvider extends ServiceProvider
                 CREATE TABLE ahg_ai_chatbot_message (
                     id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                     session_id      VARCHAR(64) NOT NULL,
-                    role            ENUM('user','assistant','system') NOT NULL DEFAULT 'user',
+                    role            VARCHAR(20) NOT NULL DEFAULT 'user',
                     content         TEXT NOT NULL,
                     sources         JSON DEFAULT NULL,
                     grounding_score FLOAT(5,4) DEFAULT NULL,

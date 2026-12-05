@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS openric_key_request (
     organization      VARCHAR(255) NULL,
     intended_use      TEXT         NOT NULL,
     requested_scopes  VARCHAR(255) NOT NULL DEFAULT 'read,write',
-    status            ENUM('pending','approved','denied','revoked') NOT NULL DEFAULT 'pending',
+    status            VARCHAR(20) NOT NULL DEFAULT 'pending',
     -- When approved, this points to the issued key row; null otherwise.
     api_key_id        INT NULL,
     -- Bookkeeping

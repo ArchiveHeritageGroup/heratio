@@ -2,6 +2,8 @@
 
 # Donor Management
 
+> **Who can open donor pages:** staff only - administrators, editors and contributors. Other signed-in accounts, such as researchers, are refused.
+
 Donor Management records the people and organisations who give, deposit, lend, or sell material to your repository, and tracks the legal agreements that govern each acquisition. It combines an authority record for the donor with a full agreement lifecycle: types, status, reminders, linked records, documents, rights, and restrictions.
 
 ---

@@ -68,8 +68,8 @@
                                     <td>{{ $l->title ?? ($l->barcode ?? '') }}@if($l->call_number ?? null)<br><small class="text-muted">{{ $l->call_number }}</small>@endif</td>
                                     <td>{{ $l->due_date ?? '' }}</td>
                                     <td class="text-end">
-                                        <form method="POST" action="{{ route('library.checkout-renew', $l->id) }}" class="d-inline">@csrf<button class="btn btn-sm btn-outline-secondary" title="{{ __('Renew') }}"><i class="fas fa-redo"></i></button></form>
-                                        <form method="POST" action="{{ route('library.checkout-return', $l->id) }}" class="d-inline">@csrf<button class="btn btn-sm btn-outline-success" title="{{ __('Return') }}"><i class="fas fa-undo"></i></button></form>
+                                        <form method="POST" action="{{ route('library.circulation.renew') }}" class="d-inline">@csrf<input type="hidden" name="checkout_id" value="{{ $l->id }}"><button class="btn btn-sm btn-outline-secondary" title="{{ __('Renew') }}"><i class="fas fa-redo"></i></button></form>
+                                        <form method="POST" action="{{ route('library.circulation.do-return') }}" class="d-inline">@csrf<input type="hidden" name="checkout_id" value="{{ $l->id }}"><button class="btn btn-sm btn-outline-success" title="{{ __('Return') }}"><i class="fas fa-undo"></i></button></form>
                                     </td>
                                 </tr>
                             @empty

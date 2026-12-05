@@ -644,15 +644,29 @@ class DipIngestService
             new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::SELF_FIRST
         );
+        // Every mkdir/copy is checked and the file count compared at the end: a
+        // silent partial copy used to leave a DIP ingested with files missing.
+        $expected = 0;
+        $copied = 0;
         foreach ($it as $item) {
             $target = $dst . '/' . $it->getSubPathName();
             if ($item->isDir()) {
-                if (! is_dir($target)) {
-                    @mkdir($target, 0775, true);
+                if (! is_dir($target) && ! @mkdir($target, 0775, true) && ! is_dir($target)) {
+                    throw new RuntimeException("Cannot create dir: {$target}");
                 }
             } else {
-                @copy($item->getPathname(), $target);
+                $expected++;
+                if (! @copy($item->getPathname(), $target)) {
+                    throw new RuntimeException("Cannot copy {$item->getPathname()} to {$target}");
+                }
+                clearstatcache(true, $target);
+                if (is_file($target) && filesize($target) === $item->getSize()) {
+                    $copied++;
+                }
             }
+        }
+        if ($copied !== $expected) {
+            throw new RuntimeException("DIP copy incomplete: {$copied} of {$expected} files arrived whole in {$dst}");
         }
     }
 

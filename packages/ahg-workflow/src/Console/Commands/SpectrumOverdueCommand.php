@@ -88,7 +88,7 @@ class SpectrumOverdueCommand extends Command
             $payload = [
                 'source' => 'heratio', // system that raised it; the workbench mirror files the CallHub ticket under this
                 'username' => $username,
-                'title' => sprintf('Spectrum overdue: %s (%d task%s)', $label, $count, $count === 1 ? '' : 's'),
+                'title' => sprintf('Collections procedure overdue: %s (%d task%s)', $label, $count, $count === 1 ? '' : 's'),
                 'message' => sprintf(
                     'There %s %d %s task%s past the %d-day overdue threshold. Oldest started %s.',
                     $count === 1 ? 'is' : 'are', $count, $label, $count === 1 ? '' : 's', $days, $oldest

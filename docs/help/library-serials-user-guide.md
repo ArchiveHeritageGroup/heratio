@@ -10,7 +10,7 @@ A serial record describes the title as a continuing resource (rather than a sing
 
 ## Subscriptions
 
-A subscription records how you receive the serial — the vendor or agent, the period covered, frequency and renewal information. Use it to know when a subscription is due for renewal and which budget or order it relates to.
+A subscription records how you receive the serial - the vendor or agent, the period covered, frequency and renewal information. Use it to know when a subscription is due for renewal and which budget or order it relates to.
 
 ## Issues
 

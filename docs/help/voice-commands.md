@@ -24,16 +24,16 @@ Heratio includes a voice command system for hands-free navigation, search, dicta
 - "search for [term]"
 
 ### Record Reading
-- "read metadata" — read all populated fields aloud
+- "read metadata" - read all populated fields aloud
 - "read title" / "read description"
-- "describe image" — AI description via LLaVA (images only)
-- "read PDF" — read PDF transcript text
-- "what type of file" — report file type
+- "describe image" - AI description via LLaVA (images only)
+- "read PDF" - read PDF transcript text
+- "what type of file" - report file type
 
 ### AI Image Description
-- "describe image" / "AI describe" — generate description
+- "describe image" / "AI describe" - generate description
 - "save to description" / "save to alt text" / "save to both"
-- "discard" — discard generated description
+- "discard" - discard generated description
 
 ### Media Detection
 - PDFs: offers to read OCR/transcript text if available
@@ -41,20 +41,20 @@ Heratio includes a voice command system for hands-free navigation, search, dicta
 - Non-OCRd PDFs: notifies user text is not readable
 
 ### Dictation
-- "start dictating" — dictate into focused text field
-- "stop dictating" — return to command mode
+- "start dictating" - dictate into focused text field
+- "stop dictating" - return to command mode
 - Punctuation: "period", "comma", "question mark", "new line", etc.
 
 ### Voice Control
-- "disable voice" / "voice off" — disable until re-enabled
-- "enable voice" / "voice on" — re-enable
-- "keep listening" — continuous mode
-- "stop listening" — single command mode
+- "disable voice" / "voice off" - disable until re-enabled
+- "enable voice" / "voice on" - re-enable
+- "keep listening" - continuous mode
+- "stop listening" - single command mode
 
 ### Accessibility
-- "where am I" — announce current page
-- "how many results" — announce result count
-- "help" — show command list
+- "where am I" - announce current page
+- "how many results" - announce result count
+- "help" - show command list
 
 ## Settings
 

@@ -66,7 +66,7 @@ Three ways:
 
 ### Holdings list
 
-The repository show page (`/repository/<slug>`) renders a paginated holdings sidebar — every IO whose `repository_id` matches the current institution — navigable via `?holdings_page=<n>`. It's the public surface scoped to that institution.
+The repository show page (`/repository/<slug>`) renders a paginated holdings sidebar - every IO whose `repository_id` matches the current institution - navigable via `?holdings_page=<n>`. It's the public surface scoped to that institution.
 
 ### Per-institution branding
 

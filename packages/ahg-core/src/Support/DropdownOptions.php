@@ -76,6 +76,54 @@ class DropdownOptions
     }
 
     /**
+     * The allowed codes of a taxonomy, for Rule::in() validation. Falls back
+     * to $fallback (the codes the column has always held) when the taxonomy
+     * is missing, so validation never accepts everything by accident.
+     *
+     * @param  array<int,string>  $fallback
+     * @return array<int,string>
+     */
+    public static function codes(string $taxonomy, array $fallback): array
+    {
+        return array_map('strval', array_keys(self::resolve($taxonomy, array_fill_keys($fallback, ''))));
+    }
+
+    /**
+     * ahg_dropdown rows grouped by metadata.group (for <optgroup>), as
+     * group => [code => label]; rows without a group go under ''. Returns
+     * $fallback (same shape) when the taxonomy is missing or empty.
+     *
+     * @param  array<string,array<string,string>>  $fallback
+     * @return array<string,array<string,string>>
+     */
+    public static function grouped(string $taxonomy, array $fallback): array
+    {
+        try {
+            if (! Schema::hasTable('ahg_dropdown')) {
+                return $fallback;
+            }
+            $rows = DB::table('ahg_dropdown')
+                ->where('taxonomy', $taxonomy)
+                ->where('is_active', 1)
+                ->orderBy('sort_order')
+                ->get(['code', 'label', 'metadata']);
+            if ($rows->isEmpty()) {
+                return $fallback;
+            }
+            $out = [];
+            foreach ($rows as $r) {
+                $meta = json_decode((string) $r->metadata, true);
+                $group = is_array($meta) ? (string) ($meta['group'] ?? '') : '';
+                $out[$group][(string) $r->code] = (string) $r->label;
+            }
+
+            return $out;
+        } catch (\Throwable $e) {
+            return $fallback;
+        }
+    }
+
+    /**
      * research_dmp rows for a project as id => title, newest first.
      * Returns [] if the table is absent or anything throws.
      *

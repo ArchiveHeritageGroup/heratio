@@ -15,9 +15,6 @@
 @section('title', 'Register Monument')
 
 @section('content')
-@php
-  $provinces = ['Bulawayo','Harare','Manicaland','Mashonaland Central','Mashonaland East','Mashonaland West','Masvingo','Matabeleland North','Matabeleland South','Midlands'];
-@endphp
 <div class="container-fluid">
   <div class="row mb-4">
     <div class="col">
@@ -72,9 +69,7 @@
               <label class="form-label">{{ __('Province') }}</label>
               <select name="province" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                @foreach($provinces as $p)
-                  <option value="{{ $p }}">{{ $p }}</option>
-                @endforeach
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['province'] ?? [], 'selected' => old('province')])
               </select>
             </div>
             <div class="col-md-6">
@@ -104,40 +99,27 @@
             <div class="col-md-4">
               <label class="form-label">{{ __('Protection Level') }}</label>
               <select name="protection_level" class="form-select">
-                <option value="national">{{ __('National') }}</option>
-                <option value="provincial">{{ __('Provincial') }}</option>
-                <option value="local">{{ __('Local') }}</option>
-                <option value="world_heritage">{{ __('World Heritage') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['protection_level'] ?? [], 'selected' => old('protection_level')])
               </select>
             </div>
             <div class="col-md-4">
               <label class="form-label">{{ __('Legal Status') }}</label>
               <select name="legal_status" class="form-select">
-                <option value="proposed">{{ __('Proposed') }}</option>
-                <option value="provisional">{{ __('Provisional') }}</option>
-                <option value="gazetted">{{ __('Gazetted') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['legal_status'] ?? [], 'selected' => old('legal_status')])
               </select>
             </div>
             <div class="col-md-4">
               <label class="form-label">{{ __('Ownership Type') }}</label>
               <select name="ownership_type" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="state">{{ __('State') }}</option>
-                <option value="private">{{ __('Private') }}</option>
-                <option value="communal">{{ __('Communal') }}</option>
-                <option value="church">{{ __('Church/Religious') }}</option>
-                <option value="mixed">{{ __('Mixed') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['ownership_type'] ?? [], 'selected' => old('ownership_type')])
               </select>
             </div>
             <div class="col-md-4">
               <label class="form-label">{{ __('Condition Rating') }}</label>
               <select name="condition_rating" class="form-select">
                 <option value="">{{ __('Select...') }}</option>
-                <option value="excellent">{{ __('Excellent') }}</option>
-                <option value="good">{{ __('Good') }}</option>
-                <option value="fair">{{ __('Fair') }}</option>
-                <option value="poor">{{ __('Poor') }}</option>
-                <option value="critical">{{ __('Critical') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['condition_rating'] ?? [], 'selected' => old('condition_rating')])
               </select>
             </div>
           </div>

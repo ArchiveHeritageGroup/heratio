@@ -44,13 +44,7 @@
                             <label class="form-label">{{ __('Category') }}</label>
                             <select name="category" class="form-select">
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="hr">{{ __('HR/Employment') }}</option>
-                                <option value="customer">{{ __('Customer Data') }}</option>
-                                <option value="marketing">{{ __('Marketing') }}</option>
-                                <option value="research">{{ __('Research') }}</option>
-                                <option value="operations">{{ __('Operations') }}</option>
-                                <option value="archive">{{ __('Archives') }}</option>
-                                <option value="other">{{ __('Other') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $cdpaOptions['category'] ?? [], 'selected' => old('category')])
                             </select>
                         </div>
                         <div class="col-12">
@@ -65,12 +59,7 @@
                             <label class="form-label">{{ __('Legal Basis') }} <span class="text-danger">*</span></label>
                             <select name="legal_basis" class="form-select" required>
                                 <option value="">{{ __('Select...') }}</option>
-                                <option value="consent">{{ __('Consent') }}</option>
-                                <option value="contract">{{ __('Contractual Necessity') }}</option>
-                                <option value="legal_obligation">{{ __('Legal Obligation') }}</option>
-                                <option value="vital_interest">{{ __('Vital Interest') }}</option>
-                                <option value="public_interest">{{ __('Public Interest') }}</option>
-                                <option value="legitimate_interest">{{ __('Legitimate Interest') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $cdpaOptions['legal_basis'] ?? [], 'selected' => old('legal_basis')])
                             </select>
                         </div>
                         <div class="col-md-6">

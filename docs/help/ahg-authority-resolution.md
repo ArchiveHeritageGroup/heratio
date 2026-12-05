@@ -346,7 +346,7 @@ Cross-source:
 
 ## Bootstrap 5 (theme `ahg-theme-b5`)
 
-The blade files in this package use **Bootstrap 5** — the `b5` in `ahg-theme-b5` is literal. Page-level content is built from Bootstrap structural classes (`container-fluid`, `row g-3`, `col-lg-4`, `card` / `card-header` / `card-body`, `alert`, `badge bg-*`, `breadcrumb`) plus Bootstrap Icons (`bi bi-*`) and Bootstrap spacing utilities (`me-2`, `ms-1`, `py-4`). Modals are Bootstrap modals. (The wider Heratio build also pulls in Tailwind 4 via the root `package.json`, but the authority-resolution screens themselves are Bootstrap end to end — verified across every blade in `packages/ahg-authority-resolution/resources/views/`.)
+The blade files in this package use **Bootstrap 5** - the `b5` in `ahg-theme-b5` is literal. Page-level content is built from Bootstrap structural classes (`container-fluid`, `row g-3`, `col-lg-4`, `card` / `card-header` / `card-body`, `alert`, `badge bg-*`, `breadcrumb`) plus Bootstrap Icons (`bi bi-*`) and Bootstrap spacing utilities (`me-2`, `ms-1`, `py-4`). Modals are Bootstrap modals. (The wider Heratio build also pulls in Tailwind 4 via the root `package.json`, but the authority-resolution screens themselves are Bootstrap end to end - verified across every blade in `packages/ahg-authority-resolution/resources/views/`.)
 
 ## CSP
 

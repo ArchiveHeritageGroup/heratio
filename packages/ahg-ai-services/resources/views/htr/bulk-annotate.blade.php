@@ -162,7 +162,6 @@
     document.getElementById('ba-tool-select').classList.toggle('active', t === 'select');
     // Set cursor directly
     cvs.style.setProperty('cursor', t === 'hand' ? 'grab' : (t === 'draw' ? 'crosshair' : 'default'), 'important');
-    console.log('Tool set to:', t);
   };
   let skipped = [];     // indices of skipped fields
   let sessionDone = 0, sessionFields = 0;

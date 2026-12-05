@@ -59,7 +59,7 @@ use Illuminate\Support\Facades\Route;
 // Public research routes
 Route::prefix('research')->name('research.')->group(function () {
     Route::get('/publicRegister', [ResearchRegistrationController::class, 'publicRegister'])->name('publicRegister');
-    Route::post('/public-register', [ResearchRegistrationController::class, 'publicRegister'])->name('publicRegister.store');
+    Route::post('/public-register', [ResearchRegistrationController::class, 'publicRegister'])->name('publicRegister.store')->middleware('throttle:login');
     Route::get('/registrationComplete', [ResearchRegistrationController::class, 'registrationComplete'])->name('registrationComplete');
     // heratio#1769: the link in the registration's confirmation email.
     Route::get('/confirm-email/{token}', [ResearchRegistrationController::class, 'confirmEmail'])->name('confirmEmail')->where('token', '[a-f0-9]{48}');
@@ -462,7 +462,7 @@ Route::prefix('research')->name('research.')->middleware('admin')->group(functio
 | Migrated from AtoM: ahgResearchPlugin/modules/audit
 */
 
-Route::prefix('audit')->name('audit.')->middleware('auth')->group(function () {
+Route::prefix('audit')->name('audit.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/', [AuditController::class, 'index'])->name('index');
     Route::get('/view/{id}', [AuditController::class, 'view'])->name('view')->where('id', '[0-9]+');
     Route::get('/record/{tableName}/{recordId}', [AuditController::class, 'record'])->name('record')->where('recordId', '[0-9]+');

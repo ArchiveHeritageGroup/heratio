@@ -128,7 +128,7 @@
           <div class="form-check mb-4">
             <input class="form-check-input" type="checkbox" id="accept_terms" name="accept_terms" value="1" required>
             <label class="form-check-label" for="accept_terms">
-              {{ __('I accept the') }} <a href="{{ url('/marketplace/terms') }}" target="_blank">{{ __('Terms and Conditions') }}</a> {{ __('for sellers.') }} <span class="text-danger">*</span>
+              {{ __('I accept the') }} @if(!empty($termsUrl))<a href="{{ $termsUrl }}" target="_blank" rel="noopener">{{ __('Terms and Conditions') }}</a>@else{{ __('Terms and Conditions') }}@endif {{ __('for sellers.') }} <span class="text-danger">*</span>
             </label>
           </div>
 

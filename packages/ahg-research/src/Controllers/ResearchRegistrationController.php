@@ -51,8 +51,7 @@ use Illuminate\Support\Facades\DB;
  *     - register()              GET/POST /research/register         research.register / research.register.store
  *     - renewal()               GET/POST /research/renewal          research.renewal
  *
- * storePublicRegistration() delegates to publicRegister() (kept as an in-class
- * private/public call - both moved together). All writes to the core user/ACL
+ * All writes to the core user/ACL
  * tables route through the UserProvisioner contract (service call). No
  * cross-calls to other ResearchController methods existed - the methods used
  * only the shared trait helpers (getSidebarData) and the injected
@@ -276,11 +275,6 @@ class ResearchRegistrationController extends Controller
         // through one place (this method is retained for backward compatibility).
         return app(\AhgResearch\Contracts\UserProvisionerInterface::class)
             ->createUser($username, $email, $password);
-    }
-
-    public function storePublicRegistration(Request $request)
-    {
-        return $this->publicRegister($request);
     }
 
     public function renewal(Request $request)

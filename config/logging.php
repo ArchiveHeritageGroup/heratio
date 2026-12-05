@@ -73,7 +73,7 @@ return [
             'replace_placeholders' => true,
         ],
 
-        // Phase 1+2 of #677 — structured JSON logging.
+        // Phase 1+2 of #677 - structured JSON logging.
         // Each line is a single JSON object with consistent keys:
         //   timestamp, level, message, channel, plus the extras from
         //   App\Logging\RequestContextProcessor: request_id, user_id,

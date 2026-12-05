@@ -22,8 +22,7 @@
         <div class="mb-3">
             <label class="form-label">{{ __('Mode') }}</label>
             <select name="mode" class="form-select" required>
-                <option value="force_group" {{ old('mode')==='force_group' ? 'selected' : '' }}>{{ __('Force-group (pin to another work)') }}</option>
-                <option value="force_split" {{ old('mode')==='force_split' ? 'selected' : '' }}>{{ __('Force-split (pull onto its own work)') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $modes ?? [], 'selected' => old('mode')])
             </select>
         </div>
         <div class="mb-3">

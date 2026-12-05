@@ -101,19 +101,19 @@ Backups can be scheduled to run automatically at regular intervals.
 1. Go to **Admin > Backup & Restore**
 2. In the **Schedules** card (left sidebar), click the **+** button
 3. Configure:
-   - **Name** — descriptive label (e.g. "Daily DB Backup")
-   - **Frequency** — Hourly, Daily, Weekly, or Monthly
-   - **Time** — when to run (24-hour format)
-   - **Day of Week** — for weekly schedules (Sunday–Saturday)
-   - **Day of Month** — for monthly schedules (1–28)
-   - **Retention** — how many days to keep old backups
-   - **Components** — which parts to include (Database, Uploads, Plugins, Framework)
+   - **Name** - descriptive label (e.g. "Daily DB Backup")
+   - **Frequency** - Hourly, Daily, Weekly, or Monthly
+   - **Time** - when to run (24-hour format)
+   - **Day of Week** - for weekly schedules (Sunday - Saturday)
+   - **Day of Month** - for monthly schedules (1-28)
+   - **Retention** - how many days to keep old backups
+   - **Components** - which parts to include (Database, Uploads, Plugins, Framework)
 4. Click **Create Schedule**
 
 ### Managing Schedules
 
-- **Toggle active/paused** — click the green check / grey pause button
-- **Delete** — click the red trash button (with confirmation)
+- **Toggle active/paused** - click the green check / grey pause button
+- **Delete** - click the red trash button (with confirmation)
 - Schedules show last run time and next run time
 
 ### Cron Setup (Required)
@@ -177,9 +177,9 @@ Notifications include: backup name, ID, size, server hostname, and timestamp. Fa
 ### Example Production Setup
 
 Create 3 schedules:
-1. **Daily DB** — frequency: daily, time: 02:00, components: DB only, retention: 30 days
-2. **Weekly Full** — frequency: weekly, day: Sunday, time: 03:00, all components, retention: 90 days
-3. **Monthly Archive** — frequency: monthly, day: 1, time: 04:00, all components, retention: 365 days
+1. **Daily DB** - frequency: daily, time: 02:00, components: DB only, retention: 30 days
+2. **Weekly Full** - frequency: weekly, day: Sunday, time: 03:00, all components, retention: 90 days
+3. **Monthly Archive** - frequency: monthly, day: 1, time: 04:00, all components, retention: 365 days
 
 
 ---
@@ -193,19 +193,19 @@ Backups can be scheduled to run automatically at regular intervals.
 1. Go to **Admin > Backup & Restore**
 2. In the **Schedules** card (left sidebar), click the **+** button
 3. Configure:
-   - **Name** — descriptive label (e.g. "Daily DB Backup")
-   - **Frequency** — Hourly, Daily, Weekly, or Monthly
-   - **Time** — when to run (24-hour format)
-   - **Day of Week** — for weekly schedules (Sunday-Saturday)
-   - **Day of Month** — for monthly schedules (1-28)
-   - **Retention** — how many days to keep old backups
-   - **Components** — which parts to include (Database, Uploads, Plugins, Framework)
+   - **Name** - descriptive label (e.g. "Daily DB Backup")
+   - **Frequency** - Hourly, Daily, Weekly, or Monthly
+   - **Time** - when to run (24-hour format)
+   - **Day of Week** - for weekly schedules (Sunday-Saturday)
+   - **Day of Month** - for monthly schedules (1-28)
+   - **Retention** - how many days to keep old backups
+   - **Components** - which parts to include (Database, Uploads, Plugins, Framework)
 4. Click **Create Schedule**
 
 ### Managing Schedules
 
-- **Toggle active/paused** — click the green check / grey pause button
-- **Delete** — click the red trash button (with confirmation)
+- **Toggle active/paused** - click the green check / grey pause button
+- **Delete** - click the red trash button (with confirmation)
 
 ### Cron Setup (Required)
 
@@ -215,9 +215,9 @@ Scheduled backups require a cron job:
 
 ### CLI Options
 
--  — Run all due schedules
--  — Show what would run
--  — Run all active schedules now
+-  - Run all due schedules
+-  - Show what would run
+-  - Run all active schedules now
 
 ---
 

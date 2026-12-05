@@ -4,35 +4,12 @@
   $isAdmin = $themeData['isAdmin'] ?? false;
   $plugins = $themeData['enabledPluginMap'] ?? [];
 
-  // Badge counts for authenticated users
-  $pendingAccessCount = 0;
-  $pendingResearcherCount = 0;
-  $pendingBookingCount = 0;
-  $workflowTaskCount = 0;
-
-  if ($isAuthenticated) {
-    try {
-      $workflowTaskCount = \AhgSpectrum\Services\SpectrumNotificationService::getActiveTaskCount($user->id ?? 0);
-    } catch (\Exception $e) {}
-
-    if ($isAdmin) {
-      try {
-        $pendingAccessCount = \Illuminate\Support\Facades\DB::table('security_access_request')
-          ->where('status', 'pending')
-          ->count();
-      } catch (\Exception $e) {}
-      try {
-        $pendingResearcherCount = \Illuminate\Support\Facades\DB::table('research_researcher')
-          ->where('status', 'pending')
-          ->count();
-      } catch (\Exception $e) {}
-      try {
-        $pendingBookingCount = \Illuminate\Support\Facades\DB::table('research_booking')
-          ->where('status', 'pending')
-          ->count();
-      } catch (\Exception $e) {}
-    }
-  }
+  // Badge counts for authenticated users (PendingCountsService, cached; no queries here)
+  $pending = $themeData['pending'] ?? \AhgThemeB5\Services\PendingCountsService::empty();
+  $workflowTaskCount = $pending['spectrumTasks'];
+  $pendingAccessCount = $pending['securityAccess'];
+  $pendingResearcherCount = $pending['researchers'];
+  $pendingBookingCount = $pending['bookings'];
 @endphp
 
 @if($isAuthenticated && $user)
@@ -171,7 +148,13 @@
     {{-- Logout --}}
     <li><hr class="dropdown-divider"></li>
     <li>
-      @php $authMode = config('auth.external_mode'); @endphp
+      @php
+        $authMode = config('auth.external_mode');
+        // CAS/OIDC routes are only present when that package is installed; fall back to the normal logout.
+        if (in_array($authMode, ['cas', 'oidc'], true) && ! \Illuminate\Support\Facades\Route::has($authMode.'.logout')) {
+            $authMode = null;
+        }
+      @endphp
       @if ($authMode === 'cas')
         <a href="{{ route('cas.logout') }}" class="dropdown-item text-danger">
           <i class="fas fa-sign-out-alt me-2"></i>{{ __('Logout') }}
@@ -197,6 +180,10 @@
 {{-- Unauthenticated: login dropdown --}}
 @php
   $authMode = config('auth.external_mode'); // null, 'cas', or 'oidc'
+  // CAS/OIDC routes are only present when that package is installed; fall back to the normal login.
+  if (in_array($authMode, ['cas', 'oidc'], true) && ! \Illuminate\Support\Facades\Route::has($authMode.'.login')) {
+      $authMode = null;
+  }
 @endphp
 
 @if ($authMode === 'cas')
@@ -302,9 +289,11 @@
 
       <hr class="my-3">
       <div class="text-center">
+        @if (\App\Auth\SecuritySettings::registrationEnabled())
         <a href="{{ route('register') }}" class="btn btn-sm atom-btn-secondary w-100 mb-2">
           <i class="fas fa-user-plus me-1"></i>{{ __('Register') }}
         </a>
+        @endif
         <a href="{{ route('researcher.register') }}" class="btn btn-sm atom-btn-white w-100 mb-1">
           <i class="fas fa-user-graduate me-1"></i>{{ __('Register as Researcher') }}
         </a>

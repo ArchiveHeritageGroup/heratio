@@ -65,7 +65,7 @@ class WebAuthnController extends Controller
 
         return view('ahg-security-clearance::webauthn.list', [
             'credentials' => $credentials,
-            'returnUrl' => $request->input('return', '/user/profile'),
+            'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
         ]);
     }
 
@@ -73,7 +73,7 @@ class WebAuthnController extends Controller
     public function addPage(Request $request)
     {
         return view('ahg-security-clearance::webauthn.setup', [
-            'returnUrl' => $request->input('return', '/user/profile'),
+            'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
             'rpId' => $this->rpId($request),
             'rpName' => config('app.name', 'Heratio'),
         ]);
@@ -219,7 +219,7 @@ class WebAuthnController extends Controller
     public function verifyPage(Request $request)
     {
         return view('ahg-security-clearance::webauthn.verify', [
-            'returnUrl' => $request->input('return', '/'),
+            'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/'), '/'),
         ]);
     }
 

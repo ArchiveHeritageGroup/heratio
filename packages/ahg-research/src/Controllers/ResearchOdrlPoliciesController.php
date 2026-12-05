@@ -278,9 +278,16 @@ class ResearchOdrlPoliciesController extends Controller
             }
         }
 
+        // Enumerated vocabularies from the Dropdown Manager (ahg_dropdown).
+        $odrlOptions = [
+            'target_type' => \AhgCore\Support\DropdownOptions::resolve('research_odrl_target_type', []),
+            'policy_type' => \AhgCore\Support\DropdownOptions::resolve('research_odrl_policy_type', []),
+            'action_type' => \AhgCore\Support\DropdownOptions::resolve('research_odrl_action_type', []),
+        ];
+
         return view('research::research.odrl-policies', array_merge(
             $this->getSidebarData('odrlPolicies'),
-            compact('policies')
+            compact('policies', 'odrlOptions')
         ));
     }
 

@@ -2,6 +2,8 @@
 
 # Audit Trail
 
+> **Who can open these pages:** the audit trail pages under /audit are for administrators and editors only.
+
 ## User Guide
 
 Track all changes made to records in your archive, including who made changes and when.

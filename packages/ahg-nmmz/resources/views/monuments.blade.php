@@ -61,9 +61,7 @@
         <div class="col-md-2">
           <select name="province" class="form-select">
             <option value="">{{ __('All Provinces') }}</option>
-            @foreach(['Bulawayo','Harare','Manicaland','Mashonaland Central','Mashonaland East','Mashonaland West','Masvingo','Matabeleland North','Matabeleland South','Midlands'] as $p)
-              <option value="{{ $p }}" @selected(($filters['province'] ?? null) === $p)>{{ $p }}</option>
-            @endforeach
+            @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['province'] ?? [], 'selected' => ($filters['province'] ?? null)])
           </select>
         </div>
         <div class="col-md-3">

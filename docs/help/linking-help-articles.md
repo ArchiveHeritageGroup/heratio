@@ -2,18 +2,18 @@
 
 # Linking help articles
 
-Related articles can be cross-linked so each shows the other under **"Related articles."** Links are **bidirectional** — you add a link once and it appears on both articles.
+Related articles can be cross-linked so each shows the other under **"Related articles."** Links are **bidirectional** - you add a link once and it appears on both articles.
 
-## The easy way — the link manager (admin)
+## The easy way - the link manager (admin)
 
 On any article page, admins see a **Links** button (next to "Copy link") at the top. It opens the link manager:
 
-1. **Add a linked article** — start typing a title in the search box (or paste an article's `/help/article/…` URL), then click **Add & save**.
+1. **Add a linked article** - start typing a title in the search box (or paste an article's `/help/article/…` URL), then click **Add & save**.
 2. The article appears in the **Linked articles** list below.
 3. **Repeat** to add more.
 4. Remove a link with the **✕** button next to it.
 
-That's it — no files, no commands. The link shows on both articles immediately.
+That's it - no files, no commands. The link shows on both articles immediately.
 
 Each article also has a **Copy link** field at the top to grab its shareable URL (`/help/article/{slug}`).
 
