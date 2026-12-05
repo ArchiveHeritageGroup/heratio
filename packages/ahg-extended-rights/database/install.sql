@@ -234,6 +234,14 @@ CREATE TABLE IF NOT EXISTS `embargo_i18n` (
 -- Do not duplicate here - ensure ahgRightsPlugin is installed first
 
 -- ============================================================
+-- RETIRED (Dec 2026): retention_schedule, retention_assignment and
+-- disposal_action are no longer read or written. Retention and
+-- disposal live in records management (ahg-records-manage, rm_*
+-- tables); migration 2026_12_05_120000_merge_extended_rights_
+-- retention_into_records_management copied any rows across and
+-- recorded them in rm_legacy_link. The tables stay so existing rows
+-- are kept; the example seed schedules below are no longer loaded.
+--
 -- Retention schedule + disposal workflow (2026-05-17 sync from
 -- ahgExtendedRightsPlugin migration). Records-management framework
 -- support: File-Plan-driven retention with multi-stage disposal
@@ -310,18 +318,6 @@ CREATE TABLE IF NOT EXISTS `disposal_action` (
     KEY `idx_action_type` (`action_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Generic seed schedules (operators replace with their File Plan).
--- Codes are intentionally generic (no jurisdiction prefix) so the
--- defaults work in any market. Legal-basis values reference example
--- frameworks; rewrite for the deployment's regulatory environment.
-INSERT IGNORE INTO `retention_schedule`
-  (`code`, `title`, `description`, `active_period_years`, `dormant_period_years`, `trigger_event`, `disposal_action`, `legal_basis`, `requires_legal_signoff`, `requires_executive_signoff`, `is_active`)
-VALUES
-  ('COMM-001', 'Press releases (general)',         'Routine media releases',                   2,  3, 'creation_date',   'destroy',         'See operator File Plan',   0, 0, 1),
-  ('COMM-002', 'Cabinet/Board briefings',          'High-impact briefings, permanent transfer', 5, 25, 'creation_date',   'transfer_narssa', 'See operator File Plan',   1, 1, 1),
-  ('CORP-001', 'Annual reports',                   'Annual reports - permanent retention',     5,  0, 'creation_date',   'permanent',       'See operator File Plan',   0, 1, 1),
-  ('CORP-002', 'Procurement records',              'Procurement audit trail',                  5,  7, 'fiscal_year_end', 'destroy',         'See operator File Plan',   1, 0, 1),
-  ('HR-001',   'Employee personnel files',         'Employee records',                         7, 30, 'employment_end',  'destroy',         'See operator File Plan',   1, 0, 1),
-  ('LEG-001',  'Legal opinions / counsel records', 'Legal advice retained long-term',          5, 20, 'creation_date',   'review',          'See operator File Plan',   1, 1, 1);
+-- (Example seed schedules removed: new schedules are made in records management.)
 
 SET FOREIGN_KEY_CHECKS = 1;

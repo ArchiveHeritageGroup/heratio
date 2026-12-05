@@ -78,15 +78,18 @@ Options:
 
 ### Package every approved transfer
 
-To package all records that the retention and disposal workflow has approved for
-transfer and that have not yet been packaged:
+To package all records that the records-management disposal workflow has cleared
+for transfer to archives (approved and legally cleared) and that have not yet been
+packaged:
 
 ```
 php artisan narssa:transfer-package --from-approved --user-id=1
 ```
 
-The command finds the approved transfer actions, packages them, and links each
-disposal action to the package it now belongs to.
+The command finds those transfer actions in records management (Admin > Records
+Management > Disposal queue), packages them, and links each disposal action to the
+package it now belongs to. The retention schedule code in the manifest is the
+records-management schedule reference.
 
 ### What you get back
 

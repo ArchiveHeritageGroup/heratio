@@ -35,7 +35,7 @@ class TransferPackageCommand extends Command
         {--user-id= : User initiating the transfer (FK user.id)}
         {--title= : Optional title for the transfer batch}
         {--description= : Optional description for the transfer batch}
-        {--from-approved : Package every approved transfer_narssa disposal_action not yet packaged}';
+        {--from-approved : Package every legally cleared transfer-to-archives disposal (records management) not yet packaged}';
 
     protected $description = 'Build a NARSSA transfer .tar.gz containing manifest.csv + METS wrapper + EAD2002 per-item descriptions + SHA-256 checksums';
 

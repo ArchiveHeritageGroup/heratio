@@ -15,6 +15,12 @@
   <a href="{{ route('ext-rights-admin.statements') }}" class="list-group-item list-group-item-action {{ request()->routeIs('ext-rights-admin.statements') ? 'active' : '' }}">
     <i class="fas fa-balance-scale me-2"></i>{{ __('Statements & Licenses') }}
   </a>
+  @if (Route::has('records.schedules.index'))
+  {{-- Retention and disposal live in Records Management (one system since Dec 2026). --}}
+  <a href="{{ route('records.schedules.index') }}" class="list-group-item list-group-item-action">
+    <i class="fas fa-calendar-alt me-2"></i>{{ __('Retention & Disposal') }}
+  </a>
+  @endif
 </div>
 
 <h6 class="text-muted px-1 mb-2">{{ __('Reports') }}</h6>

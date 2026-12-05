@@ -28,6 +28,11 @@ class DisposalClassService
             'review_required' => $data['review_required'] ?? 1,
             'citation' => $data['citation'] ?? null,
             'is_active' => $data['is_active'] ?? 1,
+            // Carried from the retired extended-rights schedules; nullable.
+            'active_period_years' => $data['active_period_years'] ?? null,
+            'dormant_period_years' => $data['dormant_period_years'] ?? null,
+            'requires_legal_signoff' => $data['requires_legal_signoff'] ?? null,
+            'requires_executive_signoff' => $data['requires_executive_signoff'] ?? null,
             'sort_order' => $data['sort_order'] ?? 0,
             'created_by' => $data['created_by'],
             'created_at' => $now,
@@ -47,7 +52,8 @@ class DisposalClassService
         $fields = ['class_ref', 'title', 'description', 'retention_period_years',
             'retention_period_months', 'retention_trigger', 'disposal_action',
             'disposal_confirmation_required', 'review_required', 'citation',
-            'is_active', 'sort_order'];
+            'is_active', 'sort_order', 'active_period_years', 'dormant_period_years',
+            'requires_legal_signoff', 'requires_executive_signoff'];
 
         foreach ($fields as $field) {
             if (array_key_exists($field, $data)) {

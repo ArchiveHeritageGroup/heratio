@@ -128,7 +128,7 @@ If no outside authority has to approve, open `/admin/records/disposal/initiate/{
 
 ## Transfer packages for NARSSA
 
-For records that are transferred rather than destroyed, a command can build a transfer package with an inventory, descriptions and checksums. See the Transfer Packaging (NARSSA) guide. It does not pick up manifests or disposal actions by itself.
+For records that are transferred rather than destroyed, a command can build a transfer package with an inventory, descriptions and checksums. See the Transfer Packaging (NARSSA) guide. With `--from-approved` it packages every legally cleared transfer-to-archives disposal action that has no package yet.
 
 ## If something goes wrong
 

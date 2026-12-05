@@ -52,7 +52,7 @@ INSERT IGNORE INTO `report_template` (`name`, `description`, `category`, `scope`
        'title', 'Disposal workflow audit chain',
        'section_type', 'sql_table',
        'config', JSON_OBJECT(
-         'query', 'SELECT entity_id AS disposal_id, action, user_id, created_at, JSON_UNQUOTE(JSON_EXTRACT(new_values, ''$.action_type'')) AS action_type FROM ahg_audit_log WHERE entity_type = ''disposal_action'' ORDER BY created_at DESC LIMIT 100',
+         'query', 'SELECT entity_id AS disposal_id, action, user_id, created_at, JSON_UNQUOTE(JSON_EXTRACT(new_values, ''$.action_type'')) AS action_type FROM ahg_audit_log WHERE entity_type IN (''disposal_action'', ''rm_disposal_action'') ORDER BY created_at DESC LIMIT 100',
          'columns', JSON_ARRAY('disposal_id', 'action', 'user_id', 'created_at', 'action_type')
        ),
        'position', 3
@@ -167,7 +167,7 @@ INSERT IGNORE INTO `report_template` (`name`, `description`, `category`, `scope`
        'title', 'Records assigned to a retention schedule',
        'section_type', 'sql_table',
        'config', JSON_OBJECT(
-         'query', 'SELECT ra.information_object_id, rs.code AS schedule, rs.title, ra.trigger_event_date, ra.calculated_disposal_due, DATEDIFF(ra.calculated_disposal_due, CURDATE()) AS days_to_disposal, rs.disposal_action FROM retention_assignment ra JOIN retention_schedule rs ON ra.retention_schedule_id = rs.id ORDER BY ra.calculated_disposal_due LIMIT 100',
+         'query', 'SELECT rdc.information_object_id, rs.schedule_ref AS schedule, dc.title, rdc.retention_start_date AS trigger_event_date, COALESCE(rdc.override_disposal_date, rdc.calculated_disposal_date) AS calculated_disposal_due, DATEDIFF(COALESCE(rdc.override_disposal_date, rdc.calculated_disposal_date), CURDATE()) AS days_to_disposal, dc.disposal_action FROM rm_record_disposal_class rdc JOIN rm_disposal_class dc ON rdc.disposal_class_id = dc.id JOIN rm_retention_schedule rs ON dc.retention_schedule_id = rs.id ORDER BY calculated_disposal_due LIMIT 100',
          'columns', JSON_ARRAY('information_object_id', 'schedule', 'title', 'trigger_event_date', 'calculated_disposal_due', 'days_to_disposal', 'disposal_action')
        ),
        'position', 1
@@ -176,7 +176,7 @@ INSERT IGNORE INTO `report_template` (`name`, `description`, `category`, `scope`
        'title', 'Records due for disposal in next 12 months',
        'section_type', 'sql_table',
        'config', JSON_OBJECT(
-         'query', 'SELECT ra.information_object_id, rs.code AS schedule, rs.disposal_action, ra.calculated_disposal_due, DATEDIFF(ra.calculated_disposal_due, CURDATE()) AS days_to_disposal FROM retention_assignment ra JOIN retention_schedule rs ON ra.retention_schedule_id = rs.id WHERE ra.calculated_disposal_due BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 12 MONTH) AND rs.disposal_action != ''permanent'' ORDER BY ra.calculated_disposal_due LIMIT 50',
+         'query', 'SELECT rdc.information_object_id, rs.schedule_ref AS schedule, dc.disposal_action, COALESCE(rdc.override_disposal_date, rdc.calculated_disposal_date) AS calculated_disposal_due, DATEDIFF(COALESCE(rdc.override_disposal_date, rdc.calculated_disposal_date), CURDATE()) AS days_to_disposal FROM rm_record_disposal_class rdc JOIN rm_disposal_class dc ON rdc.disposal_class_id = dc.id JOIN rm_retention_schedule rs ON dc.retention_schedule_id = rs.id WHERE COALESCE(rdc.override_disposal_date, rdc.calculated_disposal_date) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 12 MONTH) AND dc.disposal_action NOT IN (''retain'', ''retain_permanent'', ''permanent'') ORDER BY calculated_disposal_due LIMIT 50',
          'columns', JSON_ARRAY('information_object_id', 'schedule', 'disposal_action', 'calculated_disposal_due', 'days_to_disposal')
        ),
        'position', 2
@@ -185,7 +185,7 @@ INSERT IGNORE INTO `report_template` (`name`, `description`, `category`, `scope`
        'title', 'Disposal workflow pipeline',
        'section_type', 'chart',
        'config', JSON_OBJECT(
-         'dataSource', 'disposal_action',
+         'dataSource', 'rm_disposal_action',
          'groupBy', 'status',
          'aggregate', 'count',
          'chartType', 'pie'
@@ -196,7 +196,7 @@ INSERT IGNORE INTO `report_template` (`name`, `description`, `category`, `scope`
        'title', 'Approved transfers awaiting transfer package',
        'section_type', 'sql_table',
        'config', JSON_OBJECT(
-         'query', 'SELECT da.id, da.information_object_id, da.proposed_at, da.executive_signed_at, da.transfer_destination FROM disposal_action da WHERE da.action_type = ''transfer_narssa'' AND da.status = ''approved'' AND da.transfer_manifest_path IS NULL ORDER BY da.proposed_at LIMIT 50',
+         'query', 'SELECT da.id, da.information_object_id, da.initiated_at AS proposed_at, da.approved_at AS executive_signed_at, da.transfer_destination FROM rm_disposal_action da WHERE da.action_type = ''transfer_archives'' AND da.status = ''cleared'' AND da.transfer_manifest_path IS NULL ORDER BY da.initiated_at LIMIT 50',
          'columns', JSON_ARRAY('id', 'information_object_id', 'proposed_at', 'executive_signed_at', 'transfer_destination')
        ),
        'position', 4
@@ -224,9 +224,9 @@ INSERT IGNORE INTO `report_template` (`name`, `description`, `category`, `scope`
          'cards', JSON_ARRAY(
            JSON_OBJECT('label', 'Total holdings',                'source', 'sql:SELECT COUNT(*) FROM information_object'),
            JSON_OBJECT('label', 'Audit events (90d)',            'source', 'sql:SELECT COUNT(*) FROM ahg_audit_log WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)'),
-           JSON_OBJECT('label', 'Active retention assignments',  'source', 'sql:SELECT COUNT(*) FROM retention_assignment'),
-           JSON_OBJECT('label', 'Records due for disposal (12m)','source', 'sql:SELECT COUNT(*) FROM retention_assignment ra JOIN retention_schedule rs ON ra.retention_schedule_id = rs.id WHERE ra.calculated_disposal_due <= DATE_ADD(CURDATE(), INTERVAL 12 MONTH) AND rs.disposal_action != ''permanent'''),
-           JSON_OBJECT('label', 'Pending disposal workflows',    'source', 'sql:SELECT COUNT(*) FROM disposal_action WHERE status NOT IN (''executed'', ''rejected'', ''deferred'')'),
+           JSON_OBJECT('label', 'Active retention assignments',  'source', 'sql:SELECT COUNT(*) FROM rm_record_disposal_class'),
+           JSON_OBJECT('label', 'Records due for disposal (12m)','source', 'sql:SELECT COUNT(*) FROM rm_record_disposal_class rdc JOIN rm_disposal_class dc ON rdc.disposal_class_id = dc.id JOIN rm_retention_schedule rs ON dc.retention_schedule_id = rs.id WHERE COALESCE(rdc.override_disposal_date, rdc.calculated_disposal_date) <= DATE_ADD(CURDATE(), INTERVAL 12 MONTH) AND dc.disposal_action NOT IN (''retain'', ''retain_permanent'', ''permanent'')'),
+           JSON_OBJECT('label', 'Pending disposal workflows',    'source', 'sql:SELECT COUNT(*) FROM rm_disposal_action WHERE status IN (''pending'', ''recommended'', ''approved'', ''cleared'')'),
            JSON_OBJECT('label', 'Active share links',            'source', 'sql:SELECT COUNT(*) FROM information_object_share_token WHERE revoked_at IS NULL AND expires_at > NOW()'),
            JSON_OBJECT('label', 'NARSSA transfers packaged',     'source', 'sql:SELECT COUNT(*) FROM narssa_transfer WHERE status IN (''packaged'', ''transmitted'', ''accepted'')'),
            JSON_OBJECT('label', 'Versioned records',             'source', 'sql:SELECT COUNT(DISTINCT information_object_id) FROM information_object_version')

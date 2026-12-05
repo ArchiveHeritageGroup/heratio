@@ -185,20 +185,22 @@ class TransferPackageService
 
     public function buildFromApprovedDisposals(?int $initiatedBy = null): array
     {
-        $rows = DB::table('disposal_action')
-            ->where('status', 'approved')
-            ->where('action_type', 'transfer_narssa')
+        // Records management holds disposal (the old disposal_action table is retired):
+        // a transfer to archives that is legally cleared and not yet packaged.
+        $rows = DB::table('rm_disposal_action')
+            ->where('status', 'cleared')
+            ->where('action_type', 'transfer_archives')
             ->whereNull('transfer_manifest_path')
             ->select('id', 'information_object_id')
             ->get();
         if ($rows->isEmpty()) {
-            return ['transfer_id' => null, 'message' => 'No approved transfer_narssa disposals found.'];
+            return ['transfer_id' => null, 'message' => 'No cleared transfer-to-archives disposals found.'];
         }
         $ioIds = $rows->pluck('information_object_id')->all();
         $result = $this->build($ioIds, $initiatedBy, 'NARSSA transfer of approved disposals', null);
 
         foreach ($rows as $r) {
-            DB::table('disposal_action')->where('id', $r->id)->update([
+            DB::table('rm_disposal_action')->where('id', $r->id)->update([
                 'transfer_manifest_path' => $result['package_path'],
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
@@ -232,12 +234,13 @@ class TransferPackageService
     {
         $row = DB::table('information_object as io')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-            ->leftJoin('retention_assignment as ra', 'io.id', '=', 'ra.information_object_id')
-            ->leftJoin('retention_schedule as rs', 'ra.retention_schedule_id', '=', 'rs.id')
-            ->leftJoin('disposal_action as da', function ($j) {
+            ->leftJoin('rm_record_disposal_class as rdc', 'io.id', '=', 'rdc.information_object_id')
+            ->leftJoin('rm_disposal_class as dc', 'rdc.disposal_class_id', '=', 'dc.id')
+            ->leftJoin('rm_retention_schedule as rs', 'dc.retention_schedule_id', '=', 'rs.id')
+            ->leftJoin('rm_disposal_action as da', function ($j) {
                 $j->on('io.id', '=', 'da.information_object_id')
-                    ->where('da.action_type', '=', 'transfer_narssa')
-                    ->whereIn('da.status', ['approved', 'executed']);
+                    ->where('da.action_type', '=', 'transfer_archives')
+                    ->whereIn('da.status', ['approved', 'cleared', 'executed']);
             })
             ->where('io.id', $ioId)
             ->select(
@@ -246,7 +249,7 @@ class TransferPackageService
                 I18nFallback::col('ioi', 'title', 'title'),
                 I18nFallback::col('ioi', 'scope_and_content', 'scope_and_content'),
                 I18nFallback::col('ioi', 'extent_and_medium', 'extent_and_medium'),
-                'rs.code as schedule_code',
+                'rs.schedule_ref as schedule_code',
                 'rs.title as schedule_title',
                 'da.id as disposal_action_id'
             )

@@ -25,210 +25,114 @@
 
 namespace AhgExtendedRights\Services;
 
+use AhgRecordsManage\Services\DisposalClassService;
+use AhgRecordsManage\Services\DisposalExecutionService;
+use AhgRecordsManage\Services\DisposalWorkflowService as RmWorkflow;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
+/**
+ * Thin adapter onto the records-management disposal workflow (rm_disposal_action).
+ * Ids are rm_disposal_action ids. The sign-offs map onto the records-management
+ * steps, and follow that order:
+ *
+ *   officerSign   -> recommend
+ *   executiveSign -> approve      (someone other than the initiator)
+ *   legalSign     -> legal clearance (after approval; someone other than the approver)
+ *   execute       -> destroy / transfer / retain, from "cleared"
+ *
+ * The old disposal_action table is RETIRED: no code reads or writes it. Its rows
+ * were copied by the migration
+ * 2026_12_05_120000_merge_extended_rights_retention_into_records_management.
+ */
 class DisposalWorkflowService
 {
-    public const AUDIT_PROPOSE  = 'disposal_proposed';
-    public const AUDIT_OFFICER  = 'disposal_officer_signed';
-    public const AUDIT_LEGAL    = 'disposal_legal_signed';
-    public const AUDIT_EXEC     = 'disposal_executive_signed';
-    public const AUDIT_APPROVE  = 'disposal_approved';
-    public const AUDIT_EXECUTE  = 'disposal_executed';
-    public const AUDIT_REJECT   = 'disposal_rejected';
-    public const AUDIT_DEFER    = 'disposal_deferred';
+    /** Disposal-class action -> disposal action type. */
+    public const ACTION_TYPES = [
+        'destroy' => 'destroy', 'transfer_archives' => 'transfer_archives', 'transfer_external' => 'transfer_external',
+        'transfer' => 'transfer_archives', 'archive' => 'transfer_archives', 'review' => 'review',
+        'retain' => 'retain_permanent', 'retain_permanent' => 'retain_permanent', 'permanent' => 'retain_permanent',
+    ];
+
+    public const OPEN_STATUSES = ['pending', 'recommended', 'approved', 'cleared'];
+
+    public function __construct(private RmWorkflow $workflow, private DisposalClassService $classes, private DisposalExecutionService $execution) {}
 
     public function propose(int $informationObjectId, ?int $userId = null, ?string $notes = null): int
     {
-        $assignment = DB::table('retention_assignment as ra')
-            ->leftJoin('retention_schedule as rs', 'ra.retention_schedule_id', '=', 'rs.id')
-            ->where('ra.information_object_id', $informationObjectId)
-            ->select('ra.id as assignment_id', 'rs.disposal_action')
-            ->first();
-
-        if (!$assignment) {
+        $assignment = $this->classes->getAssignmentForRecord($informationObjectId);
+        if (! $assignment) {
             throw new RuntimeException("No retention assignment for IO {$informationObjectId}");
         }
 
-        $existing = DB::table('disposal_action')
+        $existing = DB::table('rm_disposal_action')
             ->where('information_object_id', $informationObjectId)
-            ->whereNotIn('status', ['executed', 'rejected', 'deferred'])
-            ->first();
+            ->whereIn('status', self::OPEN_STATUSES)
+            ->value('id');
         if ($existing) {
-            return (int) $existing->id;
+            return (int) $existing;
         }
 
-        $id = (int) DB::table('disposal_action')->insertGetId([
-            'information_object_id'   => $informationObjectId,
-            'retention_assignment_id' => $assignment->assignment_id,
-            'action_type'             => $assignment->disposal_action,
-            'status'                  => 'proposed',
-            'proposed_by'             => $userId,
-            'proposed_at'             => date('Y-m-d H:i:s'),
-            'notes'                   => $notes,
-            'created_at'              => date('Y-m-d H:i:s'),
-            'updated_at'              => date('Y-m-d H:i:s'),
-        ]);
-        $this->writeAudit(self::AUDIT_PROPOSE, $id, $informationObjectId, $userId, ['action_type' => $assignment->disposal_action]);
-        return $id;
+        return $this->workflow->initiateDisposal(
+            $informationObjectId,
+            (int) $assignment->disposal_class_id,
+            self::ACTION_TYPES[$assignment->disposal_action] ?? 'review',
+            (int) ($userId ?? 0),
+            $notes,
+        );
     }
 
     public function officerSign(int $disposalId, int $userId): void
     {
-        $row = $this->mustLoad($disposalId, ['proposed']);
-        DB::table('disposal_action')->where('id', $disposalId)->update([
-            'status'            => 'officer_signed',
-            'officer_signed_by' => $userId,
-            'officer_signed_at' => date('Y-m-d H:i:s'),
-            'updated_at'        => date('Y-m-d H:i:s'),
-        ]);
-        $this->writeAudit(self::AUDIT_OFFICER, $disposalId, (int) $row->information_object_id, $userId);
-        $this->maybeAutoApprove($disposalId);
-    }
-
-    public function legalSign(int $disposalId, int $userId): void
-    {
-        $row = $this->mustLoad($disposalId, ['officer_signed']);
-        DB::table('disposal_action')->where('id', $disposalId)->update([
-            'status'          => 'legal_signed',
-            'legal_signed_by' => $userId,
-            'legal_signed_at' => date('Y-m-d H:i:s'),
-            'updated_at'      => date('Y-m-d H:i:s'),
-        ]);
-        $this->writeAudit(self::AUDIT_LEGAL, $disposalId, (int) $row->information_object_id, $userId);
-        $this->maybeAutoApprove($disposalId);
+        $this->must($this->workflow->recommend($disposalId, $userId), $disposalId, 'recommended');
     }
 
     public function executiveSign(int $disposalId, int $userId): void
     {
-        $row = $this->mustLoad($disposalId, ['officer_signed', 'legal_signed']);
-        DB::table('disposal_action')->where('id', $disposalId)->update([
-            'status'              => 'executive_signed',
-            'executive_signed_by' => $userId,
-            'executive_signed_at' => date('Y-m-d H:i:s'),
-            'updated_at'          => date('Y-m-d H:i:s'),
-        ]);
-        $this->writeAudit(self::AUDIT_EXEC, $disposalId, (int) $row->information_object_id, $userId);
-        $this->maybeAutoApprove($disposalId);
+        $this->must($this->workflow->approve($disposalId, $userId), $disposalId, 'approved');
+    }
+
+    public function legalSign(int $disposalId, int $userId): void
+    {
+        $this->must($this->workflow->clearLegal($disposalId, $userId), $disposalId, 'legally cleared');
     }
 
     public function reject(int $disposalId, int $userId, string $reason): void
     {
-        $row = $this->mustLoad($disposalId, ['proposed', 'officer_signed', 'legal_signed', 'executive_signed', 'approved']);
-        DB::table('disposal_action')->where('id', $disposalId)->update([
-            'status'           => 'rejected',
-            'rejected_by'      => $userId,
-            'rejected_at'      => date('Y-m-d H:i:s'),
-            'rejection_reason' => $reason,
-            'updated_at'       => date('Y-m-d H:i:s'),
-        ]);
-        $this->writeAudit(self::AUDIT_REJECT, $disposalId, (int) $row->information_object_id, $userId, ['reason' => $reason]);
+        $this->must($this->workflow->reject($disposalId, $userId, $reason), $disposalId, 'rejected');
+        DB::table('rm_disposal_action')->where('id', $disposalId)->update(['rejected_by' => $userId, 'rejected_at' => now()]);
     }
 
+    /** Records management has no "deferred": the proposal is cancelled with the reason and can be raised again. */
     public function defer(int $disposalId, int $userId, string $reason): void
     {
-        $row = $this->mustLoad($disposalId, ['proposed', 'officer_signed', 'legal_signed']);
-        DB::table('disposal_action')->where('id', $disposalId)->update([
-            'status'           => 'deferred',
-            'rejection_reason' => $reason,
-            'updated_at'       => date('Y-m-d H:i:s'),
-        ]);
-        $this->writeAudit(self::AUDIT_DEFER, $disposalId, (int) $row->information_object_id, $userId, ['reason' => $reason]);
+        $this->must($this->workflow->cancel($disposalId, $userId, 'Deferred: '.$reason), $disposalId, 'deferred');
     }
 
     public function execute(int $disposalId, int $userId, ?string $transferManifestPath = null): void
     {
-        $row = $this->mustLoad($disposalId, ['approved']);
-        $action = (string) $row->action_type;
-
-        $update = [
-            'status'      => 'executed',
-            'executed_by' => $userId,
-            'executed_at' => date('Y-m-d H:i:s'),
-            'updated_at'  => date('Y-m-d H:i:s'),
-        ];
+        $action = DB::table('rm_disposal_action')->where('id', $disposalId)->first();
+        if (! $action) {
+            throw new RuntimeException("disposal action {$disposalId} not found");
+        }
+        $result = match ($action->action_type) {
+            'destroy' => $this->execution->executeDestroy($disposalId, $userId),
+            'transfer_archives', 'transfer_external' => $this->execution->executeTransfer($disposalId, (string) ($action->transfer_destination ?? 'Not specified'), $userId),
+            default => $this->execution->executeRetain($disposalId, $userId, 'Retained per disposal policy'),
+        };
+        if (! ($result['success'] ?? false)) {
+            throw new RuntimeException($result['error'] ?? "disposal action {$disposalId} could not be executed");
+        }
         if ($transferManifestPath !== null) {
-            $update['transfer_manifest_path'] = $transferManifestPath;
-        }
-        DB::table('disposal_action')->where('id', $disposalId)->update($update);
-
-        $this->writeAudit(self::AUDIT_EXECUTE, $disposalId, (int) $row->information_object_id, $userId, [
-            'action_type'            => $action,
-            'transfer_manifest_path' => $transferManifestPath,
-        ]);
-    }
-
-    private function maybeAutoApprove(int $disposalId): void
-    {
-        $row = DB::table('disposal_action as da')
-            ->leftJoin('retention_assignment as ra', 'da.retention_assignment_id', '=', 'ra.id')
-            ->leftJoin('retention_schedule as rs', 'ra.retention_schedule_id', '=', 'rs.id')
-            ->where('da.id', $disposalId)
-            ->select('da.*', 'rs.requires_legal_signoff', 'rs.requires_executive_signoff')
-            ->first();
-        if (!$row) {
-            return;
-        }
-        $needLegal = (bool) ($row->requires_legal_signoff ?? 0);
-        $needExec  = (bool) ($row->requires_executive_signoff ?? 0);
-
-        $haveOfficer = $row->officer_signed_at   !== null;
-        $haveLegal   = !$needLegal || $row->legal_signed_at     !== null;
-        $haveExec    = !$needExec  || $row->executive_signed_at !== null;
-
-        if ($haveOfficer && $haveLegal && $haveExec && $row->status !== 'approved') {
-            DB::table('disposal_action')->where('id', $disposalId)->update([
-                'status'     => 'approved',
-                'updated_at' => date('Y-m-d H:i:s'),
-            ]);
-            $this->writeAudit(self::AUDIT_APPROVE, $disposalId, (int) $row->information_object_id, null);
+            DB::table('rm_disposal_action')->where('id', $disposalId)->update(['transfer_manifest_path' => $transferManifestPath]);
         }
     }
 
-    /**
-     * @param array<int,string>|string $allowedStatuses
-     */
-    private function mustLoad(int $disposalId, $allowedStatuses): object
+    private function must(bool $ok, int $disposalId, string $what): void
     {
-        $row = DB::table('disposal_action')->where('id', $disposalId)->first();
-        if (!$row) {
-            throw new RuntimeException("disposal_action {$disposalId} not found");
+        if (! $ok) {
+            $status = DB::table('rm_disposal_action')->where('id', $disposalId)->value('status');
+            throw new RuntimeException(sprintf('disposal action %d could not be %s (status "%s", or the same person signed an earlier step)', $disposalId, $what, $status ?? 'missing'));
         }
-        $allowed = (array) $allowedStatuses;
-        if (!in_array($row->status, $allowed, true)) {
-            throw new RuntimeException(sprintf(
-                'disposal_action %d is in status "%s"; expected one of: %s',
-                $disposalId,
-                $row->status,
-                implode(', ', $allowed),
-            ));
-        }
-        return $row;
-    }
-
-    private function writeAudit(string $action, int $disposalId, int $informationObjectId, ?int $userId, array $details = []): void
-    {
-        try {
-            DB::table('ahg_audit_log')->insert([
-                'uuid'        => $this->generateUuid(),
-                'action'      => $action,
-                'entity_type' => 'disposal_action',
-                'entity_id'   => $disposalId,
-                'user_id'     => $userId,
-                'new_values'  => json_encode(array_merge($details, ['information_object_id' => $informationObjectId])),
-                'created_at'  => date('Y-m-d H:i:s'),
-            ]);
-        } catch (\Throwable $e) {
-            error_log('DisposalWorkflowService writeAudit failed: ' . $e->getMessage());
-        }
-    }
-
-    private function generateUuid(): string
-    {
-        $data = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
 }

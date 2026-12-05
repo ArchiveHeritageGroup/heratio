@@ -38,6 +38,9 @@ The module is jurisdiction-neutral. Retention schedules carry their own `authori
 - Disposal classes belong to a schedule and define the retention period, the **retention trigger** (when the clock starts - creation date, file-closure date, last action, project end, end of employment, or a manual event), and the **disposal action** at end of life (destroy, transfer to archives, retain permanently, review, or transfer to an external custodian).
 - Records (information objects) are assigned to a disposal class; you can also look up the class currently applied to any record.
 
+### Schedules that came from Extended Rights
+Retention and disposal live only here. In December 2026 the separate retention schedules kept by Extended Rights were copied into Records Management, and Extended Rights now reads and writes these screens' data. Each old schedule became a retention schedule with the same code (status active, or withdrawn if it was switched off) and one disposal class with that code. The class shows the total retention period and also keeps the active years, dormant years and the legal and executive sign-off flags. Old triggers and actions map to the codes here: file closure becomes closure date, transfer to national archive becomes transfer to archives, transfer to another archive becomes transfer to external custodian, permanent becomes retain permanently; fiscal year end, contract end and end of employment were added as class triggers. Record assignments and open disposal proposals came across too. The old tables are kept, unused, and each copied row is listed in `rm_legacy_link`.
+
 ### Disposal workflow
 A controlled, auditable progression. The statuses (`rm_disposal_status`) run `pending` -> `recommended` -> `approved` -> `executed` -> `verified`, with `legal_hold`, `rejected`, and `cancelled` as side states. The matching actions are:
 - **Initiate** a disposal action against a record.
