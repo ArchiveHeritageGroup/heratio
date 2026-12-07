@@ -216,17 +216,22 @@ class InformationObjectService
                 throw new \RuntimeException("Parent information object ID {$parentId} not found.");
             }
 
-            $newLft = $parent->rgt;
-            $newRgt = $parent->rgt + 1;
+            // A parent without nested-set bounds (an imported or legacy row)
+            // gets a child without them too: closure is authoritative for
+            // descendants, and inventing bounds would overlap other records.
+            $newLft = $parent->rgt !== null ? $parent->rgt : null;
+            $newRgt = $parent->rgt !== null ? $parent->rgt + 1 : null;
 
             // Shift existing nested set values to make room
-            DB::table('information_object')
-                ->where('rgt', '>=', $parent->rgt)
-                ->increment('rgt', 2);
+            if ($parent->rgt !== null) {
+                DB::table('information_object')
+                    ->where('rgt', '>=', $parent->rgt)
+                    ->increment('rgt', 2);
 
-            DB::table('information_object')
-                ->where('lft', '>', $parent->rgt)
-                ->increment('lft', 2);
+                DB::table('information_object')
+                    ->where('lft', '>', $parent->rgt)
+                    ->increment('lft', 2);
+            }
 
             // 2. Insert object record
             $objectId = DB::table('object')->insertGetId([
@@ -343,6 +348,12 @@ class InformationObjectService
             // the information_object insert, so it stays inside this
             // transaction). See finalizeCreation() for why both matter.
             self::ensurePublicationStatus($objectId, $data['publication_status_id'] ?? null);
+
+            // #1496 ISAD(G) 3.1.3 Date(s), in the same transaction (audit H-24:
+            // the API used to write these outside the shared create).
+            if (! empty($data['dates'])) {
+                \AhgCore\Support\EventRow::replaceFor((int) $objectId, $data['dates'], $culture);
+            }
 
             return $objectId;
         });
@@ -676,6 +687,13 @@ class InformationObjectService
                     'status_id' => (int) ($data['publication_status_id'] ?: self::STATUS_DRAFT),
                     'serial_number' => 0,
                 ]);
+            }
+
+            // #1496: dates are replaced wholesale when the key is present and
+            // left alone when it is absent, so an update that does not mention
+            // dates cannot delete them.
+            if (array_key_exists('dates', $data)) {
+                \AhgCore\Support\EventRow::replaceFor($id, (array) ($data['dates'] ?? []), $culture);
             }
 
             // 4. Touch the object, only if something actually changed (#1536)

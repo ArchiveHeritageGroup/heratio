@@ -171,7 +171,7 @@ The provider works out of the box with sensible defaults; every setting below is
 
 | Setting | Purpose | Default behaviour when unset |
 |---|---|---|
-| `oai_repository_identifier` | The repository identifier published in `Identify` and used to compose record identifiers. It must be a domain name (for example `archive.example.org`); the OAI identifier schema does not accept an IP address | Falls back to the request host name, so set it when the site is reached by IP address |
+| `oai_repository_identifier` | The repository identifier published in `Identify` and used to compose record identifiers. It must be a domain name (for example `archive.example.org`); the OAI identifier schema does not accept an IP address | Falls back to `OAI_REPOSITORY_IDENTIFIER` in `.env`, then to the host name in `APP_URL`. It never follows the name or address a harvester typed, so record identifiers stay the same for every harvester. Set it to your public domain name before harvesting starts and do not change it afterwards |
 | `oai_repository_code` | A short code prefixed onto each local id so federated harvesters can tell records apart when repositories share a host | No prefix; the bare local id is used |
 | `oai_admin_emails` | Comma-separated list of administrative contact emails for `Identify` | Falls back to the application's configured "from" mail address |
 | `sample_oai_identifier` | The example local id shown in the `Identify` sample identifier | Uses a built-in placeholder |

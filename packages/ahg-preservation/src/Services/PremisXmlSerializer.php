@@ -89,7 +89,7 @@ class PremisXmlSerializer
      */
     public function validate(string $xml): array
     {
-        $xsdPath = __DIR__ . '/../../resources/schemas/premis-3-0.xsd';
+        $xsdPath = __DIR__ . '/../../resources/schemas/upstream/premis-v3-0.xsd';
         if (! is_file($xsdPath)) {
             return [['message' => 'XSD not found at ' . $xsdPath, 'level' => LIBXML_ERR_FATAL]];
         }
@@ -145,7 +145,12 @@ class PremisXmlSerializer
         $this->writeObjectIdentifier($w, 'heratio-io', (string) $ioId);
 
         if ($title !== null) {
-            $w->writeElementNs('premis', 'significantProperties', null);
+            // PREMIS 3 requires a type/value (or extension) inside
+            // significantProperties; the empty element failed the LoC schema.
+            $w->startElementNs('premis', 'significantProperties', null);
+            $w->writeElementNs('premis', 'significantPropertiesType', null, 'title');
+            $w->writeElementNs('premis', 'significantPropertiesValue', null, $title);
+            $w->endElement();
         }
 
         $w->endElement();

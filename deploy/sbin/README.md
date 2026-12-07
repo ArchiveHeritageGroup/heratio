@@ -10,7 +10,7 @@ one is what let the pair drift apart in the first place (#1465).
 
 | Script | Purpose |
 |---|---|
-| `heratio-deploy.sh` | The sanctioned deploy for any instance. Resolves its target (see below, `--check` to confirm) → pre-deploy DB dump → fast-forward-only pull from GitHub → composer + npm build → ownership restore → migrate → cache clear → **queue-worker restart** → clear compiled manifests → php-fpm **restart** → health check on that instance's `APP_URL` (retried) → demo-baseline rebase, gated on that check and on the target being the demo. |
+| `heratio-deploy.sh` | The sanctioned deploy for any instance. Resolves its target (see below, `--check` to confirm) → pre-deploy DB dump → fast-forward-only pull from GitHub → composer + npm build → ownership restore → migrate → cache clear → **queue-worker restart** → clear compiled manifests → php-fpm **restart** → health check on that instance's `APP_URL` (retried) → demo-baseline rebase, gated on that check and on the target being the demo. That is the **in-place** mode, still used for every instance on this host. An opt-in **release-directory** mode (below) builds each release in its own directory and switches to it atomically. |
 | `heratio-demo-snapshot.sh` | Captures the live DB as the demo *baseline* and stamps it with the deployed version. |
 | `heratio-demo-reset.sh` | 02:00 cron. Restores the demo from that baseline, wiping visitor changes. Scheduled by `deploy/cron/heratio-demo-reset`. |
 
@@ -56,6 +56,41 @@ directory deployed **heratio.org** instead: wrong tree pulled, wrong database
 dumped, prod's demo baseline re-stamped, sasa untouched - and it printed
 "deploy done". Found 2026-08-17 while deploying v1.154.625, before it was run.
 
+## Release-directory mode (opt-in)
+
+In the in-place mode `www-data` owns the application code and `.git`, and the build
+and migration run inside the live tree. A compromised PHP worker could therefore plant
+changes that persist, and a failed build or migration can leave code and database out
+of step. Release mode fixes both, and is chosen by what is on disk: a base directory
+with `releases/` and a `current` link. A git checkout is never converted; asking for
+`--releases` on one is refused.
+
+```bash
+sudo heratio-deploy.sh --app=/srv/heratio --releases --repo=<git url>   # first run
+sudo heratio-deploy.sh --app=/srv/heratio                               # later runs
+sudo heratio-deploy.sh --app=/srv/heratio --list
+sudo heratio-deploy.sh --app=/srv/heratio --rollback[=<release>]
+```
+
+Each run exports the branch from a bare mirror (`repo.git`) into
+`releases/<version>-<date>-<time>`, links `shared/.env`, `shared/storage` and
+`HERATIO_SHARED_PATHS` (default `.disabled-modules uploads`) into it, and builds there
+as `HERATIO_DEPLOY_USER` (default root, never www-data) with `composer install --no-dev
+--optimize-autoloader --no-scripts`, `npm ci` and `npm run build`. Code stays owned by the
+deploy user; only `bootstrap/cache` and the shared storage are writable by www-data.
+Then: verified DB snapshot (recorded in the release as `.deploy-snapshot`), maintenance
+mode, package discovery and `migrate` as www-data from the new release, an atomic
+`ln -sfn` + `mv -T` switch of `current`, queue and php-fpm restarts, maintenance off,
+pruning to the last `HERATIO_KEEP_RELEASES` (default 5) and the health check. A failed
+build deletes its directory; a failed migration leaves `current` alone, keeps the site
+in maintenance mode, marks the release `.deploy-failed` and prints the restore command.
+`--rollback` switches `current` back and prints, but never runs, the restore command for
+the snapshot taken before the next release migrated. Full operator steps, including
+the nginx `$realpath_root` change, are in `docs/ops/install-upgrade-runbook.md` (B2a).
+
+Both modes stop before changing anything if Node is outside what Vite 7 supports
+(20.19+ on 20.x, or 22.12+).
+
 ## Two contracts worth understanding before editing
 
 **1. The baseline carries a version stamp.** `heratio-demo-snapshot.sh` writes
@@ -71,7 +106,8 @@ day of visitor changes, which is cosmetic, rather than serving current code
 against a schema that predates it.
 
 **2. `heratio-deploy.sh` restores ownership after running root tools.** composer,
-npm and git all run as root there. On 2026-07-10 a root-run git left 399 files in
+npm and git used to run as root there (since v1.169.18 they run as www-data in the
+in-place mode, and the chown below is a safety net). On 2026-07-10 a root-run git left 399 files in
 `.git` root-owned; `www-data` could then no longer update `refs/heads/main`, HEAD
 detached, and this script's own `git checkout main` would have rolled the app
 back 315 releases. Deploys therefore moved to manual pulls, which skip the

@@ -133,7 +133,7 @@ Detailed article: **KBART Remote Feeds & Automated Refresh**.
 Bibliographic search interoperability (NLSA LMS Tender §7.1).
 
 - **Z39.50 client** (`/z3950`): search remote targets (LoC, BL, etc.), import MARC21 records.
-- **SRU 2.0 server** (`/sru`): exposes the Heratio catalogue to federated discovery clients. Supports `explain` + `searchRetrieve`, CQL queries, MARC21 + Dublin Core record schemas.
+- **SRU 2.0 server** (`/sru`): exposes the Heratio catalogue to federated discovery clients. Supports `explain` + `searchRetrieve`, CQL queries, MARC21 + Dublin Core record schemas. Ask for any other `recordSchema` and the server answers with SRU diagnostic 66 (Unknown schema for retrieval) instead of quietly sending MARC21.
 - Native binary Z39.50 daemon: optional YAZ sidecar (see operator runbook).
 
 Detailed article: **Z39.50 Bibliographic Search**.

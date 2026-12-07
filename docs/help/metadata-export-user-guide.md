@@ -49,6 +49,15 @@ The GLAM Metadata Export plugin allows you to export your archival descriptions 
 4. Configure export options
 5. Click **Export** or **Download**
 
+### Bulk export of repositories and functions (EAG and EAC-F)
+
+On the Metadata Export page (**Admin > Metadata Export**), the **Bulk** button next to EAG 3.0 or EAC-F opens the bulk export page. Administrators only.
+
+- **EAG 3.0:** pick the repository and click **Export as ZIP**. You get a ZIP with one EAG file for that repository.
+- **EAC-F:** there is no repository to pick, because functions do not belong to a repository. Click **Export as ZIP** and you get one EAC-F file for every function.
+
+Other formats on that page do not have a bulk download yet; the page tells you so. Use the single-record download or the command line for those.
+
 ---
 
 ## Using the Command Line
@@ -187,6 +196,8 @@ Library of Congress linked data format.
 
 **Use for:** Library linked data, id.loc.gov
 
+On the BIBFRAME export page (`/bibframe/export`) you can download one work or all works at once, as RDF/XML, Turtle, N-Triples or JSON-LD. A download of all works is a single file holding every work, which any RDF tool can open. JSON-LD comes in expanded form (full web addresses, no shortened names).
+
 ---
 
 ### For Museums
@@ -294,6 +305,8 @@ Preservation Metadata Implementation Strategies.
 ```
 
 **Use for:** Archivematica, Preservica, Rosetta, digital preservation workflows
+
+Heratio checks its PREMIS output against the official Library of Congress PREMIS 3.0 schema, which ships with Heratio so the check works without internet access. The record title appears in the intellectual entity as a significant property of type `title`.
 
 ---
 

@@ -2487,8 +2487,18 @@ class InformationObjectController extends Controller
         // global-update Contributor could edit records they cannot even read.
         // hasPermission falls back to the global grant when no object rule
         // exists, so a global-grant user with no override still passes.
-        if (!\AhgCore\Services\AclService::hasPermission(\Illuminate\Support\Facades\Auth::id(), 'update', (int) $ioId)) {
-            abort(403, 'You do not have permission to edit this record.');
+        //
+        // Audit H-24: the decision is the shared one (UpdateDescription /
+        // DescriptionAuthorizer: tenant, permission, declared lock, and the
+        // destination repository), the same rule the API applies.
+        try {
+            \AhgInformationObjectManage\Services\Description\UpdateDescription::authorize(
+                \AhgCore\Domain\Description\Caller::web(\Illuminate\Support\Facades\Auth::id()),
+                (int) $ioId,
+                ['repository_id' => $request->input('repository_id') ?: null]
+            );
+        } catch (\AhgCore\Domain\Description\DescriptionRefused $r) {
+            $this->abortRefused($r, 'You do not have permission to edit this record.');
         }
 
         // Snapshot before - this controller writes the IO directly rather
@@ -3147,6 +3157,9 @@ class InformationObjectController extends Controller
         // #1425: overlay the chosen standard's specific fields (no-op for ISAD).
         $this->dispatchStandardPersist((int) $ioId, $request);
 
+        // Audit H-24/H-28: subscribers hear about a web edit too, once committed.
+        \AhgInformationObjectManage\Services\Description\UpdateDescription::updated((int) $ioId, $request->input('title'));
+
         return redirect()
             ->route('informationobject.show', $slug)
             ->with('success', __('Archival description updated successfully.'));
@@ -3266,6 +3279,20 @@ class InformationObjectController extends Controller
 
         if (!$parent) {
             abort(422, 'Invalid parent information object.');
+        }
+
+        // Audit H-24: the shared create rule (tenant of the parent, create
+        // permission there, destination repository, and publish permission
+        // when the form asks for Published), the same one the API applies.
+        try {
+            \AhgInformationObjectManage\Services\Description\CreateDescription::authorize(
+                \AhgCore\Domain\Description\Caller::web(\Illuminate\Support\Facades\Auth::id()),
+                (int) $parentId,
+                $request->input('repository_id') ? (int) $request->input('repository_id') : null,
+                (int) $request->input('publication_status_id') === \AhgCore\Constants\TermId::PUBLICATION_STATUS_PUBLISHED ? ['publication_status' => 'published'] : []
+            );
+        } catch (\AhgCore\Domain\Description\DescriptionRefused $r) {
+            $this->abortRefused($r, 'You do not have permission to create descriptions here.');
         }
 
         $newLft = $parent->rgt;
@@ -3477,6 +3504,9 @@ class InformationObjectController extends Controller
         $this->dispatchStandardPersist((int) $objectId, $request);
 
         \AhgCustomFields\Services\CustomFieldService::saveFromRequest((int) $objectId, $request); // heratio#1530
+
+        // Audit H-24/H-28: queued now, dispatched only once the commit below lands.
+        \AhgInformationObjectManage\Services\Description\CreateDescription::created((int) $objectId, $request->input('title'), $request->input('identifier'));
 
         DB::commit();
         } catch (\Throwable $e) {
@@ -3872,90 +3902,61 @@ class InformationObjectController extends Controller
             abort(404);
         }
 
-        // Block publish if workflow approval is required but not completed
-        if ($statusId === 160) {
-            try {
-                $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
-                if ($workflowService->isWorkflowRequiredForPublish()
-                    && !$workflowService->isWorkflowApprovedForPublish($io->id)) {
-                    return redirect()->back()->withErrors([
-                        'workflow' => 'This item requires workflow approval before publishing. Please start or complete a workflow first.',
-                    ])->with('error', __('Workflow approval required before publishing.'))
-                      ->with('workflow_start_url', route('workflow.dashboard'));
-                }
-            } catch (\Exception $e) {
-                // Workflow package not available - allow publish
+        // Audit H-24: the shared publish command - publish permission,
+        // tenant, declared lock and (when publishing) the workflow from
+        // DescriptionAuthorizer, the collections-procedure publish guard, the
+        // status rows (and descendants', heratio#1541) with the audit entry in
+        // one transaction, and the webhook after commit.
+        $cascade = $request->boolean('updateDescendants');
+        try {
+            $result = \AhgInformationObjectManage\Services\Description\PublishDescription::handle(
+                \AhgCore\Domain\Description\Caller::web(\Illuminate\Support\Facades\Auth::id()),
+                (int) $io->id,
+                $statusId === 160,
+                false,
+                null,
+                $cascade
+            );
+        } catch (\AhgCore\Domain\Description\DescriptionRefused $r) {
+            if ($r->reason === 'workflow_required') {
+                return redirect()->back()->withErrors([
+                    'workflow' => 'This item requires workflow approval before publishing. Please start or complete a workflow first.',
+                ])->with('error', __('Workflow approval required before publishing.'))
+                  ->with('workflow_start_url', route('workflow.dashboard'));
             }
-        }
-
-        // type_id 158 = publicationStatus
-        $exists = DB::table('status')
-            ->where('object_id', $io->id)
-            ->where('type_id', 158)
-            ->first();
-
-        $previousStatusId = $exists ? (int) $exists->status_id : null;
-        if ($exists) {
-            DB::table('status')
-                ->where('object_id', $io->id)
-                ->where('type_id', 158)
-                ->update(['status_id' => $statusId]);
-        } else {
-            DB::table('status')->insert([
-                // #1470: status.id must be an object id, not one from status's
-                // own AUTO_INCREMENT counter.
-                'id' => \AhgCore\Support\StatusRow::allocateId(),
-                'object_id' => $io->id,
-                'type_id' => 158,
-                'status_id' => $statusId,
-            ]);
+            if ($r->reason === 'not_ready') {
+                // Johan, Dec 2026: a record is published only with a title and
+                // a level of description, here as in the API.
+                return redirect()->back()->with('error', __('This description cannot be published yet. Add its :fields first.', [
+                    'fields' => implode(' '.__('and').' ', array_map(fn ($f) => __($f), $r->extra['missing'] ?? [])),
+                ]));
+            }
+            if (in_array($r->status, [412, 423, 503], true)) {
+                return redirect()->back()->with('error', $r->getMessage());
+            }
+            $this->abortRefused($r, 'You do not have permission to publish this record.');
         }
 
         $label = $statusId === 160 ? 'Published' : 'Draft';
 
-        \AhgCore\Support\AuditLog::captureMutation((int) $io->id, 'information_object', 'publication_status_change', [
-            'data' => [
-                'before_status_id' => $previousStatusId,
-                'after_status_id' => $statusId,
-                'after_label' => $label,
-                'cascade_descendants' => (bool) $request->boolean('updateDescendants'),
-            ],
-        ]);
+        if ($cascade) {
+            $updatedCount = $result['descendants'];
 
-        // Update descendants if requested
-        if ($request->boolean('updateDescendants')) {
-            // heratio#1541: closure tables, so a child without lft/rgt is not
-            // left published when its parent is withdrawn.
-            $descendantIds = app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', (int) $io->id);
-
-            $updatedCount = 0;
-            foreach ($descendantIds as $descId) {
-                $descExists = DB::table('status')
-                    ->where('object_id', $descId)
-                    ->where('type_id', 158)
-                    ->first();
-
-                if ($descExists) {
-                    DB::table('status')
-                        ->where('object_id', $descId)
-                        ->where('type_id', 158)
-                        ->update(['status_id' => $statusId]);
-                } else {
-                    DB::table('status')->insert([
-                        // #1470: status.id must be an object id, not one from status's
-                        // own AUTO_INCREMENT counter.
-                        'id' => \AhgCore\Support\StatusRow::allocateId(),
-                        'object_id' => $descId,
-                        'type_id' => 158,
-                        'status_id' => $statusId,
-                    ]);
-                }
-                $updatedCount++;
-            }
-
-            return redirect()
+            $redirect = redirect()
                 ->route('informationobject.show', $slug)
                 ->with('success', trans_choice('{1} Publication status updated to :status. :count descendant also updated.|[0,*] Publication status updated to :status. :count descendants also updated.', $updatedCount, ['status' => $label, 'count' => $updatedCount]));
+
+            // Incomplete descendants stay unpublished; say which (first ten).
+            if ($skipped = $result['skipped']) {
+                $names = array_map(fn ($d) => trim(($d['identifier'] ? $d['identifier'].' ' : '').($d['title'] ?: '#'.$d['id'])), array_slice($skipped, 0, 10));
+                $more = count($skipped) - count($names);
+                $redirect->with('warning', trans_choice('{1} :count description was not published because it has no title or level of description: :list|[0,*] :count descriptions were not published because they have no title or level of description: :list', count($skipped), [
+                    'count' => count($skipped),
+                    'list' => implode('; ', $names).($more > 0 ? ' '.__('and :n more', ['n' => $more]) : ''),
+                ]));
+            }
+
+            return $redirect;
         }
 
         return redirect()
@@ -3978,16 +3979,22 @@ class InformationObjectController extends Controller
 
         $ioId = $record->id;
 
-        // heratio#1740: refuse while the record, a file or series above it, or
-        // any record inside it is under legal hold.
-        if ($hold = \AhgCore\Services\LegalHoldGate::holdOn((int) $ioId, true)) {
-            return redirect()->route('informationobject.show', $slug)
-                ->with('error', (new \AhgCore\Services\RecordUnderLegalHoldException($hold, (int) $ioId))->getMessage());
+        // Audit H-24: the shared delete command - tenant, delete permission and
+        // declared lock from DescriptionAuthorizer, legal hold on the record,
+        // above it or inside it (heratio#1740), then one transactional delete of
+        // the whole subtree with the audit entry and webhook after commit.
+        try {
+            \AhgInformationObjectManage\Services\Description\DeleteDescription::handle(
+                \AhgCore\Domain\Description\Caller::web(\Illuminate\Support\Facades\Auth::id()),
+                (int) $ioId,
+                true
+            );
+        } catch (\AhgCore\Domain\Description\DescriptionRefused $r) {
+            if ($r->reason === 'legal_hold') {
+                return redirect()->route('informationobject.show', $slug)->with('error', $r->getMessage());
+            }
+            $this->abortRefused($r, 'You do not have permission to delete this record.');
         }
-
-        // One transactional delete (subtree, events, notes, relations, closure,
-        // nested-set gap) with the audit entry written only if it commits.
-        \AhgInformationObjectManage\Services\InformationObjectService::delete((int) $ioId);
 
         return redirect()
             ->to('/glam/browse')
@@ -4882,5 +4889,18 @@ class InformationObjectController extends Controller
             ->get();
 
         return response()->json($results);
+    }
+
+    /**
+     * Audit H-24: a refusal from the shared description commands, as the web
+     * has always answered one - an HTTP error page with this action's own
+     * permission message for a 401/403.
+     */
+    private function abortRefused(\AhgCore\Domain\Description\DescriptionRefused $r, string $forbidden): never
+    {
+        if (in_array($r->status, [401, 403], true)) {
+            abort(403, $forbidden);
+        }
+        abort($r->status, $r->getMessage());
     }
 }

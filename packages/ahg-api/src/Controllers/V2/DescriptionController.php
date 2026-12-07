@@ -5,6 +5,12 @@ namespace AhgApi\Controllers\V2;
 use AhgApi\Services\EmbeddedMetadataService;
 use AhgApi\Services\WebhookService;
 use AhgCore\Constants\TermId;
+use AhgCore\Domain\Description\Caller;
+use AhgCore\Domain\Description\DescriptionInput;
+use AhgCore\Domain\Description\DescriptionRefused;
+use AhgInformationObjectManage\Services\Description\CreateDescription;
+use AhgInformationObjectManage\Services\Description\DeleteDescription;
+use AhgInformationObjectManage\Services\Description\UpdateDescription;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -329,215 +335,45 @@ class DescriptionController extends BaseApiController
 
     /**
      * POST /api/v2/descriptions
+     *
+     * Audit H-24: an adapter over CreateDescription, which owns validation of
+     * the record's state, authorisation, the transaction, audit and the
+     * after-commit webhook. Batch and sync reach the same command through here.
      */
     public function store(Request $request): JsonResponse
     {
-        $input = $request->validate([
-            'title' => 'required|string|max:1024',
-            'parent_slug' => 'nullable|string',
-            'identifier' => 'nullable|string|max:255',
-            'level_of_description_id' => 'nullable|integer',
-            'repository_id' => 'nullable|integer',
-            'scope_and_content' => 'nullable|string',
-            'extent_and_medium' => 'nullable|string',
-            'archival_history' => 'nullable|string',
-            'acquisition' => 'nullable|string',
-            'appraisal' => 'nullable|string',
-            'accruals' => 'nullable|string',
-            'arrangement' => 'nullable|string',
-            'access_conditions' => 'nullable|string',
-            'reproduction_conditions' => 'nullable|string',
-            'physical_characteristics' => 'nullable|string',
-            'finding_aids' => 'nullable|string',
-            'location_of_originals' => 'nullable|string',
-            'location_of_copies' => 'nullable|string',
-            'related_units_of_description' => 'nullable|string',
-            'rules' => 'nullable|string',
-            'sources' => 'nullable|string',
-            'revision_history' => 'nullable|string',
-            'publication_status' => 'nullable|in:draft,published',
-            // #1496 ISAD(G) 3.1.3 Date(s). Both halves are kept deliberately:
-            // start/end are normalised and sortable, date_display preserves what
-            // the archivist actually wrote ("circa 1890s"). Neither alone is
-            // enough. Type resolves through the Event Types vocabulary rather
-            // than accepting a free string.
-            'dates' => 'sometimes|array',
-            'dates.*.type' => 'required_with:dates|string|max:255',
-            'dates.*.start_date' => 'nullable|date',
-            'dates.*.end_date' => 'nullable|date',
-            'dates.*.date_display' => 'nullable|string|max:1024',
-        ]);
+        $input = $request->validate(['parent_slug' => 'nullable|string'] + DescriptionInput::createRules());
 
-        // Audit H-10: every check runs before the first write, so a refused
-        // request leaves nothing behind.
-        if ($bad = $this->invalidEventType($input['dates'] ?? [])) {
-            return $bad;
-        }
-
-        // Resolve parent
         $parentId = 1; // root
         if (! empty($input['parent_slug'])) {
             $parentId = \AhgCore\Models\Slug::idFor($input['parent_slug']);
             if (! $parentId) {
+                // An unknown event type is still reported first (audit H-10).
+                if ($bad = DescriptionInput::invalidEventType($input['dates'] ?? [])) {
+                    return $this->refused($bad);
+                }
+
                 return $this->error('Bad Request', "Parent '{$input['parent_slug']}' not found.", 400);
             }
         }
 
-        // Audit H-02..H-06: scope, tenant, ACL, publication - also when a
-        // batch or sync request calls this method directly.
-        if ($deny = \AhgApi\Services\ApiWriteGuard::create($request, (int) $parentId, isset($input['repository_id']) ? (int) $input['repository_id'] : null, $input)) {
-            return $deny;
+        try {
+            // #1435: a retry with the same identifier under the same parent
+            // gets the existing child back (200, existing: true).
+            $created = CreateDescription::handle(Caller::fromRequest($request), $input, (int) $parentId, true);
+        } catch (DescriptionRefused $r) {
+            return $this->refused($r);
         }
 
-        $created = DB::transaction(function () use ($input, $parentId) {
-            // Audit H-12: serialise nested-set writers - the shared helper
-            // locks root then parent, and rgt is read under the lock.
-            $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId);
-            if (! $parent) {
-                return null;
-            }
+        $data = ['id' => $created['id'], 'slug' => $created['slug'], 'title' => $input['title']];
 
-            // Idempotency (#1435): a client that re-runs (e.g. an Archivematica
-            // re-upload of the same DIP) gets the existing child back when it
-            // sends the same identifier under the same parent. Titles are not
-            // identity (audit H-12): two series called "Correspondence" are two
-            // records. Retries without an identifier use the Idempotency-Key
-            // header (api.idempotency middleware).
-            if (! empty($input['identifier'])) {
-                $existing = DB::table('information_object as io')
-                    ->join('slug', 'slug.object_id', '=', 'io.id')
-                    ->where('io.parent_id', $parentId)
-                    ->where('io.identifier', $input['identifier'])
-                    ->select('io.id', 'slug.slug')
-                    ->first();
-                if ($existing) {
-                    return ['id' => (int) $existing->id, 'slug' => $existing->slug, 'existing' => true];
-                }
-            }
-
-            // Shift nested set to make room
-            $rgt = $parent->rgt;
-            DB::table('information_object')->where('lft', '>', $rgt)->update(['lft' => DB::raw('lft + 2')]);
-            DB::table('information_object')->where('rgt', '>=', $rgt)->update(['rgt' => DB::raw('rgt + 2')]);
-
-            // Create object row
-            $objectId = DB::table('object')->insertGetId([
-                'class_name' => 'QubitInformationObject',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            // Create information_object row
-            DB::table('information_object')->insert([
-                'id' => $objectId,
-                'identifier' => $input['identifier'] ?? null,
-                'level_of_description_id' => $input['level_of_description_id'] ?? null,
-                'repository_id' => $input['repository_id'] ?? null,
-                'parent_id' => $parentId,
-                'lft' => $rgt,
-                'rgt' => $rgt + 1,
-                'source_culture' => $this->culture,
-            ]);
-
-            // #1462 - closure tree alongside lft/rgt; closure is what
-            // descendant queries actually read. Called directly (not through
-            // the error-swallowing ensureClosureNode) so a closure failure
-            // rolls the whole create back and the two never disagree (H-12).
-            app(\AhgCore\Services\ClosureMaintenanceService::class)
-                ->addNode('information_object', (int) $objectId, (int) $parentId);
-
-            // Create i18n row
-            $i18nFields = ['title', 'scope_and_content', 'extent_and_medium', 'archival_history',
-                'acquisition', 'appraisal', 'accruals', 'arrangement', 'access_conditions',
-                'reproduction_conditions', 'physical_characteristics', 'finding_aids',
-                'location_of_originals', 'location_of_copies', 'related_units_of_description',
-                'rules', 'sources', 'revision_history'];
-            $i18nData = ['id' => $objectId, 'culture' => $this->culture];
-            foreach ($i18nFields as $field) {
-                if (isset($input[$field])) {
-                    $i18nData[$field] = $input[$field];
-                }
-            }
-            DB::table('information_object_i18n')->insert($i18nData);
-
-            // Create slug
-            $slug = $this->generateSlug($input['title']);
-            DB::table('slug')->insert(['object_id' => $objectId, 'slug' => $slug]);
-
-            // Set publication status (default draft)
-            $statusId = ($input['publication_status'] ?? 'draft') === 'published'
-                ? TermId::PUBLICATION_STATUS_PUBLISHED
-                : TermId::PUBLICATION_STATUS_DRAFT;
-            DB::table('status')->insert([
-                // #1470: status.id must be an object id, not one from status's
-                // own AUTO_INCREMENT counter.
-                'id' => \AhgCore\Support\StatusRow::allocateId(),
-                'object_id' => $objectId,
-                'type_id' => TermId::STATUS_TYPE_PUBLICATION,
-                'status_id' => $statusId,
-            ]);
-
-            // #1496: ISAD(G) 3.1.3 Date(s). Written through EventRow so the event
-            // is a proper class-table-inheritance child of `object` rather than a
-            // row with an invented id. Types were checked before the transaction.
-            if (! empty($input['dates'])) {
-                \AhgCore\Support\EventRow::replaceFor($objectId, $input['dates'], $this->culture);
-            }
-
-            return ['id' => (int) $objectId, 'slug' => $slug, 'existing' => false];
-        });
-
-        if ($created === null) {
-            return $this->error('Bad Request', 'Parent not found.', 400);
-        }
-
-        if ($created['existing']) {
-            return $this->success([
-                'id' => $created['id'],
-                'slug' => $created['slug'],
-                'title' => $input['title'],
-                'existing' => true,
-            ], 200);
-        }
-
-        // Committed: only now is anyone told (H-28).
-        $this->webhooks->trigger('item.created', 'informationobject', $created['id'], [
-            'slug' => $created['slug'],
-            'title' => $input['title'],
-            'identifier' => $input['identifier'] ?? null,
-        ]);
-
-        return $this->success([
-            'id' => $created['id'],
-            'slug' => $created['slug'],
-            'title' => $input['title'],
-        ], 201);
+        return $created['existing']
+            ? $this->success($data + ['existing' => true], 200)
+            : $this->success($data, 201);
     }
 
     /**
-     * An unknown event type is rejected rather than stored as NULL. A date that
-     * silently loses its type is worse than a refused request: the record looks
-     * complete and the caller never learns it was dropped. Checked before any
-     * write (audit H-10).
-     */
-    protected function invalidEventType(array $dates): ?JsonResponse
-    {
-        foreach ($dates as $i => $d) {
-            if (\AhgCore\Support\EventRow::resolveType((string) ($d['type'] ?? '')) === null) {
-                return $this->error(
-                    'Unprocessable Entity',
-                    "dates.{$i}.type '".($d['type'] ?? '')."' is not a known event type. Valid types: "
-                        .implode(', ', \AhgCore\Support\EventRow::types()).'.',
-                    422
-                );
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * PUT /api/v2/descriptions/{slug}
+     * PUT /api/v2/descriptions/{slug} - an adapter over UpdateDescription.
      */
     public function update(string $slug, Request $request): JsonResponse
     {
@@ -546,112 +382,21 @@ class DescriptionController extends BaseApiController
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }
 
-        $input = $request->validate([
-            'title' => 'nullable|string|max:1024',
-            'identifier' => 'nullable|string|max:255',
-            'level_of_description_id' => 'nullable|integer',
-            'repository_id' => 'nullable|integer',
-            'scope_and_content' => 'nullable|string',
-            'extent_and_medium' => 'nullable|string',
-            'archival_history' => 'nullable|string',
-            'acquisition' => 'nullable|string',
-            'appraisal' => 'nullable|string',
-            'accruals' => 'nullable|string',
-            'arrangement' => 'nullable|string',
-            'access_conditions' => 'nullable|string',
-            'reproduction_conditions' => 'nullable|string',
-            'physical_characteristics' => 'nullable|string',
-            'finding_aids' => 'nullable|string',
-            'location_of_originals' => 'nullable|string',
-            'location_of_copies' => 'nullable|string',
-            'related_units_of_description' => 'nullable|string',
-            'rules' => 'nullable|string',
-            'sources' => 'nullable|string',
-            'revision_history' => 'nullable|string',
-            'publication_status' => 'nullable|in:draft,published',
-            // #1496 ISAD(G) 3.1.3 Date(s). Both halves are kept deliberately:
-            // start/end are normalised and sortable, date_display preserves what
-            // the archivist actually wrote ("circa 1890s"). Neither alone is
-            // enough. Type resolves through the Event Types vocabulary rather
-            // than accepting a free string.
-            'dates' => 'sometimes|array',
-            'dates.*.type' => 'required_with:dates|string|max:255',
-            'dates.*.start_date' => 'nullable|date',
-            'dates.*.end_date' => 'nullable|date',
-            'dates.*.date_display' => 'nullable|string|max:1024',
-        ]);
+        $input = $request->validate(DescriptionInput::updateRules());
 
-        // Audit H-10: refuse before the first write. Returning an error from
-        // inside DB::transaction() commits whatever ran before it.
-        if ($bad = $this->invalidEventType($input['dates'] ?? [])) {
-            return $bad;
+        try {
+            UpdateDescription::handle(Caller::fromRequest($request), (int) $id, $input);
+        } catch (DescriptionRefused $r) {
+            return $r->reason === 'not_found' && ! $r->authorization
+                ? $this->error('Not Found', "Description '{$slug}' not found.", 404)
+                : $this->refused($r);
         }
-
-        // Audit H-02..H-06: scope, tenant, ACL, declared lock, publication.
-        if ($deny = \AhgApi\Services\ApiWriteGuard::update($request, (int) $id, $input)) {
-            return $deny;
-        }
-
-        // #1536: last modified moves only if this request changes the content.
-        $fingerprintBefore = \AhgInformationObjectManage\Services\InformationObjectService::contentFingerprint((int) $id);
-
-        // Any failure in here throws, rolls back, and reaches the client as an
-        // error; the success response and webhook below run only after commit.
-        DB::transaction(function () use ($id, $input, $fingerprintBefore) {
-            // Update base table fields
-            $baseFields = ['identifier', 'level_of_description_id', 'repository_id'];
-            $baseUpdate = array_intersect_key($input, array_flip($baseFields));
-            if (! empty($baseUpdate)) {
-                DB::table('information_object')->where('id', $id)->update($baseUpdate);
-            }
-
-            // Update i18n fields
-            $i18nFields = ['title', 'scope_and_content', 'extent_and_medium', 'archival_history',
-                'acquisition', 'appraisal', 'accruals', 'arrangement', 'access_conditions',
-                'reproduction_conditions', 'physical_characteristics', 'finding_aids',
-                'location_of_originals', 'location_of_copies', 'related_units_of_description',
-                'rules', 'sources', 'revision_history'];
-
-            // #1496: dates are replaced wholesale when the key is present, and
-            // left completely alone when it is absent - so a PUT that does not
-            // mention dates cannot silently delete them.
-            if (array_key_exists('dates', $input)) {
-                \AhgCore\Support\EventRow::replaceFor($id, $input['dates'] ?? [], $this->culture);
-            }
-
-            $i18nUpdate = array_intersect_key($input, array_flip($i18nFields));
-            if (! empty($i18nUpdate)) {
-                DB::table('information_object_i18n')
-                    ->where('id', $id)
-                    ->where('culture', $this->culture)
-                    ->update($i18nUpdate);
-            }
-
-            // Update publication status
-            if (isset($input['publication_status'])) {
-                $statusId = $input['publication_status'] === 'published'
-                    ? TermId::PUBLICATION_STATUS_PUBLISHED
-                    : TermId::PUBLICATION_STATUS_DRAFT;
-                DB::table('status')
-                    ->where('object_id', $id)
-                    ->where('type_id', TermId::STATUS_TYPE_PUBLICATION)
-                    ->update(['status_id' => $statusId]);
-            }
-
-            // Update timestamp - only on a real change (#1536)
-            \AhgInformationObjectManage\Services\InformationObjectService::touchIfChanged((int) $id, $fingerprintBefore);
-        });
-
-        $this->webhooks->trigger('item.updated', 'informationobject', $id, [
-            'slug' => $slug,
-            'title' => $input['title'] ?? null,
-        ]);
 
         return $this->success(['id' => $id, 'slug' => $slug, 'message' => 'Description updated.']);
     }
 
     /**
-     * DELETE /api/v2/descriptions/{slug}
+     * DELETE /api/v2/descriptions/{slug} - an adapter over DeleteDescription.
      */
     public function destroy(string $slug): JsonResponse
     {
@@ -660,40 +405,26 @@ class DescriptionController extends BaseApiController
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }
 
-        // Check for children
-        $io = DB::table('information_object')->where('id', $id)->first();
-        if (! $io) {
-            return $this->error('Not Found', "Description '{$slug}' not found.", 404);
+        try {
+            DeleteDescription::handle(Caller::fromRequest(request()), (int) $id);
+        } catch (DescriptionRefused $r) {
+            return $r->reason === 'not_found' && ! $r->authorization
+                ? $this->error('Not Found', "Description '{$slug}' not found.", 404)
+                : $this->refused($r);
         }
-
-        // Audit H-02/H-05: the delete scope and permission, tenant and the
-        // declared-record lock - batch calls this method directly.
-        if ($deny = \AhgApi\Services\ApiWriteGuard::delete(request(), (int) $id)) {
-            return $deny;
-        }
-
-        $hasChildren = DB::table('information_object')
-            ->where('parent_id', $id)
-            ->exists();
-
-        if ($hasChildren) {
-            return $this->error('Conflict', 'Cannot delete description with children. Delete children first.', 409);
-        }
-
-        // heratio#1740: a held record is not deleted.
-        if ($hold = \AhgCore\Services\LegalHoldGate::holdOn((int) $id)) {
-            return $this->error('Locked', (new \AhgCore\Services\RecordUnderLegalHoldException($hold, (int) $id))->getMessage(), 423);
-        }
-
-        // Audit H-11: the one canonical delete - a single transaction, note ids
-        // read before notes go (so note_i18n is cleared), events, relations,
-        // status, slug, i18n, closure and the nested-set gap. A failure anywhere
-        // rolls all of it back and throws, so no success or webhook follows.
-        \AhgInformationObjectManage\Services\InformationObjectService::delete((int) $id);
-
-        $this->webhooks->trigger('item.deleted', 'informationobject', $id, ['slug' => $slug]);
 
         return $this->success(['id' => $id, 'slug' => $slug, 'message' => 'Description deleted.']);
+    }
+
+    /**
+     * A command refusal in the shape this API has always used: the guard's
+     * body for authorisation refusals, the standard v2 error otherwise.
+     */
+    protected function refused(DescriptionRefused $r): JsonResponse
+    {
+        return $r->authorization
+            ? response()->json($r->body(), $r->status)
+            : $this->error($r->error, $r->getMessage(), $r->status);
     }
 
     // -- Helper methods --

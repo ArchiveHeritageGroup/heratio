@@ -1,0 +1,788 @@
+{
+    "dropdown_keys": [
+        "descriptionDetails",
+        "descriptionStatuses",
+        "displayStandards",
+        "eventTypes",
+        "levels",
+        "repositories"
+    ],
+    "edit": {
+        "creators": [
+            {
+                "id": "@actor1",
+                "name": "Actor actor1"
+            }
+        ],
+        "descriptionDetails": "<Illuminate\\Support\\Collection>",
+        "descriptionStatuses": "<Illuminate\\Support\\Collection>",
+        "displayStandards": "<Illuminate\\Support\\Collection>",
+        "eventTypes": "<Illuminate\\Support\\Collection>",
+        "events": [
+            {
+                "id": "@evCreation",
+                "type_id": 111,
+                "actor_id": "@actor1",
+                "start_date": "1890-01-01",
+                "end_date": null,
+                "date_display": "c1890",
+                "event_name": "Name evCreation",
+                "actor_name": "Actor actor1"
+            },
+            {
+                "id": "@evPublication",
+                "type_id": 114,
+                "actor_id": "@actor1",
+                "start_date": "1920-01-01",
+                "end_date": null,
+                "date_display": "1920",
+                "event_name": "Name evPublication",
+                "actor_name": "Actor actor1"
+            },
+            {
+                "id": "@evCustody",
+                "type_id": 113,
+                "actor_id": null,
+                "start_date": null,
+                "end_date": null,
+                "date_display": "custody",
+                "event_name": "Name evCustody",
+                "actor_name": null
+            }
+        ],
+        "existingEvents": [
+            {
+                "id": "@evPublication",
+                "type_id": 114,
+                "start_date": "1920-01-01",
+                "end_date": null,
+                "date_display": "1920",
+                "agent": "Name evPublication",
+                "description": null
+            },
+            {
+                "id": "@evCustody",
+                "type_id": 113,
+                "start_date": null,
+                "end_date": null,
+                "date_display": "custody",
+                "agent": "Name evCustody",
+                "description": null
+            }
+        ],
+        "existingInstantiations": [],
+        "genres": [
+            {
+                "term_id": "@genre1",
+                "name": "Term genre1"
+            }
+        ],
+        "io": {
+            "id": "@main",
+            "identifier": "H25-MAIN",
+            "level_of_description_id": null,
+            "collection_type_id": null,
+            "repository_id": null,
+            "parent_id": "@parent",
+            "description_status_id": null,
+            "description_detail_id": null,
+            "description_identifier": null,
+            "source_standard": null,
+            "display_standard_id": null,
+            "source_culture": "en",
+            "title": "Title of main",
+            "alternate_title": null,
+            "edition": null,
+            "extent_and_medium": "Old extent",
+            "archival_history": null,
+            "acquisition": null,
+            "scope_and_content": "Old scope",
+            "appraisal": null,
+            "accruals": null,
+            "arrangement": null,
+            "access_conditions": null,
+            "reproduction_conditions": null,
+            "physical_characteristics": null,
+            "finding_aids": null,
+            "location_of_originals": null,
+            "location_of_copies": null,
+            "related_units_of_description": null,
+            "institution_responsible_identifier": null,
+            "rules": "Old rules",
+            "sources": null,
+            "revision_history": null,
+            "created_at": "<ts>",
+            "updated_at": "<ts>",
+            "slug": "h25-main"
+        },
+        "languageNotes": "Old language notes",
+        "languageOfDescription": "Old LOD",
+        "levels": "<Illuminate\\Support\\Collection>",
+        "materialLanguages": [
+            "en"
+        ],
+        "materialScripts": [
+            "Latn"
+        ],
+        "nameAccessPoints": [
+            {
+                "actor_id": "@actor1",
+                "name": "Actor actor1"
+            }
+        ],
+        "notes": [
+            {
+                "id": "@note125",
+                "type_id": 125,
+                "content": "General note"
+            }
+        ],
+        "parentSlug": "h25-parent",
+        "parentTitle": "Title of parent",
+        "places": [
+            {
+                "term_id": "@place1",
+                "name": "Term place1"
+            }
+        ],
+        "publicationStatusId": 160,
+        "repositories": "<Illuminate\\Support\\Collection>",
+        "ricJsonLd": "<array>",
+        "ricValidation": "<array>",
+        "subjects": [
+            {
+                "term_id": "@subj1",
+                "name": "Term subj1"
+            }
+        ]
+    },
+    "partial": {
+        "view": "ric-manage::_fields",
+        "filled": {
+            "descriptionDetails": "<Illuminate\\Support\\Collection>",
+            "descriptionStatuses": "<Illuminate\\Support\\Collection>",
+            "displayStandards": "<Illuminate\\Support\\Collection>",
+            "eventTypes": "<Illuminate\\Support\\Collection>",
+            "existingEvents": [
+                {
+                    "id": "@evPublication",
+                    "type_id": 114,
+                    "start_date": "1920-01-01",
+                    "end_date": null,
+                    "date_display": "1920",
+                    "agent": "Name evPublication",
+                    "description": null
+                },
+                {
+                    "id": "@evCustody",
+                    "type_id": 113,
+                    "start_date": null,
+                    "end_date": null,
+                    "date_display": "custody",
+                    "agent": "Name evCustody",
+                    "description": null
+                }
+            ],
+            "existingInstantiations": [],
+            "genres": [
+                {
+                    "term_id": "@genre1",
+                    "name": "Term genre1"
+                }
+            ],
+            "io": {
+                "id": "@main",
+                "identifier": "H25-MAIN",
+                "oai_local_identifier": "<ts>",
+                "level_of_description_id": null,
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": null,
+                "description_identifier": null,
+                "source_standard": null,
+                "display_standard_id": null,
+                "lft": null,
+                "rgt": null,
+                "source_culture": "en",
+                "icip_sensitivity": null,
+                "sp_item_id": null,
+                "sp_drive_id": null,
+                "sp_etag": null,
+                "sp_retention_label": null,
+                "sp_web_url": null,
+                "sp_ingested_at": null,
+                "title": "Title of main",
+                "alternate_title": null,
+                "edition": null,
+                "extent_and_medium": "Old extent",
+                "archival_history": null,
+                "acquisition": null,
+                "scope_and_content": "Old scope",
+                "appraisal": null,
+                "accruals": null,
+                "arrangement": null,
+                "access_conditions": null,
+                "reproduction_conditions": null,
+                "physical_characteristics": null,
+                "finding_aids": null,
+                "location_of_originals": null,
+                "location_of_copies": null,
+                "related_units_of_description": null,
+                "institution_responsible_identifier": null,
+                "rules": "Old rules",
+                "sources": null,
+                "revision_history": null,
+                "slug": "h25-main"
+            },
+            "levels": "<Illuminate\\Support\\Collection>",
+            "nameAccessPoints": [
+                {
+                    "actor_id": "@actor1",
+                    "name": "Actor actor1"
+                }
+            ],
+            "places": [
+                {
+                    "term_id": "@place1",
+                    "name": "Term place1"
+                }
+            ],
+            "publicationStatusId": 160,
+            "repositories": "<Illuminate\\Support\\Collection>",
+            "subjects": [
+                {
+                    "term_id": "@subj1",
+                    "name": "Term subj1"
+                }
+            ]
+        },
+        "empty": {
+            "descriptionDetails": "<Illuminate\\Support\\Collection>",
+            "descriptionStatuses": "<Illuminate\\Support\\Collection>",
+            "displayStandards": "<Illuminate\\Support\\Collection>",
+            "eventTypes": "<Illuminate\\Support\\Collection>",
+            "existingEvents": [],
+            "existingInstantiations": [],
+            "genres": [],
+            "io": null,
+            "levels": "<Illuminate\\Support\\Collection>",
+            "nameAccessPoints": [],
+            "places": [],
+            "publicationStatusId": null,
+            "repositories": "<Illuminate\\Support\\Collection>",
+            "subjects": []
+        }
+    },
+    "post_full": {
+        "status": 302,
+        "location": "/admin/ric-manage/edit/h25-main",
+        "success": "Description saved (RiC-O).",
+        "db": {
+            "information_object": {
+                "identifier": "H25-NEW",
+                "level_of_description_id": "@level",
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": "@descDetail",
+                "description_identifier": "DI-NEW",
+                "source_standard": "RiC-O 1.0",
+                "display_standard_id": "@displayStd"
+            },
+            "i18n": {
+                "title": "title new",
+                "alternate_title": "alternate_title new",
+                "edition": "edition new",
+                "extent_and_medium": "extent_and_medium new",
+                "archival_history": "archival_history new",
+                "acquisition": "acquisition new",
+                "scope_and_content": "scope_and_content new",
+                "appraisal": "appraisal new",
+                "accruals": "accruals new",
+                "arrangement": "arrangement new",
+                "access_conditions": "access_conditions new",
+                "reproduction_conditions": "reproduction_conditions new",
+                "physical_characteristics": "physical_characteristics new",
+                "finding_aids": "finding_aids new",
+                "location_of_originals": "location_of_originals new",
+                "location_of_copies": "location_of_copies new",
+                "related_units_of_description": "related_units_of_description new",
+                "institution_responsible_identifier": "institution_responsible_identifier new",
+                "rules": "rules new",
+                "sources": "sources new",
+                "revision_history": "revision_history new"
+            },
+            "properties": [
+                {
+                    "name": "alternativeIdentifiers",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ALT-1"
+                },
+                {
+                    "name": "language",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:2:{i:0;s:2:\"en\";i:1;s:2:\"fr\";}"
+                },
+                {
+                    "name": "languageNotes",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "languageNotes new"
+                },
+                {
+                    "name": "languageOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "languageOfDescription new"
+                },
+                {
+                    "name": "mods:note",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:8:\"Old note\";}"
+                },
+                {
+                    "name": "mods:publisher",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:7:\"Old Pub\";}"
+                },
+                {
+                    "name": "script",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Latn\";}"
+                },
+                {
+                    "name": "scriptOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Cyrl\";}"
+                },
+                {
+                    "name": "standardNumber",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ISBN-OLD"
+                },
+                {
+                    "name": "technicalAccess",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old technical"
+                }
+            ],
+            "term_ids": [
+                "@mt1",
+                "@dc1",
+                "@mods1"
+            ],
+            "relations": [
+                {
+                    "type_id": 161,
+                    "object_id": "@actor2",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 162,
+                    "object_id": "@place1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 173,
+                    "object_id": "@related1",
+                    "source_culture": "en"
+                }
+            ],
+            "events": [
+                {
+                    "type_id": 111,
+                    "actor_id": "@actor2",
+                    "start_date": null,
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": null,
+                    "name": null,
+                    "description": null
+                },
+                {
+                    "type_id": 113,
+                    "actor_id": null,
+                    "start_date": "1900-01-01",
+                    "end_date": "1910-12-31",
+                    "source_culture": "en",
+                    "date": "1900-1910",
+                    "name": "Agent label",
+                    "description": "Event note"
+                }
+            ],
+            "status": [
+                159
+            ],
+            "audit": [
+                {
+                    "action": "update",
+                    "changed": [
+                        "identifier",
+                        "level_of_description_id",
+                        "description_detail_id",
+                        "description_identifier",
+                        "source_standard",
+                        "display_standard_id",
+                        "title",
+                        "alternate_title",
+                        "extent_and_medium",
+                        "scope_and_content",
+                        "archival_history",
+                        "acquisition",
+                        "access_conditions",
+                        "reproduction_conditions",
+                        "physical_characteristics",
+                        "arrangement",
+                        "appraisal",
+                        "accruals",
+                        "finding_aids",
+                        "location_of_originals",
+                        "location_of_copies",
+                        "related_units_of_description",
+                        "rules",
+                        "sources",
+                        "revision_history",
+                        "institution_responsible_identifier",
+                        "count_events",
+                        "count_subject_access_points",
+                        "count_place_access_points",
+                        "count_genre_access_points"
+                    ]
+                }
+            ],
+            "touched": true,
+            "fixture_event_objects_removed": 1
+        }
+    },
+    "post_minimal": {
+        "status": 302,
+        "location": "/admin/ric-manage/edit/h25-main",
+        "success": "Description saved (RiC-O).",
+        "db": {
+            "information_object": {
+                "identifier": null,
+                "level_of_description_id": null,
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": null,
+                "description_identifier": null,
+                "source_standard": "RiC-O 1.0",
+                "display_standard_id": null
+            },
+            "i18n": {
+                "title": "Only a title",
+                "alternate_title": null,
+                "edition": null,
+                "extent_and_medium": null,
+                "archival_history": null,
+                "acquisition": null,
+                "scope_and_content": null,
+                "appraisal": null,
+                "accruals": null,
+                "arrangement": null,
+                "access_conditions": null,
+                "reproduction_conditions": null,
+                "physical_characteristics": null,
+                "finding_aids": null,
+                "location_of_originals": null,
+                "location_of_copies": null,
+                "related_units_of_description": null,
+                "institution_responsible_identifier": null,
+                "rules": null,
+                "sources": null,
+                "revision_history": null
+            },
+            "properties": [
+                {
+                    "name": "alternativeIdentifiers",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ALT-1"
+                },
+                {
+                    "name": "language",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:0:{}"
+                },
+                {
+                    "name": "languageNotes",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": null
+                },
+                {
+                    "name": "languageOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": null
+                },
+                {
+                    "name": "mods:note",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:8:\"Old note\";}"
+                },
+                {
+                    "name": "mods:publisher",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:7:\"Old Pub\";}"
+                },
+                {
+                    "name": "script",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:0:{}"
+                },
+                {
+                    "name": "scriptOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Cyrl\";}"
+                },
+                {
+                    "name": "standardNumber",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ISBN-OLD"
+                },
+                {
+                    "name": "technicalAccess",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old technical"
+                }
+            ],
+            "term_ids": [
+                "@subj1",
+                "@place1",
+                "@genre1",
+                "@mt1",
+                "@dc1",
+                "@mods1"
+            ],
+            "relations": [
+                {
+                    "type_id": 161,
+                    "object_id": "@actor1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 162,
+                    "object_id": "@place1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 173,
+                    "object_id": "@related1",
+                    "source_culture": "en"
+                }
+            ],
+            "events": [
+                {
+                    "type_id": 111,
+                    "actor_id": "@actor1",
+                    "start_date": "1890-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "c1890",
+                    "name": "Name evCreation",
+                    "description": null
+                }
+            ],
+            "status": [
+                160
+            ],
+            "audit": [
+                {
+                    "action": "update",
+                    "changed": [
+                        "identifier",
+                        "source_standard",
+                        "title",
+                        "extent_and_medium",
+                        "scope_and_content",
+                        "rules",
+                        "count_events"
+                    ]
+                }
+            ],
+            "touched": true,
+            "fixture_event_objects_removed": "@descStatus"
+        }
+    },
+    "post_terms": {
+        "status": 302,
+        "location": "/admin/ric-manage/edit/h25-main",
+        "success": "Description saved (RiC-O).",
+        "db": {
+            "information_object": {
+                "identifier": null,
+                "level_of_description_id": null,
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": null,
+                "description_identifier": null,
+                "source_standard": "RiC-O 1.0",
+                "display_standard_id": null
+            },
+            "i18n": {
+                "title": "Terms only",
+                "alternate_title": null,
+                "edition": null,
+                "extent_and_medium": null,
+                "archival_history": null,
+                "acquisition": null,
+                "scope_and_content": null,
+                "appraisal": null,
+                "accruals": null,
+                "arrangement": null,
+                "access_conditions": null,
+                "reproduction_conditions": null,
+                "physical_characteristics": null,
+                "finding_aids": null,
+                "location_of_originals": null,
+                "location_of_copies": null,
+                "related_units_of_description": null,
+                "institution_responsible_identifier": null,
+                "rules": null,
+                "sources": null,
+                "revision_history": null
+            },
+            "properties": [
+                {
+                    "name": "alternativeIdentifiers",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ALT-1"
+                },
+                {
+                    "name": "language",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:0:{}"
+                },
+                {
+                    "name": "languageNotes",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": null
+                },
+                {
+                    "name": "languageOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": null
+                },
+                {
+                    "name": "mods:note",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:8:\"Old note\";}"
+                },
+                {
+                    "name": "mods:publisher",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:7:\"Old Pub\";}"
+                },
+                {
+                    "name": "script",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:0:{}"
+                },
+                {
+                    "name": "scriptOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Cyrl\";}"
+                },
+                {
+                    "name": "standardNumber",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ISBN-OLD"
+                },
+                {
+                    "name": "technicalAccess",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old technical"
+                }
+            ],
+            "term_ids": [
+                "@subj2",
+                "@place2",
+                "@genre2",
+                "@mt1",
+                "@dc1",
+                "@mods1"
+            ],
+            "relations": [
+                {
+                    "type_id": 161,
+                    "object_id": "@actor1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 162,
+                    "object_id": "@place1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 173,
+                    "object_id": "@related1",
+                    "source_culture": "en"
+                }
+            ],
+            "events": [
+                {
+                    "type_id": 111,
+                    "actor_id": "@actor1",
+                    "start_date": "1890-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "c1890",
+                    "name": "Name evCreation",
+                    "description": null
+                }
+            ],
+            "status": [
+                160
+            ],
+            "audit": [
+                {
+                    "action": "update",
+                    "changed": [
+                        "identifier",
+                        "source_standard",
+                        "title",
+                        "extent_and_medium",
+                        "scope_and_content",
+                        "rules",
+                        "count_events"
+                    ]
+                }
+            ],
+            "touched": true,
+            "fixture_event_objects_removed": "@descStatus"
+        }
+    }
+}

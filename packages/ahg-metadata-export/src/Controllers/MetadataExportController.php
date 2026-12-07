@@ -109,6 +109,53 @@ class MetadataExportController extends Controller
     }
 
     /**
+     * Run a bulk export submitted from the bulk page (POST, CSRF-checked,
+     * admin only). EAG 3.0 writes the selected repository, EAC-F writes every
+     * ISDF function (functions are not held by a repository). Each record is
+     * one XML file inside the ZIP. Other formats have no bulk writer here yet,
+     * so the page says so instead of failing.
+     */
+    public function bulkExport(Request $request)
+    {
+        $format = (string) $request->input('format', $request->query('format', ''));
+        $culture = app()->getLocale() ?: 'en';
+
+        if (! in_array($format, ['eag', 'eac-f'], true)) {
+            return redirect()->route('ahgmetadataexport.bulk', ['format' => $format])
+                ->with('error', __('Bulk download is available for EAG and EAC-F. Use the single-record download for this format.'));
+        }
+
+        $files = [];
+        if ($format === 'eag') {
+            $request->validate(['repository_id' => 'required|integer|exists:repository,id']);
+            $id = (int) $request->input('repository_id');
+            $files["eag-{$id}.xml"] = (new \AhgMetadataExport\Services\Exporters\EagSerializer())->serializeRepository($id, $culture);
+        } else {
+            $serializer = new \AhgMetadataExport\Services\Exporters\EacFSerializer();
+            foreach (DB::table('function_object')->orderBy('id')->pluck('id') as $id) {
+                $files["eac-f-{$id}.xml"] = $serializer->serializeFunction((int) $id, $culture);
+            }
+        }
+
+        if ($files === []) {
+            return redirect()->route('ahgmetadataexport.bulk', ['format' => $format])
+                ->with('error', __('There are no records to export.'));
+        }
+
+        $zipPath = tempnam(sys_get_temp_dir(), 'heratio-bulk-');
+        $zip = new \ZipArchive();
+        $zip->open($zipPath, \ZipArchive::OVERWRITE);
+        foreach ($files as $name => $xml) {
+            $zip->addFromString($name, $xml);
+        }
+        $zip->close();
+
+        return response()->download($zipPath, sprintf('heratio-%s-%s.zip', $format, date('Ymd-His')), [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
      * Download a single information_object in DC qualified / MODS / RAD /
      * DACS XML. The four endpoints share this dispatcher so the view
      * layer only needs one named route + format param. #662 Phase 3.

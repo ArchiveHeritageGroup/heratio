@@ -45,6 +45,13 @@ class AhgApiServiceProvider extends ServiceProvider
         $router->aliasMiddleware('api.etag', ETagMiddleware::class);
         $router->aliasMiddleware('api.staff', \AhgApi\Middleware\ApiStaffOnly::class);
 
+        // Audit H-24/H-28: description commands announce a change only after it
+        // commits; subscribers hear about it here, whichever surface made it.
+        \Illuminate\Support\Facades\Event::listen(
+            \AhgCore\Domain\Description\DescriptionChanged::class,
+            fn ($e) => $this->app->make(WebhookService::class)->trigger($e->event, 'informationobject', $e->id, $e->data)
+        );
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 GenerateOpenApiCommand::class,

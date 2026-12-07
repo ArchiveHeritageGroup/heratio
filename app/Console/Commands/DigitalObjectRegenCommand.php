@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 
+/** Old name kept for scripts; runs Heratio's own ahg:regen-derivatives. */
 class DigitalObjectRegenCommand extends Command
 {
     protected $signature = 'heratio:digitalobject:regen-derivatives
@@ -11,34 +12,16 @@ class DigitalObjectRegenCommand extends Command
                             {--force : Force regeneration even if derivatives exist}
                             {--only-externals : Only regenerate external digital objects}';
 
-    protected $description = 'Regenerate digital object derivatives (thumbnails, reference images)';
+    protected $description = 'Regenerate digital object derivatives (same as ahg:regen-derivatives)';
 
     public function handle(): int
     {
-        $this->info('Regenerating digital object derivatives...');
+        $args = array_filter([
+            '--slug' => $this->option('slug'),
+            '--force' => $this->option('force'),
+            '--only-externals' => $this->option('only-externals'),
+        ]);
 
-        $cmd = 'php /usr/share/nginx/archive/symfony digitalobject:regen-derivatives';
-
-        if ($slug = $this->option('slug')) {
-            $cmd .= ' --slug='.escapeshellarg($slug);
-        }
-
-        if ($this->option('force')) {
-            $cmd .= ' --force';
-        }
-
-        if ($this->option('only-externals')) {
-            $cmd .= ' --only-externals';
-        }
-
-        passthru($cmd, $exitCode);
-
-        if ($exitCode === 0) {
-            $this->info('Derivative regeneration completed.');
-        } else {
-            $this->error('Derivative regeneration failed with exit code: '.$exitCode);
-        }
-
-        return $exitCode === 0 ? self::SUCCESS : self::FAILURE;
+        return $this->call('ahg:regen-derivatives', $args);
     }
 }

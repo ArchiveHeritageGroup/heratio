@@ -105,24 +105,24 @@ class BibframeController extends Controller
         $workId = $validated['work_id'] ?? null;
         $format = $validated['format'] ?? 'xml';
 
+        [$mime, $ext] = BibframeService::formatMeta($format);
+
         if ($workId) {
             $rdf = $this->service->catalogToRdf($workId, $format);
             return response($rdf, 200, [
-                'Content-Type' => 'application/rdf+xml; charset=utf-8',
-                'Content-Disposition' => "attachment; filename=work-{$workId}.rdf",
+                'Content-Type' => "{$mime}; charset=utf-8",
+                'Content-Disposition' => "attachment; filename=work-{$workId}.{$ext}",
             ]);
         }
 
         if (! empty($validated['batch'])) {
-            $data = $this->works->listWorks(200)->map(fn($w) => [
-                'id'    => $w->id,
-                'title' => $w->title,
-                'rdf'   => $this->service->catalogToRdf((int) $w->id, $format),
-            ]);
+            // One graph document holding every work, not a document per work.
+            $ids = $this->works->listWorks(200)->pluck('id')->all();
+            $rdf = $this->service->catalogToRdfBatch($ids, $format);
 
-            return response()->json([
-                'count' => $data->count(),
-                'works' => $data,
+            return response($rdf, 200, [
+                'Content-Type' => "{$mime}; charset=utf-8",
+                'Content-Disposition' => "attachment; filename=bibframe-works.{$ext}",
             ]);
         }
 

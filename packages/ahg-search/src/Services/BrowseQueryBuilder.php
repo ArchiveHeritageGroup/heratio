@@ -118,10 +118,13 @@ class BrowseQueryBuilder
      * per-word term suggestions. The collate query keeps a suggestion only
      * when it matches a published record that is not under embargo and not
      * in the restricted set, so words from drafts are never offered.
+     * $filters are further clauses the record must match - the tenant clause
+     * (TenantQueryBuilder), so another tenant's words are not offered either.
      *
      * @param  array<int,int>  $restrictedIds
+     * @param  array<int,array>  $filters
      */
-    public static function suggest(string $query, array $restrictedIds = []): array
+    public static function suggest(string $query, array $restrictedIds = [], array $filters = []): array
     {
         $text = self::plainWords($query);
         $mustNot = [['range' => ['embargoUntil' => ['gt' => 'now']]]];
@@ -130,7 +133,7 @@ class BrowseQueryBuilder
         }
         $collate = ['bool' => [
             'must' => [['match' => ['all' => ['query' => '{{suggestion}}', 'operator' => 'and']]]],
-            'filter' => [['term' => ['publicationStatusId' => 160]]],
+            'filter' => array_merge([['term' => ['publicationStatusId' => 160]]], array_values($filters)),
             'must_not' => $mustNot,
         ]];
 

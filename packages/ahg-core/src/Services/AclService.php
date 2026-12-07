@@ -222,14 +222,8 @@ class AclService
         if ($rules === []) {
             return null;
         }
-        $groups = self::getUserGroupIds($userId);
-        $own = DB::table('acl_permission')
-            ->where(fn ($q) => $q->where('user_id', $userId)->orWhereIn('group_id', $groups))
-            ->where('object_id', $objectId)
-            ->where(fn ($q) => $q->where('action', $action)->orWhereNull('action'))
-            ->pluck('grant_deny');
-        if ($own->isNotEmpty()) {
-            return ! $own->contains(self::DENY);
+        if (($own = self::recordRuleDecision($userId, $action, $objectId)) !== null) {
+            return $own;
         }
         $slug = self::repositorySlugOf($objectId);
         if ($slug === null) {
@@ -241,6 +235,19 @@ class AclService
         }
 
         return ! in_array(false, array_column($hit, 'grant'), true);
+    }
+
+    /** Rules on the record itself for the user or their groups: a deny wins; null when none. */
+    private static function recordRuleDecision(?int $userId, string $action, int $objectId): ?bool
+    {
+        $groups = self::getUserGroupIds($userId);
+        $own = DB::table('acl_permission')
+            ->where(fn ($q) => $q->where('user_id', $userId ?? 0)->orWhereIn('group_id', $groups))
+            ->where('object_id', $objectId)
+            ->where(fn ($q) => $q->where('action', $action)->orWhereNull('action'))
+            ->pluck('grant_deny');
+
+        return $own->isEmpty() ? null : ! $own->contains(self::DENY);
     }
 
     /**
@@ -668,6 +675,12 @@ class AclService
         // Record and repository rules first (heratio#1776).
         if ($objectId && ($scoped = self::scopedDecision($userId, $action, $objectId)) !== null) {
             return $scoped;
+        }
+
+        // A rule on the record itself beats a global one (else grants sorted
+        // first let a global grant override a record deny).
+        if ($objectId && ($own = self::recordRuleDecision($userId, $action, $objectId)) !== null) {
+            return $own;
         }
 
         // Check user-specific permissions

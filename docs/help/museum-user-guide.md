@@ -50,6 +50,7 @@ All routes are under the `/museum` prefix. Browse is public; create, edit, delet
 
 - Create: `/museum/add`. Title is required; work type, identifier, and the date fields are validated when present. If you leave the identifier blank and a museum sector identifier mask is enabled, one is generated automatically.
 - Edit: `/museum/{slug}/edit`.
+- Display standard (Administration area): the list offers the description standards (Museum (CCO), ISAD(G), Dublin Core and so on). A new object starts on Museum (CCO), and so does an older object that has none set yet. Your choice is saved with the object. Tick "Make this selection the new default for existing children" to give every object below it the same standard.
 - Delete: posts to `/museum/{slug}/delete`. Deletion removes the object and its descendants and repairs the nested-set tree.
 
 ### Reports and dashboards

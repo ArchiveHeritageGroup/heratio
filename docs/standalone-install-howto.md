@@ -29,7 +29,7 @@ Both methods run the same `bin/install` and produce identical results.
 | Nginx | 1.18+ | 1.24 | `sudo apt-get install -y nginx-full` |
 | Elasticsearch | 7.17 / 8.x | 8.13 | see Elastic docs |
 | Redis | optional | 7 | `sudo apt-get install -y redis-server` (only if switching cache/queue to redis) |
-| Node | 20.19+ (Vite 7) | 20 or 22 LTS | `curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -` |
+| Node | 20.19+ on 20.x, or 22.12+ (Vite 7; 21.x and 22.0-22.11 are refused) | 20 or 22 LTS | `curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -` |
 | Composer | 2.x | 2.x | `curl -fsSL https://getcomposer.org/installer \| php && sudo mv composer.phar /usr/local/bin/composer` |
 | git, curl, unzip | any | any | `sudo apt-get install -y git curl unzip` |
 
@@ -75,7 +75,7 @@ sudo systemctl enable --now elasticsearch
 # 5. MySQL: on a fresh box, leave root on the default auth_socket login and do
 #    nothing here - bin/install auto-provisions a dedicated `heratio` user.
 #    (Optional hardening: `sudo mysql_secure_installation`. But if you set a root
-#     password, you must then pass it with --db-pass=... - see Section 4.)
+#     password, you must then pass it in HERATIO_DB_PASS - see Section 4.)
 ```
 
 ---
@@ -92,11 +92,15 @@ cd /usr/share/nginx/heratio
 # (optional) pin to the latest release tag for production
 sudo git fetch --tags && sudo git checkout "$(git describe --tags --abbrev=0)"
 
-# run the installer - one command (COMPOSER_ALLOW_SUPERUSER lets composer run as root)
-sudo COMPOSER_ALLOW_SUPERUSER=1 bin/install \
+# run the installer - one command (COMPOSER_ALLOW_SUPERUSER lets composer run as root).
+# The admin password is typed without echo and handed over on standard input,
+# so it never appears on a command line or in your shell history.
+read -rsp 'Admin password: ' PW; echo
+printf '%s\n' "$PW" | sudo COMPOSER_ALLOW_SUPERUSER=1 bin/install \
   --domain=mysite.example \
   --admin-email=admin@mysite.example \
-  --admin-password='choose-a-strong-one'
+  --admin-password-stdin
+unset PW
 ```
 
 **Worked example - a LAN box reached by its IP** (here `192.0.2.50` - **replace with your server's own IP or resolvable hostname**):
@@ -104,10 +108,12 @@ sudo COMPOSER_ALLOW_SUPERUSER=1 bin/install \
 ```bash
 git clone https://github.com/ArchiveHeritageGroup/heratio.git /usr/share/nginx/heratio
 cd /usr/share/nginx/heratio
-sudo COMPOSER_ALLOW_SUPERUSER=1 bin/install \
+read -rsp 'Admin password: ' PW; echo
+printf '%s\n' "$PW" | sudo COMPOSER_ALLOW_SUPERUSER=1 bin/install \
   --domain=192.0.2.50 \
   --admin-email=admin@heratio.local \
-  --admin-password='change-this-strong-password'
+  --admin-password-stdin
+unset PW
 ```
 
 Then browse **`http://192.0.2.50/login`** and sign in with `admin@heratio.local` / the password you set.
@@ -120,8 +126,9 @@ Then browse **`http://192.0.2.50/login`** and sign in with `admin@heratio.local`
 |---|---|---|
 | `--domain=` | **yes** | The host you browse to. Use the **IP** (e.g. `192.168.0.60`) if you reach the box by IP; use an **FQDN/hostname** only if it resolves to this box (DNS or `/etc/hosts`) on the machine you log in from. The post-login redirect uses this value, so a mismatch breaks login. |
 | `--admin-email=` | **yes** | Login email for the first admin user. |
-| `--admin-password=` | no | If omitted, a **random password is generated and printed once** at the end - copy it immediately (it is bcrypt-hashed, not retrievable later). Pass one to set your own. |
-| `--db-pass=` | only for existing MySQL | See "MySQL credentials" below. |
+| `--admin-password-stdin` | no | Read the admin password from the first line of standard input, as in the examples above. Implies `--non-interactive`, so give `--domain` and `--admin-email` too. With no password at all, a **random one is generated and written to a file only root can read** (`/root/heratio-admin-<domain>.txt`, or the path in `HERATIO_ADMIN_PASSWORD_FILE`); the installer tells you where. Copy it into your password manager and delete the file - it is bcrypt-hashed in the database and cannot be read back. Re-running the installer never changes an existing admin's password. |
+| `HERATIO_ADMIN_PASSWORD`, `HERATIO_DB_PASS`, `HERATIO_ES_PASS` | no | Environment variables for the admin, MySQL and search-server passwords. Through `sudo`, use `sudo --preserve-env=HERATIO_DB_PASS ...`, not `sudo HERATIO_DB_PASS=... ...`, which puts the value back on a command line. |
+| `--admin-password=`, `--db-pass=`, `--es-pass=` | no | Still accepted for old scripts, but the installer warns: a password on the command line can be read by any local user from the process list and stays in shell history. |
 | `--non-interactive` | no | Never prompt; abort if a required value is missing. Use in scripts/CI. |
 | `--skip-es` / `--skip-nginx` | no | Skip the Elasticsearch reindex / nginx vhost render. |
 | `--fresh` | no | Drop+recreate the DB before loading (clean rebuild; **wipes data**). Only for a re-install onto a populated DB - a fresh box does not need it. |
@@ -133,18 +140,20 @@ Then browse **`http://192.0.2.50/login`** and sign in with `admin@heratio.local`
   login (you did NOT set a root password), the installer reaches MySQL over the local
   socket and **auto-provisions a dedicated `heratio` DB user with a generated password**,
   written into `.env`. Add nothing - not even `--db-pass`.
-- **Existing MySQL with a known password** (e.g. installing alongside AtoM): pass it with
-  `--db-pass='<mysql root password>'`.
+- **Existing MySQL with a known password** (e.g. installing alongside AtoM): type it into
+  `HERATIO_DB_PASS` without echo and pass the variable through sudo:
+  `read -rs HERATIO_DB_PASS; export HERATIO_DB_PASS; sudo --preserve-env=HERATIO_DB_PASS bin/install ...`.
+  The installer hands it to MySQL through a private option file, never as `-p<password>`.
 
 > **Do NOT pre-create the `heratio` database** - let the installer create it. If a stale
 > `heratio` DB already exists, either `DROP DATABASE heratio` (don't recreate it) or add
 > `--fresh`. Pre-creating it lets stage 4's boot auto-install package tables first, which
 > then collide with the core schema (FK error 3780).
 
-**When it finishes** it prints the URL, admin email and password (see the box below). Log
-in at **`http://<your --domain>/login`** - note `/login`, *not* `/admin/login` - with that
-exact email + password. **Copy the password before closing the terminal** if you let it
-auto-generate one.
+**When it finishes** it prints the URL and admin email (see the box below). It never
+prints the password: either you supplied it, or it was generated and written to a
+root-only file whose path the summary shows. Log in at **`http://<your --domain>/login`** -
+note `/login`, *not* `/admin/login` - with that email and password.
 
 ### Pre-selecting which plugins are enabled (optional)
 
@@ -192,7 +201,7 @@ The installer runs **14 idempotent stages**. Re-running picks up where it left o
 | 11 | `php artisan ahg:es-reindex --drop` (build empty ES indices) | `--skip-es` |
 | 12 | Render nginx vhost from `config/nginx/heratio.conf.template` and `systemctl reload nginx` | `--skip-nginx` |
 | 13 | Curl smoke test of `/` | - |
-| 14 | Print URL + admin email + one-time password | - |
+| 14 | Print URL + admin email + where the password is (never the password itself) | - |
 
 **At the end you'll see:**
 
@@ -203,14 +212,14 @@ The installer runs **14 idempotent stages**. Re-running picks up where it left o
   URL          : https://mysite.example/
   Login        : https://mysite.example/login
     Email      : admin@mysite.example
-    Password   : <auto-generated-password>    ← printed once. Save it now.
+    Password   : generated - in /root/heratio-admin-mysite.example.txt (mode 0600). Store it, then delete the file.
   Database     : heratio@127.0.0.1
   Storage      : /usr/share/nginx/heratio/uploads
   Elasticsearch: http://localhost:9200  (prefix: heratio_)
 ═══════════════════════════════════════════════════════════════════════════════
 ```
 
-**Save the admin password immediately** - it is not stored anywhere else and not retrievable from the database (it's bcrypt-hashed on insert).
+**Move a generated admin password into your password manager, then delete the file** - it is bcrypt-hashed in the database and cannot be read back from there. Install logs (MySQL errors, help ingest output) go to a private `/tmp/heratio-install.XXXXXX/` directory named in the summary.
 
 ### File upload size
 

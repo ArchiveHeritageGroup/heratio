@@ -58,13 +58,30 @@ sudo bin/install --domain=example.org --admin-email=admin@example.org
 Useful flags:
 
 ```bash
---non-interactive --admin-password='...'   # unattended
+--admin-password-stdin                     # unattended: password on stdin, see below
 --sector=museum                            # opinionated theme + identifier mask
 --sector=museum --with-sample              # + representative published records
 --fresh                                    # DROP and recreate the database
 --skip-es                                  # no Elasticsearch on this box
 --skip-nginx                               # you manage nginx yourself
 ```
+
+**Passwords stay off the command line.** Anything on a command line can be read by every
+local user from the process list, and it lands in shell history. Type the admin password
+without echo and pipe it in:
+
+```bash
+read -rsp 'Admin password: ' PW; echo
+printf '%s\n' "$PW" | sudo bin/install --domain=example.org --admin-email=admin@example.org --admin-password-stdin
+unset PW
+```
+
+For an existing MySQL or a secured search server, put the password in `HERATIO_DB_PASS`
+or `HERATIO_ES_PASS` and pass it with `sudo --preserve-env=HERATIO_DB_PASS ...`. The old
+`--admin-password=`, `--db-pass=` and `--es-pass=` flags still work, with a warning. If
+you give no admin password, one is generated and written to
+`/root/heratio-admin-<domain>.txt` (mode 0600), never printed. Store it and delete the
+file. Install logs go to a private `/tmp/heratio-install.XXXXXX/` directory.
 
 **It is idempotent.** Every stage detects completed work and skips it, so a failed run
 is fixed by fixing the cause and running it again. It does not resume from a marker;
@@ -89,7 +106,7 @@ it re-checks.
 | 11b | Facet cache | `php artisan ahg:display-reindex` - the GLAM browse facets. |
 | 12 | Nginx | Renders `config/nginx/heratio.conf.template`, links it, reloads. |
 | 13 | Smoke test | `curl /`, expects 200/301/302. |
-| 14 | Report | Prints URLs and admin credentials. |
+| 14 | Report | Prints URLs, the admin email and where a generated password was saved. Never the password. |
 
 ### A5. The php-fpm drop-in - do this or the app will 500
 
@@ -239,6 +256,89 @@ against the repo copy in `deploy/sbin/` when needed (diff only reads, it runs no
 **Do not deploy during the 01:00 window.** The host MySQL dump runs then, and a deploy
 that alters a table mid-dump kills it.
 
+### B2a. Release-directory deploys (opt-in)
+
+The deploy above updates a git checkout in place. It works, and it is still how the
+instances on this host are deployed, but it has two weak spots. The web server user owns
+the application code and its git metadata, so a compromised PHP worker could change code
+that survives the next deploy. And the build and migration happen inside the live tree,
+so a failure half-way leaves live code and database out of step.
+
+`heratio-deploy.sh` has a second mode that avoids both. Each deploy builds a fresh copy
+of the code in its own directory, and the site only switches to it once everything has
+worked. Nothing changes for an existing install unless you set it up; the script picks
+the mode from what it finds on disk.
+
+**Layout** (the base directory is yours to choose, e.g. `/srv/heratio`):
+
+| Path | Owner | What it is |
+|---|---|---|
+| `repo.git` | deploy user | Bare copy of the GitHub repository |
+| `shared/.env` | `root:www-data`, 0640 | The instance's settings, linked into every release |
+| `shared/storage` | `www-data` | Laravel storage, the only tree the web server writes, plus `bootstrap/cache` in each release |
+| `shared/uploads`, `shared/.disabled-modules` | as needed | Linked in when present (`HERATIO_SHARED_PATHS` changes the list) |
+| `releases/<version>-<date>-<time>` | deploy user | One complete, built release each |
+| `current` | link | Points at the live release; nginx serves `current/public` |
+
+The deploy user is `root` unless you set `HERATIO_DEPLOY_USER` to a dedicated account.
+It must not be `www-data`.
+
+**Setting one up:**
+
+```bash
+sudo mkdir -p /srv/heratio/shared
+sudo install -o root -g www-data -m 0640 /path/to/your/.env /srv/heratio/shared/.env
+# optional: move an existing storage/ and uploads/ in as shared/storage and shared/uploads
+sudo heratio-deploy.sh --app=/srv/heratio --releases --repo=git@github.com:ArchiveHeritageGroup/heratio.git --check
+sudo heratio-deploy.sh --app=/srv/heratio --releases --repo=git@github.com:ArchiveHeritageGroup/heratio.git
+```
+
+Point nginx at `/srv/heratio/current/public`. The bundled template
+(`config/nginx/heratio.conf.template`) already hands PHP `$realpath_root`, so render it
+with `/srv/heratio/current` as the install folder. A vhost written by hand, or rendered
+from an older template, must use `fastcgi_param SCRIPT_FILENAME
+$realpath_root$fastcgi_script_name;` (and `$realpath_root/index.php` in the upload gate)
+instead of `$document_root`, so PHP sees the real release path after a switch. If the base sits under `/usr` (for example
+`/usr/share/nginx/...`), the php-fpm `ReadWritePaths` drop-in (A5) must list
+`shared/storage` and `releases` (each release has its own `bootstrap/cache`); under `/srv`
+no drop-in is needed. File ownership still limits what `www-data` can write. After the first run the
+layout is detected, so later deploys are just `sudo heratio-deploy.sh --app=/srv/heratio`.
+
+**What a deploy does, in order:**
+
+1. Checks Node (20.19+ on 20.x, or 22.12+; Vite 7 refuses anything else).
+2. Fetches into `repo.git` and exports the branch into a new `releases/` directory.
+3. Links in `shared/.env`, `shared/storage` and the other shared paths.
+4. Runs `composer install --no-dev --optimize-autoloader`, `npm ci` and `npm run build` in
+   the new directory as the deploy user. If any of these fail, the new directory is
+   removed and the live site is untouched.
+5. Gives the code to the deploy user and makes only `bootstrap/cache` (and the shared
+   storage) writable by `www-data`.
+6. Takes the verified database snapshot, exactly as the in-place mode does.
+7. Puts the live site into maintenance mode, then runs package discovery and `migrate`
+   from the new release as `www-data`. If that fails, `current` is not switched, the site
+   stays in maintenance mode (the database may be part-migrated), and the script prints
+   the restore command for the snapshot.
+8. Switches `current` in one atomic step, restarts the queue workers and php-fpm, and
+   takes the site out of maintenance mode.
+9. Keeps the last 5 releases (`--keep=N` or `HERATIO_KEEP_RELEASES`), checks health, and
+   rebases the demo baseline only for the demo.
+
+**Rolling back:**
+
+```bash
+sudo heratio-deploy.sh --app=/srv/heratio --list            # releases, current one marked
+sudo heratio-deploy.sh --app=/srv/heratio --rollback        # back to the previous good release
+sudo heratio-deploy.sh --app=/srv/heratio --rollback=<release-name>
+```
+
+A rollback only moves `current` and restarts php-fpm and the workers. It does not touch
+the database. Migrations are additive, so older code usually runs fine on the newer
+schema; when it does not, the script prints the matching snapshot restore command
+(maintenance on, `zcat ... | sudo mysql <db>`, maintenance off). Restoring throws away
+everything written since that deploy, so that step is left to you. Releases whose
+migration failed are marked `FAILED` in `--list` and are never chosen by `--rollback`.
+
 ### B3. After the deploy
 
 Conditional steps the deploy does not do:
@@ -347,6 +447,10 @@ rm -rf bootstrap/cache/*.php && systemctl restart php8.3-fpm
 
 Migrations are not automatically reversible. Check the release's `down()` before
 assuming a rollback is clean.
+
+**Release-directory installs** (B2a) roll back with `heratio-deploy.sh --rollback`
+instead, which switches `current` back in one step and prints the matching snapshot
+restore command.
 
 ---
 

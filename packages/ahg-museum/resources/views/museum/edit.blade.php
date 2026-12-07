@@ -37,7 +37,7 @@
       </div>
       <span class="completeness-value" id="completeness-value">0%</span>
     </div>
-    <p class="help-text">{{ __('Fill all required and recommended fields for complete cataloguing.') }}</p>
+    <p class="help-text">{{ __('Required fields must be filled before you can save. Recommended fields are optional, but completing them makes the object easier to find and the record fuller for researchers. Each field has a short guide with examples.') }}</p>
   </section>
 
   <!-- CCO Reference -->
@@ -132,7 +132,7 @@
               </div>
               <div class="field-help" id="help-work_type" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('The specific kind of object or work being described. Use controlled vocabulary (AAT preferred).') }}</p>
+                  <p class="help-text">{{ __('What the object is, as a specific noun. Prefer a term from the Getty AAT or your own controlled list so searches group like objects together. Be as specific as you can: \'ceremonial mask\' rather than \'mask\', \'tea bowl\' rather than \'bowl\'. Other examples: \'oil painting\', \'beadwork apron\', \'pocket watch\', \'photographic print\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -163,7 +163,7 @@
               </div>
               <div class="field-help" id="help-object_number" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Unique identifier assigned by the repository.') }}</p>
+                  <p class="help-text">{{ __('The accession or object number your institution gave this object, exactly as it is marked on the object or its label. It must be unique. Examples: \'1998.45.2\' (year, lot, item), \'MUS-FURN-0002\', \'E/2014/117\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -208,7 +208,7 @@
               </div>
               <div class="field-help" id="help-title" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('The primary title of the work.') }}</p>
+                  <p class="help-text">{{ __('The name the object is best known by. For artworks use the artist\'s or published title, for example \'The Harvesters\'. For objects without one, give a short descriptive title: \'Zulu beer pot with incised decoration\', \'Brass sextant in fitted case\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -236,7 +236,7 @@
               </div>
               <div class="field-help" id="help-title_type" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('The source or nature of the title.') }}</p>
+                  <p class="help-text">{{ __('Where the title comes from, so readers know whether it is the original. Examples: \'artist\'s title\', \'inscribed title\', \'exhibition title\', \'descriptive title given by cataloguer\', \'former title\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -278,7 +278,7 @@
               </div>
               <div class="field-help" id="help-creator_display" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Creator name as it should appear in displays.') }}</p>
+                  <p class="help-text">{{ __('The maker\'s name as visitors should read it, including any qualifier. Examples: \'Gerard Sekoto\', \'Workshop of Peter Paul Rubens\', \'Unknown Ndebele artist\', \'Possibly made by Wedgwood\'. Link the person or organisation in the next field.') }}</p>
                 </div>
               </div>
             </div>
@@ -309,7 +309,7 @@
               </div>
               <div class="field-help" id="help-creator" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Link to authority record. Search ULAN or local authority file.') }}</p>
+                  <p class="help-text">{{ __('Pick the creator\'s authority record so all their works are linked, even if the display name differs. Search your authority records first; the Getty ULAN is a good source for the preferred form of an artist\'s name. Leave empty if the maker is unknown.') }}</p>
                 </div>
               </div>
             </div>
@@ -336,7 +336,7 @@
               </div>
               <div class="field-help" id="help-creator_role" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('The role of the creator.') }}</p>
+                  <p class="help-text">{{ __('What this person or organisation did. Examples: \'painter\', \'sculptor\', \'potter\', \'manufacturer\', \'designer\', \'photographer\', \'printmaker\'. When several people worked on the object, give each their own role.') }}</p>
                 </div>
               </div>
             </div>
@@ -362,7 +362,7 @@
               </div>
               <div class="field-help" id="help-attribution_qualifier" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Qualifies degree of certainty about attribution.') }}</p>
+                  <p class="help-text">{{ __('How sure the attribution is. Leave empty when the maker is certain. Otherwise use terms such as \'attributed to\', \'workshop of\', \'circle of\', \'follower of\', \'manner of\' or \'after\' (a copy of a known work).') }}</p>
                 </div>
               </div>
             </div>
@@ -388,7 +388,7 @@
               </div>
               <div class="field-help" id="help-creation_date_display" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Date as it should appear in displays.') }}</p>
+                  <p class="help-text">{{ __('The date as visitors should read it, with any uncertainty spelled out. Examples: \'1937\', \'circa 1880\', \'early 20th century\', \'1652-1660\', \'before 1795\'. Give the searchable range in the two fields below.') }}</p>
                 </div>
               </div>
             </div>
@@ -413,7 +413,7 @@
                   </div>
                   <div class="field-help" id="help-creation_date_earliest" style="display: none;">
                     <div class="help-content">
-                      <p class="help-text">{{ __('Earliest possible creation date.') }}</p>
+                      <p class="help-text">{{ __('The earliest year the object could have been made, as a number, so date searches find it. For \'circa 1880\' you might enter 1875; for \'early 20th century\', 1900. Use a minus sign for BCE dates, for example -500.') }}</p>
                     </div>
                   </div>
                 </div>
@@ -436,7 +436,7 @@
                   </div>
                   <div class="field-help" id="help-creation_date_latest" style="display: none;">
                     <div class="help-content">
-                      <p class="help-text">{{ __('Latest possible creation date.') }}</p>
+                      <p class="help-text">{{ __('The latest year the object could have been made. For \'circa 1880\' you might enter 1885; for \'early 20th century\', 1933. For an exact year, enter the same year in both fields.') }}</p>
                     </div>
                   </div>
                 </div>
@@ -462,7 +462,7 @@
               </div>
               <div class="field-help" id="help-creation_place" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Geographic location where the object was created.') }}</p>
+                  <p class="help-text">{{ __('Where the object was made, as precisely as known. Examples: \'Kyoto, Japan\', \'KwaZulu-Natal, South Africa\', \'Staffordshire, England\', \'West Africa\'. This is the place of making, not where it was found or collected.') }}</p>
                 </div>
               </div>
             </div>
@@ -486,7 +486,7 @@
               </div>
               <div class="field-help" id="help-culture" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Cultural, ethnic, or national group.') }}</p>
+                  <p class="help-text">{{ __('The cultural group the object comes from or was made for, using the name the community itself prefers where known. Examples: \'Zulu\', \'Navajo\', \'Edo (Benin Kingdom)\', \'Dutch\', \'Maori\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -526,7 +526,7 @@
               </div>
               <div class="field-help" id="help-style" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Artistic style or movement.') }}</p>
+                  <p class="help-text">{{ __('The visual style or art movement, when one applies. Examples: \'Art Deco\', \'Impressionism\', \'Baroque\', \'Arts and Crafts\', \'Bauhaus\'. Leave empty for everyday objects with no recognised style.') }}</p>
                 </div>
               </div>
             </div>
@@ -550,7 +550,7 @@
               </div>
               <div class="field-help" id="help-period" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Historical or stylistic period.') }}</p>
+                  <p class="help-text">{{ __('The broad historical era or dynasty. Examples: \'Victorian\', \'Ming dynasty\', \'Iron Age\', \'Edo period\', \'Colonial period\'. Use the period names your institution and region already use.') }}</p>
                 </div>
               </div>
             </div>
@@ -592,7 +592,7 @@
               </div>
               <div class="field-help" id="help-dimensions_display" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Dimensions as displayed. Format: H × W × D (unit).') }}</p>
+                  <p class="help-text">{{ __('The size as visitors should read it: height, then width, then depth, with the unit and what was measured. Examples: \'45 × 30 × 12 cm\', \'120 × 90 cm (frame)\', \'diameter 18 cm\'. Enter the numbers in centimetres in the fields below for searching.') }}</p>
                 </div>
               </div>
             </div>
@@ -617,7 +617,7 @@
                   </div>
                   <div class="field-help" id="help-height_value" style="display: none;">
                     <div class="help-content">
-                      <p class="help-text">{{ __('Height in centimeters.') }}</p>
+                      <p class="help-text">{{ __('Height in centimetres, as a number only, for example 45 or 12.5. Measure at the highest point, with the object in its normal display position.') }}</p>
                     </div>
                   </div>
                 </div>
@@ -640,7 +640,7 @@
                   </div>
                   <div class="field-help" id="help-width_value" style="display: none;">
                     <div class="help-content">
-                      <p class="help-text">{{ __('Width in centimeters.') }}</p>
+                      <p class="help-text">{{ __('Width in centimetres, as a number only, for example 30. Measure across the widest point, side to side.') }}</p>
                     </div>
                   </div>
                 </div>
@@ -663,7 +663,7 @@
                   </div>
                   <div class="field-help" id="help-depth_value" style="display: none;">
                     <div class="help-content">
-                      <p class="help-text">{{ __('Depth in centimeters.') }}</p>
+                      <p class="help-text">{{ __('Depth in centimetres, as a number only, for example 12. Measure front to back. Leave empty for flat works such as prints and drawings.') }}</p>
                     </div>
                   </div>
                 </div>
@@ -707,7 +707,7 @@
               </div>
               <div class="field-help" id="help-materials_display" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Materials/medium as displayed.') }}</p>
+                  <p class="help-text">{{ __('The materials and medium as visitors should read them, the main one first. Examples: \'oil on canvas\', \'carved wood with glass beads and brass wire\', \'earthenware with incised decoration\', \'silver gelatin print\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -730,7 +730,7 @@
               </div>
               <div class="field-help" id="help-materials" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Individual materials for indexing.') }}</p>
+                  <p class="help-text">{{ __('Each material on its own, so the object can be found by material. Examples: \'wood\', \'glass beads\', \'brass\', \'cotton\', \'ivory\'. One material per entry, from your controlled list or the AAT.') }}</p>
                 </div>
               </div>
             </div>
@@ -753,7 +753,7 @@
               </div>
               <div class="field-help" id="help-techniques" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Production techniques.') }}</p>
+                  <p class="help-text">{{ __('How the object was made. Examples: \'carving\', \'coiling\', \'weaving\', \'casting\', \'engraving\', \'hand-stitching\'. List each technique that matters for understanding or caring for the object.') }}</p>
                 </div>
               </div>
             </div>
@@ -780,7 +780,7 @@
               </div>
               <div class="field-help" id="help-support" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('The base material on which the work is executed.') }}</p>
+                  <p class="help-text">{{ __('The surface the work is painted, drawn or printed on, for flat works. Examples: \'canvas\', \'paper\', \'wood panel\', \'vellum\', \'copper plate\'. Leave empty for objects such as sculpture or furniture.') }}</p>
                 </div>
               </div>
             </div>
@@ -818,7 +818,7 @@
               </div>
               <div class="field-help" id="help-subject_display" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Brief description of what is depicted or represented.') }}</p>
+                  <p class="help-text">{{ __('A short account of what the object shows, in plain words. Example: \'A woman carrying a water pot on her head, walking past a row of houses at dusk.\' For objects without a scene, describe the decoration, such as \'geometric triangles in red and black\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -842,7 +842,7 @@
               </div>
               <div class="field-help" id="help-subjects_depicted" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Subjects shown in the work.') }}</p>
+                  <p class="help-text">{{ __('Key people, places, events or themes shown, as separate searchable terms. Examples: \'women\', \'harvest\', \'Table Mountain\', \'Battle of Isandlwana\', \'religious ceremony\'. Use your subject list so searches group them.') }}</p>
                 </div>
               </div>
             </div>
@@ -880,7 +880,7 @@
               </div>
               <div class="field-help" id="help-inscriptions" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Any writing, marks, or labels on the work.') }}</p>
+                  <p class="help-text">{{ __('Copy any writing, maker\'s marks, stamps or labels exactly as they appear, and say where they are. Examples: \'Stamped on base: WEDGWOOD / ENGLAND\'; \'Label on reverse: Exhibited Johannesburg 1936\'. Write [illegible] for parts you cannot read.') }}</p>
                 </div>
               </div>
             </div>
@@ -902,7 +902,7 @@
               </div>
               <div class="field-help" id="help-signature" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Artist signature details.') }}</p>
+                  <p class="help-text">{{ __('Whether and how the work is signed, with the exact wording and where it is. Examples: \'Signed and dated lower right: G. Sekoto 1947\', \'Monogram on reverse\', \'Unsigned\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -940,7 +940,7 @@
               </div>
               <div class="field-help" id="help-description" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('A narrative description of the work.') }}</p>
+                  <p class="help-text">{{ __('A fuller description for researchers and the public: what the object is, how it was made and used, notable features, and why it matters. A few clear paragraphs work better than a list. Mention anything that tells this object apart from similar ones.') }}</p>
                 </div>
               </div>
             </div>
@@ -981,7 +981,7 @@
               </div>
               <div class="field-help" id="help-condition_summary" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Brief overall condition assessment.') }}</p>
+                  <p class="help-text">{{ __('A short summary of the object\'s physical state, for example \'Good: minor surface dirt, small chip to rim\' or \'Fair: canvas tear lower left, previously repaired\'. Record full condition checks in a condition report, not here.') }}</p>
                 </div>
               </div>
             </div>
@@ -1027,7 +1027,7 @@
               </div>
               <div class="field-help" id="help-repository" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('The institution that holds the work.') }}</p>
+                  <p class="help-text">{{ __('The museum, gallery or other institution that holds the object. Choose it from the list so the record links to the right institution and its contact details.') }}</p>
                 </div>
               </div>
             </div>
@@ -1050,7 +1050,7 @@
               </div>
               <div class="field-help" id="help-location_within_repository" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Specific location within the repository.') }}</p>
+                  <p class="help-text">{{ __('Where the object is kept, so staff can find it. Examples: \'Gallery 3, case 12\', \'Store B, bay 4, shelf 2\', \'On loan to another museum until 2027\'. Update it when the object moves.') }}</p>
                 </div>
               </div>
             </div>
@@ -1073,7 +1073,7 @@
               </div>
               <div class="field-help" id="help-credit_line" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Standard credit text for publications and labels.') }}</p>
+                  <p class="help-text">{{ __('The acknowledgement to print on labels and in publications, usually how the object was acquired. Examples: \'Gift of the Smith family, 1998\', \'Purchased with funds from the Friends of the Museum\', \'On long-term loan from a private collection\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -1126,7 +1126,7 @@
               </div>
               <div class="field-help" id="help-rights_statement" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Copyright status and usage rights.') }}</p>
+                  <p class="help-text">{{ __('Who holds copyright and what others may do with images of the object. Examples: \'Public domain\', \'Copyright the artist\'s estate; reproduction by permission only\', \'CC BY 4.0\'. When unsure, write \'Copyright status not yet determined\'.') }}</p>
                 </div>
               </div>
             </div>

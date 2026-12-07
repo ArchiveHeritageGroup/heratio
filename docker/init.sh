@@ -20,7 +20,7 @@
 # TABLE statements) over live data and generated a new APP_KEY.
 
 set -uo pipefail
-cd /var/www/heratio
+cd /var/www/heratio || exit 1
 
 STATE_DIR=${HERATIO_STATE_DIR:-/var/lib/heratio-state}
 MARKER=$STATE_DIR/.heratio-installed
@@ -49,12 +49,56 @@ for _v in DB_PASSWORD ADMIN_PASSWORD; do
 done
 
 
+# Values that end up in SQL, an option file or .env are checked here, so a
+# stray quote or line break in the compose environment cannot change what
+# those statements do. The messages name the variable, never its value.
+check() {
+    [[ "${!1:-$2}" =~ $3 ]] && return 0
+    echo "[init] FATAL: $1 has characters that are not allowed here." >&2
+    exit 1
+}
+check DB_HOST     mysql             '^[A-Za-z0-9_.:-]+$'
+check DB_PORT     3306              '^[0-9]{1,5}$'
+check DB_USERNAME heratio           '^[A-Za-z0-9_.-]{1,32}$'
+check DB_DATABASE heratio           '^[A-Za-z0-9_]{1,64}$'
+check ADMIN_EMAIL admin@heratio.test '^[A-Za-z0-9._%+-]+@[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'
+for _v in DB_PASSWORD ADMIN_PASSWORD AHG_CENTRAL_API_KEY; do
+    case "${!_v:-}" in
+        *$'\n'*|*$'\r'*) echo "[init] FATAL: $_v must not contain a line break." >&2; exit 1 ;;
+    esac
+done
+
+# mysql reads its login from a private 0600 option file, never -p<password>:
+# a password on the command line is readable from the process list by anything
+# else in the container (and by `docker top` on the host). Option-file values
+# may be quoted, and backslash escapes apply inside the quotes.
+MYSQL_CNF=$(mktemp)
+trap 'rm -f "$MYSQL_CNF"' EXIT
+_pw=${DB_PASSWORD:-heratio-test}; _pw=${_pw//\\/\\\\}; _q='"'
+if [[ "$_pw" == *'"'* ]]; then
+    if [[ "$_pw" == *"'"* ]]; then
+        echo "[init] FATAL: DB_PASSWORD cannot contain both ' and \" (MySQL option-file limit)." >&2
+        exit 1
+    fi
+    _q="'"
+fi
+printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s%s%s\n' \
+    "${DB_HOST:-mysql}" "${DB_PORT:-3306}" "${DB_USERNAME:-heratio}" "$_q" "$_pw" "$_q" > "$MYSQL_CNF"
+unset _pw _q
+
 mysql_run() {
-    mysql --protocol=TCP \
-          -h "${DB_HOST:-mysql}" \
-          -u "${DB_USERNAME:-heratio}" \
-          -p"${DB_PASSWORD:-heratio-test}" \
+    mysql --defaults-extra-file="$MYSQL_CNF" --protocol=TCP \
           "${DB_DATABASE:-heratio}" "$@"
+}
+
+# .env values are written quoted when needed, so a password with spaces, '#',
+# quotes or '$' is stored exactly (Laravel's dotenv reads single quotes
+# literally; inside double quotes it unescapes \\ \" and \$).
+env_quote() {
+    local v="$1"
+    if [[ "$v" =~ ^[A-Za-z0-9_./:@+,=-]*$ ]]; then printf '%s' "$v"
+    elif [[ "$v" != *"'"* ]]; then printf "'%s'" "$v"
+    else v="${v//\\/\\\\}"; v="${v//\"/\\\"}"; v="${v//\$/\\\$}"; printf '"%s"' "$v"; fi
 }
 
 # Hand writable paths to www-data, touching only entries that are not already
@@ -83,10 +127,22 @@ own_writable
 for d in "${HERATIO_CONDITION_SYNC_PATH:-storage/app/condition-sync}" "${HERATIO_FINDING_AIDS_PATH:-storage/app/finding-aids}" "${HERATIO_KEYS_PATH:-storage/keys}"; do
     mkdir -p "$d" && chown www-data:www-data "$d" "$(dirname "$d")"
 done
+# A key pair left in storage/keys by a build from before 1.172.7 moves to the
+# private folder on first start, so the install keeps its key id. A known
+# compromised key is still refused and replaced by the app.
+KEYS_DIR="${HERATIO_KEYS_PATH:-storage/keys}"
+if [ "$KEYS_DIR" != "storage/keys" ] && [ -f storage/keys/inference-signing.sk ] && [ ! -e "$KEYS_DIR/inference-signing.sk" ]; then
+    echo "[init] moving the signing key into $KEYS_DIR"
+    mv storage/keys/inference-signing.sk "$KEYS_DIR/" && chmod 0640 "$KEYS_DIR/inference-signing.sk"
+    [ -f storage/keys/inference-signing.pk ] && mv storage/keys/inference-signing.pk "$KEYS_DIR/"
+    chown www-data:www-data "$KEYS_DIR"/inference-signing.*
+fi
 
 # ─── Stage 4: .env ────────────────────────────────────────────────────────────
 if [ ! -f .env ]; then
     echo "[init] generating .env from compose env-vars"
+    # Private from the first byte: it holds the DB password.
+    ( umask 077; : > .env )
     cat > .env <<EOF
 APP_NAME="Heratio"
 APP_ENV=${APP_ENV:-local}
@@ -102,7 +158,7 @@ DB_HOST=${DB_HOST:-mysql}
 DB_PORT=${DB_PORT:-3306}
 DB_DATABASE=${DB_DATABASE:-heratio}
 DB_USERNAME=${DB_USERNAME:-heratio}
-DB_PASSWORD=${DB_PASSWORD:-heratio-test}
+DB_PASSWORD=$(env_quote "${DB_PASSWORD:-heratio-test}")
 
 SESSION_DRIVER=${SESSION_DRIVER:-file}
 CACHE_STORE=${CACHE_STORE:-file}
@@ -116,7 +172,7 @@ HERATIO_UPLOADS_PATH=${HERATIO_UPLOADS_PATH:-/var/www/heratio/storage/uploads}
 HERATIO_BACKUPS_PATH=${HERATIO_BACKUPS_PATH:-/var/www/heratio/storage/backups}
 
 AHG_CENTRAL_API_URL=${AHG_CENTRAL_API_URL:-https://central.theahg.co.za/api/v1}
-AHG_CENTRAL_API_KEY=${AHG_CENTRAL_API_KEY:-}
+AHG_CENTRAL_API_KEY=$(env_quote "${AHG_CENTRAL_API_KEY:-}")
 EOF
     chown www-data .env
     artisan key:generate --force --no-interaction
@@ -176,8 +232,15 @@ if [ ! -f "$MARKER" ]; then
     # Same scheme as bin/install: auth verifies password_verify(sha1(salt .
     # password), password_hash), so a bcrypt of the bare password with an empty
     # salt could never sign in (H07).
+    # The password reaches PHP only through the environment, never pasted into
+    # the code. ADMIN_EMAIL was checked above (no quotes possible), and SALT and
+    # HASH are checked here, so nothing in the SQL below comes from free text.
     SALT=$(php -r 'echo bin2hex(random_bytes(16));')
-    HASH=$(SALT="$SALT" php -r "echo password_hash(sha1(getenv('SALT').getenv('ADMIN_PASSWORD')), PASSWORD_BCRYPT);")
+    HASH=$(SALT="$SALT" php -r 'echo password_hash(sha1(getenv("SALT").getenv("ADMIN_PASSWORD")), PASSWORD_BCRYPT);')
+    if ! [[ "$SALT" =~ ^[0-9a-f]{32}$ && "$HASH" =~ ^\$2y\$[0-9]{2}\$[./A-Za-z0-9]{53}$ ]]; then
+        echo "[init] FATAL: could not hash the admin password." >&2
+        exit 1
+    fi
     mysql_run <<SQL 2>/dev/null
 INSERT INTO object (class_name, created_at, updated_at, serial_number)
 VALUES ('QubitUser', NOW(), NOW(), 0);
@@ -246,6 +309,10 @@ if [ -n "${ELASTICSEARCH_HOST:-}" ]; then
         *)  echo "[init] WARNING: search server answered $ES_CODE - index left untouched." ;;
     esac
 fi
+
+# Make the signing key now rather than at the first signed AI call, so the
+# published public key matches the key on disk from the first start.
+artisan ai-compliance:install-key --no-interaction 2>&1 | tail -1 || true
 
 # ─── Laravel cache warming ───────────────────────────────────────────────────
 artisan config:cache  --no-interaction 2>/dev/null || true

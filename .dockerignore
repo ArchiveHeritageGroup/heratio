@@ -11,6 +11,10 @@ storage/framework/views/*
 storage/app/*
 storage/uploads
 storage/backups
+# Signing keys never enter the image; Docker keeps them on the private volume.
+storage/keys
+storage/private
+*.sk
 public/build
 
 # ─── Large local data / scratch — must NEVER enter the image ─────────────────

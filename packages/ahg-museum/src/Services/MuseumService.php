@@ -540,6 +540,7 @@ class MuseumService
                 'lft' => $newLft,
                 'rgt' => $newRgt,
                 'source_culture' => $this->culture,
+                'display_standard_id' => $this->postedDisplayStandardId($data) ?: $this->museumDisplayStandardId(),
             ];
             if (array_key_exists('icip_sensitivity', $data) && $data['icip_sensitivity'] !== '') {
                 $ioInsert['icip_sensitivity'] = $data['icip_sensitivity'];
@@ -770,9 +771,21 @@ class MuseumService
             if (array_key_exists('icip_sensitivity', $data)) {
                 $ioUpdate['icip_sensitivity'] = ($data['icip_sensitivity'] === '' ? null : $data['icip_sensitivity']);
             }
+            // Display standard: only when the form posts one, as the archival
+            // description editor does; the checkbox copies it to the children.
+            $displayStandardId = $this->postedDisplayStandardId($data);
+            if ($displayStandardId) {
+                $ioUpdate['display_standard_id'] = $displayStandardId;
+            }
             DB::table('information_object')
                 ->where('id', $ioId)
                 ->update($ioUpdate);
+            if ($displayStandardId && !empty($data['displayStandardUpdateDescendants'])) {
+                foreach (array_chunk(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', (int) $ioId), 1000) as $chunk) {
+                    DB::table('information_object')->whereIn('id', $chunk)
+                        ->update(['display_standard_id' => $displayStandardId]);
+                }
+            }
 
             // Update information_object_i18n
             // Issue #61 Phase 3c: snapshot before, run update, detect overrides.
@@ -1196,6 +1209,36 @@ class MuseumService
     }
 
     /**
+     * Term id of the museum display standard (taxonomy 70, code "museum").
+     * Looked up by code because term ids differ per database.
+     */
+    private function museumDisplayStandardId(): ?int
+    {
+        try {
+            $id = DB::table('term')->where('taxonomy_id', 70)->where('code', 'museum')->value('id');
+        } catch (\Throwable $e) {
+            $id = null;
+        }
+
+        return $id ? (int) $id : null;
+    }
+
+    /**
+     * The display standard posted by the edit form ("displayStandard"), or
+     * display_standard_id from other callers, accepted only when it is a
+     * real display standard term.
+     */
+    private function postedDisplayStandardId(array $data): ?int
+    {
+        $id = (int) ($data['displayStandard'] ?? $data['display_standard_id'] ?? 0);
+        if ($id <= 0) {
+            return null;
+        }
+
+        return DB::table('term')->where('id', $id)->where('taxonomy_id', 70)->exists() ? $id : null;
+    }
+
+    /**
      * Get extra data needed for edit form: physical location, watermark settings, admin area.
      */
     public function getEditExtras(?int $objectId, string $culture): array
@@ -1261,15 +1304,18 @@ class MuseumService
             // Table may not exist
         }
 
-        // Display standards
+        // Display standards: taxonomy 70 (information object templates:
+        // ISAD(G), Museum (CCO), Gallery, ...), the same list the archival
+        // description editor offers. Taxonomy 53 is the material type list
+        // (text, cartographic, ...), which is why a new item used to open on
+        // "cartographic".
         $displayStandards = [];
         try {
             $terms = DB::table('term')
-                ->join('term_i18n', 'term.id', '=', 'term_i18n.id')
-                ->where('term.taxonomy_id', 53) // display standard taxonomy
-                ->where('term_i18n.culture', $culture)
-                ->orderBy('term_i18n.name')
-                ->select('term.id', 'term_i18n.name')
+                ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $culture, required: true))
+                ->where('term.taxonomy_id', 70)
+                ->orderBy(I18nFallback::col('term_i18n', 'name'))
+                ->select('term.id', I18nFallback::col('term_i18n', 'name', 'name'))
                 ->get();
             foreach ($terms as $t) {
                 $displayStandards[$t->id] = $t->name;
@@ -1278,13 +1324,15 @@ class MuseumService
             // Taxonomy may not exist
         }
 
-        // Current display standard
+        // Current display standard; a new item, or one saved before the
+        // standard was stored, defaults to the museum standard.
         $currentDisplayStandard = null;
         if ($objectId) {
             $currentDisplayStandard = DB::table('information_object')
                 ->where('id', $objectId)
                 ->value('display_standard_id');
         }
+        $currentDisplayStandard = $currentDisplayStandard ?: $this->museumDisplayStandardId();
 
         // Source culture
         $sourceCulture = 'English';

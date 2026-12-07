@@ -27,6 +27,7 @@ namespace AhgSearch\Services;
 
 use AhgCore\Support\TenantScope;
 use AhgSearch\Support\SearchCursor;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -45,34 +46,78 @@ class ElasticsearchService
     }
 
     /**
-     * Multi-tenant filter for an IO-only ES query: drop another tenant's
-     * records by id (GHSA-fqxh-fv8c-mq23). The index holds only a record's own
-     * repository, and most descendants have none, so a repository.id term
-     * would hide every child of the tenant's own fonds. Returns null when no
-     * scoping should apply (admin, feature off, open-scope tenant).
+     * Multi-tenant filter for a description-index ES query (GHSA-fqxh-fv8c-
+     * mq23, audit H-27): the tenant's subtree roots matched against each
+     * document's id and indexed `ancestors` (TenantQueryBuilder). Most
+     * descendants carry no repository of their own, which is why this is not
+     * a repository.id term. Null when no scoping applies (admin, feature off).
+     *
+     * An index built before `ancestors` was mapped cannot evaluate that, so
+     * it gets the old filter - every out-of-tenant id - until it is
+     * reindexed (php artisan ahg:es-reindex --index=informationobject).
      */
-    protected function tenantIoFilter(): ?array
+    public function tenantIoFilter(): ?array
     {
-        if (TenantScope::getActiveRepoId() === null) {
+        $anchors = TenantScope::searchAnchors();
+        if ($anchors === null) {
             return null;
         }
-        $outside = TenantScope::outsideIds();
+        if (! $this->ioIndexHasAncestors()) {
+            return TenantQueryBuilder::legacy(TenantScope::outsideIds());
+        }
 
-        // ponytail: ids query bounded by index.max_terms_count (65,536 by
-        // default); a larger install needs an inherited-repository field in
-        // the index instead.
-        return $outside ? ['bool' => ['must_not' => [['ids' => ['values' => array_map('strval', $outside)]]]]] : null;
+        return TenantQueryBuilder::ioClause($anchors);
     }
 
     /**
      * Multi-tenant clause for a multi-index search (IO + actor + repository +
-     * term). Object ids are unique across entity types, so excluding the
-     * out-of-tenant record ids leaves actor, repository and term docs alone.
-     * The old clause passed every IO doc without a repository.id of its own.
+     * term): actor, repository and term documents pass, description
+     * documents are held to the tenant.
      */
     protected function tenantMultiIndexFilter(): ?array
     {
-        return $this->tenantIoFilter();
+        $anchors = TenantScope::searchAnchors();
+        if ($anchors === null) {
+            return null;
+        }
+        if (! $this->ioIndexHasAncestors()) {
+            return TenantQueryBuilder::legacy(TenantScope::outsideIds());
+        }
+
+        return TenantQueryBuilder::multiIndexClause(TenantQueryBuilder::ioClause($anchors), [
+            "{$this->indexPrefix}qubitactor",
+            "{$this->indexPrefix}qubitrepository",
+            "{$this->indexPrefix}qubitterm",
+        ]);
+    }
+
+    /**
+     * Does the description index map `ancestors` (#1333)? Read from the
+     * mapping and cached for ten minutes; false when the index cannot be
+     * asked, so the caller takes the old, always-correct filter.
+     */
+    protected function ioIndexHasAncestors(): bool
+    {
+        $index = "{$this->indexPrefix}qubitinformationobject";
+
+        return Cache::remember('ahg_search:ancestors_mapped:'.$this->host.'/'.$index, 600, function () use ($index) {
+            try {
+                $response = Http::timeout(3)->get("{$this->host}/{$index}/_mapping/field/ancestors");
+            } catch (\Throwable) {
+                return false;
+            }
+            if (! $response->successful()) {
+                return false;
+            }
+            foreach ((array) $response->json() as $entry) {
+                $type = $entry['mappings']['ancestors']['mapping']['ancestors']['type'] ?? null;
+                if (in_array($type, ['integer', 'long', 'keyword'], true)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
     }
 
     // ──────────────────────────────────────────────────────────────────────
@@ -471,7 +516,8 @@ class ElasticsearchService
     /**
      * heratio#1583: did-you-mean for the browse search box, from the phrase
      * suggester, kept only when the suggestion matches a published record
-     * outside $restrictedIds. Null when there is none or the index is down.
+     * outside $restrictedIds (DisclosureGate::restrictedIds()) and inside the
+     * caller's tenant. Null when there is none or the index is down.
      *
      * @param  array<int,int>  $restrictedIds
      */
@@ -483,7 +529,7 @@ class ElasticsearchService
         try {
             $response = Http::timeout(5)->post(
                 "{$this->host}/{$this->indexPrefix}qubitinformationobject/_search",
-                BrowseQueryBuilder::suggest($query, $restrictedIds)
+                BrowseQueryBuilder::suggest($query, $restrictedIds, array_filter([$this->tenantIoFilter()]))
             );
         } catch (\Throwable $e) {
             return null;

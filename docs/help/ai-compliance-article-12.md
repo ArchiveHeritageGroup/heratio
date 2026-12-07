@@ -50,6 +50,8 @@ php artisan ai-compliance:verify-inference-log --service=htr
 php artisan ai-compliance:verify-inference-log --from=2026-01-01 --to=2026-03-31
 ```
 
+**Logs written before December 2026.** Each receipt is signed with a time to the millisecond, but older versions stored that time without its milliseconds. Such a log fails verification at its first receipt with `entry_hash mismatch at seq 0`, even though nothing was tampered with. New receipts keep their milliseconds. Older rows can be repaired by putting back, for each receipt, the millisecond value that makes its stored hash match again; the signatures themselves are untouched. Ask your administrator before changing the log, since it is an audit record.
+
 ## Public-key endpoint
 
 External auditors fetch your signing public key at:

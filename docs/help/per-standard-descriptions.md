@@ -31,6 +31,11 @@ standard's own handler, and the record remembers the choice (its
 `source_standard` and display standard). Come back to edit it later and you land
 on the same standard, with the fields you filled in.
 
+The **Display standard** list in the Administration area offers the description
+standards (ISAD(G), DACS, Dublin Core, MODS, RAD, Museum, Gallery and so on) on
+every editor. Before version 1.172.9 the DC, DACS, MODS and RAD editors showed a
+list of RAD title-note types there instead.
+
 Nothing is thrown away when you switch. A value that has a home in both
 standards carries across; anything specific to the standard you left simply
 stops showing. The description underneath is still the one canonical record.
@@ -146,6 +151,24 @@ standard's sidecar. Matching is by identifier: RAD reads `<identifier>`, DACS
 tries `<recordIdentifier>` then `<referenceCode>`. Records that match nothing
 are reported and left uncommitted on purpose - RAD/DACS import enriches records
 that already exist, it does not bulk-load new ones. Use MARC or EAD for that.
+
+A commit now writes every field the export carries. Before December 2026 some
+installs had RAD and DACS sidecar tables with only a few columns, and committing
+a full RAD or DACS file reported "upsert failed: Unknown column". The upgrade
+migration adds the missing columns; nothing already stored is changed.
+
+## Saving in DACS, RAD, Dublin Core and MODS
+
+Saves in these four editors that include subject, place, genre, material type,
+DC type or MODS resource type access points, or a publication status, now go
+through. Before December 2026 such a save could stop with a server error
+partway through, on databases running in strict mode. Every save in all five
+standard editors (RiC-O included) is also recorded in the audit log, with the
+title and other text fields in the before and after, not only when the display
+standard was posted. In the Dublin Core and MODS fields that appear when you
+switch standard on the archival description form, the "type" list now shows
+the record's DC type or MODS resource type terms, the same ones the full
+editor shows.
 
 ---
 

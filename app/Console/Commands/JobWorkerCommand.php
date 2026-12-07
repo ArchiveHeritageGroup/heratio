@@ -3,72 +3,26 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
+/**
+ * Retired. It used to start another application's job worker, which worked on
+ * that application's data, not Heratio's. Heratio's background jobs run on the
+ * queue worker.
+ */
 class JobWorkerCommand extends Command
 {
     protected $signature = 'heratio:jobs:worker
-        {--once : Process one job and exit}
-        {--sleep=5 : Seconds to sleep when no jobs}';
+        {--once : Ignored}
+        {--sleep=5 : Ignored}';
 
-    protected $description = "Process Heratio's built-in job queue";
+    protected $description = 'Retired: use queue:work (Heratio jobs run on the queue worker)';
 
     public function handle(): int
     {
-        $once = $this->option('once');
-        $sleep = (int) $this->option('sleep');
-        $processed = 0;
+        $this->error('heratio:jobs:worker is retired. Heratio\'s background jobs run on the queue worker:');
+        $this->line('  php artisan queue:work            (jobs such as finding aids and exports)');
+        $this->line('  php artisan heratio:queue:work    (the AHG task queue)');
 
-        $this->info('Processing Heratio jobs...');
-
-        while (true) {
-            // Check for pending jobs (completed_at IS NULL and status is not error/completed)
-            $pendingCount = DB::table('job')
-                ->whereNull('completed_at')
-                ->count();
-
-            if ($pendingCount === 0) {
-                if ($once) {
-                    break;
-                }
-                sleep($sleep);
-
-                continue;
-            }
-
-            $this->line("Found {$pendingCount} pending job(s). Launching worker...");
-
-            // Bridge to Symfony job worker
-            $cmd = 'php /usr/share/nginx/archive/symfony jobs:worker';
-
-            if ($once) {
-                // Worker processes one batch and exits
-                passthru($cmd, $exitCode);
-
-                if ($exitCode !== 0) {
-                    $this->error("Job worker exited with code {$exitCode}.");
-
-                    return self::FAILURE;
-                }
-
-                $processed++;
-
-                break;
-            }
-
-            // Run continuously - worker will process pending jobs then exit
-            passthru($cmd, $exitCode);
-
-            if ($exitCode !== 0) {
-                $this->warn("Job worker exited with code {$exitCode}. Retrying after sleep...");
-            }
-
-            $processed++;
-            sleep($sleep);
-        }
-
-        $this->info("Job worker session complete. Ran {$processed} time(s).");
-
-        return self::SUCCESS;
+        return self::FAILURE;
     }
 }

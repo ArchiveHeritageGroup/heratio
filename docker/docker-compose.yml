@@ -59,6 +59,8 @@ services:
       HERATIO_HOMEPAGE_MODE:   ${HERATIO_HOMEPAGE_MODE:-}
       # RiC entity addresses; empty = APP_URL + /ric (see .env.docker.example).
       RIC_BASE_URI:            ${RIC_BASE_URI:-}
+      # OAI-PMH repository identifier; empty = the host of APP_URL.
+      OAI_REPOSITORY_IDENTIFIER: ${OAI_REPOSITORY_IDENTIFIER:-}
       ADMIN_EMAIL:             ${ADMIN_EMAIL:-admin@heratio.test}
       ADMIN_PASSWORD:          ${ADMIN_PASSWORD:-admin-please-change}
     ports:

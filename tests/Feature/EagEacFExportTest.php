@@ -6,11 +6,11 @@
  * well-formed XML in their declared namespace, with the ISDIAH / ISDF fields
  * in the elements they map to, and markup in the data escaped.
  *
- * Neither serializer is reachable from a route or command today (the admin
- * export page lists "eag" and "eac-f", but its form posts to a GET-only
- * route and no controller or command calls either class), so these tests
- * exercise the classes directly. No EAG or EAC-F schema ships with Heratio
- * and both namespaces are drafts, so there is no schema validation here.
+ * The bulk export page posts (with CSRF) to POST /admin/metadata-export/bulk,
+ * which returns a ZIP of EAG or EAC-F files; the last tests drive that route
+ * as an administrator and check the form and route agree on the method.
+ * No EAG or EAC-F schema ships with Heratio and both namespaces are drafts,
+ * so there is no schema validation here.
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -36,8 +36,13 @@ namespace Tests\Feature;
 
 use AhgMetadataExport\Services\Exporters\EacFSerializer;
 use AhgMetadataExport\Services\Exporters\EagSerializer;
+use AhgCore\Models\AclGroup;
+use AhgCore\Models\User;
+use AhgCore\Services\AclService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class EagEacFExportTest extends TestCase
@@ -116,5 +121,85 @@ class EagEacFExportTest extends TestCase
     {
         $xp = $this->xpath(app(EacFSerializer::class)->serializeFunction(PHP_INT_MAX >> 33), EacFSerializer::NS_EACF);
         $this->assertSame(0.0, $xp->evaluate('count(/*/*)'));
+    }
+    private function admin(): User
+    {
+        $id = $this->object('QubitUser');
+        DB::table('actor')->insert(['id' => $id, 'source_culture' => 'en']);
+        DB::table('user')->insert(['id' => $id, 'username' => 'bulk-'.$id, 'email' => uniqid('bulk-', true).'@example.test', 'password_hash' => Hash::make('x'), 'active' => 1]);
+        DB::table('acl_user_group')->insert(['user_id' => $id, 'group_id' => AclGroup::ADMINISTRATOR_ID]);
+        Cache::forget("acl_groups_{$id}");
+        AclService::forgetUser();
+
+        return User::findOrFail($id);
+    }
+
+    /** @return array<string, string> file name => contents */
+    private function unzip(string $bytes): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'bulk-test-');
+        file_put_contents($path, $bytes);
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($path) === true, 'response is a ZIP');
+        $out = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+        }
+        $zip->close();
+        unlink($path);
+
+        return $out;
+    }
+
+    public function test_the_bulk_form_posts_to_a_route_that_accepts_post(): void
+    {
+        $this->actingAs($this->admin());
+        $html = $this->get('/admin/metadata-export/bulk?format=eag')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<form action="([^"]+)" method="post">#', $html);
+        preg_match('#<form action="([^"]+)" method="post">#', $html, $m);
+        $route = app('router')->getRoutes()->match(\Illuminate\Http\Request::create(html_entity_decode($m[1]), 'POST'));
+        $this->assertSame('ahgmetadataexport.bulk.export', $route->getName());
+        $this->assertContains('auth', $route->gatherMiddleware());
+        $this->assertContains('admin', $route->gatherMiddleware());
+        $this->assertStringContainsString('name="_token"', $html, 'the form carries a CSRF token');
+    }
+
+    public function test_bulk_eag_export_returns_a_zip_with_the_repository(): void
+    {
+        $id = $this->object('QubitRepository');
+        DB::table('actor')->insert(['id' => $id, 'source_culture' => 'en']);
+        DB::table('actor_i18n')->insert(['id' => $id, 'culture' => 'en', 'authorized_form_of_name' => 'Bulk Records Office']);
+        DB::table('repository')->insert(['id' => $id, 'identifier' => 'ZA-BRO', 'source_culture' => 'en']);
+
+        $this->actingAs($this->admin());
+        $res = $this->post('/admin/metadata-export/bulk', ['format' => 'eag', 'repository_id' => $id]);
+        $res->assertOk();
+        $files = $this->unzip(file_get_contents($res->baseResponse->getFile()->getPathname()));
+
+        $this->assertSame(["eag-{$id}.xml"], array_keys($files));
+        $xp = $this->xpath($files["eag-{$id}.xml"], EagSerializer::NS_EAG);
+        $this->assertSame('Bulk Records Office', $xp->evaluate('string(//x:archguide/x:identity/x:nameEntry/x:part)'));
+    }
+
+    public function test_bulk_eac_f_export_returns_one_file_per_function(): void
+    {
+        $id = $this->object('QubitFunctionObject');
+        DB::table('function_object')->insert(['id' => $id, 'description_identifier' => 'F-BULK', 'source_culture' => 'en']);
+        DB::table('function_object_i18n')->insert(['id' => $id, 'culture' => 'en', 'authorized_form_of_name' => 'Bulk function']);
+
+        $this->actingAs($this->admin());
+        $res = $this->post('/admin/metadata-export/bulk', ['format' => 'eac-f']);
+        $res->assertOk();
+        $files = $this->unzip(file_get_contents($res->baseResponse->getFile()->getPathname()));
+
+        $this->assertArrayHasKey("eac-f-{$id}.xml", $files);
+        $xp = $this->xpath($files["eac-f-{$id}.xml"], EacFSerializer::NS_EACF);
+        $this->assertSame('Bulk function', $xp->evaluate('string(//x:identity/x:nameEntry/x:part)'));
+    }
+
+    public function test_bulk_export_is_refused_to_visitors(): void
+    {
+        $this->post('/admin/metadata-export/bulk', ['format' => 'eag'])->assertRedirect();
     }
 }

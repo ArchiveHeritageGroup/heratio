@@ -54,29 +54,20 @@ class TreeMoveService
      */
     public function move(int $id, int $newParentId, ?int $position, bool $confirmed, ?int $userId): array
     {
-        $node = DB::table('information_object')->where('id', $id)->first(['id', 'parent_id']);
-        if (! $node || $id === self::ROOT_ID) {
-            return $this->fail(404, 'not_found', __('That description was not found.'));
-        }
-        if ($newParentId !== self::ROOT_ID && ! DB::table('information_object')->where('id', $newParentId)->exists()) {
-            return $this->fail(404, 'not_found', __('The new parent was not found.'));
-        }
-        if ($this->hierarchy()->isWithin(self::ENTITY, $newParentId, $id)) {
-            return $this->fail(422, 'descendant', __('A description cannot be moved under itself or one of its own descendants.'));
-        }
-
-        $oldParentId = (int) $node->parent_id;
-        foreach (array_unique([$id, $oldParentId, $newParentId]) as $check) {
-            // The root is not a record: moving to or from the top level needs the global grant.
-            $allowed = $check === self::ROOT_ID
-                ? AclService::hasPermission($userId, 'update')
-                : AclService::hasPermission($userId, 'update', $check);
-            if (! $allowed) {
-                return $this->fail(403, 'forbidden', __('You do not have permission to move this description there.'));
-            }
-        }
-        if (\AhgCore\Http\Middleware\DeclaredRecordLock::isDeclared($id)) {
-            return $this->fail(423, 'locked', __('This is a declared record: its description and files are read-only.'));
+        // Audit H-24: existence, the descendant rule, tenant, permission and
+        // the declared lock are the shared move rules (MoveDescription /
+        // DescriptionAuthorizer); this service adds placement and the
+        // cross-fonds confirmation. The wording stays this page's own.
+        try {
+            $oldParentId = Description\MoveDescription::check(\AhgCore\Domain\Description\Caller::web($userId), $id, $newParentId);
+        } catch (\AhgCore\Domain\Description\DescriptionRefused $r) {
+            return match ($r->reason) {
+                'parent_not_found' => $this->fail(404, 'not_found', __('The new parent was not found.')),
+                'not_found' => $this->fail(404, 'not_found', __('That description was not found.')),
+                'descendant' => $this->fail(422, 'descendant', __('A description cannot be moved under itself or one of its own descendants.')),
+                'locked' => $this->fail(423, 'locked', __('This is a declared record: its description and files are read-only.')),
+                default => $this->fail(403, 'forbidden', __('You do not have permission to move this description there.')),
+            };
         }
 
         $oldFonds = $this->fondsOf($id);
@@ -96,6 +87,8 @@ class TreeMoveService
             }
             $this->placeAt($id, $newParentId, $position);
         });
+
+        Description\MoveDescription::changed($id, $newParentId);
 
         $newPosition = (int) array_search($id, $this->childIds($newParentId), true);
 

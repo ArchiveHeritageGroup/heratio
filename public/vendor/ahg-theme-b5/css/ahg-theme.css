@@ -152,7 +152,31 @@
   color: var(--ahg-danger);
 }
 
-/* Actions section */
+/* Actions section.
+   Edit-form action bars are a light band with outline buttons. custom.css
+   paints every "#content section" white (!important, 1,0,1), which beats the
+   generated ".actions" colour, so the bar colour is set here at 1,1,1. The
+   bundle's 'input[type="submit"]' rule (0,1,1, white text) beats the generated
+   ".atom-btn-outline-success" (0,1,0), leaving a white Save on a white bar;
+   ".btn.atom-btn-outline-success" (0,2,0) restores the outline look. All
+   colours are theme variables, so the Themes settings still drive them. */
+#content section.actions {
+  background-color: var(--ahg-light) !important;
+}
+.btn.atom-btn-outline-success,
+.btn.btn-outline-success {
+  color: var(--ahg-success-strong, color-mix(in srgb, var(--ahg-success) 60%, #000)) !important;
+  border-color: var(--ahg-success) !important;
+  background: transparent !important;
+}
+.btn.atom-btn-outline-success:hover,
+.btn.atom-btn-outline-success:focus,
+.btn.btn-outline-success:hover,
+.btn.btn-outline-success:focus {
+  color: var(--ahg-text-white, #fff) !important;
+  background: var(--ahg-success-strong, color-mix(in srgb, var(--ahg-success) 60%, #000)) !important;
+}
+
 #editForm section.actions {
   background: var(--ahg-light);
   padding: 1rem 1.25rem;

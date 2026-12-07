@@ -4,6 +4,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/metadata-export')->middleware(['web', 'auth', 'admin'])->group(function () {
     Route::get('/bulk', [\AhgMetadataExport\Controllers\MetadataExportController::class, 'bulk'])->name('ahgmetadataexport.bulk');
+    // The bulk page form submits here (POST + CSRF). EAG exports the chosen
+    // repository, EAC-F exports every function; both come back as a ZIP.
+    Route::post('/bulk', [\AhgMetadataExport\Controllers\MetadataExportController::class, 'bulkExport'])->name('ahgmetadataexport.bulk.export');
     Route::get('/index', [\AhgMetadataExport\Controllers\MetadataExportController::class, 'index'])->name('ahgmetadataexport.index');
     Route::get('/preview', [\AhgMetadataExport\Controllers\MetadataExportController::class, 'preview'])->name('ahgmetadataexport.preview');
 

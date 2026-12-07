@@ -36,6 +36,11 @@ abstract class TestCase extends BaseTestCase
     protected function tearDown(): void
     {
         \AhgCore\Services\AclService::forgetUser();
+        // Settings and tenant lookups also live in statics. A test that turns
+        // tenant mode on rolls its rows back, but the cached "on" stayed for
+        // every later test in the process (403/404 far away from the cause).
+        \AhgCore\Services\AhgSettingsService::clearCache();
+        \AhgCore\Support\TenantScope::flush();
 
         parent::tearDown();
 

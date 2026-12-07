@@ -875,21 +875,9 @@ class DiscoveryController extends Controller
     // =====================================================================
 
     /**
-     * #1367 - active multi-tenant repository scope (null when not enforced / admin
-     * / single-tenant). Mirrors ahg-search's ElasticsearchService so discovery
-     * can't surface another tenant's records on a multi-tenant install.
-     */
-    private function tenantRepoId(): ?int
-    {
-        return class_exists(\AhgCore\Support\TenantScope::class)
-            ? \AhgCore\Support\TenantScope::getActiveRepoId()
-            : null;
-    }
-
-    /**
      * #1367 - shared ES filter clauses for IO queries: guest published-only
-     * (publicationStatusId 160) + the active tenant (repository.id), matching
-     * ahg-search's field names on the qubitinformationobject index.
+     * (publicationStatusId 160) + the active tenant, matching ahg-search's
+     * field names on the qubitinformationobject index.
      */
     private function esBaseFilters(): array
     {
@@ -897,14 +885,16 @@ class DiscoveryController extends Controller
         if (! \AhgCore\Services\MediaProtection::isStaff()) {
             $filters[] = ['term' => ['publicationStatusId' => 160]];
             // Restricted records (ICIP, ODRL, embargo, classification) are left out for non-staff.
-            // Audit H-27: an ES ids filter needs the PHP list, tenant included.
-            $restricted = app(\AhgCore\Services\DisclosureGate::class)->allRestrictedIds();
+            $restricted = app(\AhgCore\Services\DisclosureGate::class)->restrictedIds();
             if ($restricted) {
                 $filters[] = ['bool' => ['must_not' => [['ids' => ['values' => array_map('strval', array_values($restricted))]]]]];
             }
         }
-        if (($repoId = $this->tenantRepoId()) !== null) {
-            $filters[] = ['term' => ['repository.id' => $repoId]];
+        // Audit H-27: the tenant by its subtree roots, the same clause
+        // ahg-search uses. The old repository.id term hid every description
+        // below a tenant's own fonds, since only top levels carry a repository.
+        if ($tenant = app(\AhgSearch\Services\ElasticsearchService::class)->tenantIoFilter()) {
+            $filters[] = $tenant;
         }
 
         return $filters;
@@ -934,10 +924,9 @@ class DiscoveryController extends Controller
             });
         }
 
-        // #1367 - multi-tenant scope: restrict to the active tenant's repository.
-        if (($repoId = $this->tenantRepoId()) !== null) {
-            $base->where('io.repository_id', $repoId);
-        }
+        // #1367 - multi-tenant scope, through each record's inherited
+        // repository (a bare io.repository_id hid every child of a fonds).
+        \AhgCore\Support\TenantScope::apply($base, 'io.repository_id');
 
         $total = (clone $base)->count();
         $results = $base->select('io.id', 'io.identifier', I18nFallback::col('ioi', 'title', 'label'), 'slug.slug',
@@ -1228,7 +1217,7 @@ class DiscoveryController extends Controller
                             ],
                         ]],
                         // Guests: published-only (publicationStatusId 160); + active
-                        // tenant (repository.id) - mirrors ahg-search's
+                        // tenant - mirrors ahg-search's
                         // ElasticsearchService so discovery can't leak drafts or
                         // cross-tenant records (#1367).
                         'filter' => $this->esBaseFilters(),
@@ -1327,7 +1316,7 @@ class DiscoveryController extends Controller
                     'bool' => [
                         'should' => $should,
                         'minimum_should_match' => 1,
-                        // Guests: published-only + active tenant (repository.id),
+                        // Guests: published-only + active tenant,
                         // mirroring ahg-search (#1367).
                         'filter' => $this->esBaseFilters(),
                     ],

@@ -73,6 +73,23 @@ class OaiPmhController extends Controller
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
     }
 
+    /**
+     * Domain part of oai:{id}:{record}, the same rule as the main /oai
+     * provider: the oai_repository_identifier setting, then
+     * config('oai.repository_identifier') (OAI_REPOSITORY_IDENTIFIER, else
+     * the APP_URL host). Never the request Host header, which changed with
+     * the name or address a harvester used.
+     */
+    private function repositoryIdentifier(): string
+    {
+        $v = DB::table('setting as s')
+            ->join('setting_i18n as si', 'si.id', '=', 's.id')
+            ->where('s.scope', 'oai')->where('s.name', 'oai_repository_identifier')->where('si.culture', 'en')
+            ->value('si.value');
+
+        return (string) (($v !== null && $v !== '') ? $v : (config('oai.repository_identifier') ?: 'localhost'));
+    }
+
     // ----- Verbs ---------------------------------------------------
 
     private function identify(string $base): string
@@ -81,7 +98,7 @@ class OaiPmhController extends Controller
             ->join('object as o', 'io.id', '=', 'o.id')
             ->min('o.created_at');
         $earliest = $earliest ? gmdate('Y-m-d\TH:i:s\Z', strtotime($earliest)) : '1970-01-01T00:00:00Z';
-        $host = parse_url($base, PHP_URL_HOST) ?: 'openric';
+        $host = htmlspecialchars($this->repositoryIdentifier(), ENT_XML1);
         $admin = htmlspecialchars((config('ahg-env.openric_admin_email') ?? 'admin@' . $host), ENT_XML1);
         $name = htmlspecialchars((config('ahg-env.openric_repository_name') ?? 'OpenRiC Reference API'), ENT_XML1);
 
@@ -216,7 +233,7 @@ XML;
 
         if ($rows->isEmpty()) $this->oaiError('noRecordsMatch', 'No records match the query.');
 
-        $host = parse_url($request->url(), PHP_URL_HOST) ?: 'openric';
+        $host = $this->repositoryIdentifier();
         $items = '';
         foreach ($rows as $r) {
             $identifier = "oai:{$host}:{$r->id}";
@@ -278,7 +295,7 @@ XML;
             ->first();
         if (!$row) $this->oaiError('idDoesNotExist', "Record {$id} not found.");
 
-        $host = parse_url($request->url(), PHP_URL_HOST) ?: 'openric';
+        $host = $this->repositoryIdentifier();
         $identifier = "oai:{$host}:{$row->id}";
         $datestamp = gmdate('Y-m-d\TH:i:s\Z', strtotime($row->updated_at ?? 'now'));
         $meta = $this->renderMetadata($row, $prefix);

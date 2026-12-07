@@ -99,6 +99,16 @@ A description with images below it shows a strip of up to 10 of them on its page
 
 Use `/<slug>/move`. The MPTT lft/rgt of the entire subtree is recalculated server-side. Cheap for small subtrees, costly (~seconds) for fonds with thousands of descendants - runs as a background job for very large moves.
 
+### Publish or withdraw
+
+Open the record's publication status page (`/<slug>/update-status`), choose Published or Draft and save.
+
+A description is only published once it has a **title** and a **level of description**. If either is missing, nothing changes and the page tells you which one to add. The API applies the same rule.
+
+Tick "Update descendants" to change the records below it in one go. When you publish this way, every complete record underneath is published and any record still missing a title or level is left as a draft. A yellow notice tells you how many were skipped and names the first ten, so you can finish them and publish again.
+
+Setting a record back to Draft is never blocked. With "Update descendants" ticked, every record below it goes back to Draft too, complete or not.
+
 ---
 
 ## Sidebar plugin extensions

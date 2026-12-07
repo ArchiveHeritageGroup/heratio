@@ -30,6 +30,8 @@ If you track `main` rather than tags, `git pull --ff-only` does the same job. Th
 
 An overlay install over an AtoM database upgrades the same way. Heratio only adds its own tables and columns, so AtoM data is untouched.
 
+For a server you set up fresh, consider the release-folder mode of `deploy/sbin/heratio-deploy.sh` instead of updating the checkout in place. Each update is built in its own folder, the web server cannot change the code, a failed build or migration never reaches the live site, and `--rollback` goes back in one step. Setup is in `docs/ops/install-upgrade-runbook.md`, section B2a.
+
 ## 3. Docker
 
 Set the version you want in `.env.docker` and restart the stack:

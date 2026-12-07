@@ -1,0 +1,467 @@
+{
+    "dacs": {
+        "preview_collection": [
+            {
+                "record_identifier": "H25-IMP-A",
+                "reference_code": "referenceCode a",
+                "matched_io_id": "@ioA",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "reference_code": "referenceCode a",
+                    "name_and_location": "nameAndLocation a",
+                    "title_dacs": "title a",
+                    "date_dacs": "date a"
+                }
+            },
+            {
+                "record_identifier": "heratio-io-@ioB",
+                "reference_code": "referenceCode b",
+                "matched_io_id": "@ioB",
+                "will_update": true,
+                "will_create_sidecar": false,
+                "warnings": [],
+                "fields": {
+                    "reference_code": "referenceCode b",
+                    "name_and_location": "nameAndLocation b",
+                    "title_dacs": "title b",
+                    "date_dacs": "date b"
+                }
+            },
+            {
+                "record_identifier": "NO-SUCH-RECORD",
+                "reference_code": "referenceCode x",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "no information_object row matches recordIdentifier or referenceCode"
+                ],
+                "fields": {
+                    "reference_code": "referenceCode x",
+                    "name_and_location": "nameAndLocation x",
+                    "title_dacs": "title x",
+                    "date_dacs": "date x"
+                }
+            },
+            {
+                "record_identifier": "",
+                "reference_code": "referenceCode blank",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "no information_object row matches recordIdentifier or referenceCode"
+                ],
+                "fields": {
+                    "reference_code": "referenceCode blank",
+                    "name_and_location": "nameAndLocation blank",
+                    "title_dacs": "title blank",
+                    "date_dacs": "date blank"
+                }
+            }
+        ],
+        "preview_bare": [
+            {
+                "record_identifier": "H25-IMP-C",
+                "reference_code": "referenceCode bare",
+                "matched_io_id": "@ioC",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "reference_code": "referenceCode bare",
+                    "name_and_location": "nameAndLocation bare",
+                    "title_dacs": "title bare",
+                    "date_dacs": "date bare"
+                }
+            }
+        ],
+        "preview_single": [
+            {
+                "record_identifier": "H25-IMP-A",
+                "reference_code": "referenceCode single",
+                "matched_io_id": "@ioA",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "reference_code": "referenceCode single",
+                    "name_and_location": "nameAndLocation single",
+                    "title_dacs": "title single",
+                    "date_dacs": "date single"
+                }
+            }
+        ],
+        "preview_malformed": [],
+        "preview_empty_root": [],
+        "commit_collection": [
+            {
+                "record_identifier": "H25-IMP-A",
+                "reference_code": "referenceCode a",
+                "matched_io_id": "@ioA",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "reference_code": "referenceCode a",
+                    "name_and_location": "nameAndLocation a",
+                    "title_dacs": "title a",
+                    "date_dacs": "date a"
+                },
+                "upserted": true
+            },
+            {
+                "record_identifier": "heratio-io-@ioB",
+                "reference_code": "referenceCode b",
+                "matched_io_id": "@ioB",
+                "will_update": true,
+                "will_create_sidecar": false,
+                "warnings": [],
+                "fields": {
+                    "reference_code": "referenceCode b",
+                    "name_and_location": "nameAndLocation b",
+                    "title_dacs": "title b",
+                    "date_dacs": "date b"
+                },
+                "upserted": true
+            },
+            {
+                "record_identifier": "NO-SUCH-RECORD",
+                "reference_code": "referenceCode x",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "no information_object row matches recordIdentifier or referenceCode"
+                ],
+                "fields": {
+                    "reference_code": "referenceCode x",
+                    "name_and_location": "nameAndLocation x",
+                    "title_dacs": "title x",
+                    "date_dacs": "date x"
+                }
+            },
+            {
+                "record_identifier": "",
+                "reference_code": "referenceCode blank",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "no information_object row matches recordIdentifier or referenceCode"
+                ],
+                "fields": {
+                    "reference_code": "referenceCode blank",
+                    "name_and_location": "nameAndLocation blank",
+                    "title_dacs": "title blank",
+                    "date_dacs": "date blank"
+                }
+            }
+        ],
+        "commit_single_again": [
+            {
+                "record_identifier": "H25-IMP-A",
+                "reference_code": "referenceCode single",
+                "matched_io_id": "@ioA",
+                "will_update": true,
+                "will_create_sidecar": false,
+                "warnings": [],
+                "fields": {
+                    "reference_code": "referenceCode single",
+                    "name_and_location": "nameAndLocation single",
+                    "title_dacs": "title single",
+                    "date_dacs": "date single"
+                },
+                "upserted": true
+            }
+        ],
+        "commit_writable": [
+            {
+                "record_identifier": "H25-IMP-C",
+                "reference_code": "",
+                "matched_io_id": "@ioC",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": [],
+                "upserted": true
+            },
+            {
+                "record_identifier": "H25-IMP-A",
+                "reference_code": "",
+                "matched_io_id": "@ioA",
+                "will_update": true,
+                "will_create_sidecar": false,
+                "warnings": [],
+                "fields": {
+                    "publication_note": "PN"
+                },
+                "upserted": true
+            }
+        ],
+        "sidecar": [
+            {
+                "information_object_id": "@ioA",
+                "publication_note": "PN",
+                "created_at": "set",
+                "updated_at": "set",
+                "reference_code": "referenceCode single",
+                "name_and_location": "nameAndLocation single",
+                "title_dacs": "title single",
+                "date_dacs": "date single",
+                "dacs_rules": "DACS 2013"
+            },
+            {
+                "information_object_id": "@ioB",
+                "created_at": "fixture",
+                "updated_at": "set",
+                "reference_code": "referenceCode b",
+                "name_and_location": "nameAndLocation b",
+                "title_dacs": "title b",
+                "date_dacs": "date b",
+                "dacs_rules": "DACS 2013"
+            },
+            {
+                "information_object_id": "@ioC",
+                "created_at": "set",
+                "updated_at": "set",
+                "dacs_rules": "DACS 2013"
+            }
+        ]
+    },
+    "rad": {
+        "preview_collection": [
+            {
+                "identifier": "H25-IMP-A",
+                "matched_io_id": "@ioA",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "title_proper": "titleProper a",
+                    "parallel_title": "parallelTitle a",
+                    "other_title_info": "otherTitleInformation a",
+                    "statements_of_responsibility": "statementsOfResponsibility a",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            },
+            {
+                "identifier": "heratio-io-@ioB",
+                "matched_io_id": "@ioB",
+                "will_update": true,
+                "will_create_sidecar": false,
+                "warnings": [],
+                "fields": {
+                    "title_proper": "titleProper b",
+                    "parallel_title": "parallelTitle b",
+                    "other_title_info": "otherTitleInformation b",
+                    "statements_of_responsibility": "statementsOfResponsibility b",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            },
+            {
+                "identifier": "NO-SUCH-RECORD",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "no information_object row matches identifier \"NO-SUCH-RECORD\""
+                ],
+                "fields": {
+                    "title_proper": "titleProper x",
+                    "parallel_title": "parallelTitle x",
+                    "other_title_info": "otherTitleInformation x",
+                    "statements_of_responsibility": "statementsOfResponsibility x",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            },
+            {
+                "identifier": "",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "identifier element missing or empty; record skipped"
+                ],
+                "fields": {
+                    "title_proper": "titleProper blank",
+                    "parallel_title": "parallelTitle blank",
+                    "other_title_info": "otherTitleInformation blank",
+                    "statements_of_responsibility": "statementsOfResponsibility blank",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            }
+        ],
+        "preview_bare": [
+            {
+                "identifier": "H25-IMP-C",
+                "matched_io_id": "@ioC",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "title_proper": "titleProper bare",
+                    "parallel_title": "parallelTitle bare",
+                    "other_title_info": "otherTitleInformation bare",
+                    "statements_of_responsibility": "statementsOfResponsibility bare",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            }
+        ],
+        "preview_single": [
+            {
+                "identifier": "H25-IMP-A",
+                "matched_io_id": "@ioA",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "title_proper": "titleProper single",
+                    "parallel_title": "parallelTitle single",
+                    "other_title_info": "otherTitleInformation single",
+                    "statements_of_responsibility": "statementsOfResponsibility single",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            }
+        ],
+        "preview_malformed": [],
+        "preview_empty_root": [],
+        "commit_collection": [
+            {
+                "identifier": "H25-IMP-A",
+                "matched_io_id": "@ioA",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": {
+                    "title_proper": "titleProper a",
+                    "parallel_title": "parallelTitle a",
+                    "other_title_info": "otherTitleInformation a",
+                    "statements_of_responsibility": "statementsOfResponsibility a",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                },
+                "upserted": true
+            },
+            {
+                "identifier": "heratio-io-@ioB",
+                "matched_io_id": "@ioB",
+                "will_update": true,
+                "will_create_sidecar": false,
+                "warnings": [],
+                "fields": {
+                    "title_proper": "titleProper b",
+                    "parallel_title": "parallelTitle b",
+                    "other_title_info": "otherTitleInformation b",
+                    "statements_of_responsibility": "statementsOfResponsibility b",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                },
+                "upserted": true
+            },
+            {
+                "identifier": "NO-SUCH-RECORD",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "no information_object row matches identifier \"NO-SUCH-RECORD\""
+                ],
+                "fields": {
+                    "title_proper": "titleProper x",
+                    "parallel_title": "parallelTitle x",
+                    "other_title_info": "otherTitleInformation x",
+                    "statements_of_responsibility": "statementsOfResponsibility x",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            },
+            {
+                "identifier": "",
+                "matched_io_id": null,
+                "will_update": false,
+                "will_create_sidecar": false,
+                "warnings": [
+                    "identifier element missing or empty; record skipped"
+                ],
+                "fields": {
+                    "title_proper": "titleProper blank",
+                    "parallel_title": "parallelTitle blank",
+                    "other_title_info": "otherTitleInformation blank",
+                    "statements_of_responsibility": "statementsOfResponsibility blank",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                }
+            }
+        ],
+        "commit_single_again": [
+            {
+                "identifier": "H25-IMP-A",
+                "matched_io_id": "@ioA",
+                "will_update": true,
+                "will_create_sidecar": false,
+                "warnings": [],
+                "fields": {
+                    "title_proper": "titleProper single",
+                    "parallel_title": "parallelTitle single",
+                    "other_title_info": "otherTitleInformation single",
+                    "statements_of_responsibility": "statementsOfResponsibility single",
+                    "date_of_descriptions": "2026-01-01",
+                    "level_of_detail": "Full"
+                },
+                "upserted": true
+            }
+        ],
+        "commit_writable": [
+            {
+                "identifier": "H25-IMP-C",
+                "matched_io_id": "@ioC",
+                "will_update": false,
+                "will_create_sidecar": true,
+                "warnings": [],
+                "fields": [],
+                "upserted": true
+            }
+        ],
+        "sidecar": [
+            {
+                "information_object_id": "@ioA",
+                "created_at": "set",
+                "updated_at": "set",
+                "title_proper": "titleProper single",
+                "parallel_title": "parallelTitle single",
+                "other_title_info": "otherTitleInformation single",
+                "statements_of_responsibility": "statementsOfResponsibility single",
+                "rules_or_conventions": "RAD",
+                "date_of_descriptions": "2026-01-01",
+                "level_of_detail": "Full"
+            },
+            {
+                "information_object_id": "@ioB",
+                "created_at": "fixture",
+                "updated_at": "set",
+                "title_proper": "titleProper b",
+                "parallel_title": "parallelTitle b",
+                "other_title_info": "otherTitleInformation b",
+                "statements_of_responsibility": "statementsOfResponsibility b",
+                "rules_or_conventions": "RAD",
+                "date_of_descriptions": "2026-01-01",
+                "level_of_detail": "Full"
+            },
+            {
+                "information_object_id": "@ioC",
+                "created_at": "set",
+                "updated_at": "set",
+                "rules_or_conventions": "RAD"
+            }
+        ]
+    }
+}

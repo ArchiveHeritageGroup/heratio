@@ -168,6 +168,27 @@ class RepositoryScopedAclTest extends TestCase
         $this->assertTrue(AclService::hasPermission($u, 'delete', $this->topA));
     }
 
+    public function test_record_deny_beats_a_global_grant_without_repository_rules(): void
+    {
+        $g = (int) DB::table('acl_group')->insertGetId(['parent_id' => 99, 'source_culture' => 'en', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('acl_permission')->insert([
+            'group_id' => $g, 'object_id' => $this->topB, 'action' => 'update', 'grant_deny' => 0,
+            'created_at' => now(), 'updated_at' => now(), 'serial_number' => 0,
+        ]);
+        $ed = $this->user([101, $g])->id;
+        $this->assertFalse(AclService::hasPermission($ed, 'update', $this->topB), 'group record deny wins over editor grant');
+        $this->assertTrue(AclService::hasPermission($ed, 'update', $this->topA));
+        $this->assertTrue(AclService::hasPermission($ed, 'delete', $this->topB), 'deny is for update only');
+
+        $ed2 = $this->user([101])->id;
+        DB::table('acl_permission')->insert([
+            'user_id' => $ed2, 'object_id' => $this->topA, 'action' => null, 'grant_deny' => 0,
+            'created_at' => now(), 'updated_at' => now(), 'serial_number' => 0,
+        ]);
+        $this->assertFalse(AclService::hasPermission($ed2, 'delete', $this->topA), 'user record deny for all actions');
+        $this->assertTrue(AclService::hasPermission($ed2, 'delete', $this->topB));
+    }
+
     public function test_routes_refuse_outside_and_admit_inside(): void
     {
         $this->actingAs($this->user([$this->scopedGroup]));

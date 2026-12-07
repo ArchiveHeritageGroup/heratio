@@ -160,6 +160,19 @@ Heratio automatically updates individual documents in Elasticsearch when records
 - If using Elasticsearch with authentication (X-Pack), configure credentials in `.env`
 - The `heratio_` prefix prevents accidental cross-application data leakage
 
+### Multi-tenant installs: the tenant filter
+
+When multi-tenancy is enforced, search keeps each user inside their own tenant. A description belongs to the repository of its nearest level that has one, usually the fonds, so the filter sends the tenant's top-level descriptions and matches them against each document's own id and its indexed `ancestors` field. A fonds moved to another repository takes its whole subtree with it at once, without a reindex.
+
+This needs the `ancestors` field in the description index. An index built before that field existed still works safely: Heratio reads the index mapping (cached for ten minutes) and, when `ancestors` is missing or the index cannot be asked, falls back to the older filter, which sends the id of every record outside the tenant. That older filter is slow on a large catalogue and stops working past 65,536 records outside the tenant, so after upgrading a multi-tenant install, rebuild the description index once:
+
+```bash
+cd /path/to/heratio
+sudo -u www-data php artisan ahg:es-reindex --index=informationobject
+```
+
+Records under confidentiality restrictions (ICIP, rights policies, embargoes, security classification) are still left out by id, because those restrictions change without a record being saved and a flag in the index would go stale. That list is normally small.
+
 ---
 
 *Part of the Heratio AHG Framework*

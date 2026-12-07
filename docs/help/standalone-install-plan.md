@@ -128,10 +128,16 @@ The convention:
 Single entry point for a fresh install. Idempotent - safe to re-run.
 
 ```
-bin/install [--domain=<host>] [--admin-email=<email>] [--admin-password=<pw>]
+bin/install [--domain=<host>] [--admin-email=<email>] [--admin-password-stdin]
             [--storage-path=<path>] [--skip-es] [--skip-nginx]
             [--non-interactive]
 ```
+
+Passwords are never given on the command line: the admin password comes from
+standard input (`--admin-password-stdin`) or `HERATIO_ADMIN_PASSWORD`, and the MySQL
+and search passwords from `HERATIO_DB_PASS` / `HERATIO_ES_PASS`. A generated admin
+password goes to a root-only file, not the screen. See
+`docs/standalone-install-howto.md` for the exact commands.
 
 Stages, in order:
 

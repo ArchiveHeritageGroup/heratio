@@ -56,6 +56,9 @@ class SruController extends Controller
         if ($query === '') {
             return $this->diagnostic('mandatoryParameterNotSupplied', 'query', $version);
         }
+        if (! SruService::supportsSchema($recordSchema)) {
+            return $this->diagnostic('unknownSchemaForRetrieval', $recordSchema, $version);
+        }
 
         $start = microtime(true);
         $result = $this->sru->searchRetrieve($query, $startRecord, $maximumRecords, $recordSchema);
@@ -127,10 +130,14 @@ class SruController extends Controller
             'unsupportedOperation' => 4,
             'mandatoryParameterNotSupplied' => 7,
             'queryFeatureUnsupported' => 10, // only raised for CQL parse errors: "Query syntax error"
+            'unknownSchemaForRetrieval' => 66,
         ][$code] ?? 1;
+        $message = [
+            'unknownSchemaForRetrieval' => 'Unknown schema for retrieval',
+        ][$code] ?? $code;
         $body .= '<uri>info:srw/diagnostic/1/' . $number . '</uri>';
         $body .= '<details>' . htmlspecialchars($details, ENT_XML1) . '</details>';
-        $body .= '<message>' . htmlspecialchars($code, ENT_XML1) . '</message>';
+        $body .= '<message>' . htmlspecialchars($message, ENT_XML1) . '</message>';
         $body .= '</diagnostic></diagnostics>';
         $body .= '</searchRetrieveResponse>';
         return $this->xml($body);

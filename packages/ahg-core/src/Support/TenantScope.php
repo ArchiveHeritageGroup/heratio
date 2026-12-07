@@ -132,13 +132,78 @@ class TenantScope
     }
 
     /**
+     * Audit H-27: the active tenant as a handful of subtree roots, for the
+     * Elasticsearch filter (AhgSearch\Services\TenantQueryBuilder), which
+     * matches them against each document's own id and its indexed
+     * `ancestors`. Null when unscoped.
+     *
+     * A record belongs to the repository of its nearest ancestor-or-self
+     * that has one, so the tenant is: inside a `roots` subtree and not inside
+     * one of that root's `holes` (another repository's record nested in it).
+     * A record of this tenant nested inside a hole is a root of its own, so
+     * the rule is exact at any nesting depth. `orphans` are other
+     * repositories' anchors with no nested-set bounds: their place cannot be
+     * read from lft, so they are excluded everywhere (fail closed).
+     *
+     * Read live from the anchors (records that carry a repository_id; usually
+     * only top-level descriptions), so a fonds given to another repository
+     * moves its whole subtree at once without a reindex.
+     *
+     * @return array{roots: int[], holes: array<int, int[]>, orphans: int[]}|null
+     */
+    public static function searchAnchors(): ?array
+    {
+        $repoId = self::getActiveRepoId();
+        if ($repoId === null) {
+            return null;
+        }
+        $out = ['roots' => [], 'holes' => [], 'orphans' => []];
+        if ($repoId <= 0) {
+            return $out; // fail closed: no roots, nothing matches
+        }
+        $anchors = DB::table('information_object')
+            ->whereNotNull('repository_id')->where('id', '<>', 1)
+            ->orderBy('lft')->get(['id', 'lft', 'rgt', 'repository_id']);
+
+        $stack = []; // [rgt, repository_id, group root id]
+        foreach ($anchors as $a) {
+            $id = (int) $a->id;
+            $mine = (int) $a->repository_id === $repoId;
+            if ($a->lft === null || $a->rgt === null) {
+                if ($mine) {
+                    $out['roots'][] = $id;
+                } else {
+                    $out['orphans'][] = $id;
+                }
+
+                continue;
+            }
+            while ($stack && end($stack)[0] < (int) $a->lft) {
+                array_pop($stack);
+            }
+            $parent = $stack ? end($stack) : null;
+            $parentMine = $parent !== null && $parent[1] === $repoId;
+            $group = null;
+            if ($mine && ! $parentMine) {
+                $out['roots'][] = $group = $id;
+            } elseif ($mine) {
+                $group = $parent[2]; // redundant: already inside one of ours
+            } elseif ($parentMine) {
+                $out['holes'][$parent[2]][] = $id;
+            }
+            $stack[] = [(int) $a->rgt, (int) $a->repository_id, $group];
+        }
+
+        return $out;
+    }
+
+    /**
      * Record ids outside the active tenant (empty when no scoping applies).
      *
-     * Audit H-27: a full id list, so only for consumers that need one in PHP
-     * - today the Elasticsearch ids filter (the index has no live inherited-
-     * repository field; its lft goes stale as the nested set shifts) and
-     * DisclosureGate::allRestrictedIds(). SQL queries use excludeOutside(),
-     * single ids isOutside()/outsideAmong().
+     * Audit H-27: a full id list, so only for the Elasticsearch fallback on
+     * an index built before `ancestors` was indexed (see searchAnchors() for
+     * the normal path). SQL queries use excludeOutside(), single ids
+     * isOutside()/outsideAmong().
      *
      * @return int[]
      */

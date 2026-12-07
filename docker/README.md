@@ -31,6 +31,14 @@ First boot runs `docker/init.sh` which:
 5. Creates an admin user
 6. Drops + recreates the `heratio_*` Elasticsearch indices
 
+Before any of that it checks the settings it puts into SQL and `.env`: `DB_HOST`,
+`DB_PORT`, `DB_USERNAME`, `DB_DATABASE` and `ADMIN_EMAIL` may only hold the characters
+those values normally use, and no password may contain a line break. A bad value stops
+the container with a message naming the setting (never its value). The DB password
+reaches `mysql` through a private option file, not the command line, and passwords with
+spaces, `#` or quotes are written to `.env` correctly quoted. A DB password may not
+contain both a single and a double quote.
+
 A marker at `/var/lib/heratio-state/.heratio-installed` makes subsequent boots skip the
 schema/seed work - they only re-run pass-2 (idempotent) and check the search index.
 
@@ -65,8 +73,9 @@ rm ./heratio.env
 generated finding aids, and the install's signing key in `storage/private/keys`)
 live on their own `heratio-private` volume at `storage/private`, so a rebuild
 keeps them. Before 1.172.7 the signing key sat inside the container, so each
-rebuild made a new one; the first start on 1.172.7 makes one more, and from then
-on it stays. Old public keys stay in the database, so older receipts still check. It is not the uploads volume, which
+rebuild made a new one. Since 1.172.9 the first start moves a key left in
+`storage/keys` onto the private volume (keeping its key id) or makes a new one,
+and from then on it stays. Signing keys are no longer copied into the image. Old public keys stay in the database, so older receipts still check. It is not the uploads volume, which
 the web server serves. A stack made before this volume existed kept those files
 inside the container, and recreating it loses them. Copy them out first, then
 back in once the new container is up:

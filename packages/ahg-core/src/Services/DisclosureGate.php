@@ -215,8 +215,9 @@ class DisclosureGate
      * Audit H-27: another tenant's records are NOT in this list any more (it
      * held every out-of-tenant id). Tenant scope is applied by
      * excludeRestricted() (SQL predicate), allows(), isRestricted() and
-     * filterIds(); a consumer that needs a PHP list with the tenant included
-     * (an Elasticsearch ids filter) takes allRestrictedIds().
+     * filterIds(); an Elasticsearch query takes the tenant from
+     * AhgSearch\Services\ElasticsearchService::tenantIoFilter() (indexed
+     * `ancestors`, not an id list) alongside this list.
      *
      * @return int[]
      */
@@ -233,19 +234,6 @@ class DisclosureGate
         }
 
         return $this->restricted = array_keys($ids);
-    }
-
-    /**
-     * restrictedIds() plus every record outside the active tenant
-     * (GHSA-fqxh-fv8c-mq23) - a full PHP list, for Elasticsearch filters only.
-     *
-     * @return int[]
-     */
-    public function allRestrictedIds(): array
-    {
-        $tenant = \AhgCore\Support\TenantScope::outsideIds();
-
-        return $tenant === [] ? $this->restrictedIds() : array_values(array_unique(array_merge($this->restrictedIds(), $tenant)));
     }
 
     /** Is this one record restricted (confidentiality or another tenant's)? */

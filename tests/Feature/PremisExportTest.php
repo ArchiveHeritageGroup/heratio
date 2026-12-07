@@ -5,9 +5,9 @@
  * /admin/metadata-export/premis and the preservation module's
  * PremisXmlSerializer behind `php artisan premis:export`) are well-formed,
  * carry a file object with fixity taken from the digital object, and pass
- * the PREMIS schema copy shipped in ahg-preservation. That copy is a
- * permissive stand-in for the official LoC schema (see its header), so this
- * checks structure, not full PREMIS conformance.
+ * the official Library of Congress PREMIS 3.0 schema (premis-v3-0.xsd,
+ * vendored under ahg-preservation/resources/schemas/upstream so validation
+ * runs offline).
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -44,7 +44,7 @@ class PremisExportTest extends TestCase
 
     private const NS = 'http://www.loc.gov/premis/v3';
 
-    private const XSD = __DIR__.'/../../packages/ahg-preservation/resources/schemas/premis-3-0.xsd';
+    private const XSD = __DIR__.'/../../packages/ahg-preservation/resources/schemas/upstream/premis-v3-0.xsd';
 
     private const SHA = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
 
@@ -131,5 +131,18 @@ class PremisExportTest extends TestCase
         $xp = $this->load($xml);
         $this->assertFileObjectWithFixity($xp);
         $this->assertSame(1.0, $xp->evaluate('count(/p:premis/p:object[@xsi:type="premis:intellectualEntity"])'));
+        $this->assertSame('PREMIS fixture', $xp->evaluate('string(/p:premis/p:object[@xsi:type="premis:intellectualEntity"]/p:significantProperties[p:significantPropertiesType="title"]/p:significantPropertiesValue)'));
+    }
+
+    public function test_validation_uses_the_official_loc_schema(): void
+    {
+        $xsd = file_get_contents(self::XSD);
+        $this->assertStringContainsString('targetNamespace="http://www.loc.gov/premis/v3"', $xsd);
+        $this->assertStringContainsString('name="significantPropertiesType"', $xsd, 'the full LoC schema, not a stand-in');
+        // An empty significantProperties is invalid PREMIS 3 and must be reported.
+        $bad = '<premis:premis xmlns:premis="'.self::NS.'" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.0">'
+            .'<premis:object xsi:type="premis:intellectualEntity"><premis:objectIdentifier><premis:objectIdentifierType>t</premis:objectIdentifierType>'
+            .'<premis:objectIdentifierValue>1</premis:objectIdentifierValue></premis:objectIdentifier><premis:significantProperties/></premis:object></premis:premis>';
+        $this->assertNotSame([], app(PremisXmlSerializer::class)->validate($bad));
     }
 }

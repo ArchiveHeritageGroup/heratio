@@ -828,7 +828,7 @@ The granular per-entity AtoM CSV importers are consolidated into the CLI import 
 
 | Command | Description |
 |---------|-------------|
-| `heratio:import:csv` | Import CSV data via the Heratio CLI |
+| `heratio:import:csv` | Import CSV data (same as `ahg:csv-import`) |
 | `ahg:csv-import` | CSV import (ISAD(G) archives sector) |
 | `ahg:ead-import` | Bulk EAD/XML import (EAD2002, EAD3) |
 | `ahg:load-digital-objects` | Batch load digital objects under a parent IO |
@@ -907,7 +907,7 @@ The granular per-entity AtoM CSV importers are consolidated into the CLI import 
 
 | Command | Description |
 |---------|-------------|
-| `heratio:jobs:worker` | Process Heratio's built-in job queue |
+| `heratio:jobs:worker` | Retired: background jobs run on `php artisan queue:work` |
 
 ---
 

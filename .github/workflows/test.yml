@@ -107,6 +107,15 @@ jobs:
       - name: Form field check (#1481 - no NEW unconsumed form fields)
         run: php tools/scan-form-fields.php --check
 
+      # Audit H-26. The largest controllers and services may not grow: each
+      # file over 1,000 lines or a cyclomatic estimate of 150 is recorded in
+      # tools/complexity-baseline.txt and fails here if it grows past it (2%
+      # slack for fixes), and no other file may cross the threshold. Shrink a
+      # hotspot by moving one behaviour into a tested service, then run
+      # `php tools/complexity.php --tighten`. Repo-only, no Composer packages.
+      - name: Complexity check (H-26 - hotspots may not grow)
+        run: php tools/complexity.php --check
+
   # #48 security gates: gitleaks (fail) + composer audit (warn) + npm audit (fail at high+).
   # The 2026-04-30 credential leak (Merlot@123 et al.) is the motivation here -
   # gitleaks would have caught the secret before it landed in git history.

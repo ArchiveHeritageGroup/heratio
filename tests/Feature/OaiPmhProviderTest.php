@@ -159,6 +159,30 @@ class OaiPmhProviderTest extends TestCase
         $this->oaiSetting('resumption_token_limit', (string) $size);
     }
 
+    public function test_repository_identifier_comes_from_config_not_the_request_host(): void
+    {
+        $this->oaiSetting('oai_repository_identifier', '');
+        // With no env override the default is the APP_URL host.
+        if (! env('OAI_REPOSITORY_IDENTIFIER')) {
+            $this->assertSame(parse_url((string) config('app.url'), PHP_URL_HOST), config('oai.repository_identifier'));
+        }
+        config(['oai.repository_identifier' => 'config.example.org']);
+        $this->record('OAI Stable Id');
+
+        foreach (['harvester-a.test', '10.9.8.7'] as $host) {
+            $body = $this->get('http://'.$host.'/oai?verb=Identify')->assertOk()->getContent();
+            $doc = new \DOMDocument;
+            $this->assertTrue($doc->loadXML($body));
+            $xp = new \DOMXPath($doc);
+            $xp->registerNamespace('i', 'http://www.openarchives.org/OAI/2.0/oai-identifier');
+            $this->assertSame('config.example.org', $xp->evaluate('string(//i:repositoryIdentifier)'), "Host {$host}");
+
+            $body = $this->get('http://'.$host.'/oai?'.http_build_query(['verb' => 'ListIdentifiers', 'metadataPrefix' => 'oai_dc']))->assertOk()->getContent();
+            $this->assertStringContainsString('oai:config.example.org:', $body, "Host {$host}");
+            $this->assertStringNotContainsString('oai:'.$host.':', $body);
+        }
+    }
+
     public function test_identify_is_schema_valid_and_advertises_deleted_records_and_seconds(): void
     {
         $xp = $this->oai(['verb' => 'Identify']);

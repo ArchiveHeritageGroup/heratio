@@ -320,11 +320,25 @@ class SruService
      */
     private function renderRecord(object $row, string $schema): string
     {
-        return match (strtolower($schema)) {
-            'marcxml', 'info:srw/schema/1/marcxml-v1.1', 'marc21' => $this->renderMarcXml($row),
-            'dc', 'info:srw/schema/1/dc-v1.1', 'dublincore' => $this->renderDublinCore($row),
-            default => $this->renderMarcXml($row),
-        };
+        return in_array(strtolower($schema), self::DC_SCHEMAS, true)
+            ? $this->renderDublinCore($row)
+            : $this->renderMarcXml($row);
+    }
+
+    /** recordSchema names and URIs this endpoint can return (lower case). */
+    public const MARC_SCHEMAS = ['marcxml', 'info:srw/schema/1/marcxml-v1.1', 'marc21'];
+    public const DC_SCHEMAS = ['dc', 'info:srw/schema/1/dc-v1.1', 'dublincore'];
+
+    /**
+     * True when $schema is one this endpoint serves. SRU 1.2 / 2.0 require
+     * diagnostic info:srw/diagnostic/1/66 for any other value, never a
+     * silent fall-back to a default schema.
+     */
+    public static function supportsSchema(string $schema): bool
+    {
+        $s = strtolower($schema);
+
+        return in_array($s, self::MARC_SCHEMAS, true) || in_array($s, self::DC_SCHEMAS, true);
     }
 
     private function renderMarcXml(object $row): string

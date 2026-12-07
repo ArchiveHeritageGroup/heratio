@@ -205,4 +205,60 @@ class BibframeExportTest extends TestCase
         \AhgCore\Services\AclService::forgetUser();
         $this->get('/bibframe/'.$fx['item'])->assertOk()->assertSee('Draft Secret Title', false);
     }
+    public function test_batch_export_is_one_valid_document_in_each_rdf_format(): void
+    {
+        $a = $this->libraryItem('BIBFRAME Batch One');
+        $b = $this->libraryItem('BIBFRAME Batch Two');
+        $service = app(BibframeService::class);
+        $works = ['urn:uuid:'.$a['item'].'-work', 'urn:uuid:'.$b['item'].'-work'];
+
+        foreach (['turtle' => 'turtle', 'ntriples' => 'ntriples'] as $format => $parser) {
+            $out = $service->catalogToRdfBatch([$a['item'], $b['item']], $format);
+            $this->assertStringNotContainsString('<?xml', $out, $format.' must not carry RDF/XML');
+            $graph = new \EasyRdf\Graph();
+            $graph->parse($out, $parser);
+            foreach ($works as $w) {
+                $this->assertTrue($graph->resource($w)->isA(self::BF.'Work'), "{$format}: {$w}");
+            }
+        }
+        $this->assertSame(1, substr_count($service->catalogToRdfBatch([$a['item'], $b['item']], 'turtle'), '@prefix bf:'), 'one prefix block');
+        $this->assertSame(1, substr_count($service->catalogToRdfBatch([$a['item'], $b['item']], 'xml'), '<rdf:RDF'), 'one RDF/XML root');
+
+        // JSON-LD: one top-level array of expanded node objects.
+        $doc = json_decode($service->catalogToRdfBatch([$a['item'], $b['item']], 'json-ld'), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($doc);
+        $this->assertTrue(array_is_list($doc));
+        $byId = [];
+        foreach ($doc as $node) {
+            $this->assertIsString($node['@id']);
+            foreach ($node as $key => $values) {
+                if ($key === '@id') {
+                    continue;
+                }
+                $this->assertTrue($key === '@type' || filter_var($key, FILTER_VALIDATE_URL) !== false, "absolute IRI key {$key}");
+                foreach ($values as $v) {
+                    $this->assertTrue($key === '@type' ? is_string($v) : (isset($v['@id']) xor isset($v['@value'])), "valid value under {$key}");
+                }
+            }
+            $byId[$node['@id']] = $node;
+        }
+        foreach ($works as $w) {
+            $this->assertContains(self::BF.'Work', $byId[$w]['@type']);
+        }
+        $this->assertSame('BIBFRAME Batch One', $byId[$works[0]][self::BF.'mainTitle'][0]['@value']);
+    }
+
+    public function test_batch_export_route_downloads_one_turtle_file(): void
+    {
+        $a = $this->libraryItem('BIBFRAME Route Batch');
+        $this->actingAs($this->mintApiAdmin());
+
+        $res = $this->post('/bibframe/export', ['batch' => 1, 'format' => 'turtle']);
+        $res->assertOk();
+        $this->assertStringStartsWith('text/turtle', $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('.ttl', $res->headers->get('Content-Disposition'));
+        $graph = new \EasyRdf\Graph();
+        $graph->parse((string) $res->getContent(), 'turtle');
+        $this->assertTrue($graph->resource('urn:uuid:'.$a['item'].'-work')->isA(self::BF.'Work'));
+    }
 }

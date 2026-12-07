@@ -161,13 +161,15 @@ class OaiPmhController extends Controller
 
     /**
      * Repository identifier published in OAI Identify + used to compose
-     * record identifiers. Reads ahg_settings.oai_repository_identifier
-     * (operator-configured) and falls back to the request host so behaviour
-     * is unchanged for installs that haven't filled the setting in.
+     * record identifiers. Reads the oai_repository_identifier setting
+     * (operator-configured), then config('oai.repository_identifier')
+     * (OAI_REPOSITORY_IDENTIFIER, else the APP_URL host). Never the request
+     * Host header: that changed with whatever name or address a harvester
+     * used, so the same record got different identifiers.
      */
     private function getRepositoryIdentifier(): string
     {
-        return (string) $this->setting('oai_repository_identifier', request()->getHost());
+        return (string) $this->setting('oai_repository_identifier', config('oai.repository_identifier') ?: 'localhost');
     }
 
     /**
@@ -369,7 +371,7 @@ class OaiPmhController extends Controller
         $adminEmailsRaw = (string) $this->setting('oai_admin_emails', '');
         $adminEmails = array_values(array_unique(array_filter(array_map('trim', explode(',', $adminEmailsRaw)))));
         if (empty($adminEmails)) {
-            $adminEmails = [config('mail.from.address', 'admin@'.$request->getHost())];
+            $adminEmails = [config('mail.from.address') ?: 'admin@'.$this->getRepositoryIdentifier()];
         }
         // Sample identifier shown in <sampleIdentifier>. ahg_settings holds
         // the operator's chosen example local-id (e.g. '100002'). When set

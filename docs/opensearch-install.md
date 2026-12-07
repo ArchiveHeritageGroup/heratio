@@ -17,7 +17,8 @@ The Docker stacks (`docker/docker-compose.yml`, `docker/docker-compose.client.ym
 3. Run the installer with the search options:
 
 ```bash
-sudo bin/install --es-host=https://localhost:9200 --es-user=heratio --es-pass='...' --es-ca=/etc/opensearch/root-ca.pem
+read -rs HERATIO_ES_PASS; export HERATIO_ES_PASS     # typed without echo, kept off the command line
+sudo --preserve-env=HERATIO_ES_PASS bin/install --es-host=https://localhost:9200 --es-user=heratio --es-ca=/etc/opensearch/root-ca.pem
 ```
 
 `--es-insecure` skips certificate checks; use it only for a local test server with demo certificates.

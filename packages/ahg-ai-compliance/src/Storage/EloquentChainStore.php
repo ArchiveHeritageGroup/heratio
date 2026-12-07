@@ -89,8 +89,10 @@ final class EloquentChainStore implements ChainStore
 
     private function rowToReceipt(AiInferenceLog $row): Receipt
     {
-        $ts = $row->ts instanceof DateTimeImmutable
-            ? $row->ts
+        // The datetime cast gives a mutable Carbon, whose string form drops
+        // milliseconds; build from the instance so the signed .v survives.
+        $ts = $row->ts instanceof \DateTimeInterface
+            ? DateTimeImmutable::createFromInterface($row->ts)
             : new DateTimeImmutable((string) $row->ts, new DateTimeZone('UTC'));
 
         $payload = is_array($row->payload_json) ? $row->payload_json : [];

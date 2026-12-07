@@ -28,6 +28,7 @@ class AhgMetadataExportServiceProvider extends ServiceProvider
         Route::middleware('web')
             ->group(__DIR__.'/../../routes/web.php');
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'ahg-metadata-export');
+        $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
 
         // EAD PDF finding-aid generator (#657 Phase 1, item 4) +
         // whole-collection CIDOC-CRM graph dump (#1197 / #1204).

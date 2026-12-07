@@ -101,7 +101,7 @@ If you edit an ODRL policy and want the next export to reflect it, pass `--refre
 
 ## Validation
 
-`--validate` runs libxml's `schemaValidate` against the PREMIS 3.0 XSD vendored at `packages/ahg-preservation/resources/schemas/premis-3-0.xsd`. Output shape:
+`--validate` runs libxml's `schemaValidate` against the official Library of Congress PREMIS 3.0 schema, shipped with Heratio at `packages/ahg-preservation/resources/schemas/upstream/premis-v3-0.xsd` so the check works offline. Output shape:
 
 ```
 XSD validation: PASSED
@@ -116,7 +116,7 @@ Phase 1 ships a permissive stand-in XSD; it will pass any well-formed PREMIS doc
 - **"ioId must be a positive integer"** - the first argument has to be the numeric IO id, not a slug.
 - **Empty `<event>` section** - the IO has no `preservation_event` rows. Run `php artisan preservation:scan <ioId>` first to populate them.
 - **Empty `<rights>` section** - either the IO has no ODRL policy attached, or you forgot `--refresh-rights` after editing one.
-- **"XSD not found"** - the package install is incomplete; verify `packages/ahg-preservation/resources/schemas/premis-3-0.xsd` exists.
+- **"XSD not found"** - the package install is incomplete; verify `packages/ahg-preservation/resources/schemas/upstream/premis-v3-0.xsd` exists.
 
 ## Related
 

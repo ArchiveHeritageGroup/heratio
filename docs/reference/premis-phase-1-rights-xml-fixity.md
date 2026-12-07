@@ -46,7 +46,7 @@ The XML serializer uses `XMLWriter` directly (mirrors `PremisInMetsBuilder` in `
 
 ## XSD validation
 
-`PremisXmlSerializer::validate($xml)` runs `DOMDocument::schemaValidate()` against the vendored XSD at `packages/ahg-preservation/resources/schemas/premis-3-0.xsd`.
+`PremisXmlSerializer::validate($xml)` runs `DOMDocument::schemaValidate()` against the vendored XSD at `packages/ahg-preservation/resources/schemas/upstream/premis-v3-0.xsd`.
 
 The vendored XSD is a **Phase 1 stand-in**: permissive `xsd:any` containers plus the four `xsi:type` subtypes (`intellectualEntity`, `representation`, `file`, `bitstream`) needed to resolve the type attributes our serializer emits. The full LoC schema (~5000 lines plus xlink import) is the Phase 2+ replacement; the serializer output is already namespace-correct so no code changes are needed when the canonical XSD is dropped in.
 

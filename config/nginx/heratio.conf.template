@@ -7,6 +7,12 @@
 #   {{UPLOADS_PATH}}   — e.g. /mnt/nas/heratio  (HERATIO_UPLOADS_PATH parent)
 #   {{PHP_FPM_SOCK}}   — e.g. /run/php/php8.3-fpm.sock
 ##
+# Release-folder installs (deploy/sbin/heratio-deploy.sh --releases): use the
+# base folder's `current` link as {{INSTALL_DIR}}, e.g. /srv/heratio/current, so
+# root becomes /srv/heratio/current/public. PHP is handed $realpath_root (the
+# resolved release path), so php-fpm and opcache follow a deploy switch. For an
+# ordinary checkout $realpath_root is the same path as $document_root.
+##
 # This template is HTTP-only by default. SSL setup is the operator's concern
 # (recommended: certbot --nginx -d {{DOMAIN}} after the vhost is in place).
 ##
@@ -78,7 +84,7 @@ server {
         internal;
         fastcgi_pass unix:{{PHP_FPM_SOCK}};
         fastcgi_pass_request_body off;
-        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param SCRIPT_FILENAME $realpath_root/index.php;
         fastcgi_param SCRIPT_NAME /index.php;
         fastcgi_param REQUEST_URI /privacy/file-check;
         fastcgi_param REQUEST_METHOD GET;
@@ -114,7 +120,8 @@ server {
         fastcgi_pass unix:{{PHP_FPM_SOCK}};
         fastcgi_index index.php;
         include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param DOCUMENT_ROOT $realpath_root;
         fastcgi_param PATH_INFO $fastcgi_path_info;
         fastcgi_read_timeout 300;
     }

@@ -132,8 +132,8 @@ class TenantPredicateTest extends TestCase
         // The gate: the same rows through excludeRestricted, restrictedIds without the tenant.
         $gate = app(DisclosureGate::class);
         $this->assertNotContains($this->t['a']->child, $gate->restrictedIds());
-        $this->assertContains($this->t['a']->child, $gate->allRestrictedIds());
-        $oldGate = $this->ids(DB::table('information_object as io')->whereNotIn('io.id', $gate->allRestrictedIds()), 'io.id');
+        $oldList = array_merge($gate->restrictedIds(), $outside);
+        $oldGate = $this->ids(DB::table('information_object as io')->whereNotIn('io.id', $oldList), 'io.id');
         $this->assertSame($oldGate, $this->ids($gate->excludeRestricted(DB::table('information_object as io'), 'io.id'), 'io.id'));
         $this->assertFalse($gate->allows($this->t['a']->child));
         $this->assertSame([], $gate->filterIds([$this->t['a']->child]));

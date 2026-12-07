@@ -4,50 +4,25 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 
+/** Old name kept for scripts; runs Heratio's own CSV import (ahg:csv-import). */
 class ImportCsvCommand extends Command
 {
     protected $signature = 'heratio:import:csv
                             {filename : Path to the CSV file to import}
                             {--source-name= : Source name for the import}
                             {--default-legacy-parent-id= : Default parent ID for legacy records}
-                            {--skip-nested-set-build : Skip rebuilding the nested set after import}';
+                            {--skip-nested-set-build : Ignored: Heratio keeps the tree up to date itself}';
 
-    protected $description = 'Import CSV data via the Heratio CLI';
+    protected $description = 'Import CSV data (same as ahg:csv-import)';
 
     public function handle(): int
     {
-        $filename = $this->argument('filename');
+        $args = array_filter([
+            'file' => $this->argument('filename'),
+            '--source-name' => $this->option('source-name'),
+            '--default-legacy-parent-id' => $this->option('default-legacy-parent-id'),
+        ], fn ($v) => $v !== null && $v !== '');
 
-        if (! file_exists($filename)) {
-            $this->error("File not found: {$filename}");
-
-            return self::FAILURE;
-        }
-
-        $this->info("Importing CSV: {$filename}");
-
-        $cmd = 'php /usr/share/nginx/archive/bin/atom import:csv '.escapeshellarg($filename);
-
-        if ($sourceName = $this->option('source-name')) {
-            $cmd .= ' --source-name='.escapeshellarg($sourceName);
-        }
-
-        if ($parentId = $this->option('default-legacy-parent-id')) {
-            $cmd .= ' --default-legacy-parent-id='.escapeshellarg($parentId);
-        }
-
-        if ($this->option('skip-nested-set-build')) {
-            $cmd .= ' --skip-nested-set-build';
-        }
-
-        passthru($cmd, $exitCode);
-
-        if ($exitCode === 0) {
-            $this->info('CSV import completed successfully.');
-        } else {
-            $this->error('CSV import failed with exit code: '.$exitCode);
-        }
-
-        return $exitCode === 0 ? self::SUCCESS : self::FAILURE;
+        return $this->call('ahg:csv-import', $args);
     }
 }

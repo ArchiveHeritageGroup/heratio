@@ -371,6 +371,22 @@ DELETE /api/v2/descriptions/:slug
 }
 ```
 
+#### One set of rules for every write path
+
+Since December 2026 the V1 endpoints (`/api/v1/informationobjects`, `/api/records`), the V2 endpoints, `/api/v2/batch`, `/api/v2/sync/batch`, `/api/v2/publish/execute` and the tree move in the web interface all go through the same internal description commands. Response shapes and status codes are unchanged; what the database ends up holding is now the same whichever door you use. In practice that means:
+
+- V1 create and update take the same fields as V2, including `dates` (ISAD(G) 3.1.3) and, on create, `repository_id` (checked against your tenant and permissions like any other destination repository).
+- An unknown `level_of_description_id` is stored as empty on both versions rather than failing the request.
+- `scope_and_content` is cleaned of scripts, and the access and reproduction conditions are encrypted when field encryption is on, exactly as a save from the edit form.
+- When you leave `identifier` out and the sector numbering mask or "inherit parent code" setting is on, the API create gets a generated identifier like a web create.
+- Last modified moves only when an update really changes something, on V1 as well as V2.
+- Webhooks (`item.created`, `item.updated`, `item.deleted`, `item.published`) fire for V1 writes and for tree moves too, and only after the change has been committed.
+- Publishing through the API also honours the collections-procedure publish guard (required valuation or insurance); a blocked publish returns `412`.
+- A V1 error 500 no longer includes the database error text; the detail is in the server log.
+- The root of the tree (id 1) cannot be updated or deleted through V1.
+- A record-level deny wins. If an administrator has denied your user, or any group you belong to, an action (update, delete, publish) on a particular record, the API refuses that action on that record with `403 Forbidden`, even when your role would normally allow it. This is the same rule the web interface applies, so a key can no longer do what the person who owns it cannot.
+- Publishing through the API needs a title and a level of description, as it does in the web interface.
+
 ---
 
 ### Authorities

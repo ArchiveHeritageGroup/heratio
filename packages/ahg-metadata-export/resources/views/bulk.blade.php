@@ -47,11 +47,12 @@
         <h3 class="card-title mb-0">{{ __('Export Settings') }}</h3>
       </div>
       <div class="card-body">
-        <form action="{{ route('ahgmetadataexport.bulk') }}?format={{ $format }}" method="post">
+        <form action="{{ route('ahgmetadataexport.bulk.export') }}" method="post">
           @csrf
 
           <input type="hidden" name="format" value="{{ $format }}">
 
+          @if($format !== 'eac-f')
           <div class="mb-3">
             <label for="repository_id" class="form-label">{{ __('Repository') }} <span class="text-danger">*</span></label>
             <select name="repository_id" id="repository_id" class="form-select" required>
@@ -64,6 +65,9 @@
             </select>
             <div class="form-text">{{ __('Select the repository to export records from.') }}</div>
           </div>
+          @else
+          <p class="form-text">{{ __('Functions are not held by a repository, so every function is exported.') }}</p>
+          @endif
 
           <hr>
 

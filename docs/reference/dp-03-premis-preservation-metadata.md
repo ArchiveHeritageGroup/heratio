@@ -45,7 +45,7 @@ Information* (see `dp-01-oais-reference-model`).
   for an information object. The serialiser is
   `AhgPreservation\Services\PremisXmlSerializer`.
 - **Schema validation.** The package bundles the official PREMIS 3.0 schema at
-  `packages/ahg-preservation/resources/schemas/premis-3-0.xsd`, so exported
+  `packages/ahg-preservation/resources/schemas/upstream/premis-v3-0.xsd`, so exported
   documents can be validated against the standard.
 - **PREMIS rights.** `AhgPreservation\Services\PremisRightsService` plus the
   `AhgPremisRights` model capture the rights entity (the permission basis for

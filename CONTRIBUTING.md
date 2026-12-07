@@ -89,6 +89,7 @@ Every new PHP file (and every non-trivial new JS/Blade/CSS file) gets the AGPL h
 ### Controllers & services
 
 - Every controller method delegates DB work to an injected `Service` class. Don't grow fat controllers - that's a code-review blocker.
+- CI enforces it: `php tools/complexity.php --check` fails when a file in `tools/complexity-baseline.txt` grows, or any other file passes 1,000 lines or a cyclomatic estimate of 150. Shrink a hotspot by moving one behaviour into a service with tests (no behaviour change), then run `php tools/complexity.php --tighten`. `php tools/complexity.php` lists the largest files.
 - Browse pages extend `AhgCore\Services\BrowseService`. Subclasses override `getTable()`, `getI18nTable()`, `getI18nNameColumn()`.
 - The `/{slug}` catch-all in `ahg-information-object-manage` has a regex exclusion list. **When you add a new top-level route prefix, add it to that exclusion list** or your URL will silently route into the IO show page.
 

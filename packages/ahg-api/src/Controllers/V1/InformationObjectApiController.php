@@ -2,7 +2,12 @@
 
 namespace AhgApi\Controllers\V1;
 
-use AhgCore\Support\StatusRow;
+use AhgCore\Domain\Description\Caller;
+use AhgCore\Domain\Description\DescriptionInput;
+use AhgCore\Domain\Description\DescriptionRefused;
+use AhgInformationObjectManage\Services\Description\CreateDescription;
+use AhgInformationObjectManage\Services\Description\DeleteDescription;
+use AhgInformationObjectManage\Services\Description\UpdateDescription;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -496,216 +501,62 @@ class InformationObjectApiController extends Controller
 
     /**
      * POST /api/v1/informationobjects - Create a new description.
+     *
+     * Audit H-24: an adapter over CreateDescription, the same command V2,
+     * batch and sync use. This method only translates V1's input (parent_id or
+     * parent_slug) and response shape.
      */
     public function store(Request $request): JsonResponse
     {
-        $input = $request->validate([
-            'title' => 'required|string|max:1024',
-            'parent_slug' => 'nullable|string',
-            'parent_id' => 'nullable|integer',
-            'identifier' => 'nullable|string|max:255',
-            'level_of_description_id' => 'nullable|integer',
-            'repository_id' => 'nullable|integer',
-            'scope_and_content' => 'nullable|string',
-            'extent_and_medium' => 'nullable|string',
-            'archival_history' => 'nullable|string',
-            'acquisition' => 'nullable|string',
-            'appraisal' => 'nullable|string',
-            'accruals' => 'nullable|string',
-            'arrangement' => 'nullable|string',
-            'access_conditions' => 'nullable|string',
-            'reproduction_conditions' => 'nullable|string',
-            'physical_characteristics' => 'nullable|string',
-            'finding_aids' => 'nullable|string',
-            'location_of_originals' => 'nullable|string',
-            'location_of_copies' => 'nullable|string',
-            'related_units_of_description' => 'nullable|string',
-            'rules' => 'nullable|string',
-            'sources' => 'nullable|string',
-            'revision_history' => 'nullable|string',
-            'publication_status' => 'nullable|in:draft,published',
-        ]);
+        $input = $request->validate(['parent_slug' => 'nullable|string', 'parent_id' => 'nullable|integer'] + DescriptionInput::createRules());
 
-        // Resolve parent
-        $parentId = $input['parent_id'] ?? 1;
+        $parentId = (int) ($input['parent_id'] ?? 1);
         if (! empty($input['parent_slug'])) {
-            $parentId = \AhgCore\Models\Slug::idFor((string) $input['parent_slug']);
+            $parentId = (int) \AhgCore\Models\Slug::idFor((string) $input['parent_slug']);
             if (! $parentId) {
                 return response()->json(['error' => 'Parent not found.'], 400);
             }
         }
 
-        $parent = DB::table('information_object')->where('id', $parentId)->first();
-        if (! $parent) {
-            return response()->json(['error' => 'Parent not found.'], 400);
-        }
-
-        // Audit H-03/H-04/H-06: tenant of the parent, create permission on it,
-        // and publication only with publish:write. (repository_id is not
-        // taken on V1 create; the record inherits its parent's.)
-        if ($deny = \AhgApi\Services\ApiWriteGuard::create($request, (int) $parentId, null, $input)) {
-            return $deny;
-        }
-
         try {
-            return DB::transaction(function () use ($input, $parent, $parentId) {
-                // Audit H-12: parent re-read under the shared nested-set lock.
-                $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId) ?? $parent;
-                // Shift nested set only if lft/rgt values exist
-                $rgt = $parent->rgt ?? 1;
-                if ($parent->lft !== null && $parent->rgt !== null) {
-                    DB::table('information_object')->where('lft', '>', $rgt)->update(['lft' => DB::raw('lft + 2')]);
-                    DB::table('information_object')->where('rgt', '>=', $rgt)->update(['rgt' => DB::raw('rgt + 2')]);
-                }
+            $created = CreateDescription::handle(Caller::fromRequest($request), $input, $parentId);
+        } catch (DescriptionRefused $r) {
+            return $this->refused($r);
+        } catch (\Throwable $e) {
+            // Logged, not echoed: the exception text can carry SQL and schema.
+            \Illuminate\Support\Facades\Log::error('[api-v1] information object create failed', ['error' => $e->getMessage()]);
 
-                $objectId = DB::table('object')->insertGetId([
-                    'class_name' => 'QubitInformationObject',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                // Validate level_of_description_id if provided
-                $lodId = $input['level_of_description_id'] ?? null;
-                if ($lodId && ! DB::table('term')->where('id', $lodId)->exists()) {
-                    $lodId = null; // Fall back to null if invalid
-                }
-
-                DB::table('information_object')->insert([
-                    'id' => $objectId,
-                    'identifier' => $input['identifier'] ?? null,
-                    'level_of_description_id' => $lodId,
-                    'repository_id' => null,
-                    'parent_id' => $parentId,
-                    'lft' => $rgt,
-                    'rgt' => $rgt + 1,
-                    'source_culture' => $this->culture,
-                ]);
-
-                // #1462 - closure tree alongside lft/rgt; closure is what
-                // descendant queries actually read.
-                \AhgCore\Services\RecordCreationService::ensureClosureNode((int) $objectId, $parentId !== null ? (int) $parentId : null);
-
-                $i18nFields = ['title', 'scope_and_content', 'extent_and_medium', 'archival_history',
-                    'acquisition', 'appraisal', 'accruals', 'arrangement', 'access_conditions',
-                    'reproduction_conditions', 'physical_characteristics', 'finding_aids',
-                    'location_of_originals', 'location_of_copies', 'related_units_of_description',
-                    'rules', 'sources', 'revision_history'];
-                $i18nData = ['id' => $objectId, 'culture' => $this->culture];
-                foreach ($i18nFields as $field) {
-                    if (isset($input[$field])) {
-                        $i18nData[$field] = $input[$field];
-                    }
-                }
-                DB::table('information_object_i18n')->insert($i18nData);
-
-                // Generate slug
-                $base = \Illuminate\Support\Str::slug($input['title']) ?: 'untitled';
-                $slug = $base;
-                $counter = 1;
-                while (DB::table('slug')->where('slug', $slug)->exists()) {
-                    $slug = "{$base}-{$counter}";
-                    $counter++;
-                }
-                DB::table('slug')->insert(['object_id' => $objectId, 'slug' => $slug]);
-
-                // Publication status
-                $statusId = ($input['publication_status'] ?? 'draft') === 'published' ? 160 : 159;
-                StatusRow::set($objectId, 158, $statusId);
-
-                return response()->json([
-                    'id' => $objectId,
-                    'slug' => $slug,
-                    'parent_id' => $parentId,
-                ], 201);
-            });
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Create failed: '.$e->getMessage()], 500);
+            return response()->json(['error' => 'Create failed.'], 500);
         }
+
+        return response()->json([
+            'id' => $created['id'],
+            'slug' => $created['slug'],
+            'parent_id' => $created['parent_id'],
+        ], 201);
     }
 
     /**
      * PUT /api/v1/informationobjects/{slug} - Update a description.
-     * Accepts both slug and numeric ID.
+     * Accepts both slug and numeric ID. An adapter over UpdateDescription.
      */
     public function update(string $slugOrId, Request $request): JsonResponse
     {
-        // Resolve object ID from slug or numeric ID
-        $id = is_numeric($slugOrId)
-            ? (int) $slugOrId
-            : \AhgCore\Models\Slug::idFor($slugOrId);
-
-        // Verify the record exists
-        if (! $id || ! DB::table('information_object')->where('id', $id)->exists()) {
+        $id = $this->resolveId($slugOrId);
+        if (! $id) {
             return response()->json(['error' => 'Not found.'], 404);
         }
 
-        $input = $request->validate([
-            'title' => 'nullable|string|max:1024',
-            'identifier' => 'nullable|string|max:255',
-            'level_of_description_id' => 'nullable|integer',
-            'repository_id' => 'nullable|integer',
-            'scope_and_content' => 'nullable|string',
-            'extent_and_medium' => 'nullable|string',
-            'archival_history' => 'nullable|string',
-            'acquisition' => 'nullable|string',
-            'appraisal' => 'nullable|string',
-            'accruals' => 'nullable|string',
-            'arrangement' => 'nullable|string',
-            'access_conditions' => 'nullable|string',
-            'reproduction_conditions' => 'nullable|string',
-            'physical_characteristics' => 'nullable|string',
-            'finding_aids' => 'nullable|string',
-            'location_of_originals' => 'nullable|string',
-            'location_of_copies' => 'nullable|string',
-            'related_units_of_description' => 'nullable|string',
-            'rules' => 'nullable|string',
-            'sources' => 'nullable|string',
-            'revision_history' => 'nullable|string',
-            'publication_status' => 'nullable|in:draft,published',
-        ]);
-
-        // Audit H-03..H-06: tenant (record and destination repository), update
-        // permission, declared lock, publication only with publish:write.
-        if ($deny = \AhgApi\Services\ApiWriteGuard::update($request, (int) $id, $input)) {
-            return $deny;
-        }
+        $input = $request->validate(DescriptionInput::updateRules());
 
         try {
-            DB::transaction(function () use ($id, $input) {
-                $baseFields = ['identifier', 'repository_id'];
-                $baseUpdate = array_intersect_key($input, array_flip($baseFields));
-                if (! empty($baseUpdate)) {
-                    DB::table('information_object')->where('id', $id)->update($baseUpdate);
-                }
+            UpdateDescription::handle(Caller::fromRequest($request), $id, $input);
+        } catch (DescriptionRefused $r) {
+            return $this->refused($r);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('[api-v1] information object update failed', ['id' => $id, 'error' => $e->getMessage()]);
 
-                // Handle level_of_description_id separately with validation
-                if (isset($input['level_of_description_id'])) {
-                    $lodId = $input['level_of_description_id'];
-                    if ($lodId && ! DB::table('term')->where('id', $lodId)->exists()) {
-                        $lodId = null;
-                    }
-                    DB::table('information_object')->where('id', $id)->update(['level_of_description_id' => $lodId]);
-                }
-
-                $i18nFields = ['title', 'scope_and_content', 'extent_and_medium', 'archival_history',
-                    'acquisition', 'appraisal', 'accruals', 'arrangement', 'access_conditions',
-                    'reproduction_conditions', 'physical_characteristics', 'finding_aids',
-                    'location_of_originals', 'location_of_copies', 'related_units_of_description',
-                    'rules', 'sources', 'revision_history'];
-                $i18nUpdate = array_intersect_key($input, array_flip($i18nFields));
-                if (! empty($i18nUpdate)) {
-                    DB::table('information_object_i18n')->where('id', $id)->where('culture', $this->culture)->update($i18nUpdate);
-                }
-
-                if (isset($input['publication_status'])) {
-                    $statusId = $input['publication_status'] === 'published' ? 160 : 159;
-                    DB::table('status')->where('object_id', $id)->where('type_id', 158)->update(['status_id' => $statusId]);
-                }
-
-                DB::table('object')->where('id', $id)->update(['updated_at' => now()]);
-            });
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Update failed: '.$e->getMessage()], 500);
+            return response()->json(['error' => 'Update failed.'], 500);
         }
 
         return response()->json(['id' => $id, 'parent_id' => DB::table('information_object')->where('id', $id)->value('parent_id')]);
@@ -713,53 +564,54 @@ class InformationObjectApiController extends Controller
 
     /**
      * DELETE /api/v1/informationobjects/{slug} - Delete a description.
-     * Accepts both slug and numeric ID.
+     * Accepts both slug and numeric ID. An adapter over DeleteDescription.
      */
     public function destroy(string $slugOrId): JsonResponse
     {
+        $id = $this->resolveId($slugOrId);
+        if (! $id) {
+            return response()->json(['error' => 'Not found.'], 404);
+        }
+
         try {
-            // Resolve object ID from slug or numeric ID
-            $id = is_numeric($slugOrId)
-                ? (int) $slugOrId
-                : \AhgCore\Models\Slug::idFor($slugOrId);
-
-            if (! $id) {
-                return response()->json(['error' => 'Not found.'], 404);
-            }
-
-            $io = DB::table('information_object')->where('id', $id)->first();
-            if (! $io) {
-                return response()->json(['error' => 'Not found.'], 404);
-            }
-
-            // Audit H-05: delete scope and permission, tenant, declared lock.
-            if ($deny = \AhgApi\Services\ApiWriteGuard::delete(request(), (int) $id)) {
-                return $deny;
-            }
-
-            $hasChildren = DB::table('information_object')->where('parent_id', $id)->exists();
-            if ($hasChildren) {
-                return response()->json(['error' => 'Cannot delete: has children.'], 409);
-            }
-
-            // heratio#1740: a held record is not deleted.
-            if ($hold = \AhgCore\Services\LegalHoldGate::holdOn((int) $id)) {
-                return response()->json(['error' => (new \AhgCore\Services\RecordUnderLegalHoldException($hold, (int) $id))->getMessage(), 'legal_hold_id' => $hold->id], 423);
-            }
-
-            // Audit H-11: one transaction for relations, events, notes and
-            // note_i18n, status, slug, i18n, object, closure and the nested-set
-            // gap, in FK-safe order - the same canonical delete the web UI and
-            // V2 use. A failure part way rolls the whole delete back.
-            \AhgInformationObjectManage\Services\InformationObjectService::delete((int) $id);
-
-            return response()->json(null, 204);
+            DeleteDescription::handle(Caller::fromRequest(request()), $id);
+        } catch (DescriptionRefused $r) {
+            return $this->refused($r);
         } catch (\Throwable $e) {
             // Logged, not echoed: the exception text can carry SQL and schema.
-            \Illuminate\Support\Facades\Log::error('[api-v1] information object delete failed', ['id' => $id ?? null, 'error' => $e->getMessage()]);
+            \Illuminate\Support\Facades\Log::error('[api-v1] information object delete failed', ['id' => $id, 'error' => $e->getMessage()]);
 
             return response()->json(['error' => 'Delete failed.'], 500);
         }
+
+        return response()->json(null, 204);
+    }
+
+    /** A numeric id or slug of an existing description, else null. */
+    private function resolveId(string $slugOrId): ?int
+    {
+        $id = is_numeric($slugOrId) ? (int) $slugOrId : (int) \AhgCore\Models\Slug::idFor($slugOrId);
+
+        return $id > 1 && DB::table('information_object')->where('id', $id)->exists() ? $id : null;
+    }
+
+    /**
+     * A command refusal in V1's shape: the guard's body for authorisation
+     * refusals, {"error": ...} (plus any detail such as legal_hold_id) for the
+     * record's own state, with V1's long-standing wording.
+     */
+    private function refused(DescriptionRefused $r): JsonResponse
+    {
+        if ($r->authorization) {
+            return response()->json($r->body(), $r->status);
+        }
+        $message = match ($r->reason) {
+            'not_found' => 'Not found.',
+            'has_children' => 'Cannot delete: has children.',
+            default => $r->getMessage(),
+        };
+
+        return response()->json(array_merge(['error' => $message], $r->extra), $r->status);
     }
 
     /**

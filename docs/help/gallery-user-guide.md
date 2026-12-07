@@ -55,6 +55,8 @@ These actions require you to be signed in.
 
 The create and edit form offers built-in choice lists for work type, creator role and level of description, plus repositories, display standards and physical storage containers pulled from the database. Only **Title** is required; all other fields are optional. Saving a new artwork creates the information object, its i18n record, the `museum_metadata` row, the `display_object_config` (gallery) row, a unique slug, and a Draft publication status. Deleting an artwork removes it and all of its descendants and repairs the hierarchy.
 
+The **Display standard** list offers the description standards (Gallery, Museum (CCO), ISAD(G) and so on). A new artwork starts on Gallery, and so does an older one that has none set yet. Your choice is saved with the artwork; tick "Make this selection the new default for existing children" to give every record below it the same standard.
+
 ### Manage artists
 
 - List: **/gallery/artists** (public), with search and sort (Name, Date modified, Nationality). Only active artists are shown by default.

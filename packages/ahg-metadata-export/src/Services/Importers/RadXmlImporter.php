@@ -31,13 +31,13 @@
 namespace AhgMetadataExport\Services\Importers;
 
 use AhgMetadataExport\Services\Exporters\RadSerializer;
-use DOMDocument;
+use AhgMetadataExport\Services\Importers\Concerns\ImportsSidecarXml;
 use DOMElement;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class RadXmlImporter
 {
+    use ImportsSidecarXml;
+
     public const NS = RadSerializer::NAMESPACE_URI;
 
     private string $sidecarTable = 'ahg_io_rad';
@@ -48,21 +48,12 @@ class RadXmlImporter
         'levelOfDetail' => 'level_of_detail',
     ];
 
-    public function preview(string $xml, string $culture = 'en'): array
-    {
-        return $this->process($xml, $culture, false);
-    }
-
-    public function commit(string $xml, string $culture = 'en'): array
-    {
-        return $this->process($xml, $culture, true);
-    }
-
     private function process(string $xml, string $culture, bool $write): array
     {
-        $records = $this->parseDocument($xml);
         $results = [];
-        foreach ($records as $rec) {
+        // A single <radDescription> root, or a wrapper (<radCollection>) with
+        // several; documents without the namespace declaration are tolerated.
+        foreach (array_map(fn ($n) => $this->parseRecord($n), $this->descriptionNodes($xml, 'radDescription')) as $rec) {
             $identifier = trim((string) ($rec['identifier'] ?? ''));
             $result = [
                 'identifier' => $identifier,
@@ -85,68 +76,11 @@ class RadXmlImporter
                 $results[] = $result;
                 continue;
             }
-            $result['matched_io_id'] = $ioId;
 
-            try {
-                $sidecarExists = Schema::hasTable($this->sidecarTable)
-                    ? DB::table($this->sidecarTable)->where('information_object_id', $ioId)->exists()
-                    : false;
-            } catch (\Throwable $e) {
-                $sidecarExists = false;
-            }
-
-            $result['will_update'] = $sidecarExists;
-            $result['will_create_sidecar'] = ! $sidecarExists;
-
-            if ($write) {
-                try {
-                    $this->upsert($ioId, $rec['fields']);
-                    $result['upserted'] = true;
-                } catch (\Throwable $e) {
-                    $result['warnings'][] = 'upsert failed: '.$e->getMessage();
-                }
-            }
-
-            $results[] = $result;
+            $results[] = $this->applyToSidecar($result, $ioId, $rec['fields'], $write);
         }
 
         return $results;
-    }
-
-    private function parseDocument(string $xml): array
-    {
-        $records = [];
-        $doc = new DOMDocument();
-        $prev = libxml_use_internal_errors(true);
-        $loaded = $doc->loadXML($xml);
-        libxml_clear_errors();
-        libxml_use_internal_errors($prev);
-        if (! $loaded || ! $doc->documentElement) {
-            return $records;
-        }
-
-        // Support either a single <radDescription> root or a wrapper
-        // <radCollection> with multiple children.
-        $candidates = [];
-        if ($doc->documentElement->localName === 'radDescription') {
-            $candidates[] = $doc->documentElement;
-        } else {
-            foreach ($doc->documentElement->getElementsByTagNameNS(self::NS, 'radDescription') as $node) {
-                $candidates[] = $node;
-            }
-            // Tolerate documents without the namespace declaration.
-            if (empty($candidates)) {
-                foreach ($doc->documentElement->getElementsByTagName('radDescription') as $node) {
-                    $candidates[] = $node;
-                }
-            }
-        }
-
-        foreach ($candidates as $node) {
-            $records[] = $this->parseRecord($node);
-        }
-
-        return $records;
     }
 
     private function parseRecord(DOMElement $node): array
@@ -173,55 +107,5 @@ class RadXmlImporter
         }
 
         return $rec;
-    }
-
-    private function childText(DOMElement $parent, string $localName): ?string
-    {
-        foreach ($parent->childNodes as $child) {
-            if ($child instanceof DOMElement && $child->localName === $localName) {
-                return trim((string) $child->textContent);
-            }
-        }
-
-        return null;
-    }
-
-    private function matchIo(string $identifier): ?int
-    {
-        try {
-            $id = DB::table('information_object')->where('identifier', $identifier)->value('id');
-        } catch (\Throwable $e) {
-            return null;
-        }
-        if ($id) {
-            return (int) $id;
-        }
-        if (str_starts_with($identifier, 'heratio-io-')) {
-            $tail = substr($identifier, strlen('heratio-io-'));
-            if (ctype_digit($tail)) {
-                return (int) $tail;
-            }
-        }
-
-        return null;
-    }
-
-    private function upsert(int $ioId, array $fields): void
-    {
-        if (! Schema::hasTable($this->sidecarTable)) {
-            throw new \RuntimeException('ahg_io_rad table is not installed');
-        }
-        $fields['information_object_id'] = $ioId;
-        $fields['updated_at'] = now();
-
-        $existing = DB::table($this->sidecarTable)->where('information_object_id', $ioId)->first();
-        if ($existing) {
-            DB::table($this->sidecarTable)
-                ->where('information_object_id', $ioId)
-                ->update($fields);
-        } else {
-            $fields['created_at'] = $fields['created_at'] ?? now();
-            DB::table($this->sidecarTable)->insert($fields);
-        }
     }
 }

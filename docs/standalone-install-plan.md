@@ -197,7 +197,7 @@ The convention:
 Single entry point for a fresh install. Idempotent - safe to re-run.
 
 ```
-bin/install [--domain=<host>] [--admin-email=<email>] [--admin-password=<pw>]
+bin/install [--domain=<host>] [--admin-email=<email>] [--admin-password-stdin]
             [--storage-path=<path>] [--skip-es] [--skip-nginx]
             [--non-interactive]
 ```

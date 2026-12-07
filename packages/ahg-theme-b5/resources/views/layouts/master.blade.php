@@ -420,7 +420,8 @@
     <link href="{{ asset('vendor/bootstrap-icons/1.11.3/bootstrap-icons.min.css') }}" rel="stylesheet">
 
     {{-- Theme CSS --}}
-    <link href="{{ asset('vendor/ahg-theme-b5/css/ahg-theme.css') }}" rel="stylesheet">
+    {{-- ?v= file mtime, as for the dynamic CSS below, so an updated theme file is fetched at once. --}}
+    <link href="{{ asset('vendor/ahg-theme-b5/css/ahg-theme.css') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/css/ahg-theme.css')) ?: time() }}" rel="stylesheet">
     {{-- Dynamic theme CSS - only when "Theme Enabled" is checked at /admin/ahgSettings/themes.
          When off, the bundled theme defaults take over - useful as an instant undo if the
          admin breaks their colour palette. --}}

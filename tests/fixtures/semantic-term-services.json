@@ -1,0 +1,736 @@
+{
+    "genre": {
+        "available": true,
+        "top_default": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4,
+                "url": "<base>/genres/@A",
+                "browse_url": "<base>/glam/browse?genre=@A"
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo",
+                "record_count": 2,
+                "url": "<base>/genres/@B",
+                "browse_url": "<base>/glam/browse?genre=@B"
+            },
+            {
+                "term_id": "@D",
+                "label": "Genre #@D",
+                "record_count": 1,
+                "url": "<base>/genres/@D",
+                "browse_url": "<base>/glam/browse?genre=@D"
+            }
+        ],
+        "top_1": 1,
+        "top_0_clamped_to_1": 1,
+        "list_default": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo",
+                "record_count": 2
+            },
+            {
+                "term_id": "@D",
+                "label": "Genre #@D",
+                "record_count": 1
+            }
+        ],
+        "list_huge_clamped": true,
+        "detail_a_p1": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r2",
+                    "title": "Seulement francais",
+                    "slug": "h25-svc-r2"
+                }
+            ],
+            "page": 1,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?genre=@A"
+        },
+        "detail_a_p2": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r3",
+                    "title": "Record #@r3",
+                    "slug": "h25-svc-r3"
+                },
+                {
+                    "id": "@r4",
+                    "title": "No slug",
+                    "slug": null
+                }
+            ],
+            "page": 2,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?genre=@A"
+        },
+        "detail_a_p9": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [],
+            "page": 9,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?genre=@A"
+        },
+        "detail_a_page0_huge_per_page": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r2",
+                    "title": "Seulement francais",
+                    "slug": "h25-svc-r2"
+                },
+                {
+                    "id": "@r3",
+                    "title": "Record #@r3",
+                    "slug": "h25-svc-r3"
+                },
+                {
+                    "id": "@r4",
+                    "title": "No slug",
+                    "slug": null
+                }
+            ],
+            "page": 1,
+            "per_page": 60,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?genre=@A"
+        },
+        "detail_b": {
+            "term_id": "@B",
+            "label": "Bravo",
+            "note": null,
+            "total": 2,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?genre=@B"
+        },
+        "detail_d_no_label": {
+            "term_id": "@D",
+            "label": "Genre #@D",
+            "note": null,
+            "total": 1,
+            "records": [
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?genre=@D"
+        },
+        "detail_c_draft_only": null,
+        "detail_other_taxonomy": null,
+        "detail_zero": null,
+        "detail_root": null,
+        "browse_url": "<base>/glam/browse?genre=@A",
+        "detail_url": "<base>/genres/@A",
+        "detail_b_fr": {
+            "term_id": "@B",
+            "label": "Bravo fr",
+            "note": null,
+            "total": 2,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Fiche un",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?genre=@B"
+        },
+        "top_fr": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4,
+                "url": "<base>/genres/@A",
+                "browse_url": "<base>/glam/browse?genre=@A"
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo fr",
+                "record_count": 2,
+                "url": "<base>/genres/@B",
+                "browse_url": "<base>/glam/browse?genre=@B"
+            },
+            {
+                "term_id": "@D",
+                "label": "Genre #@D",
+                "record_count": 1,
+                "url": "<base>/genres/@D",
+                "browse_url": "<base>/glam/browse?genre=@D"
+            }
+        ]
+    },
+    "place": {
+        "available": true,
+        "top_default": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4,
+                "url": "<base>/places/@A",
+                "browse_url": "<base>/glam/browse?place=@A"
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo",
+                "record_count": 2,
+                "url": "<base>/places/@B",
+                "browse_url": "<base>/glam/browse?place=@B"
+            },
+            {
+                "term_id": "@D",
+                "label": "Place #@D",
+                "record_count": 1,
+                "url": "<base>/places/@D",
+                "browse_url": "<base>/glam/browse?place=@D"
+            }
+        ],
+        "top_1": 1,
+        "top_0_clamped_to_1": 1,
+        "list_default": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo",
+                "record_count": 2
+            },
+            {
+                "term_id": "@D",
+                "label": "Place #@D",
+                "record_count": 1
+            }
+        ],
+        "list_huge_clamped": true,
+        "detail_a_p1": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r2",
+                    "title": "Seulement francais",
+                    "slug": "h25-svc-r2"
+                }
+            ],
+            "page": 1,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?place=@A"
+        },
+        "detail_a_p2": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r3",
+                    "title": "Record #@r3",
+                    "slug": "h25-svc-r3"
+                },
+                {
+                    "id": "@r4",
+                    "title": "No slug",
+                    "slug": null
+                }
+            ],
+            "page": 2,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?place=@A"
+        },
+        "detail_a_p9": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [],
+            "page": 9,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?place=@A"
+        },
+        "detail_a_page0_huge_per_page": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r2",
+                    "title": "Seulement francais",
+                    "slug": "h25-svc-r2"
+                },
+                {
+                    "id": "@r3",
+                    "title": "Record #@r3",
+                    "slug": "h25-svc-r3"
+                },
+                {
+                    "id": "@r4",
+                    "title": "No slug",
+                    "slug": null
+                }
+            ],
+            "page": 1,
+            "per_page": 60,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?place=@A"
+        },
+        "detail_b": {
+            "term_id": "@B",
+            "label": "Bravo",
+            "note": null,
+            "total": 2,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?place=@B"
+        },
+        "detail_d_no_label": {
+            "term_id": "@D",
+            "label": "Place #@D",
+            "note": null,
+            "total": 1,
+            "records": [
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?place=@D"
+        },
+        "detail_c_draft_only": null,
+        "detail_other_taxonomy": null,
+        "detail_zero": null,
+        "detail_root": null,
+        "browse_url": "<base>/glam/browse?place=@A",
+        "detail_url": "<base>/places/@A",
+        "detail_b_fr": {
+            "term_id": "@B",
+            "label": "Bravo fr",
+            "note": null,
+            "total": 2,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Fiche un",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?place=@B"
+        },
+        "top_fr": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4,
+                "url": "<base>/places/@A",
+                "browse_url": "<base>/glam/browse?place=@A"
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo fr",
+                "record_count": 2,
+                "url": "<base>/places/@B",
+                "browse_url": "<base>/glam/browse?place=@B"
+            },
+            {
+                "term_id": "@D",
+                "label": "Lieu #@D",
+                "record_count": 1,
+                "url": "<base>/places/@D",
+                "browse_url": "<base>/glam/browse?place=@D"
+            }
+        ]
+    },
+    "theme": {
+        "available": true,
+        "top_default": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4,
+                "examples": [
+                    {
+                        "id": "@r1",
+                        "title": "Record one",
+                        "slug": "h25-svc-r1"
+                    },
+                    {
+                        "id": "@r2",
+                        "title": "Seulement francais",
+                        "slug": "h25-svc-r2"
+                    },
+                    {
+                        "id": "@r3",
+                        "title": "Record #@r3",
+                        "slug": "h25-svc-r3"
+                    }
+                ],
+                "browse_url": "<base>/glam/browse?subject=@A"
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo",
+                "record_count": 2,
+                "examples": [
+                    {
+                        "id": "@r1",
+                        "title": "Record one",
+                        "slug": "h25-svc-r1"
+                    },
+                    {
+                        "id": "@r5",
+                        "title": "Record five",
+                        "slug": "h25-svc-r5"
+                    }
+                ],
+                "browse_url": "<base>/glam/browse?subject=@B"
+            },
+            {
+                "term_id": "@D",
+                "label": "Subject #@D",
+                "record_count": 1,
+                "examples": [
+                    {
+                        "id": "@r5",
+                        "title": "Record five",
+                        "slug": "h25-svc-r5"
+                    }
+                ],
+                "browse_url": "<base>/glam/browse?subject=@D"
+            }
+        ],
+        "top_1": 1,
+        "top_0_clamped_to_1": 1,
+        "list_default": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo",
+                "record_count": 2
+            },
+            {
+                "term_id": "@D",
+                "label": "Subject #@D",
+                "record_count": 1
+            }
+        ],
+        "list_huge_clamped": true,
+        "detail_a_p1": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r2",
+                    "title": "Seulement francais",
+                    "slug": "h25-svc-r2"
+                }
+            ],
+            "page": 1,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?subject=@A"
+        },
+        "detail_a_p2": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r3",
+                    "title": "Record #@r3",
+                    "slug": "h25-svc-r3"
+                },
+                {
+                    "id": "@r4",
+                    "title": "No slug",
+                    "slug": null
+                }
+            ],
+            "page": 2,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?subject=@A"
+        },
+        "detail_a_p9": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [],
+            "page": 9,
+            "per_page": 2,
+            "last_page": 2,
+            "browse_url": "<base>/glam/browse?subject=@A"
+        },
+        "detail_a_page0_huge_per_page": {
+            "term_id": "@A",
+            "label": "Alpha fr",
+            "note": "Note en",
+            "total": 4,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r2",
+                    "title": "Seulement francais",
+                    "slug": "h25-svc-r2"
+                },
+                {
+                    "id": "@r3",
+                    "title": "Record #@r3",
+                    "slug": "h25-svc-r3"
+                },
+                {
+                    "id": "@r4",
+                    "title": "No slug",
+                    "slug": null
+                }
+            ],
+            "page": 1,
+            "per_page": 60,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?subject=@A"
+        },
+        "detail_b": {
+            "term_id": "@B",
+            "label": "Bravo",
+            "note": null,
+            "total": 2,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Record one",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?subject=@B"
+        },
+        "detail_d_no_label": {
+            "term_id": "@D",
+            "label": "Subject #@D",
+            "note": null,
+            "total": 1,
+            "records": [
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?subject=@D"
+        },
+        "detail_c_draft_only": null,
+        "detail_other_taxonomy": null,
+        "detail_zero": null,
+        "detail_root": null,
+        "browse_url": "<base>/glam/browse?subject=@A",
+        "detail_b_fr": {
+            "term_id": "@B",
+            "label": "Bravo fr",
+            "note": null,
+            "total": 2,
+            "records": [
+                {
+                    "id": "@r1",
+                    "title": "Fiche un",
+                    "slug": "h25-svc-r1"
+                },
+                {
+                    "id": "@r5",
+                    "title": "Record five",
+                    "slug": "h25-svc-r5"
+                }
+            ],
+            "page": 1,
+            "per_page": 24,
+            "last_page": 1,
+            "browse_url": "<base>/glam/browse?subject=@B"
+        },
+        "top_fr": [
+            {
+                "term_id": "@A",
+                "label": "Alpha fr",
+                "record_count": 4,
+                "examples": [
+                    {
+                        "id": "@r1",
+                        "title": "Fiche un",
+                        "slug": "h25-svc-r1"
+                    },
+                    {
+                        "id": "@r2",
+                        "title": "Seulement francais",
+                        "slug": "h25-svc-r2"
+                    },
+                    {
+                        "id": "@r3",
+                        "title": "Enregistrer #@r3",
+                        "slug": "h25-svc-r3"
+                    }
+                ],
+                "browse_url": "<base>/glam/browse?subject=@A"
+            },
+            {
+                "term_id": "@B",
+                "label": "Bravo fr",
+                "record_count": 2,
+                "examples": [
+                    {
+                        "id": "@r1",
+                        "title": "Fiche un",
+                        "slug": "h25-svc-r1"
+                    },
+                    {
+                        "id": "@r5",
+                        "title": "Record five",
+                        "slug": "h25-svc-r5"
+                    }
+                ],
+                "browse_url": "<base>/glam/browse?subject=@B"
+            },
+            {
+                "term_id": "@D",
+                "label": "Sujet #@D",
+                "record_count": 1,
+                "examples": [
+                    {
+                        "id": "@r5",
+                        "title": "Record five",
+                        "slug": "h25-svc-r5"
+                    }
+                ],
+                "browse_url": "<base>/glam/browse?subject=@D"
+            }
+        ]
+    }
+}

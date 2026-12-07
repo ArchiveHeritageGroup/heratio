@@ -4,6 +4,11 @@
  * ApiWriteGuard - one authorisation check for every API change to an
  * archival description, whichever route or nested operation reaches it.
  *
+ * Audit H-24: the decision itself now lives in
+ * AhgCore\Domain\Description\DescriptionAuthorizer, shared with the web UI
+ * and the description commands. This class only turns the request into a
+ * Caller and a refusal into the JSON the API has always sent.
+ *
  * Route middleware (api.auth:<scope>) only runs for the route that was
  * requested. The batch and sync endpoints call the description controller
  * directly, so the controller methods call this guard themselves and the
@@ -43,80 +48,42 @@
 
 namespace AhgApi\Services;
 
-use AhgCore\Http\Middleware\DeclaredRecordLock;
-use AhgCore\Services\AclService;
-use AhgCore\Support\TenantScope;
+use AhgCore\Domain\Description\Caller;
+use AhgCore\Domain\Description\DescriptionAuthorizer;
+use AhgCore\Domain\Description\DescriptionRefused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ApiWriteGuard
 {
     /** Create a description under $parentId (1 = top level), optionally in $repositoryId. */
     public static function create(Request $request, int $parentId, ?int $repositoryId, array $input = []): ?JsonResponse
     {
-        if ($deny = self::caller($request, 'write')) {
-            return $deny;
-        }
-        if ($parentId > 1 && self::outside($parentId)) {
-            return self::notFound();
-        }
-        if ($deny = self::repository($request, $repositoryId, 'create')) {
-            return $deny;
-        }
-        if (! self::may($request, 'create', $parentId > 1 ? $parentId : null)) {
-            return self::forbidden('You may not create descriptions here.');
-        }
-        // Publishing on create: a new record cannot have passed a workflow.
-        if (($input['publication_status'] ?? null) === 'published') {
-            if ($deny = self::publication($request, null)) {
-                return $deny;
-            }
-        }
-
-        return null;
+        return self::json(DescriptionAuthorizer::create(Caller::fromRequest($request), $parentId, $repositoryId, $input));
     }
 
     /** Update description $id with $input (repository and publication changes included). */
     public static function update(Request $request, int $id, array $input = []): ?JsonResponse
     {
-        if ($deny = self::record($request, $id, 'write', 'update')) {
-            return $deny;
-        }
-        if (array_key_exists('repository_id', $input) && $input['repository_id'] !== null) {
-            if ($deny = self::repository($request, (int) $input['repository_id'], 'update')) {
-                return $deny;
-            }
-        }
-        if (isset($input['publication_status'])) {
-            if ($deny = self::publication($request, $input['publication_status'] === 'published' ? $id : null, $id)) {
-                return $deny;
-            }
-        }
-
-        return null;
+        return self::json(DescriptionAuthorizer::update(Caller::fromRequest($request), $id, $input));
     }
 
     /** Delete description $id. */
     public static function delete(Request $request, int $id): ?JsonResponse
     {
-        return self::record($request, $id, 'delete', 'delete');
+        return self::json(DescriptionAuthorizer::delete(Caller::fromRequest($request), $id));
     }
 
     /** Add or change files of description $id. */
     public static function files(Request $request, int $id): ?JsonResponse
     {
-        return self::record($request, $id, 'write', 'update');
+        return self::json(DescriptionAuthorizer::files(Caller::fromRequest($request), $id));
     }
 
     /** Publish description $id (the dedicated publish route). */
     public static function publish(Request $request, int $id, bool $force = false): ?JsonResponse
     {
-        if ($deny = self::record($request, $id, 'publish:write', 'publish')) {
-            return $deny;
-        }
-
-        return $force ? null : self::workflowBlock($id);
+        return self::json(DescriptionAuthorizer::publish(Caller::fromRequest($request), $id, $force));
     }
 
     /**
@@ -154,144 +121,18 @@ class ApiWriteGuard
         return null;
     }
 
-    // -- the checks ---------------------------------------------------------
-
-    /** Scope, record tenant, per-record ACL and the declared-record lock. */
-    private static function record(Request $request, int $id, string $scope, string $action): ?JsonResponse
-    {
-        if ($deny = self::caller($request, $scope)) {
-            return $deny;
-        }
-        if (self::outside($id)) {
-            return self::notFound();
-        }
-        if (! self::may($request, $action, $id)) {
-            return self::forbidden("You may not {$action} this description.");
-        }
-        if (DeclaredRecordLock::isDeclared($id)) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Locked',
-                'message' => 'This is a declared record: its description and files are read-only.',
-            ], 423);
-        }
-
-        return null;
-    }
-
-    /** The caller holds $scope and may act in a tenant. */
-    private static function caller(Request $request, string $scope): ?JsonResponse
-    {
-        $scopes = $request->attributes->get('api_scopes');
-        if (! is_array($scopes) || ! $request->attributes->get('api_user_id')) {
-            return response()->json(['success' => false, 'error' => 'Unauthorized', 'message' => 'Authentication required.'], 401);
-        }
-        if (! in_array($scope, $scopes, true)) {
-            return self::forbidden("Scope '{$scope}' required.");
-        }
-        if (! TenantScope::callerMayAct()) {
-            return self::forbidden('Your account belongs to no tenant, so it cannot change records.');
-        }
-
-        return null;
-    }
-
-    /** A destination repository: inside the caller's tenant and allowed by ACL. */
-    private static function repository(Request $request, ?int $repositoryId, string $action): ?JsonResponse
-    {
-        if ($repositoryId === null || $repositoryId === 0) {
-            return null;
-        }
-        if (! DB::table('repository')->where('id', $repositoryId)->exists()) {
-            return response()->json(['success' => false, 'error' => 'Unprocessable Entity', 'message' => 'Repository not found.'], 422);
-        }
-        $active = TenantScope::getActiveRepoId();
-        if ($active !== null && $active !== $repositoryId) {
-            return response()->json(['success' => false, 'error' => 'Unprocessable Entity', 'message' => 'Repository not found.'], 422);
-        }
-        if (! self::may($request, $action, $repositoryId)) {
-            return self::forbidden("You may not {$action} descriptions in this repository.");
-        }
-
-        return null;
-    }
-
-    /** A publication change: publish:write, the publish permission and, when publishing, the workflow. */
-    private static function publication(Request $request, ?int $publishId, ?int $recordId = null): ?JsonResponse
-    {
-        $scopes = (array) $request->attributes->get('api_scopes', []);
-        if (! in_array('publish:write', $scopes, true)) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Unprocessable Entity',
-                'message' => "publication_status can only be set with the 'publish:write' scope. Leave it out, or use POST /api/v2/publish/execute/{slug}.",
-            ], 422);
-        }
-        if (! self::may($request, 'publish', $recordId ?? $publishId)) {
-            return self::forbidden('You may not publish this description.');
-        }
-        if ($publishId === null && $recordId === null) {
-            // A new record cannot have been through a workflow yet.
-            return self::workflowRequired()
-                ? response()->json(['success' => false, 'error' => 'Precondition Failed', 'message' => 'Workflow approval is required before publishing. Create the record as a draft.'], 412)
-                : null;
-        }
-
-        return $publishId !== null ? self::workflowBlock($publishId) : null;
-    }
-
     /**
      * Null when $id may be published now; a 412 when a required workflow has
      * not approved it, a 503 when the workflow state cannot be read.
      */
     public static function workflowBlock(int $id): ?JsonResponse
     {
-        try {
-            if (! self::workflowRequired()) {
-                return null;
-            }
-            $approved = class_exists(\AhgWorkflow\Services\WorkflowService::class)
-                && app(\AhgWorkflow\Services\WorkflowService::class)->isWorkflowApprovedForPublish($id);
-        } catch (\Throwable $e) {
-            report($e);
-
-            return response()->json(['success' => false, 'error' => 'Service Unavailable', 'message' => 'The publication workflow could not be checked, so the record was not published.'], 503);
-        }
-
-        return $approved ? null : response()->json([
-            'success' => false,
-            'error' => 'Precondition Failed',
-            'message' => 'Workflow approval required before publishing. Start or complete a workflow first.',
-        ], 412);
+        return self::json(DescriptionAuthorizer::workflowBlock($id));
     }
 
-    /** Is workflow approval required before publishing? Errors propagate (fail closed). */
-    private static function workflowRequired(): bool
+    /** A refusal as the API's JSON error body. */
+    public static function json(?DescriptionRefused $refused): ?JsonResponse
     {
-        $v = DB::table('ahg_settings')->where('setting_key', 'workflow_required_for_publish')->value('setting_value');
-
-        return $v === '1' || $v === 'true';
-    }
-
-    private static function may(Request $request, string $action, ?int $objectId): bool
-    {
-        $userId = (int) $request->attributes->get('api_user_id');
-
-        return $userId > 0 && AclService::check($objectId ? (object) ['id' => $objectId] : null, $action, (object) ['id' => $userId]);
-    }
-
-    private static function outside(int $id): bool
-    {
-        return TenantScope::isOutside($id); // audit H-27: one id, not the full list
-    }
-
-    private static function notFound(): JsonResponse
-    {
-        return response()->json(['success' => false, 'error' => 'Not Found', 'message' => 'Record not found.'], 404);
-    }
-
-    private static function forbidden(string $message): JsonResponse
-    {
-        return response()->json(['success' => false, 'error' => 'Forbidden', 'message' => $message], 403);
+        return $refused ? response()->json($refused->body(), $refused->status) : null;
     }
 }

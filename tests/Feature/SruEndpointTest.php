@@ -185,6 +185,22 @@ class SruEndpointTest extends TestCase
         }
     }
 
+    public function test_an_unknown_record_schema_gives_diagnostic_66_not_a_default_schema(): void
+    {
+        $this->libraryRecord('SRU Schema '.$this->token, true);
+
+        $xp = $this->xpath('operation=searchRetrieve&recordSchema=mods&query='.urlencode($this->token));
+        $this->assertSame('info:srw/diagnostic/1/66', $xp->evaluate('string(//sru:diagnostics/diag:diagnostic/diag:uri)'));
+        $this->assertSame('Unknown schema for retrieval', $xp->evaluate('string(//diag:diagnostic/diag:message)'));
+        $this->assertSame('mods', $xp->evaluate('string(//diag:diagnostic/diag:details)'));
+        $this->assertSame(0.0, $xp->evaluate('count(//sru:record)'), 'no records in a fall-back schema');
+
+        // The schema URIs the endpoint does serve still work.
+        $xp = $this->xpath('operation=searchRetrieve&recordSchema=info:srw/schema/1/dc-v1.1&query='.urlencode($this->token));
+        $this->assertSame(0.0, $xp->evaluate('count(//diag:diagnostic)'));
+        $this->assertSame(1.0, $xp->evaluate('count(//sru:record//dc:title)'));
+    }
+
     public function test_response_reports_the_version_served(): void
     {
         $this->libraryRecord('SRU Version '.$this->token, true);

@@ -1,0 +1,743 @@
+{
+    "dropdown_keys": [
+        "dcTypeOptions",
+        "displayStandards",
+        "eventTypes",
+        "repositories"
+    ],
+    "edit": {
+        "creators": [
+            {
+                "id": "@actor1",
+                "name": "Actor actor1"
+            }
+        ],
+        "dcTypeOptions": "<Illuminate\\Support\\Collection>",
+        "dcTypes": [
+            {
+                "term_id": "@dc1",
+                "name": "Term dc1"
+            }
+        ],
+        "displayStandards": "<Illuminate\\Support\\Collection>",
+        "eventTypes": "<Illuminate\\Support\\Collection>",
+        "events": [
+            {
+                "id": "@evCreation",
+                "type_id": 111,
+                "actor_id": "@actor1",
+                "start_date": "1890-01-01",
+                "end_date": null,
+                "date_display": "c1890",
+                "event_name": "Name evCreation",
+                "actor_name": "Actor actor1"
+            },
+            {
+                "id": "@evPublication",
+                "type_id": 114,
+                "actor_id": "@actor1",
+                "start_date": "1920-01-01",
+                "end_date": null,
+                "date_display": "1920",
+                "event_name": "Name evPublication",
+                "actor_name": "Actor actor1"
+            },
+            {
+                "id": "@evCustody",
+                "type_id": 113,
+                "actor_id": null,
+                "start_date": null,
+                "end_date": null,
+                "date_display": "custody",
+                "event_name": "Name evCustody",
+                "actor_name": null
+            }
+        ],
+        "io": {
+            "id": "@main",
+            "identifier": "H25-MAIN",
+            "level_of_description_id": null,
+            "collection_type_id": null,
+            "repository_id": null,
+            "parent_id": "@parent",
+            "description_status_id": null,
+            "description_detail_id": null,
+            "description_identifier": null,
+            "source_standard": null,
+            "display_standard_id": null,
+            "source_culture": "en",
+            "title": "Title of main",
+            "alternate_title": null,
+            "edition": null,
+            "extent_and_medium": "Old extent",
+            "archival_history": null,
+            "acquisition": null,
+            "scope_and_content": "Old scope",
+            "appraisal": null,
+            "accruals": null,
+            "arrangement": null,
+            "access_conditions": null,
+            "reproduction_conditions": null,
+            "physical_characteristics": null,
+            "finding_aids": null,
+            "location_of_originals": null,
+            "location_of_copies": null,
+            "related_units_of_description": null,
+            "institution_responsible_identifier": null,
+            "rules": "Old rules",
+            "sources": null,
+            "revision_history": null,
+            "created_at": "<ts>",
+            "updated_at": "<ts>",
+            "slug": "h25-main"
+        },
+        "materialLanguages": [
+            "en"
+        ],
+        "parentSlug": "h25-parent",
+        "parentTitle": "Title of parent",
+        "places": [
+            {
+                "term_id": "@place1",
+                "name": "Term place1"
+            }
+        ],
+        "publicationStatusId": 160,
+        "repositories": "<Illuminate\\Support\\Collection>",
+        "subjects": [
+            {
+                "term_id": "@subj1",
+                "name": "Term subj1"
+            }
+        ]
+    },
+    "partial": {
+        "view": "dc-manage::_fields",
+        "filled": {
+            "creators": [],
+            "dcTypeOptions": "<Illuminate\\Support\\Collection>",
+            "dcTypes": [
+                {
+                    "term_id": "@dc1",
+                    "name": "Term dc1"
+                }
+            ],
+            "displayStandards": "<Illuminate\\Support\\Collection>",
+            "eventTypes": "<Illuminate\\Support\\Collection>",
+            "events": [],
+            "io": {
+                "id": "@main",
+                "identifier": "H25-MAIN",
+                "oai_local_identifier": "<ts>",
+                "level_of_description_id": null,
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": null,
+                "description_identifier": null,
+                "source_standard": null,
+                "display_standard_id": null,
+                "lft": null,
+                "rgt": null,
+                "source_culture": "en",
+                "icip_sensitivity": null,
+                "sp_item_id": null,
+                "sp_drive_id": null,
+                "sp_etag": null,
+                "sp_retention_label": null,
+                "sp_web_url": null,
+                "sp_ingested_at": null,
+                "title": "Title of main",
+                "alternate_title": null,
+                "edition": null,
+                "extent_and_medium": "Old extent",
+                "archival_history": null,
+                "acquisition": null,
+                "scope_and_content": "Old scope",
+                "appraisal": null,
+                "accruals": null,
+                "arrangement": null,
+                "access_conditions": null,
+                "reproduction_conditions": null,
+                "physical_characteristics": null,
+                "finding_aids": null,
+                "location_of_originals": null,
+                "location_of_copies": null,
+                "related_units_of_description": null,
+                "institution_responsible_identifier": null,
+                "rules": "Old rules",
+                "sources": null,
+                "revision_history": null,
+                "slug": "h25-main"
+            },
+            "materialLanguages": [
+                "en"
+            ],
+            "places": [
+                {
+                    "term_id": "@place1",
+                    "name": "Term place1"
+                }
+            ],
+            "publicationStatusId": 160,
+            "repositories": "<Illuminate\\Support\\Collection>",
+            "subjects": [
+                {
+                    "term_id": "@subj1",
+                    "name": "Term subj1"
+                }
+            ]
+        },
+        "empty": {
+            "creators": [],
+            "dcTypeOptions": "<Illuminate\\Support\\Collection>",
+            "dcTypes": [],
+            "displayStandards": "<Illuminate\\Support\\Collection>",
+            "eventTypes": "<Illuminate\\Support\\Collection>",
+            "events": [],
+            "io": null,
+            "materialLanguages": [],
+            "places": [],
+            "publicationStatusId": null,
+            "repositories": "<Illuminate\\Support\\Collection>",
+            "subjects": []
+        }
+    },
+    "post_full": {
+        "status": 302,
+        "location": "/admin/dc-manage/edit/h25-main",
+        "success": "Description saved (Dublin Core).",
+        "db": {
+            "information_object": {
+                "identifier": "H25-NEW",
+                "level_of_description_id": null,
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": null,
+                "description_identifier": null,
+                "source_standard": "Dublin Core Simple version 1.1",
+                "display_standard_id": "@displayStd"
+            },
+            "i18n": {
+                "title": "title new",
+                "alternate_title": null,
+                "edition": null,
+                "extent_and_medium": "extent_and_medium new",
+                "archival_history": null,
+                "acquisition": null,
+                "scope_and_content": "scope_and_content new",
+                "appraisal": null,
+                "accruals": null,
+                "arrangement": null,
+                "access_conditions": "access_conditions new",
+                "reproduction_conditions": null,
+                "physical_characteristics": null,
+                "finding_aids": null,
+                "location_of_originals": "location_of_originals new",
+                "location_of_copies": null,
+                "related_units_of_description": null,
+                "institution_responsible_identifier": null,
+                "rules": "Old rules",
+                "sources": null,
+                "revision_history": null
+            },
+            "properties": [
+                {
+                    "name": "alternativeIdentifiers",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ALT-1"
+                },
+                {
+                    "name": "language",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:2:{i:0;s:2:\"en\";i:1;s:2:\"fr\";}"
+                },
+                {
+                    "name": "languageNotes",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old language notes"
+                },
+                {
+                    "name": "languageOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old LOD"
+                },
+                {
+                    "name": "mods:note",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:8:\"Old note\";}"
+                },
+                {
+                    "name": "mods:publisher",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:7:\"Old Pub\";}"
+                },
+                {
+                    "name": "script",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Latn\";}"
+                },
+                {
+                    "name": "scriptOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Cyrl\";}"
+                },
+                {
+                    "name": "standardNumber",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ISBN-OLD"
+                },
+                {
+                    "name": "technicalAccess",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old technical"
+                }
+            ],
+            "term_ids": [
+                "@genre1",
+                "@mt1",
+                "@mods1"
+            ],
+            "relations": [
+                {
+                    "type_id": 161,
+                    "object_id": "@actor1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 162,
+                    "object_id": "@place1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 173,
+                    "object_id": "@related1",
+                    "source_culture": "en"
+                }
+            ],
+            "events": [
+                {
+                    "type_id": 111,
+                    "actor_id": "@actor1",
+                    "start_date": "1890-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "c1890",
+                    "name": "Name evCreation",
+                    "description": null
+                },
+                {
+                    "type_id": 113,
+                    "actor_id": null,
+                    "start_date": null,
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "custody",
+                    "name": "Name evCustody",
+                    "description": null
+                },
+                {
+                    "type_id": 114,
+                    "actor_id": "@actor1",
+                    "start_date": "1920-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "1920",
+                    "name": "Name evPublication",
+                    "description": null
+                }
+            ],
+            "status": [
+                159
+            ],
+            "audit": [
+                {
+                    "action": "update",
+                    "changed": [
+                        "identifier",
+                        "source_standard",
+                        "display_standard_id",
+                        "title",
+                        "extent_and_medium",
+                        "scope_and_content",
+                        "access_conditions",
+                        "location_of_originals",
+                        "count_subject_access_points",
+                        "count_place_access_points"
+                    ]
+                }
+            ],
+            "touched": true,
+            "fixture_event_objects_removed": "@descStatus"
+        }
+    },
+    "post_minimal": {
+        "status": 302,
+        "location": "/admin/dc-manage/edit/h25-main",
+        "success": "Description saved (Dublin Core).",
+        "db": {
+            "information_object": {
+                "identifier": null,
+                "level_of_description_id": null,
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": null,
+                "description_identifier": null,
+                "source_standard": "Dublin Core Simple version 1.1",
+                "display_standard_id": null
+            },
+            "i18n": {
+                "title": "Only a title",
+                "alternate_title": null,
+                "edition": null,
+                "extent_and_medium": null,
+                "archival_history": null,
+                "acquisition": null,
+                "scope_and_content": null,
+                "appraisal": null,
+                "accruals": null,
+                "arrangement": null,
+                "access_conditions": null,
+                "reproduction_conditions": null,
+                "physical_characteristics": null,
+                "finding_aids": null,
+                "location_of_originals": null,
+                "location_of_copies": null,
+                "related_units_of_description": null,
+                "institution_responsible_identifier": null,
+                "rules": "Old rules",
+                "sources": null,
+                "revision_history": null
+            },
+            "properties": [
+                {
+                    "name": "alternativeIdentifiers",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ALT-1"
+                },
+                {
+                    "name": "language",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:0:{}"
+                },
+                {
+                    "name": "languageNotes",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old language notes"
+                },
+                {
+                    "name": "languageOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old LOD"
+                },
+                {
+                    "name": "mods:note",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:8:\"Old note\";}"
+                },
+                {
+                    "name": "mods:publisher",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:7:\"Old Pub\";}"
+                },
+                {
+                    "name": "script",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Latn\";}"
+                },
+                {
+                    "name": "scriptOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Cyrl\";}"
+                },
+                {
+                    "name": "standardNumber",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ISBN-OLD"
+                },
+                {
+                    "name": "technicalAccess",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old technical"
+                }
+            ],
+            "term_ids": [
+                "@subj1",
+                "@place1",
+                "@genre1",
+                "@mt1",
+                "@dc1",
+                "@mods1"
+            ],
+            "relations": [
+                {
+                    "type_id": 161,
+                    "object_id": "@actor1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 162,
+                    "object_id": "@place1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 173,
+                    "object_id": "@related1",
+                    "source_culture": "en"
+                }
+            ],
+            "events": [
+                {
+                    "type_id": 111,
+                    "actor_id": "@actor1",
+                    "start_date": "1890-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "c1890",
+                    "name": "Name evCreation",
+                    "description": null
+                },
+                {
+                    "type_id": 113,
+                    "actor_id": null,
+                    "start_date": null,
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "custody",
+                    "name": "Name evCustody",
+                    "description": null
+                },
+                {
+                    "type_id": 114,
+                    "actor_id": "@actor1",
+                    "start_date": "1920-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "1920",
+                    "name": "Name evPublication",
+                    "description": null
+                }
+            ],
+            "status": [
+                160
+            ],
+            "audit": [
+                {
+                    "action": "update",
+                    "changed": [
+                        "identifier",
+                        "source_standard",
+                        "title",
+                        "extent_and_medium",
+                        "scope_and_content"
+                    ]
+                }
+            ],
+            "touched": true,
+            "fixture_event_objects_removed": "@descStatus"
+        }
+    },
+    "post_terms": {
+        "status": 302,
+        "location": "/admin/dc-manage/edit/h25-main",
+        "success": "Description saved (Dublin Core).",
+        "db": {
+            "information_object": {
+                "identifier": null,
+                "level_of_description_id": null,
+                "collection_type_id": null,
+                "repository_id": null,
+                "parent_id": "@parent",
+                "description_status_id": null,
+                "description_detail_id": null,
+                "description_identifier": null,
+                "source_standard": "Dublin Core Simple version 1.1",
+                "display_standard_id": null
+            },
+            "i18n": {
+                "title": "Terms only",
+                "alternate_title": null,
+                "edition": null,
+                "extent_and_medium": null,
+                "archival_history": null,
+                "acquisition": null,
+                "scope_and_content": null,
+                "appraisal": null,
+                "accruals": null,
+                "arrangement": null,
+                "access_conditions": null,
+                "reproduction_conditions": null,
+                "physical_characteristics": null,
+                "finding_aids": null,
+                "location_of_originals": null,
+                "location_of_copies": null,
+                "related_units_of_description": null,
+                "institution_responsible_identifier": null,
+                "rules": "Old rules",
+                "sources": null,
+                "revision_history": null
+            },
+            "properties": [
+                {
+                    "name": "alternativeIdentifiers",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ALT-1"
+                },
+                {
+                    "name": "language",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:0:{}"
+                },
+                {
+                    "name": "languageNotes",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old language notes"
+                },
+                {
+                    "name": "languageOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old LOD"
+                },
+                {
+                    "name": "mods:note",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:8:\"Old note\";}"
+                },
+                {
+                    "name": "mods:publisher",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:7:\"Old Pub\";}"
+                },
+                {
+                    "name": "script",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Latn\";}"
+                },
+                {
+                    "name": "scriptOfDescription",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "a:1:{i:0;s:4:\"Cyrl\";}"
+                },
+                {
+                    "name": "standardNumber",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "ISBN-OLD"
+                },
+                {
+                    "name": "technicalAccess",
+                    "source_culture": "en",
+                    "culture": "en",
+                    "value": "Old technical"
+                }
+            ],
+            "term_ids": [
+                "@subj2",
+                "@place2",
+                "@genre1",
+                "@mt1",
+                "@dc2",
+                "@mods1"
+            ],
+            "relations": [
+                {
+                    "type_id": 161,
+                    "object_id": "@actor1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 162,
+                    "object_id": "@place1",
+                    "source_culture": "en"
+                },
+                {
+                    "type_id": 173,
+                    "object_id": "@related1",
+                    "source_culture": "en"
+                }
+            ],
+            "events": [
+                {
+                    "type_id": 111,
+                    "actor_id": "@actor1",
+                    "start_date": "1890-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "c1890",
+                    "name": "Name evCreation",
+                    "description": null
+                },
+                {
+                    "type_id": 113,
+                    "actor_id": null,
+                    "start_date": null,
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "custody",
+                    "name": "Name evCustody",
+                    "description": null
+                },
+                {
+                    "type_id": 114,
+                    "actor_id": "@actor1",
+                    "start_date": "1920-01-01",
+                    "end_date": null,
+                    "source_culture": "en",
+                    "date": "1920",
+                    "name": "Name evPublication",
+                    "description": null
+                }
+            ],
+            "status": [
+                160
+            ],
+            "audit": [
+                {
+                    "action": "update",
+                    "changed": [
+                        "identifier",
+                        "source_standard",
+                        "title",
+                        "extent_and_medium",
+                        "scope_and_content"
+                    ]
+                }
+            ],
+            "touched": true,
+            "fixture_event_objects_removed": "@descStatus"
+        }
+    }
+}

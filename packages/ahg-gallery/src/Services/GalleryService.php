@@ -393,7 +393,7 @@ class GalleryService
                 'description_detail_id' => !empty($data['description_detail_id']) ? $data['description_detail_id'] : null,
                 'description_identifier' => $data['description_identifier'] ?? null,
                 'source_standard' => $data['source_standard'] ?? null,
-                'display_standard_id' => !empty($data['display_standard_id']) ? $data['display_standard_id'] : null,
+                'display_standard_id' => $this->postedDisplayStandardId($data) ?: $this->defaultDisplayStandardId(),
                 'lft' => $newLft,
                 'rgt' => $newRgt,
                 'source_culture' => $culture,
@@ -577,14 +577,27 @@ class GalleryService
                 'description_detail_id' => !empty($data['description_detail_id']) ? $data['description_detail_id'] : null,
                 'description_identifier' => $data['description_identifier'] ?? null,
                 'source_standard' => $data['source_standard'] ?? null,
-                'display_standard_id' => !empty($data['display_standard_id']) ? $data['display_standard_id'] : null,
             ];
             if (array_key_exists('icip_sensitivity', $data)) {
                 $ioUpdate['icip_sensitivity'] = ($data['icip_sensitivity'] === '' ? null : $data['icip_sensitivity']);
             }
+            // Display standard: only when the form posts one (it posts
+            // "displayStandard"; reading display_standard_id here used to
+            // blank the column on every save). The checkbox copies it to the
+            // children, as the archival description editor does.
+            $displayStandardId = $this->postedDisplayStandardId($data);
+            if ($displayStandardId) {
+                $ioUpdate['display_standard_id'] = $displayStandardId;
+            }
             DB::table('information_object')
                 ->where('id', $ioId)
                 ->update($ioUpdate);
+            if ($displayStandardId && !empty($data['displayStandardUpdateDescendants'])) {
+                foreach (array_chunk(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', (int) $ioId), 1000) as $chunk) {
+                    DB::table('information_object')->whereIn('id', $chunk)
+                        ->update(['display_standard_id' => $displayStandardId]);
+                }
+            }
 
             // Update information_object_i18n
             // Issue #61 Phase 3c: snapshot before, run update, detect overrides.
@@ -941,6 +954,42 @@ class GalleryService
     }
 
     /**
+     * Default display standard for a gallery object: the taxonomy-70 term
+     * with code "gallery", else "museum". Looked up by code because term ids
+     * differ per database.
+     */
+    private function defaultDisplayStandardId(): ?int
+    {
+        try {
+            foreach (['gallery', 'museum'] as $code) {
+                $id = DB::table('term')->where('taxonomy_id', 70)->where('code', $code)->value('id');
+                if ($id) {
+                    return (int) $id;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Term table may not exist on a bare install
+        }
+
+        return null;
+    }
+
+    /**
+     * The display standard posted by the edit form ("displayStandard"), or
+     * display_standard_id from other callers, accepted only when it is a
+     * real display standard term.
+     */
+    private function postedDisplayStandardId(array $data): ?int
+    {
+        $id = (int) ($data['displayStandard'] ?? $data['display_standard_id'] ?? 0);
+        if ($id <= 0) {
+            return null;
+        }
+
+        return DB::table('term')->where('id', $id)->where('taxonomy_id', 70)->exists() ? $id : null;
+    }
+
+    /**
      * Get extra data needed for edit form: physical location, admin area.
      */
     public function getEditExtras(?int $objectId, string $culture): array
@@ -978,12 +1027,15 @@ class GalleryService
         // Display standards
         $displayStandards = [];
         try {
+            // Taxonomy 70 = description standards (ISAD(G), Museum (CCO),
+            // Gallery, ...). Taxonomy 53 is material types (text,
+            // cartographic, ...), which made a new object open on
+            // "cartographic".
             $terms = DB::table('term')
-                ->join('term_i18n', 'term.id', '=', 'term_i18n.id')
-                ->where('term.taxonomy_id', 53)
-                ->where('term_i18n.culture', $culture)
-                ->orderBy('term_i18n.name')
-                ->select('term.id', 'term_i18n.name')
+                ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $culture, required: true))
+                ->where('term.taxonomy_id', 70)
+                ->orderBy(I18nFallback::col('term_i18n', 'name'))
+                ->select('term.id', I18nFallback::col('term_i18n', 'name', 'name'))
                 ->get();
             foreach ($terms as $t) {
                 $displayStandards[$t->id] = $t->name;
@@ -992,13 +1044,15 @@ class GalleryService
             // Taxonomy may not exist
         }
 
-        // Current display standard
+        // Current display standard; a new object, or one with none set,
+        // defaults to the gallery standard.
         $currentDisplayStandard = null;
         if ($objectId) {
             $currentDisplayStandard = DB::table('information_object')
                 ->where('id', $objectId)
                 ->value('display_standard_id');
         }
+        $currentDisplayStandard = $currentDisplayStandard ?: $this->defaultDisplayStandardId();
 
         // Source culture
         $sourceCulture = 'English';

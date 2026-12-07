@@ -59,6 +59,11 @@ class PublishController extends BaseApiController
 
     /**
      * POST /api/v2/publish/execute/{slug}
+     *
+     * Audit H-24: an adapter over PublishDescription, which owns the
+     * authorisation (publish:write, permission, tenant, declared lock,
+     * workflow), the administrator-only force with a logged reason, the
+     * readiness check, the transaction, audit and the after-commit webhook.
      */
     public function execute(string $slug, Request $request): JsonResponse
     {
@@ -67,60 +72,23 @@ class PublishController extends BaseApiController
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }
 
-        $force = $request->boolean('force', false);
+        try {
+            \AhgInformationObjectManage\Services\Description\PublishDescription::handle(
+                \AhgCore\Domain\Description\Caller::fromRequest($request),
+                (int) $id,
+                true,
+                $request->boolean('force', false),
+                (string) $request->input('reason', '')
+            );
+        } catch (\AhgCore\Domain\Description\DescriptionRefused $r) {
+            if ($r->authorization) {
+                return response()->json($r->body(), $r->status);
+            }
 
-        // Audit H-04: publish:write, the publish permission on this record, its
-        // tenant and the declared lock. Forcing past readiness and workflow is
-        // for administrators only, with a reason that is logged.
-        if ($deny = \AhgApi\Services\ApiWriteGuard::publish($request, (int) $id, $force)) {
-            return $deny;
+            return $r->reason === 'not_found'
+                ? $this->error('Not Found', "Description '{$slug}' not found.", 404)
+                : $this->error($r->error, $r->getMessage(), $r->status);
         }
-        if ($force) {
-            $userId = (int) $this->apiUserId($request);
-            if (! \AhgCore\Services\AclService::isAdministrator((object) ['id' => $userId])) {
-                return $this->error('Forbidden', 'Only an administrator may force publication.', 403);
-            }
-            $reason = trim((string) $request->input('reason', ''));
-            if (mb_strlen($reason) < 5) {
-                return $this->error('Unprocessable Entity', 'A forced publication needs a reason (at least 5 characters).', 422);
-            }
-            \Illuminate\Support\Facades\Log::warning('api.publish.forced', ['object_id' => (int) $id, 'user_id' => $userId, 'api_key_id' => $this->apiKeyId($request), 'reason' => $reason]);
-            try {
-                if (class_exists(\AhgAuditTrail\Services\AuditService::class)) {
-                    app(\AhgAuditTrail\Services\AuditService::class)->log('publish', (int) $id, $userId, [
-                        'object_type' => 'information_object',
-                        'details' => ['forced' => true, 'reason' => $reason, 'api_key_id' => $this->apiKeyId($request)],
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
-
-        // Check readiness (unless forced)
-        if (! $force) {
-            $io = DB::table('information_object as io')
-                ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $this->culture))
-                ->where('io.id', $id)
-                ->select(I18nFallback::col('ioi', 'title', 'title'), 'io.level_of_description_id')
-                ->first();
-
-            if (empty($io->title) || empty($io->level_of_description_id)) {
-                return $this->error('Precondition Failed', 'Description not ready for publication. An administrator may force it with force=true and a reason.', 412);
-            }
-        }
-        // Workflow approval (required, not completed, or unreadable) is
-        // checked in ApiWriteGuard::publish above and blocks publication.
-
-        // Set publication status to published
-        DB::table('status')
-            ->where('object_id', $id)
-            ->where('type_id', TermId::STATUS_TYPE_PUBLICATION)
-            ->update(['status_id' => TermId::PUBLICATION_STATUS_PUBLISHED]);
-
-        DB::table('object')->where('id', $id)->update(['updated_at' => now()]);
-
-        $this->webhooks->trigger('item.published', 'informationobject', $id, ['slug' => $slug]);
 
         return $this->success([
             'published' => true,

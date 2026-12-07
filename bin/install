@@ -8,9 +8,17 @@
 # Usage:
 #   sudo bin/install
 #   sudo bin/install --domain=mysite.example --admin-email=admin@mysite.example
-#   sudo bin/install --non-interactive --admin-password='hunter2'
+#   printf '%s\n' "$PW" | sudo bin/install --non-interactive --domain=... --admin-password-stdin
 #   sudo bin/install --sector=museum        # apply a sector site profile (#1331)
 #   sudo bin/install --sector=museum --with-sample   # + load sample content
+#
+# Passwords never go on the command line, where every local user can read them
+# from the process list and they land in shell history. Give them as:
+#   --admin-password-stdin        first line of standard input (implies --non-interactive)
+#   HERATIO_ADMIN_PASSWORD, HERATIO_DB_PASS, HERATIO_ES_PASS environment
+#                                 variables (sudo --preserve-env=NAME ...)
+# The old --admin-password= / --db-pass= / --es-pass= flags still work but warn.
+# A generated admin password is written to a root-only file, never printed.
 #
 # --sector=<archive|museum|gallery|library|dam|research|personal> applies an opinionated
 #   theme + identifier mask + sector_default after seeding (defaults only, no
@@ -35,7 +43,7 @@
 #   10. Storage      - mkdir HERATIO_UPLOADS_PATH/HERATIO_BACKUPS_PATH
 #   11. Search index - php artisan ahg:es-reindex --drop  (--skip-es to skip)
 #       Search engine: OpenSearch (recommended, Apache-2.0) or Elasticsearch.
-#       Secured server: --es-host=https://... --es-user= --es-pass= [--es-ca=/path/ca.pem | --es-insecure]
+#       Secured server: --es-host=https://... --es-user= (password in HERATIO_ES_PASS) [--es-ca=/path/ca.pem | --es-insecure]
 #   11b. Facet cache - php artisan ahg:display-reindex (GLAM browse facets)
 #   12. Nginx        - render config/nginx/heratio.conf.template, link, reload
 #                       (--skip-nginx to skip)
@@ -56,15 +64,17 @@ INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 DOMAIN=""
 ADMIN_EMAIL=""
-ADMIN_PASSWORD=""
+ADMIN_PASSWORD="${HERATIO_ADMIN_PASSWORD:-}"
+ADMIN_PASSWORD_STDIN=0
+ARGV_SECRETS=""
 DB_NAME="heratio"
 DB_USER="root"
-DB_PASS=""
+DB_PASS="${HERATIO_DB_PASS:-}"
 DB_HOST="127.0.0.1"
 STORAGE_PATH=""
 ES_HOST="http://localhost:9200"
 ES_USER=""
-ES_PASS=""
+ES_PASS="${HERATIO_ES_PASS:-}"
 ES_CA=""
 ES_INSECURE=0
 ES_PREFIX="heratio_"
@@ -87,15 +97,16 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --domain=*)         DOMAIN="${1#*=}" ;;
         --admin-email=*)    ADMIN_EMAIL="${1#*=}" ;;
-        --admin-password=*) ADMIN_PASSWORD="${1#*=}" ;;
+        --admin-password=*) ADMIN_PASSWORD="${1#*=}"; ARGV_SECRETS+=" --admin-password" ;;
+        --admin-password-stdin) ADMIN_PASSWORD_STDIN=1; NON_INTERACTIVE=1 ;;
         --db-name=*)        DB_NAME="${1#*=}" ;;
         --db-user=*)        DB_USER="${1#*=}" ;;
-        --db-pass=*)        DB_PASS="${1#*=}" ;;
+        --db-pass=*)        DB_PASS="${1#*=}"; ARGV_SECRETS+=" --db-pass" ;;
         --db-host=*)        DB_HOST="${1#*=}" ;;
         --storage-path=*)   STORAGE_PATH="${1#*=}" ;;
         --es-host=*)        ES_HOST="${1#*=}" ;;
         --es-user=*)        ES_USER="${1#*=}" ;;
-        --es-pass=*)        ES_PASS="${1#*=}" ;;
+        --es-pass=*)        ES_PASS="${1#*=}"; ARGV_SECRETS+=" --es-pass" ;;
         --es-ca=*)          ES_CA="${1#*=}" ;;
         --es-insecure)      ES_INSECURE=1 ;;
         --php-fpm-sock=*)   PHP_FPM_SOCK="${1#*=}" ;;
@@ -107,7 +118,7 @@ while [[ $# -gt 0 ]]; do
         --sector=*)         SECTOR="${1#*=}" ;;
         --with-sample)      WITH_SAMPLE="--with-sample" ;;
         -h|--help)
-            grep -E '^# ' "$0" | sed 's/^# \?//' | head -40
+            grep -E '^# ' "$0" | sed 's/^# \?//' | head -60
             exit 0
             ;;
         *)  echo "unknown flag: $1" >&2; exit 2 ;;
@@ -135,11 +146,76 @@ prompt_if_empty() {
     printf -v "$var" '%s' "$val"
 }
 
+# --- secrets and quoting ----------------------------------------------------
+# Passwords never travel as command-line arguments (readable by every local
+# user in the process list) and are never printed. See the header.
+if [[ "$ADMIN_PASSWORD_STDIN" -eq 1 ]]; then
+    IFS= read -r ADMIN_PASSWORD || true
+    [[ -n "$ADMIN_PASSWORD" ]] || die "--admin-password-stdin: nothing on standard input"
+fi
+if [[ -n "$ARGV_SECRETS" ]]; then
+    warn "password given on the command line (${ARGV_SECRETS# }): other local users can read it from the"
+    warn "  process list and it stays in shell history. Use --admin-password-stdin or the"
+    warn "  HERATIO_ADMIN_PASSWORD / HERATIO_DB_PASS / HERATIO_ES_PASS variables instead."
+fi
+
+# Values that end up inside SQL, sed patterns, nginx config or file names are
+# checked here, so a stray quote cannot change what those statements do.
+valid() { [[ "$2" =~ $3 ]] || die "invalid $1: '$2'"; }
+nonl()  { [[ "$2" != *$'\n'* && "$2" != *$'\r'* ]] || die "$1 must not contain a line break"; }
+valid "--db-name" "$DB_NAME" '^[A-Za-z0-9_]{1,64}$'
+valid "--db-user" "$DB_USER" '^[A-Za-z0-9_.-]{1,32}$'
+valid "--db-host" "$DB_HOST" '^[A-Za-z0-9_.:-]+$'
+nonl "admin password" "$ADMIN_PASSWORD"; nonl "DB password" "$DB_PASS"; nonl "search password" "$ES_PASS"
+nonl "--storage-path" "$STORAGE_PATH"; nonl "--es-host" "$ES_HOST"; nonl "--es-user" "$ES_USER"; nonl "--es-ca" "$ES_CA"
+
+# Install logs go to a private directory: fixed names under /tmp written as
+# root can be pre-created as symlinks by another local user.
+LOG_DIR="$(mktemp -d /tmp/heratio-install.XXXXXX)"
+MYSQL_CNF="$(mktemp)"
+trap 'rm -f "$MYSQL_CNF"' EXIT
+
+# mysql reads the login from a 0600 option file instead of -p<password>.
+# Option-file values may be quoted; backslash escapes apply inside them.
+write_mysql_cnf() {
+    local p="${DB_PASS//\\/\\\\}" q='"'
+    if [[ "$p" == *'"'* ]]; then
+        [[ "$p" != *"'"* ]] || die "the DB password cannot contain both ' and \" (MySQL option-file limit)"
+        q="'"
+    fi
+    printf '[client]\nuser=%s\npassword=%s%s%s\nhost=%s\n' "$DB_USER" "$q" "$p" "$q" "$DB_HOST" > "$MYSQL_CNF"
+}
 mysql_run() {
-    if [[ -n "$DB_PASS" ]]; then
-        mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" "$@"
+    write_mysql_cnf
+    mysql --defaults-extra-file="$MYSQL_CNF" "$@"
+}
+
+# .env values are written quoted when needed, so a password with spaces, '#',
+# quotes or '$' is stored exactly (Laravel's dotenv reads single quotes
+# literally; inside double quotes it unescapes \\ \" and \$).
+env_quote() {
+    local v="$1"
+    if [[ "$v" =~ ^[A-Za-z0-9_./:@+,=-]*$ ]]; then printf '%s' "$v"
+    elif [[ "$v" != *"'"* ]]; then printf "'%s'" "$v"
+    else v="${v//\\/\\\\}"; v="${v//\"/\\\"}"; v="${v//\$/\\\$}"; printf '"%s"' "$v"; fi
+}
+env_unquote() {
+    local v="$1"
+    if [[ "$v" =~ ^\'(.*)\'$ ]]; then printf '%s' "${BASH_REMATCH[1]}"
+    elif [[ "$v" =~ ^\"(.*)\"$ ]]; then printf '%s' "${BASH_REMATCH[1]}" | sed 's/\\\(.\)/\1/g'
+    else printf '%s' "$v"; fi
+}
+get_env() { env_unquote "$(grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- || true)"; }
+# Replace KEY=... in .env, or append it. awk takes the value from the
+# environment, so nothing in it is read as a pattern or a command.
+set_env() {
+    local key="$1" val
+    val="$(env_quote "$2")"
+    if grep -q "^${key}=" .env; then
+        ( umask 077; K="$key" V="$val" awk 'BEGIN{k=ENVIRON["K"]"="; v=ENVIRON["V"]} index($0,k)==1 {print k v; next} {print}' .env > .env.tmp )
+        cat .env.tmp > .env && rm -f .env.tmp
     else
-        mysql -h "$DB_HOST" -u "$DB_USER" "$@"
+        printf '%s=%s\n' "$key" "$val" >> .env
     fi
 }
 
@@ -165,15 +241,19 @@ PHP_MAJ="$(echo "$PHP_VER" | cut -d. -f1)"
 PHP_MIN="$(echo "$PHP_VER" | cut -d. -f2)"
 [[ "$PHP_MAJ" -ge 8 && "$PHP_MIN" -ge 3 ]] || die "PHP 8.3+ required (found $PHP_VER)"
 
-# Node 20.19+ (package.json engines; Vite 7 dropped Node 18). Checked here,
-# before MySQL provisioning or any other change, so an old Node stops the
-# install cleanly instead of failing at the npm build stage.
+# Node ^20.19 or >=22.12 (package.json engines; what Vite 7 supports - it
+# dropped Node 18, and Node 21 and 22.0-22.11 are not supported either).
+# Checked here, before MySQL provisioning or any other change, so an
+# unsupported Node stops the install cleanly instead of failing at the npm
+# build stage.
 NODE_VER="$(node -v 2>/dev/null | sed 's/^v//')"
 NODE_MAJ="$(echo "$NODE_VER" | cut -d. -f1)"
 NODE_MIN="$(echo "$NODE_VER" | cut -d. -f2)"
 if ! [[ "$NODE_MAJ" =~ ^[0-9]+$ && "$NODE_MIN" =~ ^[0-9]+$ ]] \
-   || [[ "$NODE_MAJ" -lt 20 ]] || [[ "$NODE_MAJ" -eq 20 && "$NODE_MIN" -lt 19 ]]; then
-    die "Node 20.19 or newer required (found ${NODE_VER:-none}) - see docs/standalone-install-howto.md"
+   || ! { [[ "$NODE_MAJ" -eq 20 && "$NODE_MIN" -ge 19 ]] \
+          || [[ "$NODE_MAJ" -eq 22 && "$NODE_MIN" -ge 12 ]] \
+          || [[ "$NODE_MAJ" -gt 22 ]]; }; then
+    die "Node 20.19+ (20.x) or 22.12+ required (found ${NODE_VER:-none}) - see docs/standalone-install-howto.md"
 fi
 
 # Recommended (not required) media tools. The app degrades gracefully without
@@ -192,11 +272,12 @@ recommend ffmpeg  "apt-get install -y ffmpeg (needed for audio/video derivatives
 # Load DB creds from an existing .env before the connectivity check so a re-run
 # authenticates without --db-pass (a populated .env wins over flag defaults).
 if [[ -f .env ]]; then
-    _v="$(grep -E '^DB_DATABASE=' .env | tail -1 | cut -d= -f2- || true)"; DB_NAME="${_v:-$DB_NAME}"
-    _v="$(grep -E '^DB_USERNAME=' .env | tail -1 | cut -d= -f2- || true)"; DB_USER="${_v:-$DB_USER}"
-    _v="$(grep -E '^DB_PASSWORD=' .env | tail -1 | cut -d= -f2- || true)"; DB_PASS="${_v:-$DB_PASS}"
-    _v="$(grep -E '^DB_HOST='     .env | tail -1 | cut -d= -f2- || true)"; DB_HOST="${_v:-$DB_HOST}"
+    _v="$(get_env DB_DATABASE)"; DB_NAME="${_v:-$DB_NAME}"
+    _v="$(get_env DB_USERNAME)"; DB_USER="${_v:-$DB_USER}"
+    _v="$(get_env DB_PASSWORD)"; DB_PASS="${_v:-$DB_PASS}"
+    _v="$(get_env DB_HOST)";     DB_HOST="${_v:-$DB_HOST}"
     unset _v
+    valid "DB_DATABASE in .env" "$DB_NAME" '^[A-Za-z0-9_]{1,64}$'
 fi
 
 if mysql_run -e "SELECT 1" &>/dev/null; then
@@ -228,23 +309,28 @@ SQL
         && ok "provisioned dedicated DB user 'heratio' (saved to .env; DB will load clean)" \
         || die "MySQL provisioning failed"
 else
-    die "cannot reach MySQL: no login for $DB_USER@$DB_HOST and no local socket. Install mysql-server, or pass --db-pass for an existing server."
+    die "cannot reach MySQL: no login for $DB_USER@$DB_HOST and no local socket. Install mysql-server, or set HERATIO_DB_PASS for an existing server."
 fi
 
-# curl against the search server with its login / CA, when given.
+# curl against the search server with its login / CA, when given. The login is
+# fed to curl as a config file on stdin, not as -u on the command line.
 es_curl() {
-    local a=(-sf)
-    [[ -n "$ES_USER" ]] && a+=(-u "${ES_USER}:${ES_PASS}")
+    local a=(-sf) cred
     [[ -n "$ES_CA" ]] && a+=(--cacert "$ES_CA")
     [[ "$ES_INSECURE" -eq 1 ]] && a+=(-k)
-    curl "${a[@]}" "$@"
+    if [[ -n "$ES_USER" ]]; then
+        cred="${ES_USER}:${ES_PASS}"; cred="${cred//\\/\\\\}"; cred="${cred//\"/\\\"}"
+        printf 'user = "%s"\n' "$cred" | curl "${a[@]}" -K - "$@"
+    else
+        curl "${a[@]}" "$@"
+    fi
 }
 
 if [[ "$SKIP_ES" -eq 0 ]]; then
     if es_curl "$ES_HOST" &>/dev/null; then
         ok "Search engine reachable at $ES_HOST ($(es_curl "$ES_HOST" | grep -o '"distribution" *: *"[a-z]*"' | grep -o '[a-z]*"$' | tr -d '"' || true))"
     else
-        warn "Search engine (OpenSearch or Elasticsearch) unreachable at $ES_HOST - pass --skip-es to bypass, or set --es-host (and --es-user/--es-pass for a secured server)"
+        warn "Search engine (OpenSearch or Elasticsearch) unreachable at $ES_HOST - pass --skip-es to bypass, or set --es-host (and --es-user plus HERATIO_ES_PASS for a secured server)"
         die  "cannot reach the search engine (see warning above)"
     fi
 fi
@@ -265,7 +351,14 @@ fi
 # ============================================================================
 prompt_if_empty DOMAIN       "Domain (e.g. heratio.example.com)"
 prompt_if_empty ADMIN_EMAIL  "Admin email"   "admin@${DOMAIN}"
-[[ -z "$ADMIN_PASSWORD" ]] && ADMIN_PASSWORD="$(openssl rand -base64 18 | tr -d '=+/' | head -c 16)"
+# DOMAIN lands in nginx config, a file name and sed; the email lands in SQL.
+valid "domain" "$DOMAIN" '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$'
+valid "admin email" "$ADMIN_EMAIL" '^[A-Za-z0-9._%+-]+@[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'
+ADMIN_PW_GENERATED=0
+if [[ -z "$ADMIN_PASSWORD" ]]; then
+    ADMIN_PASSWORD="$(openssl rand -base64 18 | tr -d '=+/' | head -c 16)"
+    ADMIN_PW_GENERATED=1
+fi
 
 # Default storage path is the in-tree uploads/ - matches config/heratio.php
 # which has storage_path = base_path('uploads'). Production deployments
@@ -314,62 +407,45 @@ if [[ -f .env ]]; then
     ok ".env present - leaving alone"
 else
     [[ -f .env.example ]] || die ".env.example missing - cannot bootstrap"
-    cp .env.example .env
+    # Private from the first byte: it is about to hold the DB password.
+    ( umask 077; cp .env.example .env )
+    chmod 600 .env
 
-    # render values + production-safe overrides
-    sed -i \
-        -e "s|^APP_URL=.*|APP_URL=${APP_SCHEME}://${DOMAIN}|" \
-        -e "s|^APP_ENV=.*|APP_ENV=production|" \
-        -e "s|^APP_DEBUG=.*|APP_DEBUG=false|" \
-        -e "s|^LOG_LEVEL=.*|LOG_LEVEL=warning|" \
-        -e "s|^SESSION_SECURE_COOKIE=.*|SESSION_SECURE_COOKIE=${SECURE_COOKIE}|" \
-        -e "s|^SESSION_HTTP_ONLY=.*|SESSION_HTTP_ONLY=true|" \
-        -e "s|^SESSION_SAME_SITE=.*|SESSION_SAME_SITE=lax|" \
-        -e "s|^SESSION_ENCRYPT=.*|SESSION_ENCRYPT=true|" \
-        -e "s|^DB_CONNECTION=.*|DB_CONNECTION=mysql|" \
-        -e "s|^DB_HOST=.*|DB_HOST=${DB_HOST}|" \
-        -e "s|^DB_DATABASE=.*|DB_DATABASE=${DB_NAME}|" \
-        -e "s|^DB_USERNAME=.*|DB_USERNAME=${DB_USER}|" \
-        -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASS}|" \
-        -e "s|^HERATIO_STORAGE_PATH=.*|HERATIO_STORAGE_PATH=${STORAGE_PATH}|" \
-        -e "s|^HERATIO_UPLOADS_PATH=.*|HERATIO_UPLOADS_PATH=${STORAGE_PATH}|" \
-        -e "s|^HERATIO_BACKUPS_PATH=.*|HERATIO_BACKUPS_PATH=${STORAGE_PATH}/backups|" \
-        -e "s|^ELASTICSEARCH_HOST=.*|ELASTICSEARCH_HOST=${ES_HOST}|" \
-        -e "s|^ELASTICSEARCH_PREFIX=.*|ELASTICSEARCH_PREFIX=${ES_PREFIX}|" \
-        .env
-
-    # Ensure every key the rest of the script reads back exists in .env. The
-    # default Laravel .env.example uses DB_CONNECTION=sqlite and omits most
-    # of these, so the `sed -i s|^KEY=...|KEY=value|` lines above silently
-    # no-op when KEY is absent. Re-add explicitly here.
-    ensure_env() { grep -q "^$1=" .env || echo "$1=$2" >> .env; }
-    ensure_env APP_ENV               production
-    ensure_env APP_DEBUG             false
-    ensure_env LOG_LEVEL             warning
-    ensure_env DB_CONNECTION         mysql
-    ensure_env DB_HOST               "${DB_HOST}"
-    ensure_env DB_DATABASE           "${DB_NAME}"
-    ensure_env DB_USERNAME           "${DB_USER}"
-    ensure_env DB_PASSWORD           "${DB_PASS}"
-    ensure_env HERATIO_STORAGE_PATH  "${STORAGE_PATH}"
-    ensure_env HERATIO_UPLOADS_PATH  "${STORAGE_PATH}"
-    ensure_env HERATIO_BACKUPS_PATH  "${STORAGE_PATH}/backups"
-    ensure_env ELASTICSEARCH_HOST    "${ES_HOST}"
-    ensure_env ELASTICSEARCH_PREFIX  "${ES_PREFIX}"
-    [[ -n "$ES_USER" ]] && ensure_env ELASTICSEARCH_USERNAME "${ES_USER}"
-    [[ -n "$ES_PASS" ]] && ensure_env ELASTICSEARCH_PASSWORD "${ES_PASS}"
-    [[ -n "$ES_CA" ]] && ensure_env ELASTICSEARCH_CA "${ES_CA}"
-    [[ "$ES_INSECURE" -eq 1 ]] && ensure_env ELASTICSEARCH_VERIFY_TLS false
-    ensure_env SESSION_SECURE_COOKIE "${SECURE_COOKIE}"
-    ensure_env SESSION_HTTP_ONLY     true
-    ensure_env SESSION_SAME_SITE     lax
+    # Render values + production-safe overrides. set_env replaces the key when
+    # .env.example has it and appends it when it does not (the default Laravel
+    # .env.example uses DB_CONNECTION=sqlite and omits most of these), and it
+    # quotes values so a password with spaces, '#', '|' or quotes is stored
+    # exactly. The old `sed s|...|${DB_PASS}|` broke on any password with '|'
+    # or '&' in it.
+    set_env APP_URL               "${APP_SCHEME}://${DOMAIN}"
+    set_env APP_ENV               production
+    set_env APP_DEBUG             false
+    set_env LOG_LEVEL             warning
+    set_env SESSION_SECURE_COOKIE "${SECURE_COOKIE}"
+    set_env SESSION_HTTP_ONLY     true
+    set_env SESSION_SAME_SITE     lax
+    grep -q '^SESSION_ENCRYPT=' .env && set_env SESSION_ENCRYPT true
+    set_env DB_CONNECTION         mysql
+    set_env DB_HOST               "${DB_HOST}"
+    set_env DB_DATABASE           "${DB_NAME}"
+    set_env DB_USERNAME           "${DB_USER}"
+    set_env DB_PASSWORD           "${DB_PASS}"
+    set_env HERATIO_STORAGE_PATH  "${STORAGE_PATH}"
+    set_env HERATIO_UPLOADS_PATH  "${STORAGE_PATH}"
+    set_env HERATIO_BACKUPS_PATH  "${STORAGE_PATH}/backups"
+    set_env ELASTICSEARCH_HOST    "${ES_HOST}"
+    set_env ELASTICSEARCH_PREFIX  "${ES_PREFIX}"
+    [[ -n "$ES_USER" ]] && set_env ELASTICSEARCH_USERNAME "${ES_USER}"
+    [[ -n "$ES_PASS" ]] && set_env ELASTICSEARCH_PASSWORD "${ES_PASS}"
+    [[ -n "$ES_CA" ]] && set_env ELASTICSEARCH_CA "${ES_CA}"
+    [[ "$ES_INSECURE" -eq 1 ]] && set_env ELASTICSEARCH_VERIFY_TLS false
 
     # AHG Central (heratio#127). The URL is public; the fleet enrolment key is
     # taken from the environment at install time and never committed - export
     # AHG_CENTRAL_API_KEY before running this script to auto-commission the
     # install onto central.theahg.co.za. Left blank, the install stays quiet.
-    ensure_env AHG_CENTRAL_API_URL   "https://central.theahg.co.za/api/v1"
-    ensure_env AHG_CENTRAL_API_KEY   "${AHG_CENTRAL_API_KEY:-}"
+    grep -q '^AHG_CENTRAL_API_URL=' .env || set_env AHG_CENTRAL_API_URL "https://central.theahg.co.za/api/v1"
+    grep -q '^AHG_CENTRAL_API_KEY=' .env || set_env AHG_CENTRAL_API_KEY "${AHG_CENTRAL_API_KEY:-}"
 
     chmod 640 .env
     chown root:www-data .env 2>/dev/null || true
@@ -382,14 +458,14 @@ fi
 # canonical values (in case the user kept an existing .env with different DB
 # settings). `|| true` lets `set -euo pipefail` survive missing keys; the
 # `${var:-fallback}` expansion keeps the flag-supplied default when the .env
-# value is empty.
-get_env() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- || true; }
+# value is empty. get_env (defined above) also strips the quoting set_env adds.
 _v="$(get_env DB_DATABASE)";          DB_NAME="${_v:-$DB_NAME}"
 _v="$(get_env DB_USERNAME)";          DB_USER="${_v:-$DB_USER}"
 _v="$(get_env DB_PASSWORD)";          DB_PASS="${_v:-$DB_PASS}"
 _v="$(get_env DB_HOST)";              DB_HOST="${_v:-$DB_HOST}"
 _v="$(get_env HERATIO_STORAGE_PATH)"; STORAGE_PATH="${_v:-$STORAGE_PATH}"
 unset _v
+valid "DB_DATABASE in .env" "$DB_NAME" '^[A-Za-z0-9_]{1,64}$'
 
 # ============================================================================
 # 5. DB create
@@ -449,18 +525,18 @@ else
     for f in database/core/0*.sql; do
         [[ -f "$f" ]] || continue
         bn="$(basename "$f")"
-        if mysql_run "$DB_NAME" < "$f" 2>"/tmp/heratio-install-${bn}.err"; then
+        if mysql_run "$DB_NAME" < "$f" 2>"${LOG_DIR}/${bn}.err"; then
             ok "loaded $bn"
         else
             warn "----- mysql error output for $bn -----"
-            tail -n 30 "/tmp/heratio-install-${bn}.err" >&2 || true
+            tail -n 30 "${LOG_DIR}/${bn}.err" >&2 || true
             # Show how the server actually materialised the FK pair. The parent
             # (user_totp_secret) is created before the failing child, so its real
             # column type/attrs are visible here even after the load aborts.
             warn "----- SHOW CREATE for the fk_mfa_recovery_user pair (diagnostic) -----"
             mysql_run "$DB_NAME" -e "SHOW CREATE TABLE user_totp_secret\\G" 2>&1 | head -40 >&2 || true
             mysql_run "$DB_NAME" -e "SHOW CREATE TABLE user_mfa_recovery_code\\G" 2>&1 | head -40 >&2 || true
-            die "failed loading $bn (see /tmp/heratio-install-${bn}.err)"
+            die "failed loading $bn (see ${LOG_DIR}/${bn}.err)"
         fi
     done
 fi
@@ -479,17 +555,17 @@ say "Stage 8/14 - seeds"
 for f in database/seeds/0*.sql; do
     [[ -f "$f" ]] || continue
     bn="$(basename "$f")"
-    mysql_run "$DB_NAME" < "$f" 2>/tmp/heratio-install-${bn}.err && \
-        ok "loaded $bn" || warn "$bn produced errors (see /tmp/heratio-install-${bn}.err) - continuing"
+    mysql_run "$DB_NAME" < "$f" 2>"${LOG_DIR}/${bn}.err" && \
+        ok "loaded $bn" || warn "$bn produced errors (see ${LOG_DIR}/${bn}.err) - continuing"
 done
 
 # Bulk-ingest the in-app Help Center from docs/help/ so a fresh install ships a
 # populated /help rather than an empty one. Idempotent (upsert by slug); a few
 # per-file failures are non-fatal.
-if php artisan ahg:help-ingest-all --no-interaction >/tmp/heratio-install-help.out 2>&1; then
-    ok "help articles ingested ($(grep -oE '[0-9]+ ingested, [0-9]+ failed, [0-9]+ total' /tmp/heratio-install-help.out | head -1))"
+if php artisan ahg:help-ingest-all --no-interaction >"${LOG_DIR}/help.out" 2>&1; then
+    ok "help articles ingested ($(grep -oE '[0-9]+ ingested, [0-9]+ failed, [0-9]+ total' ${LOG_DIR}/help.out | head -1))"
 else
-    warn "help ingest produced errors (see /tmp/heratio-install-help.out) - continuing"
+    warn "help ingest produced errors (see ${LOG_DIR}/help.out) - continuing"
 fi
 
 # Optional sector site profile (#1331) - applies theme palette + identifier mask
@@ -508,16 +584,22 @@ fi
 # 9. Admin user
 # ============================================================================
 say "Stage 9/14 - admin user"
+# ADMIN_EMAIL was validated above (no quotes possible), so it is safe in SQL.
+ADMIN_CREATED=0
 ADMIN_ID=$(mysql_run -Nse "SELECT id FROM \`$DB_NAME\`.\`user\` WHERE email='${ADMIN_EMAIL}' LIMIT 1" 2>/dev/null || echo "")
 if [[ -n "$ADMIN_ID" ]]; then
-    ok "admin user already exists (id=$ADMIN_ID, email=$ADMIN_EMAIL)"
+    ok "admin user already exists (id=$ADMIN_ID, email=$ADMIN_EMAIL) - password left unchanged"
 else
     # Heratio auth verifies password_verify(sha1(salt . password), password_hash)
     # (see EloquentUserProvisioner / LoginController). A plain bcrypt of the
     # plaintext with an empty salt can never match, so the admin could not log
     # in. Replicate the canonical two-layer scheme with a real per-user salt.
+    # The password reaches PHP through the environment: pasted into the -r code
+    # it was visible in the process list and a quote in it broke the script.
     SALT="$(php -r 'echo bin2hex(random_bytes(16));')"
-    HASH="$(php -r "echo password_hash(sha1('${SALT}'.'${ADMIN_PASSWORD}'), PASSWORD_BCRYPT);")"
+    HASH="$(HERATIO_PW="$ADMIN_PASSWORD" HERATIO_SALT="$SALT" \
+            php -r 'echo password_hash(sha1(getenv("HERATIO_SALT").getenv("HERATIO_PW")), PASSWORD_BCRYPT);')"
+    [[ "$HASH" =~ ^\$2y\$ && "$SALT" =~ ^[0-9a-f]{32}$ ]] || die "could not hash the admin password"
     mysql_run "$DB_NAME" <<SQL >/dev/null
 INSERT INTO object (class_name, created_at, updated_at, serial_number)
 VALUES ('QubitUser', NOW(), NOW(), 0);
@@ -537,8 +619,24 @@ INSERT INTO slug (object_id, slug) VALUES (@uid, 'admin');
 INSERT INTO acl_user_group (user_id, group_id, serial_number)
 VALUES (@uid, 100, 0);
 SQL
-    ok "admin created (email=$ADMIN_EMAIL - password printed at end)"
+    ADMIN_CREATED=1
+    ok "admin created (email=$ADMIN_EMAIL)"
 fi
+
+# A generated password is written to a file only root can read, never to the
+# terminal, where it would end up in scroll-back, CI logs or tee'd install logs.
+ADMIN_PW_NOTE="unchanged (the admin user already existed)"
+if [[ "$ADMIN_CREATED" -eq 1 && "$ADMIN_PW_GENERATED" -eq 1 ]]; then
+    _home="$(getent passwd "$(id -un)" | cut -d: -f6)"
+    ADMIN_PW_FILE="${HERATIO_ADMIN_PASSWORD_FILE:-${_home:-/root}/heratio-admin-${DOMAIN%%:*}.txt}"
+    ( umask 077; printf 'Heratio admin for %s\nemail: %s\npassword: %s\n' "$DOMAIN" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" > "$ADMIN_PW_FILE" )
+    chmod 600 "$ADMIN_PW_FILE"
+    ADMIN_PW_NOTE="generated - in $ADMIN_PW_FILE (mode 0600). Store it, then delete the file."
+    unset _home
+elif [[ "$ADMIN_CREATED" -eq 1 ]]; then
+    ADMIN_PW_NOTE="the one you supplied"
+fi
+unset ADMIN_PASSWORD
 
 # ============================================================================
 # 9b. Package migrations (artisan migrate)
@@ -686,7 +784,7 @@ cat <<REPORT
   URL          : ${APP_SCHEME}://${DOMAIN}/
   Login        : ${APP_SCHEME}://${DOMAIN}/login
     Email      : ${ADMIN_EMAIL}
-    Password   : ${ADMIN_PASSWORD}    ← printed once. Save it now.
+    Password   : ${ADMIN_PW_NOTE}
   Database     : ${DB_NAME}@${DB_HOST}
   Storage      : ${STORAGE_PATH}
   Search engine: ${ES_HOST}  (prefix: ${ES_PREFIX})
@@ -695,7 +793,7 @@ cat <<REPORT
     sudo bin/install-cantaloupe   IIIF service for OpenSeadragon/Mirador (supported raster formats)
     sudo bin/install-qdrant        Semantic / image-similarity search
 
-  Install logs in /tmp/heratio-install-*.err
+  Install logs in ${LOG_DIR}/
 
 ═══════════════════════════════════════════════════════════════════════════════
 REPORT

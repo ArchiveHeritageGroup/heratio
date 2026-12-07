@@ -27,32 +27,21 @@
 namespace AhgMetadataExport\Services\Importers;
 
 use AhgMetadataExport\Services\Exporters\DacsSerializer;
-use DOMDocument;
+use AhgMetadataExport\Services\Importers\Concerns\ImportsSidecarXml;
 use DOMElement;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class DacsXmlImporter
 {
+    use ImportsSidecarXml;
+
     public const NS = DacsSerializer::NAMESPACE_URI;
 
     private string $sidecarTable = 'ahg_io_dacs';
 
-    public function preview(string $xml, string $culture = 'en'): array
-    {
-        return $this->process($xml, $culture, false);
-    }
-
-    public function commit(string $xml, string $culture = 'en'): array
-    {
-        return $this->process($xml, $culture, true);
-    }
-
     private function process(string $xml, string $culture, bool $write): array
     {
-        $records = $this->parseDocument($xml);
         $results = [];
-        foreach ($records as $rec) {
+        foreach (array_map(fn ($n) => $this->parseRecord($n), $this->descriptionNodes($xml, 'dacsDescription')) as $rec) {
             $recordIdentifier = trim((string) ($rec['recordIdentifier'] ?? ''));
             $referenceCode = trim((string) ($rec['fields']['reference_code'] ?? ''));
             $result = [
@@ -78,64 +67,11 @@ class DacsXmlImporter
                 $results[] = $result;
                 continue;
             }
-            $result['matched_io_id'] = $ioId;
 
-            try {
-                $sidecarExists = Schema::hasTable($this->sidecarTable)
-                    ? DB::table($this->sidecarTable)->where('information_object_id', $ioId)->exists()
-                    : false;
-            } catch (\Throwable $e) {
-                $sidecarExists = false;
-            }
-            $result['will_update'] = $sidecarExists;
-            $result['will_create_sidecar'] = ! $sidecarExists;
-
-            if ($write) {
-                try {
-                    $this->upsert($ioId, $rec['fields']);
-                    $result['upserted'] = true;
-                } catch (\Throwable $e) {
-                    $result['warnings'][] = 'upsert failed: '.$e->getMessage();
-                }
-            }
-
-            $results[] = $result;
+            $results[] = $this->applyToSidecar($result, $ioId, $rec['fields'], $write);
         }
 
         return $results;
-    }
-
-    private function parseDocument(string $xml): array
-    {
-        $records = [];
-        $doc = new DOMDocument();
-        $prev = libxml_use_internal_errors(true);
-        $loaded = $doc->loadXML($xml);
-        libxml_clear_errors();
-        libxml_use_internal_errors($prev);
-        if (! $loaded || ! $doc->documentElement) {
-            return $records;
-        }
-
-        $candidates = [];
-        if ($doc->documentElement->localName === 'dacsDescription') {
-            $candidates[] = $doc->documentElement;
-        } else {
-            foreach ($doc->documentElement->getElementsByTagNameNS(self::NS, 'dacsDescription') as $node) {
-                $candidates[] = $node;
-            }
-            if (empty($candidates)) {
-                foreach ($doc->documentElement->getElementsByTagName('dacsDescription') as $node) {
-                    $candidates[] = $node;
-                }
-            }
-        }
-
-        foreach ($candidates as $node) {
-            $records[] = $this->parseRecord($node);
-        }
-
-        return $records;
     }
 
     private function parseRecord(DOMElement $node): array
@@ -153,55 +89,5 @@ class DacsXmlImporter
         }
 
         return $rec;
-    }
-
-    private function childText(DOMElement $parent, string $localName): ?string
-    {
-        foreach ($parent->childNodes as $child) {
-            if ($child instanceof DOMElement && $child->localName === $localName) {
-                return trim((string) $child->textContent);
-            }
-        }
-
-        return null;
-    }
-
-    private function matchIo(string $value): ?int
-    {
-        try {
-            $id = DB::table('information_object')->where('identifier', $value)->value('id');
-        } catch (\Throwable $e) {
-            return null;
-        }
-        if ($id) {
-            return (int) $id;
-        }
-        if (str_starts_with($value, 'heratio-io-')) {
-            $tail = substr($value, strlen('heratio-io-'));
-            if (ctype_digit($tail)) {
-                return (int) $tail;
-            }
-        }
-
-        return null;
-    }
-
-    private function upsert(int $ioId, array $fields): void
-    {
-        if (! Schema::hasTable($this->sidecarTable)) {
-            throw new \RuntimeException('ahg_io_dacs table is not installed');
-        }
-        $fields['information_object_id'] = $ioId;
-        $fields['updated_at'] = now();
-
-        $existing = DB::table($this->sidecarTable)->where('information_object_id', $ioId)->first();
-        if ($existing) {
-            DB::table($this->sidecarTable)
-                ->where('information_object_id', $ioId)
-                ->update($fields);
-        } else {
-            $fields['created_at'] = $fields['created_at'] ?? now();
-            DB::table($this->sidecarTable)->insert($fields);
-        }
     }
 }

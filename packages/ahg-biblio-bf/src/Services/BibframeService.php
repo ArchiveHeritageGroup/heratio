@@ -69,6 +69,40 @@ class BibframeService
      */
     public function catalogToRdf(int $workId, string $format = 'xml'): string
     {
+        return $this->serialise($this->rdfHeader() . $this->workBlocks($workId) . "</rdf:RDF>\n", $format);
+    }
+
+    /**
+     * Several works as ONE graph document in the requested format: one
+     * RDF/XML root, one Turtle prefix block, one JSON-LD array. The old batch
+     * concatenated a full document per work, which no parser accepts.
+     *
+     * @param int[] $workIds
+     */
+    public function catalogToRdfBatch(array $workIds, string $format = 'xml'): string
+    {
+        $body = '';
+        foreach ($workIds as $id) {
+            $body .= $this->workBlocks((int) $id);
+        }
+
+        return $this->serialise($this->rdfHeader() . $body . "</rdf:RDF>\n", $format);
+    }
+
+    /** Media type and file extension for an export format. */
+    public static function formatMeta(string $format): array
+    {
+        return match ($format) {
+            'turtle' => ['text/turtle', 'ttl'],
+            'ntriples' => ['application/n-triples', 'nt'],
+            'json-ld' => ['application/ld+json', 'jsonld'],
+            default => ['application/rdf+xml', 'rdf'],
+        };
+    }
+
+    /** The rdf:Description blocks for one work, its instances, items and agents. */
+    protected function workBlocks(int $workId): string
+    {
         ['work' => $work, 'instances' => $instances, 'agents' => $agents] = $this->works->find($workId);
 
         if (! $work) {
@@ -76,7 +110,7 @@ class BibframeService
         }
 
         $workUri = "urn:uuid:{$work->id}-work";
-        $rdf = $this->rdfHeader();
+        $rdf = '';
 
         // BIBFRAME Work
         $rdf .= $this->bfWorkBlock($work, $workUri, $agents, $instances);
@@ -95,9 +129,7 @@ class BibframeService
             $rdf .= $this->bfAgentBlock($agent, $agentUri);
         }
 
-        $rdf .= "</rdf:RDF>\n";
-
-        return $this->serialise($rdf, $format);
+        return $rdf;
     }
 
     /**
@@ -577,13 +609,55 @@ XML;
      */
     protected function serialise(string $rdf, string $format): string
     {
-        return match ($format) {
-            'rdfxml', 'xml' => $rdf,
-            'turtle'  => "# Turtle serialisation - requires EasyRdf or equivalent.\n# Returned as RDF/XML for now.\n" . $rdf,
-            'ntriples' => "# N-Triples serialisation - requires EasyRdf or equivalent.\n" . $rdf,
-            'json-ld' => "# JSON-LD serialisation - requires EasyRdf or equivalent.\n" . $rdf,
-            default   => $rdf,
-        };
+        if (! in_array($format, ['turtle', 'ntriples', 'json-ld'], true)) {
+            return $rdf;
+        }
+        // These used to return the RDF/XML with a "#" comment line on top,
+        // which is neither valid XML nor Turtle, N-Triples or JSON-LD.
+        if (! class_exists(\EasyRdf\Graph::class)) {
+            throw new \RuntimeException('BIBFRAME ' . $format . ' export needs easyrdf/easyrdf.');
+        }
+        \EasyRdf\RdfNamespace::set('bf', 'http://id.loc.gov/ontologies/bibframe/');
+        $graph = new \EasyRdf\Graph();
+        $graph->parse($rdf, 'rdfxml');
+
+        return $format === 'json-ld' ? $this->toExpandedJsonLd($graph) : $graph->serialise($format);
+    }
+
+    /**
+     * Expanded JSON-LD (a single top-level array of node objects) built from
+     * the graph. EasyRdf hands JSON-LD to ml/json-ld, which is not installed;
+     * expanded form needs no @context, so it is written directly.
+     * ponytail: no compaction or @context; add ml/json-ld if compact output is wanted.
+     */
+    protected function toExpandedJsonLd(\EasyRdf\Graph $graph): string
+    {
+        $nodes = [];
+        foreach ($graph->toRdfPhp() as $subject => $props) {
+            $node = ['@id' => $subject];
+            foreach ($props as $predicate => $values) {
+                foreach ($values as $v) {
+                    if ($predicate === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' && $v['type'] !== 'literal') {
+                        $node['@type'][] = $v['value'];
+                        continue;
+                    }
+                    if ($v['type'] === 'literal') {
+                        $o = ['@value' => $v['value']];
+                        if (! empty($v['lang'])) {
+                            $o['@language'] = $v['lang'];
+                        } elseif (! empty($v['datatype'])) {
+                            $o['@type'] = $v['datatype'];
+                        }
+                    } else {
+                        $o = ['@id' => $v['value']];
+                    }
+                    $node[$predicate][] = $o;
+                }
+            }
+            $nodes[] = $node;
+        }
+
+        return json_encode($nodes, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
     }
 
     /**

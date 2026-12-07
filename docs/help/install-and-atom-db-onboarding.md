@@ -98,6 +98,7 @@ If records exist but the **browse shows a small subset**, the classification lay
 
 ## Related articles
 
+- [Deploying updates and rolling back](/help/article/deploy-updates-and-rollback)
 - [Advanced search](/help/article/advanced-search-user-guide)
 - [Backup & restore](/help/article/backup-restore-user-guide)
 - [Semantic search plugin](/help/article/ahgsemanticsearchplugin)
