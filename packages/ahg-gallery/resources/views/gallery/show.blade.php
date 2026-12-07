@@ -70,6 +70,9 @@
         <a href="{{ route('gallery.edit', $artwork->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-pencil-alt me-1"></i> {{ __('Edit') }}
         </a>
+        @if(\Illuminate\Support\Facades\Route::has('io.condition'))
+          @include('ahg-condition::partials._condition-link', ['slug' => $artwork->slug, 'objectId' => $artwork->id])
+        @endif
         @endif
         @if($canDelete)
         <form action="{{ route('gallery.destroy', $artwork->slug) }}" method="POST"
@@ -217,8 +220,16 @@
     <div class="alert alert-success">{{ session('success') }}</div>
   @endif
 
+  @php
+    // CCO fields the form saves, per section (Creator (display), Dimensions (display), Support, ...).
+    $ccoRows = [];
+    foreach (['object', 'creator', 'creation', 'measurements', 'materials', 'subject', 'inscriptions', 'edition', 'condition', 'location', 'related', 'rights'] as $ccoGroup) {
+        $ccoRows[$ccoGroup] = \AhgMuseum\Services\CcoShowFields::rows($artwork, $ccoGroup, 'gallery');
+    }
+  @endphp
+
   {{-- Object/Work section --}}
-  @if($artwork->work_type || $artwork->classification || $artwork->identifier || ($artwork->title_type_label ?? null))
+  @if($artwork->work_type || $artwork->classification || $artwork->identifier || ($artwork->title_type_label ?? null) || $ccoRows['object'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Object/Work') }}</div></h2>
       <div class="field-list">
@@ -246,12 +257,13 @@
             <div class="col-9 p-2">{{ $artwork->title_type_label }}</div>
           </div>
         @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['object']])
       </div>
     </section>
   @endif
 
   {{-- Creator section --}}
-  @if($artwork->creator_identity || $artwork->creator_role || $creators->isNotEmpty())
+  @if($artwork->creator_identity || $artwork->creator_role || $creators->isNotEmpty() || $ccoRows['creator'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Creator') }}</div></h2>
       <div class="field-list">
@@ -275,12 +287,13 @@
             </div>
           </div>
         @endforeach
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['creator']])
       </div>
     </section>
   @endif
 
   {{-- Creation section --}}
-  @if($artwork->creation_date_display || $artwork->creation_date_earliest || $artwork->creation_date_latest || $artwork->creation_place || $artwork->style || $artwork->period || $artwork->movement || $artwork->school)
+  @if($artwork->creation_date_display || $artwork->creation_date_earliest || $artwork->creation_date_latest || $artwork->creation_place || $artwork->style || $artwork->period || $artwork->movement || $artwork->school || $ccoRows['creation'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Creation') }}</div></h2>
       <div class="field-list">
@@ -332,12 +345,13 @@
             <div class="col-9 p-2">{{ $artwork->school }}</div>
           </div>
         @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['creation']])
       </div>
     </section>
   @endif
 
   {{-- Measurements section --}}
-  @if($artwork->measurements || $artwork->dimensions)
+  @if($artwork->measurements || $artwork->dimensions || $ccoRows['measurements'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Measurements') }}</div></h2>
       <div class="field-list">
@@ -353,12 +367,13 @@
             <div class="col-9 p-2">{{ $artwork->dimensions }}</div>
           </div>
         @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['measurements']])
       </div>
     </section>
   @endif
 
   {{-- Materials / Techniques section --}}
-  @if($artwork->materials || $artwork->techniques)
+  @if($artwork->materials || $artwork->techniques || $ccoRows['materials'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Materials / Techniques') }}</div></h2>
       <div class="field-list">
@@ -374,25 +389,29 @@
             <div class="col-9 p-2">{{ $artwork->techniques }}</div>
           </div>
         @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['materials']])
       </div>
     </section>
   @endif
 
   {{-- Subject / Description section --}}
-  @if($artwork->scope_and_content)
+  @if($artwork->scope_and_content || $ccoRows['subject'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Subject') }}</div></h2>
       <div class="field-list">
-        <div class="field text-break row g-0">
-          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Description') }}</h3>
-          <div class="col-9 p-2">{!! nl2br(e($artwork->scope_and_content)) !!}</div>
-        </div>
+        @if($artwork->scope_and_content)
+          <div class="field text-break row g-0">
+            <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Description') }}</h3>
+            <div class="col-9 p-2">{!! nl2br(e($artwork->scope_and_content)) !!}</div>
+          </div>
+        @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['subject']])
       </div>
     </section>
   @endif
 
   {{-- Inscriptions section --}}
-  @if($artwork->inscription || $artwork->mark_description || ($artwork->marks ?? null))
+  @if($artwork->inscription || $artwork->mark_description || ($artwork->marks ?? null) || $ccoRows['inscriptions'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Inscriptions') }}</div></h2>
       <div class="field-list">
@@ -414,12 +433,32 @@
             <div class="col-9 p-2">{!! nl2br(e($artwork->marks)) !!}</div>
           </div>
         @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['inscriptions']])
+      </div>
+    </section>
+  @endif
+
+  {{-- State / Edition and Related works (CCO fields the form saves) --}}
+  @if($ccoRows['edition'])
+    <section class="border-bottom">
+      <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('State / Edition') }}</div></h2>
+      <div class="field-list">
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['edition']])
+      </div>
+    </section>
+  @endif
+
+  @if($ccoRows['related'])
+    <section class="border-bottom">
+      <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Related works') }}</div></h2>
+      <div class="field-list">
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['related']])
       </div>
     </section>
   @endif
 
   {{-- Condition section --}}
-  @if($artwork->condition_term || $artwork->condition_description)
+  @if($artwork->condition_term || $artwork->condition_description || $ccoRows['condition'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Condition') }}</div></h2>
       <div class="field-list">
@@ -435,12 +474,13 @@
             <div class="col-9 p-2">{!! nl2br(e($artwork->condition_description)) !!}</div>
           </div>
         @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['condition']])
       </div>
     </section>
   @endif
 
   {{-- Provenance section --}}
-  @if($artwork->provenance || $artwork->current_location || $artwork->rights_type || $artwork->rights_holder || ($artwork->credit_line ?? null) || ($artwork->exhibition_history ?? null))
+  @if($artwork->provenance || $artwork->current_location || $artwork->rights_type || $artwork->rights_holder || ($artwork->credit_line ?? null) || ($artwork->exhibition_history ?? null) || $ccoRows['location'] || $ccoRows['rights'])
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Provenance') }}</div></h2>
       <div class="field-list">
@@ -480,9 +520,14 @@
             <div class="col-9 p-2">{!! nl2br(e($artwork->exhibition_history)) !!}</div>
           </div>
         @endif
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['location']])
+        @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['rights']])
       </div>
     </section>
   @endif
+
+  {{-- Custom fields an administrator defined for this record type --}}
+  @include('ahg-custom-fields::partials._view-fields', ['entityType' => \AhgCustomFields\Services\CustomFieldService::GALLERY, 'objectId' => $artwork->id])
 
   {{-- Exhibited in, loans and valuations (ahg-exhibition) --}}
   @includeIf('ahg-exhibition::partials._object-history', ['objectId' => (int) $artwork->id])
@@ -723,6 +768,12 @@
     <ul class="actions mb-3 nav gap-2">
       @if($canUpdate)
         <li><a href="{{ route('gallery.edit', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-edit me-1"></i>{{ __('Edit') }}</a></li>
+        @if(\Illuminate\Support\Facades\Route::has('ahglabel.index'))
+          <li><a href="{{ route('ahglabel.index', $artwork->slug) }}" class="btn atom-btn-outline-light" target="_blank"><i class="fas fa-barcode me-1"></i>{{ __('Print label') }}</a></li>
+        @endif
+        @if(\Illuminate\Support\Facades\Route::has('io.condition'))
+          <li><a href="{{ route('io.condition', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-clipboard-check me-1"></i>{{ __('Condition reports') }}</a></li>
+        @endif
       @endif
       @if($canDelete)
         <li>

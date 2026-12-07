@@ -30,6 +30,10 @@
         <div class="col-md-6 mb-3">
           <label class="form-label">{{ __('Reason') }} <span class="text-danger">*</span></label>
           <select name="reason" class="form-select" required>
+            @if(!empty($embargo->reason) && !array_key_exists($embargo->reason, $formOptions['embargo_reason_options']))
+              {{-- a reason written before the Dropdown Manager list: kept until changed --}}
+              <option value="{{ $embargo->reason }}" selected>{{ $embargo->reason }}</option>
+            @endif
             @foreach($formOptions['embargo_reason_options'] as $value => $label)
             <option value="{{ $value }}" {{ old('reason', $embargo->reason ?? '') === $value ? 'selected' : '' }}>{{ $label }}</option>
             @endforeach
@@ -55,8 +59,9 @@
         </div>
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Reason Note') }}</label>
+        <label class="form-label">{{ __('Public note') }}</label>
         <textarea name="reason_note" class="form-control" rows="3">{{ old('reason_note', $embargo->reason_note ?? '') }}</textarea>
+        <small class="form-text text-muted">{{ __('Shown to visitors who reach the embargoed record.') }}</small>
       </div>
       <div class="mb-3">
         <label class="form-label">{{ __('Internal Note') }}</label>

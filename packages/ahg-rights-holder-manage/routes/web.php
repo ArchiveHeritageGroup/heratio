@@ -39,7 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/extended-rights/embargo-status', [ExtendedRightsController::class, 'embargoStatus'])->name('extended-rights.embargo-status');
     Route::get('/extended-rights/embargo-blocked', [ExtendedRightsController::class, 'embargoBlocked'])->name('extended-rights.embargo-blocked');
     Route::get('/extended-rights/{slug}/view', [ExtendedRightsController::class, 'view'])->name('extended-rights.view');
-    Route::get('/extended-rights/{slug}/edit', [ExtendedRightsController::class, 'view'])->name('extended-rights.edit');
+    Route::get('/extended-rights/{slug}/edit', [ExtendedRightsController::class, 'edit'])->name('extended-rights.edit');
     Route::get('/extended-rights/{slug}/clear', [ExtendedRightsController::class, 'clear'])->name('extended-rights.clear');
     Route::post('/extended-rights/{slug}/clear', [ExtendedRightsController::class, 'clearStore'])->name('extended-rights.clear.store')->middleware('acl:delete');
     // #1372: lifting an embargo is a privileged state change - require the acl grant

@@ -90,11 +90,14 @@
     <h2 class="h5 mb-0 atom-section-header">
       <div class="d-flex p-3 border-bottom text-primary align-items-center">
         <span>{{ __('Valuations') }}</span>
-        <a href="{{ url('/gallery/valuations/create') }}?object_id={{ (int) $objectId }}" class="btn btn-sm btn-outline-primary ms-auto">
-          <i class="fas fa-plus me-1"></i>{{ __('Add valuation') }}
-        </a>
       </div>
     </h2>
+    {{-- Kept out of the heading: header links are styled as full-width section bars. --}}
+    <div class="px-3 pt-2">
+      <a href="{{ url('/gallery/valuations/create') }}?object_id={{ (int) $objectId }}" class="btn btn-sm btn-outline-primary">
+        <i class="fas fa-plus me-1"></i>{{ __('Add valuation') }}
+      </a>
+    </div>
     <div class="field-list">
       @php $cur = $historyValuations['current']; @endphp
       <div class="field text-break row g-0">

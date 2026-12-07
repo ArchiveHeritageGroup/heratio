@@ -94,7 +94,7 @@ class ExtendedRightsController extends Controller
             'currentRights'   => $currentRights ? (object) [
                 'rights_statement' => (object) ['rights_statement_id' => $currentRights->rights_statement_id ?? null],
                 'cc_license'       => (object) ['creative_commons_license_id' => $currentRights->creative_commons_license_id ?? null],
-                'rights_holder'    => (object) ['donor_id' => $currentRights->rights_holder ?? null],
+                'rights_holder'    => (object) ['donor_id' => $currentRights->copyright_holder_actor_id ?? null],
                 'tk_labels'        => $currentTkLabels,
             ] : null,
             'rightsStatements' => $rightsStatements,
@@ -130,19 +130,13 @@ class ExtendedRightsController extends Controller
             'rights_holder_uri'   => 'nullable|string|max:255',
         ]);
 
-        $data = [
-            'rights_statement_id'         => $request->input('rights_statement_id') ?: null,
-            'creative_commons_license_id' => $request->input('cc_license_id') ?: null,
-            'rights_date'                 => $request->input('rights_date'),
-            'expiry_date'                 => $request->input('expiry_date'),
-            'rights_holder'               => $request->input('rights_holder'),
-            'rights_holder_uri'           => $request->input('rights_holder_uri'),
-            'is_primary'                  => 1,
-            'rights_note'                 => $request->input('rights_note'),
-            'usage_conditions'            => $request->input('usage_conditions'),
-            'copyright_notice'            => $request->input('copyright_notice'),
-            'tk_label_ids'                => $request->input('tk_label_ids', []),
-        ];
+        // Only posted fields: the service writes nothing the form did not send.
+        $data = $request->only([
+            'rights_statement_id', 'cc_license_id', 'rights_holder_id', 'rights_date', 'expiry_date',
+            'rights_holder', 'rights_holder_uri', 'rights_note', 'usage_conditions', 'copyright_notice',
+        ]);
+        $data['tk_label_ids'] = $request->input('tk_label_ids', []);   // unticking all must clear
+        $data['is_primary'] = 1;
 
         // Check if a primary extended right already exists for this object
         $existing = DB::table('rights_record')

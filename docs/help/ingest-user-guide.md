@@ -13,7 +13,7 @@ When you commit, the wizard creates information objects (or accession records, d
 ## Key features
 
 - **Six-step guided wizard** with a visible progress bar on every page.
-- **Multiple source formats:** CSV, ZIP (a CSV plus the digital-object files it references), XML, and EAD finding aids. A server directory path can be supplied instead of an upload for very large batches.
+- **Multiple source formats:** CSV, Excel (XLSX or XLS, first sheet), ZIP (a CSV plus the digital-object files it references), XML, and EAD finding aids. A server directory path can be supplied instead of an upload for very large batches.
 - **Optional document-library import:** when the SharePoint connector package is installed and a tenant is configured, an extra "From SharePoint" tab lets you browse sites, drives, and folders and pick files to import directly into the session.
 - **Sector and standard aware:** choose a sector (Archive, Museum, Library, Gallery, DAM) and a descriptive standard (ISAD(G), Dublin Core, RAD, DACS, MODS, SPECTRUM, CCO). The standard you pick drives which target fields are offered in the Map step.
 - **Column mapping** with per-column ignore, default value, and value transforms (trim, uppercase, lowercase, title case, ISO date coercion, strip HTML).
@@ -40,6 +40,7 @@ Route `ingest.configure` (URL `/ingest/configure`, or `/ingest/configure/{id}` t
 - **Sector** - Archive, Museum, Library, Gallery, or DAM.
 - **Descriptive Standard** - the list is filtered to the standards valid for the chosen sector (for example MODS for Library, SPECTRUM for Museum).
 - **Repository** - the destination repository.
+- **Publication status of the imported records** - Draft (staff only) or Published. Published is offered only to users who may publish; anyone else's import is saved as draft.
 - **Hierarchy Placement** - top level, under an existing record (with a type-ahead search), create a new parent record, or use the hierarchy expressed by `legacyId`/`parentId` in your CSV.
 - **Output Options** - create records, generate SIP / AIP / DIP packages, and generate thumbnail and reference-image derivatives.
 - **Processing Options** - the eight post-commit actions (Virus Scan, OCR, NER, Summarize, Spell Check, Format ID, Face Detection, Translate).
@@ -48,13 +49,13 @@ New sessions are pre-filled from the operator's configured defaults (see Configu
 
 ### Step 2 - Upload
 
-Route `ingest.upload` (URL `/ingest/{id}/upload`). Drag and drop a file or browse to select it. Supported file types are **CSV, ZIP (a CSV plus its digital-object files), and EAD XML**; plain XML is also parsed. For large batches you can instead enter a server directory path rather than uploading. A side panel shows the session's sector, standard, and placement, lists any files already attached, and offers a sector-specific CSV template download.
+Route `ingest.upload` (URL `/ingest/{id}/upload`). Drag and drop a file or browse to select it. Supported file types are **CSV, Excel (XLSX or XLS), ZIP (a CSV plus its digital-object files), and EAD XML**; plain XML is also parsed. From an Excel workbook the first sheet is read, with its first row as the column headings; dates typed as Excel dates come through as YYYY-MM-DD. A CSV saved by Excel (with a byte-order mark, Windows characters or semicolons) is read as well. Rows with nothing in them are skipped but keep their number, so row N in the reports is the Nth row under the headings. For large batches you can instead enter a server directory path rather than uploading. A side panel shows the session's sector, standard, and placement, lists any files already attached, and offers a sector-specific CSV template download.
 
 If the SharePoint connector is installed and a tenant is configured, a **From SharePoint** tab appears. Select a tenant, then a site, then a drive (document library), browse the folder tree, tick the files you want, and import them. Imported files are downloaded into the session, parsed, and the session advances to the Map step.
 
 ### Step 3 - Map
 
-Route `ingest.map` (URL `/ingest/{id}/map`). The wizard parses every uploaded file into rows and lists each source column it found. For each column you choose a **target field** (the fields offered depend on the descriptive standard you selected), or mark it **ignored**. You can also set a **default value** and apply a **transform**. A few sample rows are shown to help you map correctly. Saving applies your mapping to every row (projecting source data into enriched data) and advances to Validate.
+Route `ingest.map` (URL `/ingest/{id}/map`). The wizard parses every uploaded file into rows and lists each source column it found. For each column you choose a **target field** (the fields offered depend on the descriptive standard you selected), or mark it **ignored**. You can also set a **default value** and apply a **transform**. A few sample rows are shown to help you map correctly. Columns whose heading matches a field are mapped for you; for gallery and museum imports that includes common spreadsheet headings such as Accession number, Artist, Medium, Size or Insurance value (see "Gallery and museum spreadsheets" below). In an archival import the template's `eventDates`, `eventStartDates` and `eventEndDates` columns map to the creation dates. Saving applies your mapping to every row (projecting source data into enriched data) and advances to Validate.
 
 ### Step 4 - Validate
 
@@ -62,13 +63,40 @@ Route `ingest.validate` (URL `/ingest/{id}/validate`). A summary shows total, va
 
 ### Step 5 - Preview
 
-Route `ingest.preview` (URL `/ingest/{id}/preview`). A final confirmation of what will be created. Approving advances the session to the Commit step.
+Route `ingest.preview` (URL `/ingest/{id}/preview`). A final confirmation of what will be created: a table of the rows (the first 200) with their main values, each marked **Ready** or **Not imported** with the problems found at validation. Approving advances the session to the Commit step.
 
 ### Step 6 - Commit
 
 Route `ingest.commit` (URL `/ingest/{id}/commit`). Click **Start Commit** to begin. Each valid, non-excluded row creates an information object; if the row carries a digital-object path that points to a real file, the file is attached as a digital object as well. When any of the SIP / AIP / DIP output options were enabled, the OAIS packager builds those packages for each new record. When any processing actions were enabled, they run against each new record (file-based actions only run where a file is present; text-based actions such as NER, summarisation, spell check, and translation always run).
 
 Large batches (at or above the queue threshold) are dispatched to a background queue worker, and the page auto-refreshes as progress lands; smaller batches run inline. When the job finishes you get a report with records created, digital objects created, error count, and elapsed time, plus a link to browse the new records and notices for any packages generated. Administrators can also run a commit from the command line with `php artisan ahg:ingest-commit <session_id>`.
+
+## Gallery and museum spreadsheets
+
+A gallery or museum that keeps its collection in Excel can bring it in with the wizard, and each row becomes a real gallery artwork or museum object - the same record the gallery or museum editor creates, not a plain archival description.
+
+1. On the Ingestion Manager use **Gallery / museum** to download the template (Excel or CSV), or use your own spreadsheet: the headings do not have to match the template.
+2. **New Ingest**, choose **Sector** Gallery (standard CCO) or Museum, pick the repository, where to place the records and the publication status.
+3. Upload the .xlsx or .csv file. On the Map step the columns are matched to the gallery or museum fields by their headings; check them and set any that were not recognised.
+4. **Validate**. Each row must have a **Title** and an **Object number** that is not used on another row or by an existing record. Earliest and latest dates must be YYYY, YYYY-MM or YYYY-MM-DD, the latest not before the earliest; a value must be a number and its currency one of the valuation currencies in the Dropdown Manager. Problems are listed per row, and rows with problems are not imported.
+5. **Preview** shows each row with its object number, title, artist, date, medium and dimensions, then **Commit**.
+
+What a row stores:
+
+| Column | Stored as |
+| --- | --- |
+| Object number | the record's identifier |
+| Title, Description | title and description |
+| Artist / creator | the creator shown on the record, and the link to the authority record of that name (matched without regard to case); when there is none a new authority record is created |
+| Date, Earliest date, Latest date | the date as shown (e.g. "c. 1965") and the date range; a year becomes 1 January to 31 December. They also become the record's creation event |
+| Medium, Support, Dimensions, Techniques | medium (also the indexed materials), support, dimensions (display and searchable) and techniques |
+| Work type | the work type; when it names an object template (painting, sculpture, photograph, print, ...) that template is kept for the record |
+| Credit line, Location, Provenance, Inscriptions, Signature, Style, Period, Culture, Condition, Rights | the matching gallery or museum fields |
+| Value, Value currency, Valuation date (gallery) | the artwork's current valuation (type: the first valuation type in the Dropdown Manager; currency: the column, else the first currency; date: the column, else the import date) |
+| Object name, Number of objects (museum) | object name and number of parts |
+| Image file | a file already on the server, inside the uploads folder, attached to the record |
+
+Records are saved as draft or published as chosen on the Configure step. The command-line importers `sector:gallery-csv-import` and `sector:museum-csv-import` remain for scripted loads.
 
 ## Configuration
 

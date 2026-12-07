@@ -163,7 +163,7 @@ class LoanService
      */
     public function create(array $data, int $userId): int
     {
-        $loanNumber = $this->generateLoanNumber($data['loan_type'] ?? 'out');
+        $loanNumber = $this->generateLoanNumber($data['loan_type'] ?? 'out', $data['sector'] ?? 'museum');
 
         $id = DB::table('ahg_loan')->insertGetId([
             'loan_number' => $loanNumber,
@@ -548,11 +548,13 @@ class LoanService
     }
 
     /**
-     * Generate unique loan number. Format: MUS-LO-YYYY-NNNN or MUS-LI-YYYY-NNNN
+     * Generate unique loan number. Format: <SECTOR>-LO-YYYY-NNNN or <SECTOR>-LI-YYYY-NNNN (MUS, GAL, LIB, ARC, DAM)
      */
-    public function generateLoanNumber(string $type = 'out'): string
+    public function generateLoanNumber(string $type = 'out', string $sector = 'museum'): string
     {
-        $prefix = $type === 'in' ? 'MUS-LI' : 'MUS-LO';
+        // Sector prefix: gallery loans were numbered MUS- like museum ones.
+        $sec = ['gallery' => 'GAL', 'library' => 'LIB', 'archive' => 'ARC', 'dam' => 'DAM'][$sector] ?? 'MUS';
+        $prefix = $sec.($type === 'in' ? '-LI' : '-LO');
         $year = date('Y');
         $pattern = "{$prefix}-{$year}-%";
 

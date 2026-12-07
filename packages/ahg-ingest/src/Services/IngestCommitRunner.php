@@ -32,6 +32,7 @@ class IngestCommitRunner
     public function __construct(
         protected IngestService $ingest,
         protected OaisPackagerService $packager,
+        protected SectorRecordWriter $records,
     ) {}
 
     /**
@@ -208,7 +209,15 @@ class IngestCommitRunner
             'scope_and_content' => $scope,
             'extent_and_medium' => $extent,
             'source_standard' => $session->standard ?? null,
-        ], fn($v) => $v !== null && $v !== '');
+        ], fn($v) => $v !== null && $v !== '') + $this->records->isadText($fields);
+
+        // A gallery or museum session: the row becomes a real sector record,
+        // stored by the service the edit form uses (audit I1). A file on the
+        // row is then attached to that record by ingestFile().
+        $sectorIoId = $this->records->create($session, $fields);
+        if ($sectorIoId) {
+            $meta = $this->records->existingRecordMeta($sectorIoId, $meta);
+        }
 
         // Path supplied AND file exists → create IO + attach DO via the same
         // streaming entry point the scanner uses.
@@ -240,7 +249,7 @@ class IngestCommitRunner
             // step right after IO+DO creation. Steps log + best-effort
             // fail-soft - a DOWN GPU pool / missing model must not break
             // the surrounding ingest commit (the row is already saved).
-            $this->createCreationEvents((int) $result['io_id'], $fields);
+            $this->records->afterCreate((int) $result['io_id'], $session, $fields);
             $this->runAiSteps($session, (int) $result['io_id'], (int) ($result['do_id'] ?? 0), $digitalObjectPath);
             // Archivematica-style preservation baseline (fixity + PRONOM +
             // PREMIS) on every ingested digital object, regardless of toggles.
@@ -251,8 +260,8 @@ class IngestCommitRunner
         }
 
         // No digital object - create the IO only.
-        $ioId = \AhgInformationObjectManage\Services\InformationObjectService::create($meta, 'en');
-        $this->createCreationEvents((int) $ioId, $fields);
+        $ioId = $sectorIoId ?? \AhgInformationObjectManage\Services\InformationObjectService::create($meta, 'en');
+        $this->records->afterCreate((int) $ioId, $session, $fields);
         // #109: text-only AI steps still run when there's no DO (NER /
         // summarize / spellcheck / translate operate on the IO's text
         // fields, not on a binary file).
@@ -277,45 +286,6 @@ class IngestCommitRunner
         $r = $clam->scan($path);
         if (empty($r['clean'])) {
             throw new \RuntimeException('Virus scan detected threat: '.(implode(', ', $r['threats'] ?? []) ?: 'unknown'));
-        }
-    }
-
-    /**
-     * Creation dates as creation events (heratio#1581), as the AHG Extensions
-     * for AtoM ingest does: creationDates is the display text kept as entered,
-     * creationDatesStart / creationDatesEnd become a full date range (a year or
-     * year-month becomes its first or last day), and "|" separates several
-     * events. Before this the commit dropped every date a CSV, Excel or grid
-     * ingest carried. Fail-soft: a bad date never breaks the row.
-     * ponytail: creators (named events) are not created here yet.
-     */
-    protected function createCreationEvents(int $ioId, array $fields): void
-    {
-        if ($ioId <= 0) {
-            return;
-        }
-        $split = fn ($k1, $k2) => array_map('trim', explode('|', (string) ($fields[$k1] ?? $fields[$k2] ?? '')));
-        $dates = $split('creationDates', 'creation_dates');
-        $starts = $split('creationDatesStart', 'creation_dates_start');
-        $ends = $split('creationDatesEnd', 'creation_dates_end');
-        $n = max(count($dates), count($starts), count($ends));
-        for ($i = 0; $i < $n; $i++) {
-            $display = $dates[$i] ?? '';
-            $start = \AhgIngest\Services\GridEntryService::fullDate($starts[$i] ?? '', false);
-            $end = \AhgIngest\Services\GridEntryService::fullDate($ends[$i] ?? '', true);
-            if ($display === '' && ! $start && ! $end) {
-                continue;
-            }
-            try {
-                $eventId = \Illuminate\Support\Facades\DB::table('object')->insertGetId(['class_name' => 'QubitEvent', 'created_at' => now(), 'updated_at' => now()]);
-                \Illuminate\Support\Facades\DB::table('event')->insert([
-                    'id' => $eventId, 'type_id' => \AhgCore\Constants\TermId::EVENT_TYPE_CREATION, 'object_id' => $ioId,
-                    'start_date' => $start, 'end_date' => $end, 'source_culture' => 'en',
-                ]);
-                \Illuminate\Support\Facades\DB::table('event_i18n')->insert(['id' => $eventId, 'culture' => 'en', 'date' => $display !== '' ? $display : null]);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('[ingest] creation event skipped for io '.$ioId.': '.$e->getMessage());
-            }
         }
     }
 

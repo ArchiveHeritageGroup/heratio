@@ -2,13 +2,15 @@
   Custom fields on an edit form (heratio#1530). Include inside the record's
   <form>; the values are saved with the record by
   CustomFieldService::saveFromRequest(). Variables: $objectId (null on create),
-  optional $entityType (default informationobject).
+  optional $entityType (default informationobject; gallery_artwork and
+  museum_object on the gallery and museum forms).
 --}}
 @php
   $errors = $errors ?? new \Illuminate\Support\ViewErrorBag;
   $cfService = app(\AhgCustomFields\Services\CustomFieldService::class);
   $cfFields = $cfService->fieldsWithValues($entityType ?? \AhgCustomFields\Services\CustomFieldService::IO, $objectId ?? null)
       ->where('is_visible_edit', 1);
+  $cfOld = session()->hasOldInput(\AhgCustomFields\Services\CustomFieldService::FORM_MARKER);
 @endphp
 @if($cfFields->isNotEmpty())
   <input type="hidden" name="{{ \AhgCustomFields\Services\CustomFieldService::FORM_MARKER }}" value="1">
@@ -31,7 +33,10 @@
                 $cfId = 'cf_' . $cfKey;
                 $cfName = 'cf[' . $cfKey . ']';
                 $cfDefault = $objectId ?? null ? null : $field->default_value;
-                $cfValue = old('cf.' . $cfKey, $field->value ?? $cfDefault);
+                // After a refused save an unticked box or empty multi-select posted nothing: keep that, not the stored value.
+                $cfValue = $cfOld && in_array($field->field_type, ['boolean', 'multiselect'], true)
+                    ? old('cf.' . $cfKey)
+                    : old('cf.' . $cfKey, $field->value ?? $cfDefault);
                 $cfOptions = in_array($field->field_type, ['dropdown', 'multiselect'], true) ? $cfService->getDropdownOptions($field->dropdown_taxonomy) : [];
                 $cfInputType = ['date' => 'date', 'number' => 'number', 'url' => 'url'][$field->field_type] ?? 'text';
               @endphp

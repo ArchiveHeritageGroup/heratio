@@ -41,6 +41,11 @@ class CustomFieldService
     /** Canonical entity key for archival descriptions (AtoM's spelling). */
     public const IO = 'informationobject';
 
+    /** Gallery artworks and museum objects (both information_object rows, own field sets). */
+    public const GALLERY = 'gallery_artwork';
+
+    public const MUSEUM = 'museum_object';
+
     /** Older spellings written by earlier Heratio admin forms. */
     private const ALIASES = ['information_object' => self::IO];
 
@@ -168,6 +173,8 @@ class CustomFieldService
             'repository' => 'Repository',
             'donor' => 'Donor',
             'function' => 'Function',
+            self::GALLERY => 'Gallery artwork',
+            self::MUSEUM => 'Museum object',
         ];
     }
 
@@ -361,6 +368,15 @@ class CustomFieldService
             return;
         }
         app(self::class)->saveValues($objectId, $entityType, (array) $request->input('cf', []));
+    }
+
+    /** saveFromRequest() for a record known by its slug (the gallery and museum forms). */
+    public static function saveForSlug(string $slug, Request $request, string $entityType): void
+    {
+        $id = \AhgCore\Models\Slug::idFor($slug);
+        if ($id) {
+            self::saveFromRequest($id, $request, $entityType);
+        }
     }
 
     /**

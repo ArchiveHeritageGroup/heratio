@@ -19,6 +19,7 @@
     $session = $session ?? null;
     $mappings = $mappings ?? [];
     $targetFields = $targetFields ?? [];
+    $targetLabels = $targetLabels ?? [];
     $savedProfiles = $savedProfiles ?? [];
     $sampleRows = $sampleRows ?? [];
     $isDirectoryImport = $isDirectoryImport ?? false;
@@ -250,7 +251,7 @@
                                             <select class="form-select form-select-sm" name="target_field[{{ $map->id }}]">
                                                 <option value="">{{ __('- unmapped -') }}</option>
                                                 @foreach($targetFields as $tf)
-                                                    <option value="{{ $tf }}" {{ ($map->target_field ?? '') === $tf ? 'selected' : '' }}>{{ $tf }}</option>
+                                                    <option value="{{ $tf }}" {{ ($map->target_field ?? '') === $tf ? 'selected' : '' }}>{{ $targetLabels[$tf] ?? $tf }}</option>
                                                 @endforeach
                                             </select>
                                         </td>

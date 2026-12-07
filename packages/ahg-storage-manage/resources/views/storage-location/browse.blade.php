@@ -10,6 +10,11 @@
     <a href="{{ route('storagelocation.create') }}" class="btn btn-primary btn-sm">
       <i class="fas fa-plus me-1"></i>{{ __('Add location') }}
     </a>
+    @if (Route::has('ahglabel.scan'))
+      <a href="{{ route('ahglabel.scan') }}" class="btn btn-outline-secondary btn-sm ms-2">
+        <i class="fas fa-qrcode me-1"></i>{{ __('Scan') }}
+      </a>
+    @endif
   </div>
 
   @if(session('success'))

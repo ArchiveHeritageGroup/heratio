@@ -406,12 +406,14 @@ class GalleryController extends Controller
             'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
+        \AhgCustomFields\Services\CustomFieldService::validateRequest($request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
         if ($refused = CcoTemplateService::refuse($request, 'gallery', true)) {
             return $refused;
         }
 
         $slug = $this->service->create(CcoTemplateService::mapFormInput($request->all()), app()->getLocale());
         CcoTemplateService::remember($slug, $request);
+        \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
 
         return redirect()
             ->route('gallery.show', $slug)
@@ -482,12 +484,14 @@ class GalleryController extends Controller
             'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
+        \AhgCustomFields\Services\CustomFieldService::validateRequest($request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
         if ($refused = CcoTemplateService::refuse($request, 'gallery', false)) {
             return $refused;
         }
 
         $this->service->update($slug, CcoTemplateService::mapFormInput($request->all()), app()->getLocale());
         CcoTemplateService::remember($slug, $request);
+        \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
 
         return redirect()
             ->route('gallery.show', $slug)

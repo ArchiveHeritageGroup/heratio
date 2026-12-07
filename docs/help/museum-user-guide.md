@@ -87,6 +87,16 @@ The **Record Completeness** bar shows how many of the template's visible fields 
 
 When you save, Heratio checks the template's required fields. If any are empty it does not save, but returns you to the form with a list of the missing fields, those fields marked, and a list of empty recommended fields. You can fill them in, pick a template that suits the object better, or press **Save anyway** to save the record as it is. The template you chose is saved with the record and selected again the next time you edit it.
 
+The sections that hold the missing fields are opened for you when the form comes back, so the fields are in view rather than inside closed sections.
+
+### Cataloguing details on the object page
+
+CCO fields the form saves that the other sections of the object page do not cover (Creator (display), Dimensions (display), Medium (display), dimension notes, school/group, subjects depicted, iconography, named subjects, physical description, components, location within the repository and the coded qualifiers) are listed in a **Cataloguing details (CCO)** section. Signed-in staff get a **Print label** button in the Actions bar. If an object is deleted, its condition reports are kept, and opening one shows a note that the record has been deleted.
+
+### Your own fields on the object form
+
+An administrator can add fields of the museum's own at **Admin > Custom Fields** with the entity type **Museum object**, for example "Accession source" or "Insurance category". They appear in an **Additional fields** section at the bottom of the add and edit form and in an **Additional fields** panel on the object page. Text, multi-line text, number, date, yes/no, URL, dropdown and multi-select fields are available; dropdown values come from the Dropdown Manager. Values are saved with the object, kept when other fields are edited, and the Object Template never hides them. A field marked required must be filled in before the object saves. Gallery artwork fields are a separate set and do not appear here. See the Custom Fields user guide for the details.
+
 Every field a template marks as required is checked, including these four, which are worth knowing about:
 
 - **Creator (authority)**: type part of the maker's name and pick their authority record from the list. Heratio links the object to that person or organisation in the same way an archival description links its creators, so the object appears with their other works. Clear the box to remove the link. If the record already has a creation date entered in the archival description editor, the date is kept.
@@ -148,6 +158,10 @@ Options:
 - `--skip=<n>` rows to skip
 
 The minimum required CSV columns are the object number and the object name. The command prints a summary of rows processed, created, updated, skipped, and errored.
+
+## Importing objects from a spreadsheet
+
+Museum objects can be loaded from an Excel (.xlsx) or CSV file with the Data Ingest wizard (**Admin -> Ingestion Manager**, URL `/ingest`): download the museum template under **Gallery / museum**, start a **New Ingest** with **Sector** Museum, upload the file, check the mapping, validate and commit. The museum template has the columns Object number, Object name, Title, Artist / creator, Creator role, Date, Earliest date, Latest date, Medium, Support, Dimensions, Work type, Credit line, Location and Description; Number of objects and the other columns listed in the Data Ingest help can be added. Every row needs a title and an object number not used elsewhere. Each row becomes a museum object as if it had been entered with **Add**, with the maker linked to (or created as) an authority record and the dates as the creation date. The column list is in the Data Ingest help under "Gallery and museum spreadsheets".
 
 ## Configuration
 

@@ -35,7 +35,7 @@ use RuntimeException;
  * levels are reset in one UPDATE joined through the closure.
  *
  * Location types come from the Dropdown Manager (taxonomy storage_location_type),
- * capacity units from the existing capacity_unit taxonomy - never hardcoded.
+ * capacity units from the storage_capacity_unit taxonomy (seed_dropdowns.sql) - never hardcoded.
  */
 class StorageLocationService
 {
@@ -43,7 +43,7 @@ class StorageLocationService
 
     public const TYPE_TAXONOMY = 'storage_location_type';
 
-    public const UNIT_TAXONOMY = 'capacity_unit';
+    public const UNIT_TAXONOMY = 'storage_capacity_unit';
 
     /** Depth ceiling for in-memory tree assembly. */
     public const MAX_DEPTH = 100;

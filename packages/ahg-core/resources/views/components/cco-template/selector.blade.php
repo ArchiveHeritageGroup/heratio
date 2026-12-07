@@ -17,3 +17,7 @@
   </div>
   <p class="small text-muted mt-2 mb-0" id="cco-template-description" aria-live="polite">{{ $ccoTemplates[$ccoTemplateId]['description'] ?? '' }}</p>
 </section>
+{{-- The theme's link colour (!important) made the chosen template's text as dark as its background. --}}
+<style>
+.template-option.active, .template-option.active:hover, .template-option.active i { color: #fff !important; }
+</style>

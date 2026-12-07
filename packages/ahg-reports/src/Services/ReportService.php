@@ -92,58 +92,148 @@ class ReportService
         return $stats;
     }
 
-    public function reportAccessions(array $params): array
+    // ── The six listing reports (accessions, descriptions, authorities,
+    // donors, repositories, storage). Each xQuery() builds the filtered
+    // query once; the page shows one slice of it and the CSV export streams
+    // every row of it, with each heading mapped to its own field (P4: the
+    // old export wrote fixed headings over SELECT * rows, so values sat
+    // under the wrong headings and only the current page was exported).
+
+    /** Heading => row field, per report, for the CSV export. */
+    private const EXPORTS = [
+        'accessions' => ['accession-report.csv', [
+            'Identifier' => 'identifier', 'Title' => 'title', 'Accession Date' => 'accession_date',
+            'Acquisition Type' => 'acquisition_type', 'Resource Type' => 'resource_type',
+            'Processing Status' => 'processing_status', 'Scope And Content' => 'scope_and_content',
+            'Culture' => 'culture', 'Created' => 'created_at', 'Updated' => 'updated_at',
+        ]],
+        'descriptions' => ['description-report.csv', [
+            'Identifier' => 'identifier', 'Title' => 'title', 'Level' => 'level_name', 'Alternate Title' => 'alternate_title',
+            'Extent And Medium' => 'extent_and_medium', 'Archival History' => 'archival_history', 'Acquisition' => 'acquisition',
+            'Scope And Content' => 'scope_and_content', 'Appraisal' => 'appraisal', 'Accruals' => 'accruals',
+            'Arrangement' => 'arrangement', 'Access Conditions' => 'access_conditions',
+            'Reproduction Conditions' => 'reproduction_conditions', 'Physical Characteristics' => 'physical_characteristics',
+            'Finding Aids' => 'finding_aids', 'Location Of Originals' => 'location_of_originals',
+            'Location Of Copies' => 'location_of_copies', 'Related Units' => 'related_units_of_description',
+            'Institution Responsible' => 'institution_responsible_identifier', 'Rules' => 'rules', 'Sources' => 'sources',
+            'Revision History' => 'revision_history', 'Culture' => 'culture', 'Repository' => 'repository_name',
+            'Created' => 'created_at', 'Updated' => 'updated_at',
+        ]],
+        'authorities' => ['authority-report.csv', [
+            'Name' => 'authorized_form_of_name', 'Type' => 'entity_type_name', 'Dates' => 'dates_of_existence',
+            'Identifier' => 'description_identifier', 'Created' => 'created_at', 'Updated' => 'updated_at',
+        ]],
+        'donors' => ['donor-report.csv', [
+            'Name' => 'authorized_form_of_name', 'Email' => 'email', 'Telephone' => 'telephone', 'City' => 'city',
+            'Region' => 'region', 'Created' => 'created_at', 'Updated' => 'updated_at',
+        ]],
+        'repositories' => ['repository-report.csv', [
+            'Identifier' => 'identifier', 'Name' => 'authorized_form_of_name', 'Description Status' => 'desc_status',
+            'Description Detail' => 'desc_detail', 'Description Identifier' => 'desc_identifier',
+            'Geocultural Context' => 'geocultural_context', 'Collecting Policies' => 'collecting_policies',
+            'Buildings' => 'buildings', 'Holdings' => 'holdings', 'Finding Aids' => 'finding_aids',
+            'Opening Times' => 'opening_times', 'Access Conditions' => 'access_conditions', 'Disabled Access' => 'disabled_access',
+            'Research Services' => 'research_services', 'Reproduction Services' => 'reproduction_services',
+            'Public Facilities' => 'public_facilities', 'Description Institution Identifier' => 'desc_institution_identifier',
+            'Description Rules' => 'desc_rules', 'Description Sources' => 'desc_sources',
+            'Description Revision History' => 'desc_revision_history', 'Created' => 'created_at', 'Updated' => 'updated_at',
+        ]],
+        'storage' => ['physical-storage-report.csv', [
+            'Name' => 'name', 'Location' => 'location', 'Type' => 'type_name', 'Description' => 'description',
+            'Culture' => 'culture', 'Created' => 'created_at', 'Updated' => 'updated_at',
+        ]],
+    ];
+
+    /** Stream every row of one of the six reports as CSV. */
+    public function exportReport(string $report, array $params): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $culture = $params['culture'] ?? 'en';
-        $dateStart = $params['dateStart'] ?? now()->subYear()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $dateOf = $params['dateOf'] ?? 'created_at';
+        [$file, $map] = self::EXPORTS[$report];
+        $query = $this->{$report.'Query'}($params)->orderBy('object.id');
+        $headings = [];
+        foreach ($map as $label => $field) {
+            $headings[$field] = __($label);
+        }
+        $rows = (function () use ($query, $map) {
+            foreach ($query->cursor() as $r) {
+                $row = [];
+                foreach ($map as $field) {
+                    $v = $r->{$field} ?? null;
+                    $row[$field] = is_string($v) ? trim(html_entity_decode(strip_tags($v), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : $v;
+                }
+                yield $row;
+            }
+        })();
+
+        return app(ReportExporter::class)->csv($headings, $rows, $file);
+    }
+
+    /** One page of a report query, in the shape the report pages expect. */
+    private function paged(\Illuminate\Database\Query\Builder $query, array $params): array
+    {
         $limit = min((int) ($params['limit'] ?? 20), 100);
         $page = max((int) ($params['page'] ?? 1), 1);
+        $total = $query->count();
+        $results = $query->orderByDesc($this->dateCol($params))->orderByDesc('object.id')
+            ->offset(($page - 1) * $limit)->limit($limit)->get();
 
+        return ['results' => $results, 'total' => $total, 'page' => $page, 'lastPage' => max(1, (int) ceil($total / $limit)), 'limit' => $limit];
+    }
+
+    private function dateCol(array $params): string
+    {
+        return ($params['dateOf'] ?? 'created_at') === 'updated_at' ? 'object.updated_at' : 'object.created_at';
+    }
+
+    /** The report's date window; $since is the default start ("-1 year", "-1 month"). */
+    private function dateWindow(\Illuminate\Database\Query\Builder $query, array $params, string $since): void
+    {
+        $col = $this->dateCol($params);
+        $start = $params['dateStart'] ?? now()->modify($since)->format('Y-m-d');
+        $end = $params['dateEnd'] ?? now()->format('Y-m-d');
+        if ($start) {
+            $query->where($col, '>=', $start.' 00:00:00');
+        }
+        if ($end) {
+            $query->where($col, '<=', $end.' 23:59:59');
+        }
+    }
+
+    public function reportAccessions(array $params): array
+    {
+        return $this->paged($this->accessionsQuery($params), $params);
+    }
+
+    public function accessionsQuery(array $params): \Illuminate\Database\Query\Builder
+    {
+        $culture = $params['culture'] ?? 'en';
         $query = DB::table('accession')
             ->join('object', 'accession.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', $culture))
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as acq_term', 'accession.acquisition_type_id', $culture))
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as res_term', 'accession.resource_type_id', $culture))
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as proc_term', 'accession.processing_status_id', $culture))
             ->select(
                 'accession.id', 'accession.identifier', 'accession.date as accession_date',
-                'accession.acquisition_type_id', 'accession.resource_type_id',
-                'accession.processing_status_id',
+                I18nFallback::col('acq_term', 'name', 'acquisition_type'),
+                I18nFallback::col('res_term', 'name', 'resource_type'),
+                I18nFallback::col('proc_term', 'name', 'processing_status'),
                 I18nFallback::col('accession_i18n', 'title', 'title'), I18nFallback::col('accession_i18n', 'scope_and_content', 'scope_and_content'),
-                I18nFallback::col('accession_i18n', 'appraisal', 'appraisal'), I18nFallback::col('accession_i18n', 'processing_notes', 'processing_notes'),
-                'accession_i18n.culture',
+                DB::raw('COALESCE(accession_i18n.culture, accession_i18n_fb.culture) as culture'),
                 'object.created_at', 'object.updated_at'
             );
+        $this->dateWindow($query, $params, '-1 year');
 
-        $dateCol = $dateOf === 'updated_at' ? 'object.updated_at' : 'object.created_at';
-        if ($dateStart) $query->where($dateCol, '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where($dateCol, '<=', $dateEnd . ' 23:59:59');
-
-        $total = $query->count();
-        $results = $query->orderByDesc($dateCol)
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return [
-            'results' => $results,
-            'total' => $total,
-            'page' => $page,
-            'lastPage' => max(1, (int) ceil($total / $limit)),
-            'limit' => $limit,
-        ];
+        return $query;
     }
 
     public function reportDescriptions(array $params): array
     {
-        $culture = $params['culture'] ?? 'en';
-        $dateStart = $params['dateStart'] ?? now()->subMonth()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $dateOf = $params['dateOf'] ?? 'created_at';
-        $levelId = $params['level'] ?? null;
-        $pubStatus = $params['publicationStatus'] ?? null;
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
+        return $this->paged($this->descriptionsQuery($params), $params);
+    }
 
+    public function descriptionsQuery(array $params): \Illuminate\Database\Query\Builder
+    {
+        $culture = $params['culture'] ?? 'en';
         $query = DB::table('information_object as io')->tap(fn ($q) => \AhgCore\Support\TenantScope::apply($q, 'io.repository_id'))
             ->join('object', 'io.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as io_i18n', 'io.id', $culture))
@@ -154,63 +244,46 @@ class ReportService
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as level_term', 'io.level_of_description_id', $culture))
             ->where('io.id', '!=', 1)
             ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as repo_actor_i18n', 'io.repository_id', $culture))
-            ->select(
-                'io.id', 'io.identifier', 'io.level_of_description_id',
-                I18nFallback::col('io_i18n', 'title', 'title'), I18nFallback::col('io_i18n', 'alternate_title', 'alternate_title'),
-                I18nFallback::col('io_i18n', 'extent_and_medium', 'extent_and_medium'), I18nFallback::col('io_i18n', 'archival_history', 'archival_history'),
-                I18nFallback::col('io_i18n', 'acquisition', 'acquisition'), I18nFallback::col('io_i18n', 'scope_and_content', 'scope_and_content'),
-                I18nFallback::col('io_i18n', 'appraisal', 'appraisal'), I18nFallback::col('io_i18n', 'accruals', 'accruals'), I18nFallback::col('io_i18n', 'arrangement', 'arrangement'),
-                I18nFallback::col('io_i18n', 'access_conditions', 'access_conditions'), I18nFallback::col('io_i18n', 'reproduction_conditions', 'reproduction_conditions'),
-                I18nFallback::col('io_i18n', 'physical_characteristics', 'physical_characteristics'), I18nFallback::col('io_i18n', 'finding_aids', 'finding_aids'),
-                I18nFallback::col('io_i18n', 'location_of_originals', 'location_of_originals'), I18nFallback::col('io_i18n', 'location_of_copies', 'location_of_copies'),
-                I18nFallback::col('io_i18n', 'related_units_of_description', 'related_units_of_description'),
-                I18nFallback::col('io_i18n', 'institution_responsible_identifier', 'institution_responsible_identifier'),
-                I18nFallback::col('io_i18n', 'rules', 'rules'), I18nFallback::col('io_i18n', 'sources', 'sources'), I18nFallback::col('io_i18n', 'revision_history', 'revision_history'),
-                'io_i18n.culture',
-                I18nFallback::col('level_term', 'name', 'level_name'),
-                'status.status_id as publication_status_id',
-                I18nFallback::col('repo_actor_i18n', 'authorized_form_of_name', 'repository_name'),
-                'object.created_at', 'object.updated_at'
-            );
+            ->select(array_merge(
+                ['io.id', 'io.identifier', 'io.level_of_description_id'],
+                array_map(fn ($c) => I18nFallback::col('io_i18n', $c, $c), [
+                    'title', 'alternate_title', 'extent_and_medium', 'archival_history', 'acquisition', 'scope_and_content',
+                    'appraisal', 'accruals', 'arrangement', 'access_conditions', 'reproduction_conditions',
+                    'physical_characteristics', 'finding_aids', 'location_of_originals', 'location_of_copies',
+                    'related_units_of_description', 'institution_responsible_identifier', 'rules', 'sources', 'revision_history',
+                ]),
+                [
+                    DB::raw('COALESCE(io_i18n.culture, io_i18n_fb.culture) as culture'),
+                    I18nFallback::col('level_term', 'name', 'level_name'),
+                    'status.status_id as publication_status_id',
+                    I18nFallback::col('repo_actor_i18n', 'authorized_form_of_name', 'repository_name'),
+                    'object.created_at', 'object.updated_at',
+                ]
+            ));
+        $this->dateWindow($query, $params, '-1 month');
+        if (! empty($params['level'])) {
+            $query->where('io.level_of_description_id', $params['level']);
+        }
+        if (! empty($params['publicationStatus'])) {
+            $query->where('status.status_id', $params['publicationStatus']);
+        }
 
-        $dateCol = $dateOf === 'updated_at' ? 'object.updated_at' : 'object.created_at';
-        if ($dateStart) $query->where($dateCol, '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where($dateCol, '<=', $dateEnd . ' 23:59:59');
-        if ($levelId) $query->where('io.level_of_description_id', $levelId);
-        if ($pubStatus) $query->where('status.status_id', $pubStatus);
-
-        $total = $query->count();
-        $results = $query->orderByDesc($dateCol)
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return [
-            'results' => $results,
-            'total' => $total,
-            'page' => $page,
-            'lastPage' => max(1, (int) ceil($total / $limit)),
-            'limit' => $limit,
-        ];
+        return $query;
     }
 
     public function reportAuthorities(array $params): array
     {
-        $culture = $params['culture'] ?? 'en';
-        $dateStart = $params['dateStart'] ?? now()->subYear()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $dateOf = $params['dateOf'] ?? 'created_at';
-        $entityType = $params['entityType'] ?? null;
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
+        return $this->paged($this->authoritiesQuery($params), $params);
+    }
 
+    public function authoritiesQuery(array $params): \Illuminate\Database\Query\Builder
+    {
+        $culture = $params['culture'] ?? 'en';
         $query = DB::table('actor')
             ->join('object', 'actor.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'actor.id', $culture))
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as type_term', 'actor.entity_type_id', $culture))
-            ->leftJoin('slug', function ($join) {
-                $join->on('actor.id', '=', 'slug.object_id');
-            })
+            ->leftJoin('slug', 'actor.id', '=', 'slug.object_id')
             ->where('object.class_name', 'QubitActor')
             ->select(
                 'actor.id', 'actor.entity_type_id', 'actor.description_identifier',
@@ -220,40 +293,30 @@ class ReportService
                 'slug.slug',
                 'object.created_at', 'object.updated_at'
             );
+        $this->dateWindow($query, $params, '-1 year');
+        if (! empty($params['entityType'])) {
+            $query->where('actor.entity_type_id', $params['entityType']);
+        }
 
-        $dateCol = $dateOf === 'updated_at' ? 'object.updated_at' : 'object.created_at';
-        if ($dateStart) $query->where($dateCol, '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where($dateCol, '<=', $dateEnd . ' 23:59:59');
-        if ($entityType) $query->where('actor.entity_type_id', $entityType);
-
-        $total = $query->count();
-        $results = $query->orderByDesc($dateCol)
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return [
-            'results' => $results,
-            'total' => $total,
-            'page' => $page,
-            'lastPage' => max(1, (int) ceil($total / $limit)),
-            'limit' => $limit,
-        ];
+        return $query;
     }
 
     public function reportDonors(array $params): array
     {
-        $culture = $params['culture'] ?? 'en';
-        $dateStart = $params['dateStart'] ?? now()->subYear()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $dateOf = $params['dateOf'] ?? 'created_at';
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
+        return $this->paged($this->donorsQuery($params), $params);
+    }
 
+    public function donorsQuery(array $params): \Illuminate\Database\Query\Builder
+    {
+        $culture = $params['culture'] ?? 'en';
+        // One row per donor: its first contact record only.
         $query = DB::table('donor')
             ->join('object', 'donor.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'donor.id', $culture))
-            ->leftJoin('contact_information', 'donor.id', '=', 'contact_information.actor_id')
+            ->leftJoin('contact_information', function ($j) {
+                $j->on('contact_information.actor_id', '=', 'donor.id')
+                    ->whereRaw('contact_information.id = (SELECT MIN(ci.id) FROM contact_information ci WHERE ci.actor_id = donor.id)');
+            })
             ->tap(fn ($q) => I18nFallback::join($q, 'contact_information_i18n', 'contact_information.id', $culture))
             ->select(
                 'donor.id',
@@ -262,72 +325,49 @@ class ReportService
                 I18nFallback::col('contact_information_i18n', 'city', 'city'), I18nFallback::col('contact_information_i18n', 'region', 'region'),
                 'object.created_at', 'object.updated_at'
             );
+        $this->dateWindow($query, $params, '-1 year');
 
-        $dateCol = $dateOf === 'updated_at' ? 'object.updated_at' : 'object.created_at';
-        if ($dateStart) $query->where($dateCol, '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where($dateCol, '<=', $dateEnd . ' 23:59:59');
-
-        $total = $query->count();
-        $results = $query->orderByDesc($dateCol)
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return ['results' => $results, 'total' => $total, 'page' => $page, 'lastPage' => max(1, (int) ceil($total / $limit)), 'limit' => $limit];
+        return $query;
     }
 
     public function reportRepositories(array $params): array
     {
-        $culture = $params['culture'] ?? 'en';
-        $dateStart = $params['dateStart'] ?? now()->subMonth()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $dateOf = $params['dateOf'] ?? 'created_at';
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
+        return $this->paged($this->repositoriesQuery($params), $params);
+    }
 
+    public function repositoriesQuery(array $params): \Illuminate\Database\Query\Builder
+    {
+        $culture = $params['culture'] ?? 'en';
         $query = DB::table('repository')
             ->join('object', 'repository.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'repository.id', $culture))
             ->tap(fn ($q) => I18nFallback::join($q, 'repository_i18n', 'repository.id', $culture))
-            ->select(
-                'repository.id', 'repository.identifier',
-                'repository.desc_status_id', 'repository.desc_detail_id',
-                'repository.desc_identifier',
-                I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'authorized_form_of_name'),
-                I18nFallback::col('repository_i18n', 'geocultural_context', 'geocultural_context'), I18nFallback::col('repository_i18n', 'collecting_policies', 'collecting_policies'),
-                I18nFallback::col('repository_i18n', 'buildings', 'buildings'), I18nFallback::col('repository_i18n', 'holdings', 'holdings'),
-                I18nFallback::col('repository_i18n', 'finding_aids', 'finding_aids'), I18nFallback::col('repository_i18n', 'opening_times', 'opening_times'),
-                I18nFallback::col('repository_i18n', 'access_conditions', 'access_conditions'), I18nFallback::col('repository_i18n', 'disabled_access', 'disabled_access'),
-                I18nFallback::col('repository_i18n', 'research_services', 'research_services'), I18nFallback::col('repository_i18n', 'reproduction_services', 'reproduction_services'),
-                I18nFallback::col('repository_i18n', 'public_facilities', 'public_facilities'),
-                I18nFallback::col('repository_i18n', 'desc_institution_identifier', 'desc_institution_identifier'),
-                I18nFallback::col('repository_i18n', 'desc_rules', 'desc_rules'), I18nFallback::col('repository_i18n', 'desc_sources', 'desc_sources'),
-                I18nFallback::col('repository_i18n', 'desc_revision_history', 'desc_revision_history'),
-                'object.created_at', 'object.updated_at'
-            );
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as status_term', 'repository.desc_status_id', $culture))
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as detail_term', 'repository.desc_detail_id', $culture))
+            ->select(array_merge(
+                ['repository.id', 'repository.identifier', 'repository.desc_identifier',
+                    I18nFallback::col('status_term', 'name', 'desc_status'), I18nFallback::col('detail_term', 'name', 'desc_detail'),
+                    I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'authorized_form_of_name')],
+                array_map(fn ($c) => I18nFallback::col('repository_i18n', $c, $c), [
+                    'geocultural_context', 'collecting_policies', 'buildings', 'holdings', 'finding_aids', 'opening_times',
+                    'access_conditions', 'disabled_access', 'research_services', 'reproduction_services', 'public_facilities',
+                    'desc_institution_identifier', 'desc_rules', 'desc_sources', 'desc_revision_history',
+                ]),
+                ['object.created_at', 'object.updated_at']
+            ));
+        $this->dateWindow($query, $params, '-1 month');
 
-        $dateCol = $dateOf === 'updated_at' ? 'object.updated_at' : 'object.created_at';
-        if ($dateStart) $query->where($dateCol, '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where($dateCol, '<=', $dateEnd . ' 23:59:59');
-
-        $total = $query->count();
-        $results = $query->orderByDesc($dateCol)
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return ['results' => $results, 'total' => $total, 'page' => $page, 'lastPage' => max(1, (int) ceil($total / $limit)), 'limit' => $limit];
+        return $query;
     }
 
     public function reportPhysicalStorage(array $params): array
     {
-        $culture = $params['culture'] ?? 'en';
-        $dateStart = $params['dateStart'] ?? now()->subYear()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $dateOf = $params['dateOf'] ?? 'created_at';
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
+        return $this->paged($this->storageQuery($params), $params);
+    }
 
+    public function storageQuery(array $params): \Illuminate\Database\Query\Builder
+    {
+        $culture = $params['culture'] ?? 'en';
         $query = DB::table('physical_object')
             ->join('object', 'physical_object.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'physical_object_i18n', 'physical_object.id', $culture))
@@ -335,22 +375,14 @@ class ReportService
             ->select(
                 'physical_object.id', 'physical_object.type_id',
                 I18nFallback::col('physical_object_i18n', 'name', 'name'), I18nFallback::col('physical_object_i18n', 'location', 'location'),
-                I18nFallback::col('physical_object_i18n', 'description', 'description'), 'physical_object_i18n.culture',
+                I18nFallback::col('physical_object_i18n', 'description', 'description'),
+                DB::raw('COALESCE(physical_object_i18n.culture, physical_object_i18n_fb.culture) as culture'),
                 I18nFallback::col('type_term', 'name', 'type_name'),
                 'object.created_at', 'object.updated_at'
             );
+        $this->dateWindow($query, $params, '-1 year');
 
-        $dateCol = $dateOf === 'updated_at' ? 'object.updated_at' : 'object.created_at';
-        if ($dateStart) $query->where($dateCol, '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where($dateCol, '<=', $dateEnd . ' 23:59:59');
-
-        $total = $query->count();
-        $results = $query->orderByDesc($dateCol)
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return ['results' => $results, 'total' => $total, 'page' => $page, 'lastPage' => max(1, (int) ceil($total / $limit)), 'limit' => $limit];
+        return $query;
     }
 
     public function reportUserActivity(array $params): array
@@ -513,17 +545,5 @@ class ReportService
             ->orderBy('username')
             ->pluck('username')
             ->toArray();
-    }
-
-    public function exportCsv(array $data, array $headers, string $filename): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        return response()->streamDownload(function () use ($data, $headers) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, $headers);
-            foreach ($data as $row) {
-                fputcsv($out, (array) $row);
-            }
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv']);
     }
 }

@@ -63,8 +63,10 @@ class DataMigrationController extends \App\Http\Controllers\Controller
             return view('ahg-data-migration::upload', compact('savedMappings', 'repositories'));
         }
         // heratio#1555: CSV and spreadsheets only - that is what the importer
-        // reads. Sector imports (library, museum, gallery, DAM) go through the
-        // Ingest wizard, which creates the sector records.
+        // reads. Gallery and museum spreadsheets go through the Ingest wizard,
+        // which creates gallery artworks and museum objects (SectorRecordWriter).
+        // Library and DAM CSVs are imported with sector:library-csv-import and
+        // sector:dam-csv-import.
         $req->validate([
             'file' => 'required|file|max:102400|extensions:csv,txt,xls,xlsx',
             'target_type' => 'required|string|in:archives,informationObject,accession,actor,repository',

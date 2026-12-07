@@ -1,6 +1,6 @@
 -- ahg-storage-manage dropdown seed: storage location types, managed in the
 -- Dropdown Manager (/admin/dropdowns) so institutions add their own levels.
--- Capacity units reuse the existing capacity_unit taxonomy.
+-- Capacity units: taxonomy storage_capacity_unit (StorageLocationService::UNIT_TAXONOMY).
 INSERT IGNORE INTO `ahg_dropdown`
   (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `created_at`, `updated_at`) VALUES
   ('storage_location_type', 'Storage Location Type', 'core', 'building',     'Building',     10, 0, 1, NOW(), NOW()),

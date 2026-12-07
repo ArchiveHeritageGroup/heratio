@@ -115,6 +115,60 @@
     </div>
 </div>
 
+{{-- Rows: what each record will hold, and the problems found at validation --}}
+@php
+    $previewRows = $previewRows ?? [];
+    $pvSector = $session ? \AhgIngest\Services\SectorImportFields::sectorOf($session) : null;
+    $pvCols = $pvSector
+        ? array_intersect_key(\AhgIngest\Services\SectorImportFields::labels($pvSector), array_flip(['object_number', 'title', 'creator', 'creation_date_display', 'materials_display', 'dimensions_display']))
+        : ['identifier' => __('Identifier'), 'title' => __('Title'), 'levelOfDescription' => __('Level'), 'creationDates' => __('Dates')];
+@endphp
+@if(!empty($previewRows))
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <h5 class="mb-0"><i class="fas fa-table me-2"></i>{{ __('Rows') }}</h5>
+        @if($rowCount > count($previewRows))
+            <small class="text-muted">{{ __('First :n of :total rows', ['n' => count($previewRows), 'total' => $rowCount]) }}</small>
+        @endif
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0" id="preview-rows">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{ __('Row') }}</th>
+                        @foreach($pvCols as $label)
+                            <th>{{ $label }}</th>
+                        @endforeach
+                        <th>{{ __('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($previewRows as $pr)
+                        <tr class="{{ $pr->valid ? '' : 'table-danger' }}">
+                            <td>#{{ $pr->row_number }}</td>
+                            @foreach(array_keys($pvCols) as $col)
+                                <td>{{ is_scalar($pr->fields[$col] ?? null) ? $pr->fields[$col] : '' }}</td>
+                            @endforeach
+                            <td>
+                                @if($pr->valid)
+                                    <span class="badge bg-success">{{ __('Ready') }}</span>
+                                @else
+                                    <span class="badge bg-danger">{{ __('Not imported') }}</span>
+                                    @foreach($pr->problems as $problem)
+                                        <div class="small text-danger">{{ $problem }}</div>
+                                    @endforeach
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endif
+
 <div class="row">
     {{-- Tree View --}}
     <div class="col-md-7">

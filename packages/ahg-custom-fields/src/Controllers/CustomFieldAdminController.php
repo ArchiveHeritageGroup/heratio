@@ -41,8 +41,9 @@ class CustomFieldAdminController extends Controller
     public function index()
     {
         $definitions = $this->service->getDefinitions();
+        $entityTypes = $this->service->getEntityTypes();
 
-        return view('ahg-custom-fields::admin.index', compact('definitions'));
+        return view('ahg-custom-fields::admin.index', compact('definitions', 'entityTypes'));
     }
 
     /**

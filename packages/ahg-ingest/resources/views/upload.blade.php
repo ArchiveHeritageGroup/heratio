@@ -83,13 +83,13 @@
                         </div>
                         <div class="card-body">
                             <div class="mb-3">
-                                <label for="ingest_file" class="form-label">{{ __('Select CSV, ZIP, or EAD file') }}</label>
+                                <label for="ingest_file" class="form-label">{{ __('Select CSV, Excel, ZIP, or EAD file') }}</label>
                                 <div id="drop-zone" class="border border-2 border-dashed rounded p-5 text-center mb-3">
                                     <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
                                     <p class="mb-1">{{ __('Drag and drop file here, or click to browse') }}</p>
-                                    <small class="text-muted">{{ __('Supported: CSV, ZIP (with CSV + digital objects), EAD XML') }}</small>
+                                    <small class="text-muted">{{ __('Supported: CSV, Excel (XLSX/XLS, first sheet), ZIP (with CSV + digital objects), EAD XML') }}</small>
                                     <input type="file" class="form-control mt-3" id="ingest_file" name="ingest_file"
-                                           accept=".csv,.zip,.xml,.ead">
+                                           accept=".csv,.xlsx,.xls,.zip,.xml,.ead">
                                 </div>
                                 <div id="file-info" class="alert alert-info" style="display:none;"></div>
                             </div>
@@ -278,13 +278,19 @@
 
         <div class="card">
             <div class="card-header">
-                <h5 class="mb-0"><i class="fas fa-download me-2"></i>{{ __('CSV Templates') }}</h5>
+                <h5 class="mb-0"><i class="fas fa-download me-2"></i>{{ __('Templates') }}</h5>
             </div>
             <div class="card-body">
                 <a href="{{ route('ingest.template', ['sector' => $session->sector ?? 'archive']) }}"
                    class="btn btn-outline-secondary btn-sm w-100">
-                    <i class="fas fa-download me-1"></i>{{ __('Download Template for :sector', ['sector' => ucfirst($session->sector ?? '')]) }}
+                    <i class="fas fa-download me-1"></i>{{ __('Download CSV template for :sector', ['sector' => ucfirst($session->sector ?? '')]) }}
                 </a>
+                @if(in_array($session->sector ?? '', ['gallery', 'museum'], true))
+                    <a href="{{ route('ingest.template', ['sector' => $session->sector, 'format' => 'xlsx']) }}"
+                       class="btn btn-outline-secondary btn-sm w-100 mt-2">
+                        <i class="fas fa-file-excel me-1"></i>{{ __('Download Excel template for :sector', ['sector' => ucfirst($session->sector)]) }}
+                    </a>
+                @endif
             </div>
         </div>
     </div>

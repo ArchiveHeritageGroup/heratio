@@ -139,6 +139,9 @@ class GalleryService
             // the edit form repopulates what was saved - a field that saves but
             // renders empty next time is the same bug wearing a different hat.
             ->addSelect(CcoFields::select('mm'))
+            // Columns the form fills under CCO names (support, culture, state, ...): without them the
+            // edit form loaded blank and the next save wrote null over them.
+            ->addSelect(array_map(fn ($c) => 'mm.'.$c, self::FORM_EXTRA_COLUMNS))
             ->first();
 
         // #74 encryption_field_access_restrictions: decrypt the two

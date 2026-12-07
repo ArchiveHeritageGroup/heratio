@@ -89,9 +89,9 @@
           <td>@if($item->identifier)<a href="{{ url('/accession/' . $item->id) }}">{{ $item->identifier }}</a>@else - @endif</td>
           <td>{{ $item->title ?? '-' }}</td>
           <td>{{ $item->accession_date ?? '-' }}</td>
-          <td>{{ $item->acquisition_type_id ?? '-' }}</td>
-          <td>{{ $item->resource_type_id ?? '-' }}</td>
-          <td>{{ $item->processing_status_id ?? '-' }}</td>
+          <td>{{ $item->acquisition_type ?? '-' }}</td>
+          <td>{{ $item->resource_type ?? '-' }}</td>
+          <td>{{ $item->processing_status ?? '-' }}</td>
           <td>{{ $item->culture ?? '-' }}</td>
           <td>{{ $item->created_at ?? '-' }}</td>
         </tr>

@@ -77,7 +77,9 @@ class EmbargoController extends Controller
         // heratio#1541: closure tables, not the nested set.
         $descendantCount = count(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', (int) $objectId, false));
 
-        return view('ahg-rights-holder-manage::embargo.add', compact('resource', 'objectId', 'descendantCount'));
+        $embargoTypes = \AhgCore\Support\DropdownOptions::resolve('embargo_type', []);
+
+        return view('ahg-rights-holder-manage::embargo.add', compact('resource', 'objectId', 'descendantCount', 'embargoTypes'));
     }
 
     public function store(Request $request, int $objectId)

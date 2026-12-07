@@ -2,203 +2,89 @@
 
 # Custom Fields - User Guide
 
-**Plugin:** ahgCustomFieldsPlugin
+Custom fields let an administrator add new fields to a record type without any programming: a "Purchase fund" on gallery artworks, a "Grant number" on archival descriptions, a "Donor agreement signed" tick box on museum objects. Once a field is defined it appears on the record type's add and edit form and on the record's page.
 
----
+Record types that can take custom fields:
 
-## Introduction
+| Entity type | Where the fields appear |
+|-------------|-------------------------|
+| Information Object (archival descriptions) | The archival description add and edit forms (ISAD(G), DACS, Dublin Core, MODS) and the description page |
+| Actor / Authority Record | The authority record edit form and page |
+| Gallery artwork | The gallery artwork add and edit form (`/gallery/add`, `/gallery/{slug}/edit`) and the artwork page |
+| Museum object | The museum object add and edit form (`/museum/add`, `/museum/{slug}/edit`) and the object page |
+| Accession, Repository, Donor, Function | Fields can be defined; these forms do not show them yet |
 
-The Custom Fields plugin allows administrators to define additional metadata fields on any entity type (archival descriptions, authority records, accessions, repositories, donors, functions) without writing code or modifying templates.
+## Open the Custom Fields screen
 
-Fields are defined via a web admin interface and automatically appear on entity edit and view pages.
+1. Sign in as an administrator.
+2. Go to **Admin > Custom Fields** (`/admin/custom-fields`).
 
----
+The list shows every field with its label, key, type, entity type, order, and whether it is required and active.
 
-## Accessing Custom Fields Admin
+## Define a new field
 
-1. Log in as an administrator
-2. Navigate to **Admin > Custom Fields** (URL: `/admin/customFields`)
+1. Click **Add Field**.
+2. Fill in the form and click **Create Field**.
 
-You will see a list of all defined fields, grouped by entity type.
+| Setting | What it does |
+|---------|--------------|
+| **Field Label** (required) | The name shown on the form and the record page, for example "Purchase fund". |
+| **Field key** | The machine name used in exports. Left blank, it is made from the label ("purchase_fund"). Lowercase letters, numbers and underscores only, unique within the entity type. |
+| **Field Type** (required) | Text (single line), Text (multi-line), Number, Date, Yes/No, Dropdown, Multi-select or URL. |
+| **Entity Type** (required) | The record type the field belongs to, for example **Gallery artwork** or **Museum object**. |
+| **Dropdown list** | For Dropdown and Multi-select fields: the Dropdown Manager list whose values the field offers. |
+| **Field Group** | A heading that groups related fields inside the section. |
+| **Default Value** | Pre-filled on new records. |
+| **Help Text** | Guidance shown under the field. |
+| **Validation rule** | `max:255` (at most 255 characters) or `regex:/^[A-Z]/` (must match a pattern). |
+| **Sort Order** | Lower numbers come first. |
 
----
+The tick boxes:
 
-## Defining a New Field
+| Option | Default | Meaning |
+|--------|---------|---------|
+| **Required** | Off | The record cannot be saved with this field empty. |
+| **Repeatable** | Off | The field takes several values; the form gets an **Add another** button. |
+| **Shown on the edit form** | On | Off keeps the field (and its stored values) but takes it off the form. |
+| **Visible to the public** | On | Off shows the value to signed-in staff only. |
+| **Included in finding aids and exports** | On | Off keeps the value out of EAD, Dublin Core, MODS and CSV exports. |
+| **Searchable** | Off | Marks the field for search indexing. |
+| **Active** | On | Off hides the field everywhere without deleting its values. |
 
-1. Click **Add Field** in the top-right corner
-2. Fill in the form:
+## Dropdown and multi-select fields
 
-### Required Settings
+A Dropdown field offers one value from a Dropdown Manager list; a Multi-select field allows several. Choose the list under **Dropdown list** when you define the field. To add or change the values, go to **Admin > Dropdown Manager** and edit that list: every field that uses it picks up the change. The record page shows the value's label, and a multi-select shows its labels separated by semicolons.
 
-| Setting | Description |
-|---------|-------------|
-| **Field Label** | The display name shown on forms and views (e.g., "Schedule Code") |
-| **Field Key** | Machine name, auto-generated from label. Cannot be changed after creation. |
-| **Field Type** | Select from: Text, Textarea, Date, Number, Boolean, Dropdown, URL |
-| **Entity Type** | Which entity this field applies to (e.g., Information Object, Actor) |
+## Gallery artworks and museum objects
 
-### Optional Settings
+Fields defined for **Gallery artwork** appear on the gallery form, and fields defined for **Museum object** on the museum form. They are separate sets: a field defined for one does not appear on the other, or on archival descriptions.
 
-| Setting | Description |
-|---------|-------------|
-| **Field Group** | Group related fields under a section heading (e.g., "Legacy Data") |
-| **Dropdown Taxonomy** | When type is Dropdown, select which taxonomy to use for values |
-| **Default Value** | Pre-filled value for new records |
-| **Help Text** | Guidance shown below the input field |
-| **Validation Rule** | e.g., `max:255` or `regex:/^[A-Z]/` |
-| **Sort Order** | Controls display order within the entity type |
+On the add and edit form the fields sit in their own section, **Additional fields**, below the cataloguing sections. Click the heading to open it. Fill in the values and save the record as usual with **Save**: the custom values are saved with the rest of the artwork or object, and shown again the next time you edit it. On the record page they appear in an **Additional fields** panel, above the exhibitions, loans and valuations.
 
-### Checkboxes
+A few things worth knowing:
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| **Required** | Off | Field must be filled in |
-| **Searchable** | Off | Flag for search index inclusion |
-| **Visible on Public View** | On | Show on the public-facing record page |
-| **Visible on Edit Form** | On | Show on the staff edit form |
-| **Repeatable** | Off | Allow multiple values for this field |
-| **Active** | On | Inactive fields are hidden from forms and views |
+- Editing other fields leaves the custom values as they were. Emptying a custom field and saving clears that field only.
+- The Object Template (Artwork Template) never hides custom fields. Switching to a template that hides creator, style or support fields leaves the Additional fields section and its values alone.
+- A required custom field is checked on every save. If it is empty the form comes back with the Additional fields section open and the message under the field. **Save anyway** on a template warning does not skip a required custom field.
+- Imports and the API do not touch custom values: only the add and edit form writes them.
 
-3. Click **Create Field**
+## Edit a field
 
----
+In the list, click **Edit** next to the field, change the settings and click **Update Field**. Changing the key of a field that already has values is possible, but exports will then use the new key.
 
-## Editing an Existing Field
+## Delete or retire a field
 
-1. In the field list, click the **pencil icon** next to the field
-2. Modify settings as needed
-3. Click **Update Field**
+Clicking the bin icon next to a field and confirming **deletes the field and every value stored for it**. This cannot be undone. To stop using a field but keep what was entered, edit it and untick **Active** instead.
 
-Note: The **Field Key** and **Entity Type** cannot be changed after creation.
+## Export field definitions
 
----
-
-## Reordering Fields
-
-Fields within each entity type can be reordered by dragging:
-
-1. Grab the **grip handle** (vertical dots) on the left of a field row
-2. Drag to the desired position
-3. The new order is saved automatically
-
----
-
-## Deactivating / Deleting a Field
-
-### Deactivate (soft delete)
-1. Click the **trash icon** next to the field
-2. In the confirmation dialog, click **Delete**
-3. The field is deactivated - hidden from forms and views, but data is preserved
-
-### Permanently Delete (hard delete)
-1. Click the **trash icon** next to the field
-2. Check **Permanently delete**
-3. Click **Delete**
-
-Note: Hard delete is only possible if no values have been saved for the field.
-
----
-
-## Using Custom Fields on Entity Pages
-
-Once fields are defined, they automatically appear:
-
-### Edit Pages
-- A new **"Additional Fields"** section appears on the entity edit page
-- Fields are grouped by their Field Group setting
-- Fill in values and click **Save Fields**
-
-### View Pages
-- A new **"Additional Fields"** panel appears on the entity view page
-- Only fields with values are shown
-- Fields marked as not visible on public view are hidden from non-staff users
-
----
-
-## Repeatable Fields
-
-For fields marked as **Repeatable**:
-
-1. On the edit page, the field shows with an **"Add another"** button
-2. Click to add additional value rows
-3. Click the **minus icon** to remove a value row
-4. At least one row is always shown
-
-Example: A "Barcode" field on Information Object can store multiple barcodes per record.
-
----
-
-## Dropdown Fields
-
-Dropdown-type fields use controlled vocabularies from the Dropdown Manager:
-
-1. When defining the field, set **Field Type** to "Dropdown"
-2. Select the **Dropdown Taxonomy** (e.g., "restriction_code", "loan_status")
-3. On entity edit pages, the field renders as a select dropdown populated from the taxonomy
-4. On view pages, dropdown values show their display label (with color badge if configured)
-
-To add new dropdown options, go to **Admin > Dropdown Manager**.
-
----
-
-## Import / Export Field Definitions
-
-### Export
-1. Click **Export All** to download all field definitions as JSON
-2. Or click the **download icon** on a specific entity type card to export only that type
-
-### Import
-1. Click **Import** in the top-right corner
-2. Paste JSON (exported from another instance) into the text area
-3. Click **Import**
-4. Existing fields (same key + entity type) are automatically skipped
-
-This enables standardization across multiple Heratio deployments.
-
----
-
-## Reporting Views
-
-Three SQL views are available for connecting to external BI tools:
-
-| View | Use |
-|------|-----|
-| `v_report_descriptions` | Report on archival descriptions with repository, level, dates |
-| `v_report_authorities` | Report on authority records with entity type, status |
-| `v_report_accessions` | Report on accessions with acquisition type, processing info |
-
-Connect your BI tool (Power BI, Tableau, Metabase) directly to the MySQL database and query these views.
-
----
-
-## Access Restriction Codes
-
-A base vocabulary of 9 restriction codes is pre-loaded:
-
-- Open / Unrestricted
-- Closed
-- Time-based Restriction
-- Permission Required
-- Privacy Restriction
-- Legal Hold
-- Cultural Protocol
-- Security Classification
-- Donor Restriction
-
-Add institution-specific codes via **Admin > Dropdown Manager** under the `restriction_code` taxonomy.
-
----
+**Export** downloads every field definition as a CSV file, so the same fields can be set up on another Heratio installation.
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
-| Custom fields not appearing on entity pages | Verify the plugin is enabled at `/admin/ahgSettings/plugins` |
-| Fields show on edit but not on view | Check "Visible on Public View" is enabled for the field |
-| Dropdown shows no options | Verify the linked taxonomy has active values in Dropdown Manager |
-| Changes not visible after update | Clear cache: `php artisan cache:clear && php artisan view:clear` |
-| Import reports 0 fields imported | Fields with the same key + entity type already exist (skipped) |
-
----
-
-*The Archive and Heritage Digital Commons Group (Pty) Ltd*
+| Problem | What to check |
+|---------|---------------|
+| A field does not appear on the form | Is it **Active** and **Shown on the edit form**, and is its entity type the right one (Gallery artwork, Museum object, ...)? |
+| A value shows to staff but not to visitors | Tick **Visible to the public** on the field. |
+| A dropdown has no choices | The chosen Dropdown Manager list has no active values. |
+| The record will not save | A required custom field is empty: open **Additional fields** and fill it in. |

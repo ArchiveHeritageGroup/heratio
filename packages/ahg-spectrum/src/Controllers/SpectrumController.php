@@ -153,77 +153,19 @@ class SpectrumController extends Controller
         ]);
     }
 
-    // ─── #123 enable_barcodes ──────────────────────────────────────────
+    // #123 enable_barcodes
     //
-    // Centralised barcode lookup. Operator scans a barcode (or types one
-    // into the search box); we resolve to the owning information_object
-    // and redirect to its show page. The route is registered in
-    // routes/web.php but only resolves to a useful response when
-    // spectrum_enable_barcodes=1 (the gate below 404s otherwise so the
-    // feature is invisible to operators who haven't opted in).
+    // Barcode lookup moved to the storage Scan page (/admin/storage/scan),
+    // which reads assigned barcodes, identifiers, box and location codes and
+    // can confirm or move a location. This old address forwards there, with
+    // the code if one was given. Assigning barcodes is BarcodeAssignController.
 
     public function barcodeScan(Request $request)
     {
-        $settings = new SpectrumSettings();
-        if (!$settings->isEnabled() || !$settings->enableBarcodes()) {
-            abort(404);
-        }
+        $code = trim((string) $request->input('barcode', ''));
 
-        $barcode = trim((string) $request->input('barcode', ''));
-        if ($barcode === '') {
-            return view('spectrum::barcode-scan', ['result' => null, 'barcode' => '']);
-        }
-
-        $objectId = \AhgSpectrum\Services\SpectrumBarcodeService::findObjectByBarcode($barcode);
-        if (!$objectId) {
-            return view('spectrum::barcode-scan', [
-                'result' => 'not-found',
-                'barcode' => $barcode,
-            ]);
-        }
-
-        // Resolve to the public slug + redirect to the IO show page.
-        $slug = DB::table('slug')->where('object_id', $objectId)->value('slug');
-        if ($slug) {
-            return redirect('/' . $slug);
-        }
-
-        // Slug missing (rare): fall back to the report-shape view.
-        return view('spectrum::barcode-scan', [
-            'result' => 'object-without-slug',
-            'barcode' => $barcode,
-            'object_id' => $objectId,
-        ]);
+        return redirect()->route('ahglabel.scan', $code === '' ? [] : ['code' => $code]);
     }
-
-    public function barcodeAssign(Request $request)
-    {
-        $settings = new SpectrumSettings();
-        if (!$settings->isEnabled() || !$settings->enableBarcodes()) {
-            abort(404);
-        }
-
-        $request->validate([
-            'object_id' => 'required|integer|min:1',
-            'barcode'   => 'required|string|max:255',
-            'label'     => 'nullable|string|max:255',
-        ]);
-
-        try {
-            $newId = \AhgSpectrum\Services\SpectrumBarcodeService::assign(
-                (int) $request->input('object_id'),
-                (string) $request->input('barcode'),
-                $request->input('label'),
-                Auth::id(),
-            );
-            return back()->with('success', __('Barcode assigned (id :id).', ['id' => $newId]));
-        } catch (\DomainException $e) {
-            return back()->withInput()->withErrors(['barcode' => $e->getMessage()]);
-        } catch (\InvalidArgumentException $e) {
-            return back()->withInput()->withErrors(['barcode' => $e->getMessage()]);
-        }
-    }
-
 
     protected function getCulture(): string
     {
@@ -1245,23 +1187,18 @@ class SpectrumController extends Controller
         ]);
     }
 
+    /**
+     * The label page lives in the label module (/label/{slug}), which draws its
+     * barcodes on the server; this address forwards there.
+     */
     public function label(Request $request)
     {
-        $slug = $request->query('slug');
-        $resource = null;
-
-        if ($slug) {
-            $resource = $this->getResourceBySlug($slug);
-            if (!$resource) {
-                abort(404);
-            }
+        $slug = (string) $request->query('slug', '');
+        if ($slug !== '') {
+            return redirect()->route('ahglabel.index', ['slug' => $slug]);
         }
 
-        return view('spectrum::label', [
-            'resource'  => $resource,
-            'labelType' => $request->query('type', 'full'),
-            'labelSize' => $request->query('size', 'medium'),
-        ]);
+        return view('spectrum::label', ['resource' => null]);
     }
 
     public function objectEntry(Request $request)

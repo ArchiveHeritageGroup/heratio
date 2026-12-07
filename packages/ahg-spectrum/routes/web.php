@@ -42,11 +42,13 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
     Route::post('/disposal/sync-heritage', [\AhgSpectrum\Controllers\HeritageBridgeController::class, 'disposal'])->name('ahgspectrum.disposal.sync-heritage')->middleware('acl:update');
     Route::post('/insurance/sync-heritage', [\AhgSpectrum\Controllers\HeritageBridgeController::class, 'insurance'])->name('ahgspectrum.insurance.sync-heritage')->middleware('acl:update');
 
-    // #123 enable_barcodes: scan + assign endpoints. Both 404 when
-    // spectrum_enable_barcodes is off (controller-side check) so the
-    // routes are invisible until the operator opts in.
+    // #123 barcodes: the scan address forwards to /admin/storage/scan; the
+    // assign form and endpoint need update permission and nothing else (the old
+    // spectrum_enable_barcodes gate had no switch in the settings page, so once
+    // a settings save wrote "false" nobody could turn it on).
     Route::match(['get', 'post'], '/barcode/scan', [\AhgSpectrum\Controllers\SpectrumController::class, 'barcodeScan'])->name('ahgspectrum.barcode-scan');
-    Route::post('/barcode/assign', [\AhgSpectrum\Controllers\SpectrumController::class, 'barcodeAssign'])->name('ahgspectrum.barcode-assign')->middleware('acl:update');
+    Route::get('/barcode/assign', [\AhgSpectrum\Controllers\BarcodeAssignController::class, 'form'])->name('ahgspectrum.barcode-assign.form')->middleware('acl:update');
+    Route::post('/barcode/assign', [\AhgSpectrum\Controllers\BarcodeAssignController::class, 'store'])->name('ahgspectrum.barcode-assign')->middleware('acl:update');
 
     // Notifications
     Route::get('/notifications', [\AhgSpectrum\Controllers\SpectrumController::class, 'notifications'])->name('ahgspectrum.notifications');

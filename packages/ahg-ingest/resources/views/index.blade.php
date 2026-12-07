@@ -28,6 +28,15 @@
             <a href="{{ route('ingest.template', 'archive') }}" class="btn btn-outline-secondary btn-sm">
                 <i class="fas fa-download me-1"></i>{{ __('CSV Template') }}
             </a>
+            <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                {{ __('Gallery / museum') }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ route('ingest.template', ['sector' => 'gallery', 'format' => 'xlsx']) }}">{{ __('Gallery template (Excel)') }}</a></li>
+                <li><a class="dropdown-item" href="{{ route('ingest.template', 'gallery') }}">{{ __('Gallery template (CSV)') }}</a></li>
+                <li><a class="dropdown-item" href="{{ route('ingest.template', ['sector' => 'museum', 'format' => 'xlsx']) }}">{{ __('Museum template (Excel)') }}</a></li>
+                <li><a class="dropdown-item" href="{{ route('ingest.template', 'museum') }}">{{ __('Museum template (CSV)') }}</a></li>
+            </ul>
         </div>
         <a href="{{ route('ingest.grid') }}" class="btn btn btn-outline-secondary me-2" title="{{ __('Type or paste descriptions under one parent') }}">
             <i class="fas fa-table me-1" aria-hidden="true"></i>{{ __('Grid entry') }}

@@ -30,7 +30,7 @@
                 <div class="accordion-body">
 
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Basis') }} <span class="text-danger">*</span></label>
+                        <label class="form-label" for="basis">{{ __('Basis') }} <span class="text-danger">*</span></label>
                         <select name="basis" id="basis" class="form-select" required>
                             <option value="">{{ __('-- Select --') }}</option>
                             @foreach($formOptions['basis_options'] as $value => $label)
@@ -42,8 +42,8 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Rights Statement') }}</label>
-                        <select name="rights_statement_id" class="form-select">
+                        <label class="form-label" for="rights_statement_id">{{ __('Rights Statement') }}</label>
+                        <select name="rights_statement_id" id="rights_statement_id" class="form-select">
                             <option value="">{{ __('-- Select --') }}</option>
                             @foreach($formOptions['rights_statements'] as $stmt)
                                 <option value="{{ $stmt->id }}" {{ old('rights_statement_id', $right->rights_statement_id ?? '') == $stmt->id ? 'selected' : '' }}>
@@ -59,8 +59,8 @@
                         <hr><h6 class="text-muted mb-3">{{ __('Copyright Information') }}</h6>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">{{ __('Copyright status') }}</label>
-                                <select name="copyright_status" class="form-select">
+                                <label class="form-label" for="copyright_status">{{ __('Copyright status') }}</label>
+                                <select name="copyright_status" id="copyright_status" class="form-select">
                                     <option value="">{{ __('-- Select --') }}</option>
                                     @foreach($formOptions['copyright_status_options'] as $v => $l)
                                         <option value="{{ $v }}" {{ old('copyright_status', $right->copyright_status ?? '') === $v ? 'selected' : '' }}>{{ $l }}</option>
@@ -74,17 +74,9 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">{{ __('Jurisdiction') }}</label>
-                                <input type="text" name="copyright_jurisdiction" class="form-control" maxlength="2" placeholder="{{ __('ZA') }}" value="{{ old('copyright_jurisdiction', $right->copyright_jurisdiction ?? '') }}">
+                                <label class="form-label" for="copyright_jurisdiction">{{ __('Jurisdiction') }}</label>
+                                <input type="text" name="copyright_jurisdiction" id="copyright_jurisdiction" class="form-control" maxlength="10" placeholder="{{ __('Country code, e.g. GB') }}" value="{{ old('copyright_jurisdiction', $right->copyright_jurisdiction ?? '') }}">
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">{{ __('Expiry date') }}</label>
-                                <input type="date" name="copyright_expiry_date" class="form-control" value="{{ old('copyright_expiry_date', $right->copyright_expiry_date ?? '') }}">
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">{{ __('Copyright holder') }}</label>
-                            <input type="text" name="copyright_holder" class="form-control" value="{{ old('copyright_holder', $right->copyright_holder ?? '') }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">{{ __('Copyright note') }}</label>
@@ -96,19 +88,9 @@
                     <div id="licenseFields" class="basis-fields" style="display: none;">
                         <hr><h6 class="text-muted mb-3">{{ __('License Information') }}</h6>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('License type') }}</label>
-                            <select name="license_type" id="license_type" class="form-select">
-                                <option value="">{{ __('-- Select --') }}</option>
-                                <option value="cc" {{ old('license_type', $right->license_type ?? '') === 'cc' ? 'selected' : '' }}>{{ __('Creative Commons') }}</option>
-                                <option value="open" {{ old('license_type', $right->license_type ?? '') === 'open' ? 'selected' : '' }}>{{ __('Other Open License') }}</option>
-                                <option value="proprietary" {{ old('license_type', $right->license_type ?? '') === 'proprietary' ? 'selected' : '' }}>{{ __('Proprietary') }}</option>
-                                <option value="custom" {{ old('license_type', $right->license_type ?? '') === 'custom' ? 'selected' : '' }}>{{ __('Custom') }}</option>
-                            </select>
-                        </div>
-                        <div id="ccLicenseField" class="mb-3" style="display: none;">
-                            <label class="form-label">{{ __('Creative Commons License') }}</label>
-                            <select name="cc_license_id" class="form-select">
-                                <option value="">{{ __('-- Select --') }}</option>
+                            <label class="form-label" for="cc_license_id">{{ __('Creative Commons License') }}</label>
+                            <select name="cc_license_id" id="cc_license_id" class="form-select">
+                                <option value="">{{ __('-- None --') }}</option>
                                 @foreach($formOptions['cc_licenses'] as $license)
                                     <option value="{{ $license->id }}" {{ old('cc_license_id', $right->cc_license_id ?? '') == $license->id ? 'selected' : '' }}>
                                         {{ ($license->code ?? '') . ' - ' . ($license->name ?? '') }}
@@ -121,12 +103,12 @@
                             <input type="text" name="license_identifier" class="form-control" value="{{ old('license_identifier', $right->license_identifier ?? '') }}">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('License URL') }}</label>
-                            <input type="url" name="license_url" class="form-control" value="{{ old('license_url', $right->license_url ?? '') }}">
-                        </div>
-                        <div class="mb-3">
                             <label class="form-label">{{ __('License terms') }}</label>
                             <textarea name="license_terms" class="form-control" rows="3">{{ old('license_terms', $right->license_terms ?? '') }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="license_note">{{ __('License note') }}</label>
+                            <textarea name="license_note" id="license_note" class="form-control" rows="2">{{ old('license_note', $right->license_note ?? '') }}</textarea>
                         </div>
                     </div>
 
@@ -136,7 +118,7 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">{{ __('Jurisdiction') }}</label>
-                                <input type="text" name="statute_jurisdiction" class="form-control" maxlength="2" placeholder="{{ __('ZA') }}" value="{{ old('statute_jurisdiction', $right->statute_jurisdiction ?? '') }}">
+                                <input type="text" name="statute_jurisdiction" class="form-control" maxlength="10" placeholder="{{ __('Country code, e.g. GB') }}" value="{{ old('statute_jurisdiction', $right->statute_jurisdiction ?? '') }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">{{ __('Determination date') }}</label>
@@ -160,6 +142,10 @@
                             <label class="form-label">{{ __('Donor name') }}</label>
                             <input type="text" name="donor_name" class="form-control" value="{{ old('donor_name', $right->donor_name ?? '') }}">
                         </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="donor_note">{{ __('Donor note') }}</label>
+                            <textarea name="donor_note" id="donor_note" class="form-control" rows="2">{{ old('donor_note', $right->donor_note ?? '') }}</textarea>
+                        </div>
                     </div>
 
                     {{-- Policy Fields --}}
@@ -168,6 +154,10 @@
                         <div class="mb-3">
                             <label class="form-label">{{ __('Policy identifier') }}</label>
                             <input type="text" name="policy_identifier" class="form-control" value="{{ old('policy_identifier', $right->policy_identifier ?? '') }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="policy_note">{{ __('Policy note') }}</label>
+                            <textarea name="policy_note" id="policy_note" class="form-control" rows="2">{{ old('policy_note', $right->policy_note ?? '') }}</textarea>
                         </div>
                     </div>
 
@@ -185,22 +175,71 @@
                         <div class="col-md-2 mb-3">
                             <label class="form-label">&nbsp;</label>
                             <div class="form-check mt-2">
-                                <input class="form-check-input" type="checkbox" name="end_date_open" id="end_date_open" value="1" {{ old('end_date_open', $right->end_date_open ?? 0) ? 'checked' : '' }}>
+                                <input class="form-check-input" type="checkbox" name="end_date_open" id="end_date_open" value="1" {{ old('end_date_open', ($right && empty($right->end_date) && !empty($right->start_date)) ? 1 : 0) ? 'checked' : '' }}>
                                 <label class="form-check-label" for="end_date_open">{{ __('Open') }}</label>
                             </div>
                         </div>
                     </div>
 
+                    <hr><h6 class="text-muted mb-3">{{ __('Rights holder') }}</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="copyright_holder_actor_id">{{ __('Rights holder record') }}</label>
+                            <select name="copyright_holder_actor_id" id="copyright_holder_actor_id" class="form-select">
+                                <option value="">{{ __('-- None --') }}</option>
+                                @foreach($formOptions['rights_holders'] as $holder)
+                                    <option value="{{ $holder->id }}" {{ old('copyright_holder_actor_id', $right->copyright_holder_actor_id ?? '') == $holder->id ? 'selected' : '' }}>{{ $holder->name }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text">{{ __('Rights holders and donors. Add a new one under Rights holders.') }}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="copyright_holder">{{ __('Rights holder name') }}</label>
+                            <input type="text" name="copyright_holder" id="copyright_holder" class="form-control" maxlength="255" value="{{ old('copyright_holder', $right->copyright_holder ?? '') }}">
+                            <div class="form-text">{{ __('Left empty, the name of the record chosen is used.') }}</div>
+                        </div>
+                    </div>
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Rights holder') }}</label>
-                        <input type="text" name="rights_holder_name" class="form-control" value="{{ old('rights_holder_name', $right->rights_holder_name ?? '') }}">
+                        <label class="form-label" for="rights_holder_uri">{{ __('Rights holder URI') }}</label>
+                        <input type="url" name="rights_holder_uri" id="rights_holder_uri" class="form-control" maxlength="500" placeholder="https://" value="{{ old('rights_holder_uri', $right->rights_holder_uri ?? '') }}">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Rights note') }}</label>
-                        <textarea name="rights_note" class="form-control" rows="3">{{ old('rights_note', $right->rights_note ?? '') }}</textarea>
+                        <label class="form-label" for="rights_note">{{ __('Rights note') }}</label>
+                        <textarea name="rights_note" id="rights_note" class="form-control" rows="3">{{ old('rights_note', $right->rights_note ?? '') }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="restriction_note">{{ __('Usage conditions') }}</label>
+                        <textarea name="restriction_note" id="restriction_note" class="form-control" rows="2">{{ old('restriction_note', $right->restriction_note ?? '') }}</textarea>
                     </div>
 
+                </div>
+            </div>
+        </div>
+
+        {{-- TK / BC labels (they belong to the object, not to one record) --}}
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#tkSection">
+                    {{ __('Traditional Knowledge and Biocultural labels') }}
+                    @if(count($selectedTk ?? []))<span class="badge bg-secondary ms-2">{{ count($selectedTk) }}</span>@endif
+                </button>
+            </h2>
+            <div id="tkSection" class="accordion-collapse collapse">
+                <div class="accordion-body">
+                    <p class="text-muted small">{{ __('Labels apply to the object as a whole and are kept when a rights record is deleted.') }}</p>
+                    <input type="hidden" name="tk_labels_present" value="1">
+                    <div class="row">
+                        @foreach($formOptions['tk_labels'] as $tk)
+                            <div class="col-md-4 mb-2">
+                                <div class="form-check">
+                                    <input type="checkbox" name="tk_label_ids[]" value="{{ $tk->id }}" class="form-check-input" id="tk_{{ $tk->id }}"
+                                        {{ in_array($tk->id, old('tk_label_ids', $selectedTk ?? [])) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="tk_{{ $tk->id }}">{{ $tk->name ?? $tk->code }} <small class="text-muted">({{ $tk->code }})</small></label>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             </div>
         </div>
@@ -272,11 +311,10 @@
 </form>
 @endsection
 
-@push('scripts')
+@push('js')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var basisSelect = document.getElementById('basis');
-    var licenseTypeSelect = document.getElementById('license_type');
 
     function showBasisFields() {
         document.querySelectorAll('.basis-fields').forEach(function(el) {
@@ -295,20 +333,9 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function showCcLicense() {
-        var ccField = document.getElementById('ccLicenseField');
-        if (ccField && licenseTypeSelect) {
-            ccField.style.display = licenseTypeSelect.value === 'cc' ? 'block' : 'none';
-        }
-    }
-
     basisSelect.addEventListener('change', showBasisFields);
-    if (licenseTypeSelect) {
-        licenseTypeSelect.addEventListener('change', showCcLicense);
-    }
 
     showBasisFields();
-    if (licenseTypeSelect) showCcLicense();
 
     document.getElementById('addGrantedRight').addEventListener('click', function() {
         var container = document.getElementById('grantedRightsContainer');

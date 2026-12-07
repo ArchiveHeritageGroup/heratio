@@ -13,6 +13,17 @@
     <a href="{{ route('storagelocation.confirmDelete', ['slug' => $location->slug]) }}" class="btn btn-outline-danger btn-sm me-2">
       <i class="fas fa-trash me-1"></i>{{ __('Delete') }}
     </a>
+    @if (Route::has('ahglabel.location.labels'))
+      <a href="{{ route('ahglabel.location.labels', ['ids' => [$location->id]]) }}" class="btn btn-outline-secondary btn-sm me-2" target="_blank">
+        <i class="fas fa-barcode me-1"></i>{{ __('Print label') }}
+      </a>
+      <a href="{{ route('ahglabel.location.labels', ['ids' => [$location->id], 'children' => 1]) }}" class="btn btn-outline-secondary btn-sm me-2" target="_blank">
+        <i class="fas fa-tags me-1"></i>{{ __('Labels for this and the places in it') }}
+      </a>
+      <a href="{{ route('ahglabel.scan') }}" class="btn btn-outline-secondary btn-sm me-2">
+        <i class="fas fa-qrcode me-1"></i>{{ __('Scan') }}
+      </a>
+    @endif
     <a href="{{ route('storagelocation.browse') }}" class="btn btn-link btn-sm">&laquo; {{ __('Back to storage locations') }}</a>
   </div>
 

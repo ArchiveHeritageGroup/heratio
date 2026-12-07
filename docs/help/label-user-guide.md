@@ -19,7 +19,7 @@ Labels work across every collection sector. The tool detects whether a record is
 ## Key features
 
 - **Single-record labels.** Open a label page for one record straight from its catalogue entry.
-- **Multiple barcode sources.** Choose what the barcode encodes: identifier, ISBN, ISSN, LCCN, OpenLibrary ID, library barcode, call number, accession number, or the title. The tool lists only the sources that the record actually has.
+- **Multiple barcode sources.** Choose what the barcode encodes: assigned barcode, identifier, ISBN, ISSN, LCCN, OpenLibrary ID, library barcode, call number, accession number, or the title. The tool lists only the sources that the record actually has.
 - **Automatic sector detection.** Library items expose library identifiers (ISBN, ISSN, call number); accessions expose the accession number; the label is tagged Library Item, Archival Record, Museum Object, or Gallery Artwork.
 - **Linear barcode plus QR code.** The linear barcode encodes your chosen value. The QR code resolves to the record's public web address so anyone can scan straight to the catalogue entry.
 - **Repository line.** The holding repository name is shown. For records that do not name a repository directly, the tool walks up the hierarchy to find the nearest ancestor that does.
@@ -37,10 +37,10 @@ Labels work across every collection sector. The tool detects whether a record is
 1. Open the record you want to label in the catalogue.
 2. Go to the label page for that record at `/label/{slug}` (where `{slug}` is the record's address). The page title reads "Print Labels".
 3. In the **Label Configuration** panel:
-   - Pick a **Barcode Source** from the dropdown. The default is chosen automatically in the order ISBN, ISSN, barcode, accession number, identifier, then title.
+   - Pick a **Barcode Source** from the dropdown. The default is the assigned barcode when the record has one, then the default label template's barcode source, then ISBN, ISSN, library barcode, accession number, identifier and title.
    - Pick a **Label Size**: Small (50 mm), Medium (75 mm), or Large (100 mm).
    - Under **Show**, tick or untick **Linear Barcode** and **QR Code**.
-   - Under **Include**, tick or untick **Title** and **Repository**.
+   - Under **Include**, tick or untick **Title**, **Identifier** and **Repository**. The starting ticks come from the default label template.
 4. Watch the **Preview** panel update live as you change options.
 5. Click **Print Label** to send it to your printer, or **Download PNG** to save it as an image.
 6. Use **Back to record** to return to the catalogue entry.
@@ -57,7 +57,9 @@ Labels work across every collection sector. The tool detects whether a record is
 
 - **Label size** is set per print job from the dropdown; there is no global default to configure.
 - **Barcode source** defaults follow the preference order above, but you can override it for any single label or batch run.
-- **Barcode and QR images** are rendered as images at print time. The QR code always points to the live record address, so scanning a printed label opens the current catalogue entry.
+- **Barcode and QR images** are drawn by Heratio on the server (Code 128 and QR). No outside website is involved, so labels print offline and identifiers stay in your building. The QR code points to the live record address, or carries the barcode's code when the template's QR target is `identifier`.
+- **Label templates** (`/admin/label/templates`): the default template's Title, Identifier, Repository, Barcode and QR switches, barcode source and QR target are applied to the single label page and to batch sheets.
+- **Scanning labels back**, and labels for boxes and storage locations, are covered in [Barcodes, labels and scanning](/help/article/barcode-user-guide).
 - **PNG download** uses an in-browser image capture. If the capture library is unavailable, use **Print Label** instead.
 - Access requires you to be signed in. All label routes are behind authentication.
 

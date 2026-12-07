@@ -23,10 +23,9 @@
         <div class="col-md-6 mb-3">
           <label for="embargo_type" class="form-label">{{ __('Embargo Type') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
           <select name="embargo_type" id="embargo_type" class="form-select" required>
-            <option value="full">{{ __('Full - Hide completely') }}</option>
-            <option value="metadata_only">{{ __('Metadata Only - Hide digital objects') }}</option>
-            <option value="digital_object">{{ __('Digital Object - Restrict downloads') }}</option>
-            <option value="custom">{{ __('Custom') }}</option>
+            @foreach($embargoTypes as $value => $label)
+              <option value="{{ $value }}">{{ __($label) }}</option>
+            @endforeach
           </select>
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 > Heratio Help Center article. Category: Reports and Dashboards.
 
-Run ready-made reports across descriptions, authorities, accessions, donors, repositories, storage, activity, and taxonomy; view high-level dashboards on collection health, growth, data quality, rights, preservation, and AI usage; and build, save, schedule, and share your own custom reports with the Report Builder.
+Run ready-made reports across descriptions, authorities, accessions, donors, repositories, storage, activity, and taxonomy; view high-level dashboards on collection health, growth, data quality, rights, preservation, and AI usage; and build, save and download your own reports with the Report Builder.
 
 ---
 
@@ -12,7 +12,7 @@ The Reports area is the platform's central reporting hub. It groups three kinds 
 
 - **Standard reports** answer common operational questions (what was accessioned, what has been described, who the donors are, where things are stored, who changed what).
 - **Dashboards** give management-level overviews (how the collection is growing, how complete its descriptions are, how rights and preservation are covered, how much AI has assisted cataloguing).
-- **The Report Builder** lets you assemble your own report from the data tables, choose columns, filters and joins, save it, schedule it, and share it.
+- **The Report Builder** lets you build your own report: pick what to list (gallery artworks, museum objects, archival descriptions, accessions, loans, valuations or exhibitions), the columns, filters and sort order, save it, and download it as CSV, Excel or PDF.
 
 The reports dashboard is at `/reports`. Most standard reports and dashboards are administrator-gated; the main dashboard itself is available to any signed-in user.
 
@@ -22,7 +22,7 @@ The reports dashboard is at `/reports`. Most standard reports and dashboards are
 
 ### Standard reports
 
-Reached under **Admin > Reports** (`/admin/reports/...`). Each report can be filtered (for example by date range, publication status, level of description, or culture) and many can be exported to CSV.
+Reached under **Admin > Reports** (`/admin/reports/...`). Each report can be filtered (for example by date range, publication status, level of description, or culture). The **CSV** button downloads every row that matches the filters, not just the page on screen, with each value under its own heading.
 
 - **Accessions** - accession records with identifier, title, scope, and dates.
 - **Descriptions** - archival descriptions with their core ISAD(G) fields, filterable by publication status and level.
@@ -48,20 +48,14 @@ Reached under **Admin > Reports** (`/admin/reports/...`). Each report can be fil
 
 ### Report Builder
 
-Build a custom report from scratch:
+Build your own report without writing a query. Full guide: **Report Builder** in the Help Center.
 
-- **Choose a data source** - select a table such as archival descriptions, authority records, accessions, repositories, donors, terms, physical storage, digital objects, events, relations, status, notes, properties, or contact information.
-- **Pick columns** - choose exactly which columns appear.
-- **Filter and join** - add conditions, join related tables, set sort order, and limit the result count.
-- **Visualise** - add charts (grouped counts), tables, text sections, and widgets.
-- **Save and organise** - save reports as draft, active, archived, or published; mark them private, shared, or public; add a name, description, and category.
-- **Templates** - save a layout and filter set as a template and apply it to other reports.
-- **Versions** - snapshot a report and restore an earlier version later.
-- **Clone** - duplicate an existing report as a starting point.
-- **Schedule** - set a daily, weekly, or monthly run with a time, a recipient email list, and an export format.
-- **Share** - generate a tokenised share link that lets others view the report without signing in; deactivate the link when you are done.
-- **Export** - download a report definition as JSON or its data as CSV.
-- **Attachments, comments, and links** - attach files, leave comments, and bookmark related URLs on a report.
+- **Data sources** - gallery artworks, museum objects, archival descriptions, accessions, loans, valuations and exhibitions.
+- **Columns** - tick the columns you want and number them to set their order. Each source offers its own columns, for example artist, medium, current value and currency for gallery artworks. The internal record number only appears if you choose the **Internal ID** column.
+- **Filters and sort** - up to six filters (contains, is, is not, starts with, greater or less than, is empty, is not empty) and up to three sort levels.
+- **Save, edit, copy, delete** - a saved report keeps its definition; open it any time to see the current data.
+- **Download** - CSV, Excel (.xlsx) and PDF, each with every matching row.
+- **Visibility** - private (you and administrators), or shared/public (everyone who can use the builder). Only the author or an administrator can change or delete a report.
 
 ---
 
@@ -82,24 +76,24 @@ Build a custom report from scratch:
 
 ### Build a custom report
 
-1. Go to **Admin > Reports > Builder** (`/admin/reports/builder`).
-2. Click **Create**.
-3. Give the report a name, description, and category, and choose its visibility (private, shared, or public).
-4. Pick a data source table, then choose the columns you want.
-5. Add filter conditions, joins, sort order, and a result limit as needed.
-6. Add charts, table sections, or widgets to lay out the report.
-7. Save the report.
-8. Optionally **Schedule** it (frequency, time, recipient emails, export format), **Share** it via a link, **Clone** it, snapshot a **version**, or **Export** it to CSV or JSON.
+1. Go to **Admin > Reports > Report Builder** (`/admin/reports/builder`) and click **Create New Report**.
+2. Give the report a name, and optionally a description, category and visibility.
+3. Under **Data source**, choose what to list, for example **Gallery artworks**.
+4. Tick the columns to show. Change the numbers beside them to change their order.
+5. Add filters if you want only some rows, for example *Currency is ZAR* or *Current value greater than 100000*.
+6. Choose a sort order, then click **Save report**.
+7. The report opens with its results. Use **CSV**, **Excel** or **PDF** to download it, **Edit** to change it, **Copy** to start a new report from it, or **Delete** to remove it.
 
 ---
 
 ## Configuration
 
-- **Access.** The main reports dashboard is open to any signed-in user. Standard reports, dashboards, and most Report Builder actions require an administrator account. A shared report opened through a share link does not require sign-in.
+- **Access.** The main reports dashboard is open to any signed-in user. Standard reports, dashboards and the Report Builder need an administrator or editor account.
 - **Public-user mode.** A platform setting can restrict reporting for non-privileged use: some reports are blocked entirely in this mode, and the descriptions report is forced to published records only. This protects unpublished and sensitive data.
-- **Report visibility.** Each custom report carries its own private, shared, or public flag and records who created it.
-- **Scheduling and email delivery.** Schedules (frequency, time, recipients, and format) are stored on the report. Delivery is carried out by the platform's scheduled-task runner.
-- **Result limits.** Custom-report queries are capped at a maximum row count to keep large reports responsive.
+- **Report visibility.** Each custom report is private, shared or public, and records who created it.
+- **Restricted records.** Report Builder results leave out records under an active embargo, an ICIP protocol restriction, a security classification above public or an ODRL prohibition, records your access rules do not let you read, and another tenant's records.
+- **PDF size.** A PDF holds at most 2,000 rows and says so when the report has more; CSV and Excel always hold every row.
+- **Not yet available.** Scheduled delivery, share links, run history and dashboard widgets are not offered by the builder yet.
 
 ---
 

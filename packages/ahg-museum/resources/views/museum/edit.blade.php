@@ -69,6 +69,8 @@
 
   @include('ahg-core::components.cco-template.errors', ['formId' => 'editForm'])
 
+  {{-- Buffered so a refused save can open the sections holding the missing fields (FormSections). --}}
+  @php ob_start(); @endphp
   <form method="POST" id="editForm" class="cco-cataloguing-form" autocomplete="off"
         action="{{ $isNew ? route('museum.store') : route('museum.update', $museum->slug) }}">
     @csrf
@@ -111,7 +113,7 @@
                 </button>
               </div>
               <div class="field-input">
-                <input type="text" class="form-control" id="work_type" name="work_type" value="{{ old('work_type', $museum->work_type ?? '') }}" placeholder="{{ __('Type to search...') }}" autocomplete="off">
+                <input type="text" class="form-control" id="work_type" name="work_type" value="{{ old('work_type', $museum->work_type ?? '') }}" placeholder="{{ __('e.g. oil painting, ceremonial mask') }}" autocomplete="off">
               </div>
               <div class="field-help" id="help-work_type" style="display: none;">
                 <div class="help-content">
@@ -544,7 +546,7 @@
               </div>
               <div class="field-input">
                 <input type="text" class="form-control" id="creation_place" name="creation_place"
-                       value="{{ old('creation_place', $museum->creation_place ?? '') }}" placeholder="{{ __('Type to search places...') }}" autocomplete="off">
+                       value="{{ old('creation_place', $museum->creation_place ?? '') }}" placeholder="{{ __('e.g. city, region, country') }}" autocomplete="off">
               </div>
               <div class="field-help" id="help-creation_place" style="display: none;">
                 <div class="help-content">
@@ -568,7 +570,7 @@
               </div>
               <div class="field-input">
                 <input type="text" class="form-control" id="culture" name="culture"
-                       value="{{ old('culture', $museum->culture ?? '') }}" placeholder="{{ __('Type to search cultures...') }}" autocomplete="off">
+                       value="{{ old('culture', $museum->culture ?? '') }}" placeholder="{{ __('e.g. Flemish, Yoruba') }}" autocomplete="off">
               </div>
               <div class="field-help" id="help-culture" style="display: none;">
                 <div class="help-content">
@@ -656,7 +658,7 @@
                 </button>
               </div>
               <div class="field-input">
-                <input type="text" class="form-control" id="school_group" name="school_group" value="{{ old('school_group', $museum->school_group ?? '') }}" placeholder="{{ __('Type to search...') }}" autocomplete="off">
+                <input type="text" class="form-control" id="school_group" name="school_group" value="{{ old('school_group', $museum->school_group ?? '') }}" placeholder="{{ __('e.g. a workshop, school or artists\' group') }}" autocomplete="off">
               </div>
               <div class="field-help" id="help-school_group" style="display: none;">
                 <div class="help-content">
@@ -996,7 +998,7 @@
               </div>
               <div class="field-input">
                 <input type="text" class="form-control" id="subjects_depicted" name="subjects_depicted"
-                       value="{{ old('subjects_depicted', $museum->subjects_depicted ?? '') }}" placeholder="{{ __('Type to search subjects...') }}" autocomplete="off">
+                       value="{{ old('subjects_depicted', $museum->subjects_depicted ?? '') }}" placeholder="{{ __('e.g. landscape, portrait, harvest') }}" autocomplete="off">
               </div>
               <div class="field-help" id="help-subjects_depicted" style="display: none;">
                 <div class="help-content">
@@ -1660,6 +1662,9 @@
 
     </div>{{-- end accordion --}}
 
+    {{-- Custom fields an administrator defined for this record type (Admin > Custom fields). --}}
+    @include('ahg-custom-fields::partials._edit-fields', ['entityType' => \AhgCustomFields\Services\CustomFieldService::MUSEUM, 'objectId' => $museum->id ?? null])
+
     {{-- ===== Item Physical Location ===== --}}
     <div class="accordion mb-3">
       <div class="accordion-item">
@@ -1964,6 +1969,7 @@
     </section>
 
   </form>
+  {!! \AhgCustomFields\Services\FormSections::openFor(ob_get_clean(), $errors->template->keys()) !!}
 
 @push('js')
 @include('ahg-core::components.cco-template.script', ['formId' => 'editForm'])

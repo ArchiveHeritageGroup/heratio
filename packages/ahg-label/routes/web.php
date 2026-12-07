@@ -31,5 +31,15 @@ Route::middleware(['web', 'auth'])->group(function () {
 Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/admin/storage/containers', [\AhgLabel\Controllers\ContainerController::class, 'index'])->name('ahglabel.containers');
     Route::get('/admin/storage/container/{id}', [\AhgLabel\Controllers\ContainerController::class, 'show'])->where('id', '[0-9]+')->name('ahglabel.container');
-    Route::post('/admin/storage/containers/labels', [\AhgLabel\Controllers\ContainerController::class, 'print'])->name('ahglabel.container.labels');
+    Route::match(['get', 'post'], '/admin/storage/containers/labels', [\AhgLabel\Controllers\ContainerController::class, 'print'])->name('ahglabel.container.labels');
+});
+
+// Barcode scanning: look up what a label points at, confirm a location, or
+// move an artwork or box by scanning it and then a location label. Staff only,
+// like the rest of the storage surface. On by default: printing labels that
+// nothing can read back would be the broken half of a loop.
+Route::middleware(['web', 'auth', 'staff'])->group(function () {
+    Route::get('/admin/storage/scan', [\AhgLabel\Controllers\ScanController::class, 'index'])->name('ahglabel.scan');
+    Route::post('/admin/storage/scan', [\AhgLabel\Controllers\ScanController::class, 'scan'])->name('ahglabel.scan.post');
+    Route::get('/admin/storage/location-labels', [\AhgLabel\Controllers\ContainerController::class, 'locationLabels'])->name('ahglabel.location.labels');
 });

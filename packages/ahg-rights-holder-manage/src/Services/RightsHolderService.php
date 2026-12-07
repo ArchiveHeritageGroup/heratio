@@ -185,47 +185,12 @@ class RightsHolderService
     }
 
     /**
-     * Save an extended right linked to this rights holder.
+     * Save an extended right linked to this rights holder. Same write path as
+     * every other rights form (AhgExtendedRights RightsRecordWriter).
      */
     public function saveExtendedRight(int $objectId, array $data, ?int $userId = null): int
     {
-        $now = date('Y-m-d H:i:s');
-
-        // #1464: rights_record is authoritative.
-        if (! empty($data['is_primary'])) {
-            DB::table('rights_record')
-                ->where('object_id', $objectId)
-                ->where('is_primary', 1)
-                ->update(['is_primary' => 0, 'updated_at' => $now]);
-        }
-
-        $id = DB::table('rights_record')->insertGetId([
-            'object_id' => $objectId,
-            'basis' => ! empty($data['creative_commons_license_id']) ? 'license' : 'copyright',
-            'rights_statement_id' => $data['rights_statement_id'] ?? null,
-            'cc_license_id' => $data['creative_commons_license_id'] ?? null,
-            'start_date' => $data['rights_date'] ?? null,
-            'end_date' => $data['expiry_date'] ?? null,
-            'copyright_holder' => $data['rights_holder'] ?? null,
-            'rights_holder_uri' => $data['rights_holder_uri'] ?? null,
-            'copyright_note' => $data['copyright_notice'] ?? null,
-            'is_primary' => $data['is_primary'] ?? 1,
-            'created_by' => $userId,
-            'updated_by' => $userId,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
-        DB::table('rights_record_i18n')->insert([
-            'id' => $id,
-            'culture' => $this->culture,
-            'rights_note' => $data['rights_note'] ?? null,
-            'restriction_note' => $data['usage_conditions'] ?? null,
-        ]);
-
-        \AhgCore\Services\IcipLabelAssignmentService::applyLegacyIds($objectId, $data['tk_label_ids'] ?? []);
-
-        return $id;
+        return app(\AhgExtendedRights\Services\ExtendedRightsService::class)->saveExtendedRight($objectId, $data, $userId);
     }
 
     public function create(array $data): int

@@ -128,6 +128,9 @@ return [
         'batchPrint' => 'read',
         'generate' => 'read',
     ],
+    \AhgLabel\Controllers\ScanController::class => [
+        'scan' => 'ctrl', // a lookup writes nothing; a check or move needs update permission, checked in the controller
+    ],
     \AhgLandingPage\Controllers\LandingPageController::class => [
         'myDashboardCreate' => 'own',
     ],

@@ -121,7 +121,11 @@ test.describe('Demo: Archival Description - full CRUD (complete record)', () => 
       await narrate(page, 'Then we save it to attach the object to the record.', 2600);
       await page.locator('input[type="submit"][value="Create"]').first().click();
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('img[src*="/uploads/r/"]').first()).toBeVisible({ timeout: 25000 });
+      // The record shows the image in the IIIF viewer (Mirador / OpenSeadragon
+      // draws it on a canvas); the plain reference <img> is the hidden fallback
+      // for the Image tab, so check the viewer canvas and the visible thumbnail.
+      await expect(page.locator('.openseadragon-canvas canvas').first()).toBeVisible({ timeout: 25000 });
+      await expect(page.locator('img[src*="/uploads/r/"]:visible').first()).toBeVisible();
       await narrate(page, 'The digital object is now attached and shown on the record.', 3400);
     });
 

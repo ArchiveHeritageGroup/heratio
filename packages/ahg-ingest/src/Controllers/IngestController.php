@@ -56,8 +56,17 @@ class IngestController extends Controller
      * Download CSV template for a sector.
      * Migrated from AtoM ahgIngestPlugin downloadTemplate action.
      */
-    public function downloadTemplate(string $sector = 'archive')
+    public function downloadTemplate(Request $request, string $sector = 'archive')
     {
+        // Gallery and museum: their own columns, as CSV or Excel (audit I2).
+        if (in_array($sector, ['gallery', 'museum'], true)) {
+            [$headings, $sample] = \AhgIngest\Services\SectorImportFields::template($sector);
+
+            return $request->query('format') === 'xlsx'
+                ? $this->xlsxTemplate($sector, $headings, $sample)
+                : $this->csvResponse([$headings], 'ingest_template_'.$sector.'.csv');
+        }
+
         $fields = [
             'legacyId', 'parentId', 'identifier', 'title', 'levelOfDescription',
             'extentAndMedium', 'repository', 'archivalHistory', 'acquisition',
@@ -73,30 +82,67 @@ class IngestController extends Controller
             'archivistNote', 'publicationStatus', 'physicalObjectName',
             'physicalObjectLocation', 'physicalObjectType',
             'alternativeIdentifiers', 'alternativeIdentifierLabels',
-            'eventDates', 'eventTypes', 'eventStartDates', 'eventEndDates', 'eventActors',
+            'creationDates', 'creationDatesStart', 'creationDatesEnd', 'creators',
             'culture',
         ];
 
         $sectorFields = match ($sector) {
-            'museum', 'gallery' => ['objectNumber', 'objectName', 'artist', 'medium', 'dimensions'],
             'library' => ['isbn', 'author', 'publisher', 'callNumber'],
             'dam' => ['assetId', 'assetType', 'resolution', 'colorSpace'],
             default => [],
         };
 
-        $allFields = array_unique(array_merge($sectorFields, $fields));
+        $allFields = array_values(array_unique(array_merge($sectorFields, $fields)));
 
+        return $this->csvResponse([$allFields, array_fill(0, count($allFields), '')], 'ingest_template_'.$sector.'.csv');
+    }
+
+    private function csvResponse(array $rows, string $filename)
+    {
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $allFields);
-        fputcsv($handle, array_fill(0, count($allFields), ''));
+        foreach ($rows as $row) {
+            fputcsv($handle, $row);
+        }
         rewind($handle);
         $csv = stream_get_contents($handle);
         fclose($handle);
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="ingest_template_' . $sector . '.csv"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
+    }
+
+    /**
+     * Excel template: the column headings on the first sheet (fill one row
+     * per object), and a Notes sheet with the rules and an example row.
+     */
+    private function xlsxTemplate(string $sector, array $headings, array $sample)
+    {
+        $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $sheet = $book->getActiveSheet()->setTitle(ucfirst($sector));
+        $sheet->fromArray($headings, null, 'A1');
+        $sheet->getStyle([1, 1, count($headings), 1])->getFont()->setBold(true);
+        foreach (range(1, count($headings)) as $col) {
+            $sheet->getColumnDimensionByColumn($col)->setAutoSize(true);
+        }
+        $notes = $book->createSheet()->setTitle('Notes');
+        $notes->fromArray([
+            [__('One row per object. Keep the headings in row 1 of the first sheet; columns may be left out or put in any order.')],
+            [__('Object number and Title are required. Object numbers must be unique.')],
+            [__('Earliest date and Latest date: YYYY, YYYY-MM or YYYY-MM-DD. Date is the date as it should be shown, e.g. c. 1965.')],
+            [__('Artist / creator is linked to the authority record with that name, or a new authority record is created.')],
+            [''],
+            [__('Example row (fictional):')],
+            $headings,
+            $sample,
+        ], null, 'A1');
+        $path = tempnam(sys_get_temp_dir(), 'ingest-template');
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($path);
+
+        return response()->download($path, 'ingest_template_'.$sector.'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     public function configure(Request $request, ?int $id = null)
@@ -126,8 +172,13 @@ class IngestController extends Controller
                 'process_summarize', 'process_spellcheck',
                 'process_translate', 'process_translate_lang',
                 'process_format_id', 'process_face_detect',
-                'process_normalize',
+                'process_normalize', 'publication_status',
             ]);
+            // Imported records may go live only for a user who may publish.
+            if (($config['publication_status'] ?? '') !== 'published'
+                || ! \AhgCore\Services\AclService::hasPermission(auth()->id(), 'publish')) {
+                $config['publication_status'] = 'draft';
+            }
             // An unticked checkbox is not sent at all, and buildSessionRow() reads a
             // missing key as "use the site default" (on, for SIP/AIP/DIP) - so
             // unticking did nothing. From this form, a missing checkbox means off.
@@ -242,14 +293,20 @@ class IngestController extends Controller
                 }
                 $ext = strtolower($single->getClientOriginalExtension());
                 $type = match ($ext) {
-                    'csv' => 'csv', 'zip' => 'zip', 'ead' => 'ead', 'xml' => 'xml',
+                    'csv', 'xlsx', 'xls' => 'csv', 'zip' => 'zip', 'ead' => 'ead', 'xml' => 'xml',
                     default => null,
                 };
                 if (!$type) {
-                    return back()->with('error', __('Unsupported file type. Use CSV, ZIP, or EAD/XML.'));
+                    return back()->with('error', __('Unsupported file type. Use CSV, Excel (XLSX/XLS), ZIP, or EAD/XML.'));
                 }
                 $stored = $baseDir . '/' . now()->format('YmdHis') . '_' . preg_replace('#[^A-Za-z0-9._\-]#', '_', $single->getClientOriginalName());
                 $single->move(dirname($stored), basename($stored));
+                // A spreadsheet's first sheet, or a CSV saved by Excel (BOM,
+                // Windows-1252, semicolons), becomes a plain UTF-8 CSV - the
+                // same normalising the Data Migration import uses.
+                if ($type === 'csv') {
+                    $stored = (new \AhgDataMigration\Services\DataMigrationService)->normaliseUpload($stored, $ext);
+                }
                 \Illuminate\Support\Facades\DB::table('ingest_file')->insert([
                     'session_id' => $id, 'file_type' => $type,
                     'original_name' => $single->getClientOriginalName(), 'stored_path' => $stored,
@@ -465,27 +522,16 @@ class IngestController extends Controller
         }
 
         $mappings     = $this->service->getMappings($id);
-        $targetFields = $this->targetFieldsFor((string) ($session->standard ?? 'isadg'));
+        $targetFields = IngestService::targetFieldsForSession($session);
+        $sector = \AhgIngest\Services\SectorImportFields::sectorOf($session);
+        $targetLabels = $sector ? \AhgIngest\Services\SectorImportFields::labels($sector) : [];
         $sampleRows   = \Illuminate\Support\Facades\DB::table('ingest_row')
             ->where('session_id', $id)
             ->orderBy('row_number')
             ->limit(5)
             ->get();
 
-        return view('ahg-ingest::map', compact('session', 'mappings', 'targetFields', 'sampleRows'));
-    }
-
-    /**
-     * Target-field vocabulary by archival standard. Drives the dropdown in
-     * the Map step. ISAD-G is the default fallback; per-standard subsets
-     * exist for DACS / RAD / MODS / Spectrum so operators only see fields
-     * their selected standard understands.
-     *
-     * @return array<int,string>
-     */
-    private function targetFieldsFor(string $standard): array
-    {
-        return \AhgIngest\Services\IngestService::targetFieldsFor($standard);
+        return view('ahg-ingest::map', compact('session', 'mappings', 'targetFields', 'targetLabels', 'sampleRows'));
     }
 
     /**
@@ -573,8 +619,9 @@ class IngestController extends Controller
         }
 
         $rowCount = $this->service->getRowCount($id);
+        $previewRows = (new \AhgIngest\Services\IngestRowValidator($this->service))->previewRows($id);
 
-        return view('ahg-ingest::preview', compact('session', 'rowCount'));
+        return view('ahg-ingest::preview', compact('session', 'rowCount', 'previewRows'));
     }
 
     public function commit(Request $request, int $id)

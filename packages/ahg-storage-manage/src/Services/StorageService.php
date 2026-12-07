@@ -71,17 +71,67 @@ class StorageService
     }
 
     /**
+     * Record-to-box links come in two shapes. New links are the AtoM one: type
+     * 147 (has physical object), subject = the box, object = the record. Older
+     * Heratio links were written as type 151 (a "temporal" term, misused) with
+     * the ends reversed: subject = the record, object = the box. Readers accept
+     * both until the old rows are converted; writers use 147 only.
+     */
+    public const LEGACY_LINK_TYPE = 151;
+
+    /** SQL for the record end of a link row, in either shape. */
+    public const RECORD_END = 'CASE WHEN relation.type_id = 147 THEN relation.object_id ELSE relation.subject_id END';
+
+    /** SQL for the box end of a link row, in either shape. */
+    public const BOX_END = 'CASE WHEN relation.type_id = 147 THEN relation.subject_id ELSE relation.object_id END';
+
+    /** Link rows (either shape) whose box end is $boxId. Written as an OR so both column indexes are used. */
+    public static function whereBox($query, int $boxId)
+    {
+        return $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('relation.type_id', TermId::RELATION_HAS_PHYSICAL_OBJECT)->where('relation.subject_id', $boxId))
+            ->orWhere(fn ($q) => $q->where('relation.type_id', self::LEGACY_LINK_TYPE)->where('relation.object_id', $boxId)));
+    }
+
+    /** Link rows (either shape) whose record end is $recordId. */
+    public static function whereRecord($query, int $recordId)
+    {
+        return $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('relation.type_id', TermId::RELATION_HAS_PHYSICAL_OBJECT)->where('relation.object_id', $recordId))
+            ->orWhere(fn ($q) => $q->where('relation.type_id', self::LEGACY_LINK_TYPE)->where('relation.subject_id', $recordId)));
+    }
+
+    /** Write a record-box link the AtoM way (147, box -> record). Returns the relation id, existing or new. */
+    public static function linkRecordToBox(int $recordId, int $boxId, string $culture = 'en'): int
+    {
+        $existing = self::whereBox(self::whereRecord(DB::table('relation'), $recordId), $boxId)->value('id');
+        if ($existing) {
+            return (int) $existing;
+        }
+
+        // relation.id is a class-table-inheritance column (= object.id).
+        $id = (int) DB::table('object')->insertGetId([
+            'class_name' => 'QubitRelation', 'created_at' => now(), 'updated_at' => now(), 'serial_number' => 0,
+        ]);
+        DB::table('relation')->insert([
+            'id' => $id, 'subject_id' => $boxId, 'object_id' => $recordId,
+            'type_id' => TermId::RELATION_HAS_PHYSICAL_OBJECT, 'source_culture' => $culture,
+        ]);
+
+        return $id;
+    }
+
+    /**
      * Linked archival descriptions.
      * AtoM relation: subject_id = physical_object.id, object_id = information_object.id, type_id = TermId::RELATION_HAS_PHYSICAL_OBJECT.
      */
     public function getLinkedDescriptions(int $physicalObjectId): \Illuminate\Support\Collection
     {
         return DB::table('relation')
-            ->join('information_object', 'relation.object_id', '=', 'information_object.id')
+            ->join('information_object', 'information_object.id', '=', DB::raw(self::RECORD_END))
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n', 'information_object.id', $this->culture))
             ->leftJoin('slug', 'information_object.id', '=', 'slug.object_id')
-            ->where('relation.subject_id', $physicalObjectId)
-            ->where('relation.type_id', TermId::RELATION_HAS_PHYSICAL_OBJECT)
+            ->tap(fn ($q) => self::whereBox($q, $physicalObjectId))
             ->select([
                 'information_object.id',
                 I18nFallback::col('information_object_i18n', 'title', 'title'),
@@ -97,11 +147,10 @@ class StorageService
     public function getLinkedAccessions(int $physicalObjectId): \Illuminate\Support\Collection
     {
         return DB::table('relation')
-            ->join('accession', 'relation.object_id', '=', 'accession.id')
+            ->join('accession', 'accession.id', '=', DB::raw(self::RECORD_END))
             ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', $this->culture))
             ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('relation.subject_id', $physicalObjectId)
-            ->where('relation.type_id', TermId::RELATION_HAS_PHYSICAL_OBJECT)
+            ->tap(fn ($q) => self::whereBox($q, $physicalObjectId))
             ->select([
                 'accession.id',
                 I18nFallback::col('accession_i18n', 'title', 'title'),

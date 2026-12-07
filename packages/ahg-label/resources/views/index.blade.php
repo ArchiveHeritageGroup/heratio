@@ -22,7 +22,7 @@
 .qr-img { max-width: 120px; max-height: 120px; }
 </style>
 
-<h1 class="no-print">{{ __('Print Labels: :value1', ['value1' => e($title ?: $slug)]) }}</h1>
+<h1 class="no-print">{{ __('Print Labels: :value1', ['value1' => $title ?: $slug]) }}</h1>
 
 <div class="row">
     {{-- Configuration panel --}}
@@ -41,12 +41,9 @@
                         </label>
                         <select class="form-select" id="barcodeSource" onchange="updateBarcodeSource()">
                             @foreach ($barcodeSources as $key => $source)
-                                @if (!empty($source['value']))
-                                    <option value="{{ e($source['value']) }}"
-                                            {{ $source['value'] === $defaultBarcodeData ? 'selected' : '' }}>
-                                        {{ $source['label'] }}: {{ e($source['value']) }}
-                                    </option>
-                                @endif
+                                <option value="{{ $key }}" data-value="{{ $source['value'] }}" data-img="{{ $source['img'] ?? '' }}" @selected($key === $defaultSource)>
+                                    {{ __($source['label']) }}: {{ $source['value'] }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -65,11 +62,11 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('Show') }}</label>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="showBarcode" checked onchange="toggleBarcode()">
+                            <input class="form-check-input" type="checkbox" id="showBarcode" @checked($show['barcode']) onchange="toggleBarcode()">
                             <label class="form-check-label" for="showBarcode">{{ __('Linear Barcode') }}</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="showQR" checked onchange="toggleQR()">
+                            <input class="form-check-input" type="checkbox" id="showQR" @checked($show['qr']) onchange="toggleQR()">
                             <label class="form-check-label" for="showQR">{{ __('QR Code') }}</label>
                         </div>
                     </div>
@@ -77,11 +74,15 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('Include') }}</label>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="showTitle" checked onchange="toggleTitle()">
+                            <input class="form-check-input" type="checkbox" id="showTitle" @checked($show['title']) onchange="toggleTitle()">
                             <label class="form-check-label" for="showTitle">{{ __('Title') }}</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="showRepo" checked onchange="toggleRepo()">
+                            <input class="form-check-input" type="checkbox" id="showIdentifier" @checked($show['identifier']) onchange="toggleIdentifier()">
+                            <label class="form-check-label" for="showIdentifier">{{ __('Identifier') }}</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="showRepo" @checked($show['repo']) onchange="toggleRepo()">
                             <label class="form-check-label" for="showRepo">{{ __('Repository') }}</label>
                         </div>
                     </div>
@@ -100,6 +101,11 @@
             <button type="button" class="btn btn-secondary" onclick="downloadLabel()">
                 <i class="fas fa-download me-1"></i>{{ __('Download PNG') }}
             </button>
+            @if ($assignUrl)
+                <a class="btn btn-outline-primary" href="{{ $assignUrl }}" id="assignBarcode">
+                    <i class="fas fa-barcode me-1"></i>{{ __('Assign a barcode') }}
+                </a>
+            @endif
         </div>
     </div>
 
@@ -109,28 +115,25 @@
             <div class="card-header">{{ __('Preview') }}</div>
             <div class="card-body text-center">
                 <div class="label-preview" id="labelContent" style="max-width: 300px;">
-                    <div id="labelTitle" class="fw-bold mb-2" style="font-size: 11pt;">
-                        {{ e($title ?: $slug) }}
+                    <div id="labelTitle" class="fw-bold mb-2" style="font-size: 11pt;" @if(!$show['title']) hidden @endif>
+                        {{ $title ?: $slug }}
                     </div>
 
-                    <div id="labelRepo" class="small text-muted mb-2">
-                        @if (!empty($repositoryName))
-                            {{ e($repositoryName) }}
-                        @endif
-                    </div>
+                    <div id="labelIdentifier" class="small mb-1" @if(!$show['identifier'] || $identifier === '') hidden @endif>{{ $identifier }}</div>
 
-                    <div id="barcodeSection" class="mb-2">
-                        @if (!empty($defaultBarcodeData))
-                            <img id="barcodeImg" class="barcode-img"
-                                 src="https://barcodeapi.org/api/128/{{ rawurlencode($defaultBarcodeData) }}"
-                                 alt="{{ __('Barcode') }}">
-                            <div class="small mt-1" id="barcodeText">{{ e($defaultBarcodeData) }}</div>
+                    <div id="labelRepo" class="small text-muted mb-2" @if(!$show['repo']) hidden @endif>{{ $repositoryName }}</div>
+
+                    <div id="barcodeSection" class="mb-2" @if(!$show['barcode']) hidden @endif>
+                        @if ($defaultSource && !empty($barcodeSources[$defaultSource]['img']))
+                            <img id="barcodeImg" class="barcode-img" src="{{ $barcodeSources[$defaultSource]['img'] }}" alt="{{ __('Barcode') }}">
+                            <div class="small mt-1" id="barcodeText">{{ $defaultBarcodeData }}</div>
                         @else
+                            <img id="barcodeImg" class="barcode-img" alt="{{ __('Barcode') }}" hidden>
                             <div class="text-muted small" id="barcodeText">{{ __('No barcode data available') }}</div>
                         @endif
                     </div>
 
-                    <div id="qrSection">
+                    <div id="qrSection" @if(!$show['qr']) hidden @endif>
                         <img id="qrImg" class="qr-img"
                              src="{{ \AhgCore\Services\QrCodeService::dataUri($qrUrl, 120) }}"
                              alt="{{ __('QR Code') }}">
@@ -141,35 +144,32 @@
     </div>
 </div>
 
+<script src="{{ asset('vendor/html2canvas/1.4.1/html2canvas.min.js') }}"></script>
 <script>
 function updateBarcodeSource() {
-    var value = document.getElementById('barcodeSource').value;
-    var barcodeImg = document.getElementById('barcodeImg');
-    if (barcodeImg) {
-        barcodeImg.src = 'https://barcodeapi.org/api/128/' + encodeURIComponent(value);
-    }
-    document.getElementById('barcodeText').textContent = value;
+    // Every option carries its own server-drawn image; nothing is fetched.
+    var opt = document.getElementById('barcodeSource').selectedOptions[0];
+    var img = document.getElementById('barcodeImg');
+    if (img && opt.dataset.img) { img.src = opt.dataset.img; img.hidden = false; }
+    else if (img) { img.hidden = true; }
+    document.getElementById('barcodeText').textContent = opt.dataset.value;
 }
+
+function setShown(id, on) { document.getElementById(id).hidden = !on; }
 
 function updateLabelSize() {
     document.getElementById('labelContent').style.maxWidth = document.getElementById('labelSize').value + 'px';
 }
 
-function toggleBarcode() {
-    document.getElementById('barcodeSection').style.display = document.getElementById('showBarcode').checked ? 'block' : 'none';
-}
+function toggleBarcode() { setShown('barcodeSection', document.getElementById('showBarcode').checked); }
 
-function toggleQR() {
-    document.getElementById('qrSection').style.display = document.getElementById('showQR').checked ? 'block' : 'none';
-}
+function toggleQR() { setShown('qrSection', document.getElementById('showQR').checked); }
 
-function toggleTitle() {
-    document.getElementById('labelTitle').style.display = document.getElementById('showTitle').checked ? 'block' : 'none';
-}
+function toggleTitle() { setShown('labelTitle', document.getElementById('showTitle').checked); }
 
-function toggleRepo() {
-    document.getElementById('labelRepo').style.display = document.getElementById('showRepo').checked ? 'block' : 'none';
-}
+function toggleIdentifier() { setShown('labelIdentifier', document.getElementById('showIdentifier').checked); }
+
+function toggleRepo() { setShown('labelRepo', document.getElementById('showRepo').checked); }
 
 function downloadLabel() {
     if (typeof html2canvas !== 'undefined') {

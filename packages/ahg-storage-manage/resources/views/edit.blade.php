@@ -271,6 +271,8 @@
           </div>
           <div class="card-body">
             <div class="mb-3 form-check">
+              {{-- An unticked box is not posted; the hidden 0 makes "switched off" reach the save. --}}
+              <input type="hidden" name="climate_controlled" value="0">
               <input type="checkbox" name="climate_controlled" value="1" class="form-check-input" id="climate_controlled"
                      @checked(!empty(old('climate_controlled', $extendedData['climate_controlled'] ?? '')))>
               <label class="form-check-label" for="climate_controlled">{{ __('Climate Controlled') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>

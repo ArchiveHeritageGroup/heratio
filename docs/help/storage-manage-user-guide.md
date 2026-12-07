@@ -59,13 +59,17 @@ Start with the building and work down. A location's depth is whatever your build
 
 Everything moves together in one step. Each container gets its own entry in the history, and they share a batch so the whole relocation can be read back as one event. Containers already in the destination are skipped rather than recorded as moves that did not happen.
 
+### Move or check by scanning
+
+Print labels for your locations (a location's page has **Print label**, and **Labels for this and the places in it** for a whole rack at once) and for your boxes (**Print label** on a box's page). Then use the **Scan** page at **`/admin/storage/scan`**: scan an artwork or box and then a location label, and the move is recorded exactly as the Move screen records it, or "Location confirmed" is recorded when it was already there. The [Barcodes, labels and scanning](/help/article/barcode-user-guide) article has the details.
+
 ### Read the movement history
 
 Every location page carries a **Movement history** card, and every container page shows its own history. Each entry gives the date, what moved, where from, where to, who moved it, and the note.
 
 Two things are worth knowing about how it reads:
 
-- For a **container**, an empty "from" means this was its first placement, and an empty "to" means it was removed from storage.
+- For a **container**, an empty "from" means this was its first placement, and an empty "to" means it was removed from storage. The same place in both columns with the note "Location confirmed by scan" is a check: someone scanned it where it was meant to be.
 - For a **location**, the from and to columns hold its **old and new parent**, and an empty one means the top of the tree. A location entry is marked with a `location` badge so it is not mistaken for a container.
 
 The history is permanent and cannot be edited. If a move was recorded wrongly, record another move that puts things right; the correction becomes part of the record. A history someone can quietly rewrite proves nothing about the custody of the holdings, which is the only reason to keep one. That is also why a location named in the history cannot be deleted: removing it would take part of the record with it.
@@ -95,6 +99,8 @@ The history is permanent and cannot be edited. If a move was recorded wrongly, r
 2. Either link an existing container by searching for it, or create a new container inline with its type, location, and coordinates in one step.
 3. Linked containers appear in a table; use the unlink action (**`/physicalobject/unlink/{relationId}`**) to remove a link without deleting the container.
 
+Since 8 December 2026 a link between a record and a container is stored the standard way (the "has physical object" relation, container to record), the same link the gallery and museum pages and the container labels read. Links made before then were stored the other way round under a different relation type; Heratio still reads and unlinks those, so nothing needs redoing by hand.
+
 ### View what is inside a container (box list)
 
 1. Go to **`/physicalobject/box-list`** with the container slug to see every holding inside it, complete with reference code, dates, and parent collection.
@@ -117,11 +123,12 @@ The history is permanent and cannot be edited. If a move was recorded wrongly, r
 
 ## Configuration
 
-- **Storage location types** come from the Dropdown Manager taxonomy `storage_location_type` at **`/admin/dropdowns`** (building, floor, room, aisle, bay, rack, shelf, container, storage unit by default). Add the levels your building actually has, and they appear in the location forms. Capacity units come from the `capacity_unit` taxonomy.
+- **Storage location types** come from the Dropdown Manager taxonomy `storage_location_type` at **`/admin/dropdowns`** (building, floor, room, aisle, bay, rack, shelf, container, storage unit by default). Add the levels your building actually has, and they appear in the location forms. Capacity units for locations come from the `storage_capacity_unit` taxonomy (boxes, files, folders, items, volumes, linear metres by default). Before 8 December 2026 the location form read a taxonomy that nothing filled, so the Capacity unit list was empty.
 - **Permissions on locations and moves**: reading needs a sign-in, creating, editing and moving need update permission, and deleting a location needs administrator access. The whole storage surface is staff-only, so an anonymous visitor cannot map your building.
 - **Container and location types** are not hardcoded. They are drawn from the controlled taxonomies and managed in the **Dropdown Manager at `/admin/dropdowns`**. Add or rename storage-container types there and they appear automatically in the storage and link-to forms - never edit option lists in code.
 - **Strongroom capacity units** are fixed to four values: linear metres, shelves, boxes, and cubic metres. Each strongroom is set to one of these when created or edited.
 - **Permissions** follow the standard access model. Browsing and viewing are open; creating and editing require sign-in plus the matching create/update permission; deleting requires administrator access.
+- **Climate controlled** on a container can now be switched off as well as on. Before 8 December 2026 unticking it and saving left it ticked.
 - **Strongroom feature availability**: if the strongroom tables have not been installed, the storage forms simply hide the strongroom assignment controls and continue to work for plain container management.
 
 ## References

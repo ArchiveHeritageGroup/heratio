@@ -703,13 +703,12 @@ class InformationObjectController extends Controller
             ->select('property.id', 'property.scope as label', I18nFallback::col('property_i18n', 'value', 'value'))
             ->get();
 
-        // Physical storage (relation type 151 = HAS_PHYSICAL_OBJECT)
+        // Physical storage: links are 147 (box -> record) now, 151 (record -> box) before.
         $physicalObjects = DB::table('relation')
-            ->join('physical_object', 'relation.object_id', '=', 'physical_object.id')
+            ->join('physical_object', 'physical_object.id', '=', DB::raw(\AhgStorageManage\Services\StorageService::BOX_END))
             ->tap(fn ($q) => I18nFallback::join($q, 'physical_object_i18n', 'physical_object.id', $culture, required: true))
             ->leftJoin('slug', 'physical_object.id', '=', 'slug.object_id')
-            ->where('relation.subject_id', $io->id)
-            ->where('relation.type_id', 151)
+            ->tap(fn ($q) => \AhgStorageManage\Services\StorageService::whereRecord($q, (int) $io->id))
             ->select('physical_object.id', I18nFallback::col('physical_object_i18n', 'name', 'name'), I18nFallback::col('physical_object_i18n', 'description', 'description'), I18nFallback::col('physical_object_i18n', 'location', 'location'), 'physical_object.type_id', 'slug.slug')
             ->get();
 
@@ -1532,9 +1531,9 @@ class InformationObjectController extends Controller
             ->select(I18nFallback::col('property_i18n', 'value', 'value'))->get();
 
         $physicalObjects = DB::table('relation')
-            ->join('physical_object', 'relation.object_id', '=', 'physical_object.id')
+            ->join('physical_object', 'physical_object.id', '=', DB::raw(\AhgStorageManage\Services\StorageService::BOX_END))
             ->tap(fn ($q) => I18nFallback::join($q, 'physical_object_i18n', 'physical_object.id', $culture, required: true))
-            ->where('relation.subject_id', $io->id)->where('relation.type_id', 151)
+            ->tap(fn ($q) => \AhgStorageManage\Services\StorageService::whereRecord($q, (int) $io->id))
             ->select('physical_object.id', I18nFallback::col('physical_object_i18n', 'name', 'name'), I18nFallback::col('physical_object_i18n', 'description', 'description'), I18nFallback::col('physical_object_i18n', 'location', 'location'), 'physical_object.type_id')->get();
 
         $physicalObjectTypeIds = $physicalObjects->pluck('type_id')->filter()->unique()->values()->toArray();

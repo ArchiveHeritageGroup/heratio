@@ -88,7 +88,13 @@
       @if(!$__hasExtRights && !$__activeEmbargo)<span class="badge bg-secondary">{{ __('No rights/embargo') }}</span>@endif
     </div>
     <div class="list-group list-group-flush">
-      <a href="{{ route('io.rights.extended', $__slug) }}" class="list-group-item list-group-item-action small">
+      @if($__hasExtRights && \Illuminate\Support\Facades\Route::has('extended-rights.view'))
+        <a href="{{ route('extended-rights.view', $__slug) }}" class="list-group-item list-group-item-action small">
+          <i class="fas fa-eye me-1"></i> {{ __('View rights') }}
+        </a>
+      @endif
+      {{-- The full editor (basis, holder, dates, acts, TK labels); the short form stays at io.rights.extended. --}}
+      <a href="{{ \Illuminate\Support\Facades\Route::has('ext-rights.index') ? route('ext-rights.index', $__slug) : route('io.rights.extended', $__slug) }}" class="list-group-item list-group-item-action small">
         <i class="fas fa-copyright me-1"></i> {{ __(':value1 extended rights', ['value1' => $__hasExtRights ? 'Edit' : 'Add']) }}
       </a>
       @if($__activeEmbargo)

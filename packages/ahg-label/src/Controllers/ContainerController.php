@@ -3,6 +3,9 @@
 namespace AhgLabel\Controllers;
 
 use AhgCore\Services\QrCodeService;
+use AhgLabel\Services\BarcodeService;
+use AhgLabel\Services\ScanService;
+use AhgStorageManage\Services\StorageLocationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -114,12 +117,50 @@ class ContainerController extends Controller
             ->select('p.id', I18nFallback::col('pi', 'name', 'name'), I18nFallback::col('pi', 'location', 'location'), I18nFallback::col('ty', 'name', 'type_name'))
             ->orderBy(I18nFallback::col('pi', 'name'))
             ->get()
-            ->map(function ($c) {
-                $c->qrUrl = url('/admin/storage/container/'.$c->id);
-                $c->qr = QrCodeService::dataUri($c->qrUrl, 120);
+            ->map(fn ($c) => [
+                'name' => $c->name ?: __('(unnamed)'),
+                'lines' => array_filter([$c->type_name, $c->location, __('Container').' #'.$c->id]),
+                'code' => $code = BarcodeService::codeForBox((int) $c->id),
+                'barcode' => BarcodeService::code128DataUri($code, 0.3, 10),
+                'qr' => QrCodeService::dataUri(url('/admin/storage/container/'.$c->id), 120),
+            ]);
 
-                return $c;
-            });
+        return view('label::containers.labels', compact('labels'));
+    }
+
+    /**
+     * Labels for storage locations (shelves, bays, rooms): the location, and
+     * with ?children=1 everything directly under it, so a new rack can be
+     * labelled shelf by shelf in one print. The code is LOC-<id>, which the
+     * Scan page reads back.
+     */
+    public function locationLabels(Request $request)
+    {
+        if (! ScanService::available()) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1|max:100',
+            'ids.*' => 'required|integer',
+            'children' => 'sometimes|boolean',
+        ]);
+
+        $ids = array_map('intval', $validated['ids']);
+        if ($request->boolean('children')) {
+            $ids = array_merge($ids, DB::table('ahg_storage_location')->whereIn('parent_id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all());
+        }
+
+        $scan = new ScanService(app()->getLocale() ?: 'en');
+        $types = new StorageLocationService;
+        $labels = DB::table('ahg_storage_location')->whereIn('id', array_unique($ids))->orderBy('level')->orderBy('name')->get()
+            ->map(fn ($l) => [
+                'name' => $l->name,
+                'lines' => array_filter([$l->location_type ? $types->typeLabel($l->location_type) : null, $scan->pathText((int) $l->id)]),
+                'code' => $code = BarcodeService::codeForLocation((int) $l->id),
+                'barcode' => BarcodeService::code128DataUri($code, 0.3, 10),
+                'qr' => QrCodeService::dataUri(url('/storagelocation/'.$l->slug), 120),
+            ]);
 
         return view('label::containers.labels', compact('labels'));
     }

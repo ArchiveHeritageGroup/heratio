@@ -119,6 +119,25 @@ class StorageMovementService
         });
     }
 
+    /**
+     * Record that an object was checked and found where the index says it is,
+     * for instance by scanning its label at its own shelf. Written as a row with
+     * the same from and to, so the history shows when it was last seen there;
+     * the index does not change, so the invariant (index = latest to) holds.
+     *
+     * @param  array  $context  note, user_id, username, moved_at
+     * @return array the row as written
+     */
+    public function confirmObject(int $objectId, array $context = []): array
+    {
+        $at = $this->currentLocationOf($objectId);
+        if ($at === null) {
+            throw new RuntimeException('That object is not in a storage location.');
+        }
+
+        return $this->record(self::SUBJECT_OBJECT, $objectId, $this->objectName($objectId), $at, $at, $context + ['note' => 'Location confirmed']);
+    }
+
     /** Record that a location itself moved within the hierarchy. */
     public function recordLocationMove(int $locationId, ?int $fromParentId, ?int $toParentId, array $context = []): array
     {

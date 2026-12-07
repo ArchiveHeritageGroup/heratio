@@ -260,7 +260,8 @@ class RightsAdminController extends Controller
         $objectId = (int) $request->input('object_id');
         $labelId = (int) $request->input('label_id');
 
-        if ($this->service->removeTkLabel($objectId, $labelId)) {
+        // The assignment list posts the ICIP label type id, not a legacy id.
+        if (\AhgExtendedRights\Services\TkLabelResolver::removeType($objectId, $labelId)) {
             return redirect()->route('ext-rights-admin.tk-labels')->with('success', __('TK Label removed.'));
         }
         return redirect()->route('ext-rights-admin.tk-labels')->with('error', __('Failed to remove TK Label.'));
@@ -324,69 +325,42 @@ class RightsAdminController extends Controller
                 ->get();
         } catch (\Exception $e) {}
 
-        // Donors for the Rights Holder picker (cloned from PSIS batchAction donors list)
-        $donors = collect();
-        try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('actor') && \Illuminate\Support\Facades\Schema::hasColumn('actor', 'entity_type_id')) {
-                $donors = DB::table('actor as a')
-                    ->leftJoin('actor_i18n as ai', function ($j) {
-                        $j->on('ai.id', '=', 'a.id')->where('ai.culture', '=', app()->getLocale());
-                    })
-                    ->where('a.entity_type_id', 173) // donor entity type
-                    ->select('a.id', DB::raw('ai.authorized_form_of_name as name'))
-                    ->orderBy('name')
-                    ->limit(1000)
-                    ->get();
-            }
-        } catch (\Exception $e) {}
+        $donors = $this->service->getRightsHolderOptions();
+        $statements = $rightsStatements;
+        $formOptions = $this->service->getFormOptions();
 
-        return view('ahg-extended-rights::admin.batch', compact('rightsStatements', 'ccLicenses', 'tkLabels', 'topLevelRecords', 'donors'));
+        return view('ahg-extended-rights::admin.batch', compact('rightsStatements', 'statements', 'ccLicenses', 'tkLabels', 'topLevelRecords', 'donors', 'formOptions'));
     }
 
     public function batchStore(Request $request)
     {
-        $action = $request->input('batch_action', 'assign');
-        $objectIds = array_filter(array_map('intval', (array) $request->input('object_ids', [])));
+        $opts = $this->service->getFormOptions();
+        $request->validate([
+            'batch_action' => 'required|in:assign,embargo,clear',
+            'object_ids' => 'required',
+            'rights_statement_id' => 'nullable|integer|exists:rights_statement,id',
+            'creative_commons_id' => 'nullable|integer|exists:rights_cc_license,id',
+            'rights_holder_id' => 'nullable|integer|exists:actor,id',
+            'tk_label_ids' => 'nullable|array',
+            'tk_label_ids.*' => 'integer',
+            'embargo_type' => ['nullable', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_type_options']))],
+            'embargo_reason' => ['nullable', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_reason_options']))],
+            'embargo_end_date' => 'nullable|date',
+        ]);
 
+        $objectIds = \AhgExtendedRights\Services\RightsFormMapper::objectIds($request->input('object_ids'));
         if (empty($objectIds)) {
             return redirect()->route('ext-rights-admin.batch')->with('error', __('Please select at least one object.'));
         }
 
-        $count = 0;
-        foreach ($objectIds as $objectId) {
-            switch ($action) {
-                case 'assign':
-                    $rsId = (int) $request->input('rights_statement_id');
-                    $ccId = (int) $request->input('creative_commons_id');
-                    if ($rsId) {
-                        $this->service->saveRightsRecord([
-                            'object_id' => $objectId,
-                            'rights_type' => 'rights_statement',
-                            'rights_value' => (string) $rsId,
-                        ]);
-                    }
-                    if ($ccId) {
-                        $this->service->saveRightsRecord([
-                            'object_id' => $objectId,
-                            'rights_type' => 'cc_license',
-                            'rights_value' => (string) $ccId,
-                        ]);
-                    }
-                    $count++;
-                    break;
-                case 'embargo':
-                    $this->service->createEmbargo([
-                        'object_id' => $objectId,
-                        'embargo_type' => $request->input('embargo_type', 'full'),
-                        'start_date' => date('Y-m-d'),
-                        'end_date' => $request->input('embargo_end_date'),
-                    ]);
-                    $count++;
-                    break;
-            }
-        }
+        $opts = $request->only(['rights_statement_id', 'rights_holder_id', 'copyright_notice', 'tk_label_ids', 'embargo_type', 'embargo_reason', 'embargo_end_date']);
+        $opts['cc_license_id'] = $request->input('creative_commons_id');
+        $result = app(\AhgExtendedRights\Services\RightsBatchService::class)
+            ->run($request->input('batch_action'), $objectIds, $opts, $request->boolean('overwrite'), auth()->id());
 
-        return redirect()->route('ext-rights-admin.batch')->with('success', __('Processed :count object(s).', ['count' => $count]));
+        return redirect()->route('ext-rights-admin.batch')->with('success', __('Processed :count object(s); :skipped skipped.', [
+            'count' => $result['processed'], 'skipped' => $result['skipped'],
+        ]));
     }
 
     // =========================================================================

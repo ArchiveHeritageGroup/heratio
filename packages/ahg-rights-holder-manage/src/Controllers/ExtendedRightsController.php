@@ -30,6 +30,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use AhgCore\Support\I18nFallback;
+use AhgExtendedRights\Services\ExtendedRightsService;
+use AhgExtendedRights\Services\RightsBatchService;
+use AhgExtendedRights\Services\RightsFormMapper;
 
 class ExtendedRightsController extends Controller
 {
@@ -56,26 +59,31 @@ class ExtendedRightsController extends Controller
 
     public function view(string $slug)
     {
-        $resource = DB::table('slug')->where('slug', $slug)->first();
-        if (! $resource) {
-            abort(404);
-        }
-        $resource = (object) ['slug' => $slug, 'id' => $resource->object_id];
+        $resource = $this->resourceFor($slug);
+        $rights = app(ExtendedRightsService::class);
+        $primary = $rights->getExtendedRights($resource->id)->first();
+        $tkLabels = $rights->getTkLabelsForObject($resource->id);
+        $embargo = $rights->getEmbargo($resource->id);
+        $formOptions = $rights->getFormOptions();
+        $canEdit = \AhgCore\Services\AclService::check($resource, 'update');
 
-        $rightsData = ['has_rights' => false, 'badges' => [], 'primary' => null];
+        return view('ahg-rights-holder-manage::extendedRights.view', compact('resource', 'primary', 'tkLabels', 'embargo', 'formOptions', 'canEdit'));
+    }
 
-        if (Schema::hasTable('rights_record')) {
-            $primary = DB::table('rights_record')
-                ->where('object_id', $resource->id)
-                ->where('is_primary', true)
-                ->first();
-            if ($primary) {
-                $rightsData['has_rights'] = true;
-                $rightsData['primary'] = $primary;
-            }
-        }
+    /**
+     * The PSIS-equivalent edit URL. Editing happens in the rights editor; this
+     * opens the primary record there, or a new one when there is none (it used
+     * to show the read-only page again, so Edit went nowhere).
+     */
+    public function edit(string $slug)
+    {
+        $resource = $this->resourceFor($slug);
+        $primaryId = DB::table('rights_record')->where('object_id', $resource->id)
+            ->orderByDesc('is_primary')->orderByDesc('id')->value('id');
 
-        return view('ahg-rights-holder-manage::extendedRights.view', compact('rightsData', 'resource'));
+        return $primaryId
+            ? redirect()->route('ext-rights.edit', [$slug, $primaryId])
+            : redirect()->route('ext-rights.add', $slug);
     }
 
     public function batch()
@@ -131,29 +139,53 @@ class ExtendedRightsController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('ahg-rights-holder-manage::extendedRights.batch', compact('topLevelRecords', 'rightsStatements', 'ccLicenses', 'tkLabels', 'donors'));
+        $formOptions = app(ExtendedRightsService::class)->getFormOptions();
+
+        return view('ahg-rights-holder-manage::extendedRights.batch', compact('topLevelRecords', 'rightsStatements', 'ccLicenses', 'tkLabels', 'donors', 'formOptions'));
     }
 
     public function batchStore(Request $request)
     {
-        return redirect()->route('extended-rights.dashboard')->with('success', __('Batch operation completed.'));
+        $request->validate([
+            'batch_action' => 'required|in:assign,embargo,clear',
+            'object_ids' => 'required',
+            'rights_statement_id' => 'nullable|integer|exists:rights_statement,id',
+            'creative_commons_id' => 'nullable|integer|exists:rights_cc_license,id',
+            'rights_holder_id' => 'nullable|integer|exists:actor,id',
+            'embargo_end_date' => 'nullable|date',
+        ]);
+        $ids = RightsFormMapper::objectIds($request->input('object_ids'));
+        $opts = $request->only(['rights_statement_id', 'rights_holder_id', 'copyright_notice', 'tk_label_ids', 'embargo_type', 'embargo_reason', 'embargo_end_date']);
+        $opts['cc_license_id'] = $request->input('creative_commons_id');
+        $result = app(RightsBatchService::class)->run($request->input('batch_action'), $ids, $opts, $request->boolean('overwrite'), auth()->id());
+
+        return redirect()->route('extended-rights.batch')->with('success', __('Processed :count object(s); :skipped skipped.', [
+            'count' => $result['processed'], 'skipped' => $result['skipped'],
+        ]));
     }
 
     public function clear(string $slug)
     {
-        $resource = DB::table('slug')->where('slug', $slug)->first();
-        if (! $resource) {
-            abort(404);
-        }
-        $resource = (object) ['slug' => $slug, 'id' => $resource->object_id];
-        $currentRights = (object) ['rights_statement' => null, 'cc_license' => null, 'tk_labels' => [], 'rights_holder' => null];
+        $resource = $this->resourceFor($slug);
+        $rights = app(ExtendedRightsService::class);
+        $primary = $rights->getExtendedRights($resource->id)->first();
+        $currentRights = (object) [
+            'rights_statement' => $primary->rights_statement_name ?? null,
+            'cc_license' => $primary->cc_license_code ?? null,
+            'tk_labels' => $rights->getTkLabelsForObject($resource->id)->all(),
+            'rights_holder' => $primary->rights_holder ?? null,
+        ];
 
         return view('ahg-rights-holder-manage::extendedRights.clear', compact('resource', 'currentRights'));
     }
 
+    /** Remove every rights record of the record. TK labels and embargoes are kept. */
     public function clearStore(string $slug)
     {
-        return redirect()->back()->with('success', __('Extended rights cleared.'));
+        $resource = $this->resourceFor($slug);
+        app(RightsBatchService::class)->run('clear', [$resource->id], [], true, auth()->id());
+
+        return redirect()->route('extended-rights.view', $slug)->with('success', __('Extended rights cleared.'));
     }
 
     public function embargoBlocked()
@@ -243,6 +275,18 @@ class ExtendedRightsController extends Controller
         }
 
         return redirect()->route('extended-rights.embargoes')->with('success', __('Embargo lifted successfully.'));
+    }
+
+    private function resourceFor(string $slug): object
+    {
+        $id = DB::table('slug')->where('slug', $slug)->value('object_id');
+        if (! $id || ! DB::table('information_object')->where('id', $id)->exists()) {
+            abort(404);
+        }
+        $title = DB::table('information_object_i18n')->where('id', $id)
+            ->orderByRaw('culture = ? desc', [app()->getLocale()])->value('title');
+
+        return (object) ['slug' => $slug, 'id' => (int) $id, 'title' => $title];
     }
 
     private function getStats(): object

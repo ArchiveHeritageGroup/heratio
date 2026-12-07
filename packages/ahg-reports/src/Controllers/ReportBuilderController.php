@@ -23,529 +23,421 @@
  * along with Heratio. If not, see <https://www.gnu.org/licenses/>.
  */
 
-
-
 namespace AhgReports\Controllers;
 
+use AhgCore\Services\AclService;
+use AhgReports\Services\ReportExporter;
+use AhgReports\Services\ReportRunner;
+use AhgReports\Services\ReportSourceRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use AhgCore\Support\I18nFallback;
+use Illuminate\Support\Facades\Log;
 
+/**
+ * The Report Builder: a saved report is a data source (ReportSourceRegistry)
+ * plus a definition of columns, filters and sort, kept in
+ * ahg_report.query_definition. ReportRunner turns it into rows with the
+ * ACL, disclosure and tenant rules applied; ReportExporter writes CSV, Excel
+ * and PDF.
+ *
+ * A private report is visible to its author and administrators; a shared or
+ * public one to every user who may open the builder. Only the author or an
+ * administrator may change or delete it.
+ */
 class ReportBuilderController extends Controller
 {
-    /**
-     * Report Builder dashboard - lists all custom reports grouped by category.
-     */
+    private const PER_PAGE = 50;
+
+    public function __construct(private ReportRunner $runner, private ReportExporter $exporter)
+    {
+    }
+
     public function index()
     {
-        $reports = collect();
-        $statistics = ['total_reports' => 0, 'by_source' => []];
-        $groupedReports = [];
+        $reports = DB::table('ahg_report')->orderBy('category')->orderByDesc('updated_at')->get()
+            ->filter(fn ($r) => $this->canRead($r))->values();
+        $labels = array_map(fn ($o) => $o[0], ReportSourceRegistry::options());
+        $statistics = [
+            'total_reports' => $reports->count(),
+            'by_source' => $reports->groupBy('data_source')->map->count()->toArray(),
+        ];
+        $groupedReports = $reports->groupBy(fn ($r) => $r->category ?: 'General')->toArray();
 
-        try {
-            if (Schema::hasTable('ahg_report')) {
-                $reports = DB::table('ahg_report')
-                    ->orderBy('category')
-                    ->orderByDesc('updated_at')
-                    ->get();
-
-                $statistics['total_reports'] = $reports->count();
-                $statistics['by_source'] = $reports->groupBy('data_source')
-                    ->map->count()
-                    ->toArray();
-
-                $groupedReports = $reports->groupBy('category')->toArray();
-            }
-        } catch (\Exception $e) {
-            // Table may not exist yet
-        }
-
-        return view('ahg-reports::report-builder.index', compact('reports', 'statistics', 'groupedReports'));
+        return view('ahg-reports::report-builder.index', compact('reports', 'statistics', 'groupedReports', 'labels'));
     }
 
-    /**
-     * Create report form.
-     */
-    public function create()
+    public function create(Request $request)
     {
-        return view('ahg-reports::report-builder.create', [
-            'categoryOptions' => \AhgCore\Support\DropdownOptions::resolve('report_category', []),
-        ]);
+        $source = ReportSourceRegistry::has((string) $request->query('source')) ? (string) $request->query('source') : 'gallery_artwork';
+
+        return view('ahg-reports::report-builder.create', $this->formData(null, $source, null));
     }
 
-    /**
-     * Store a new report.
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'data_source' => 'required|string',
+        [$fields, $source, $def] = $this->validated($request);
+        $id = DB::table('ahg_report')->insertGetId($fields + [
+            'data_source' => $source,
+            'query_definition' => json_encode($def),
+            'status' => 'draft',
+            'created_by' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
-        try {
-            if (Schema::hasTable('ahg_report')) {
-                DB::table('ahg_report')->insert([
-                    'name' => $request->input('name'),
-                    'description' => $request->input('description'),
-                    'data_source' => $request->input('data_source'),
-                    'category' => $request->input('category', 'General'),
-                    'status' => 'draft',
-                    'is_public' => $request->input('visibility') === 'public' ? 1 : 0,
-                    'is_shared' => $request->input('visibility') === 'shared' ? 1 : 0,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-        } catch (\Exception $e) {
-            return redirect()->route('reports.builder.index')
-                ->with('error', __('Failed to create report: :message', ['message' => $e->getMessage()]));
-        }
-
-        return redirect()->route('reports.builder.index')
-            ->with('success', __('Report created successfully.'));
+        return redirect()->route('reports.builder.view', $id)->with('success', __('Report saved.'));
     }
 
-    /**
-     * Preview a report.
-     */
-    public function preview(int $id)
-    {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.preview', compact('report'));
-    }
-
-    /**
-     * Edit a report.
-     */
     public function edit(int $id)
     {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.edit', compact('report'));
+        $report = $this->report($id, true);
+        $source = ReportSourceRegistry::has((string) $report->data_source) ? $report->data_source : 'gallery_artwork';
+
+        return view('ahg-reports::report-builder.edit', $this->formData($report, $source, $this->definition($report, $source)));
     }
 
-    /**
-     * Update a report.
-     */
     public function update(Request $request, int $id)
     {
-        $request->validate(['name' => 'required|string|max:255']);
+        $this->report($id, true);
+        [$fields, $source, $def] = $this->validated($request);
+        DB::table('ahg_report')->where('id', $id)->update($fields + [
+            'data_source' => $source,
+            'query_definition' => json_encode($def),
+            'updated_at' => now(),
+        ]);
 
-        try {
-            if (Schema::hasTable('ahg_report')) {
-                DB::table('ahg_report')->where('id', $id)->update([
-                    'name' => $request->input('name'),
-                    'description' => $request->input('description'),
-                    'updated_at' => now(),
-                ]);
-            }
-        } catch (\Exception $e) {
-            // ignore
-        }
-
-        return redirect()->route('reports.builder.edit', $id)
-            ->with('success', __('Report updated successfully.'));
+        return redirect()->route('reports.builder.view', $id)->with('success', __('Report updated.'));
     }
 
-    /**
-     * View a report.
-     */
-    public function view(int $id)
+    /** Run the report and show a page of results. */
+    public function view(Request $request, int $id)
     {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.view', compact('report'));
+        $report = $this->report($id);
+        $source = (string) $report->data_source;
+        if (! ReportSourceRegistry::has($source)) {
+            return redirect()->route('reports.builder.edit', $id)
+                ->with('error', __('This report has no data source the builder knows. Choose one and save it again.'));
+        }
+        $def = $this->definition($report, $source);
+        $page = max(1, (int) $request->query('page', 1));
+        $headings = $this->runner->headings($source, $def);
+        $rows = [];
+        $total = 0;
+        $error = null;
+        try {
+            $total = $this->runner->count($source, $def);
+            $rows = $this->runner->page($source, $def, $page, self::PER_PAGE);
+        } catch (\Throwable $e) {
+            Log::warning('Report builder run failed', ['report' => $id, 'error' => $e->getMessage()]);
+            $error = __('The report could not be run. Check its filters and try again.');
+        }
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator($rows, $total, self::PER_PAGE, $page, [
+            'path' => $request->url(), 'query' => $request->query(),
+        ]);
+
+        return view('ahg-reports::report-builder.view', [
+            'report' => $report,
+            'sourceLabel' => ReportSourceRegistry::options()[$source][0],
+            'headings' => $headings,
+            'rows' => $rows,
+            'paginator' => $paginator,
+            'total' => $total,
+            'error' => $error,
+            'summary' => $this->summary($source, $def),
+            'canWrite' => $this->canWrite($report),
+        ]);
     }
 
-    /**
-     * Query builder for a report.
-     */
+    public function preview(Request $request, int $id)
+    {
+        return $this->view($request, $id);
+    }
+
     public function query(int $id)
     {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.query', compact('report'));
+        return redirect()->route('reports.builder.edit', $id);
     }
 
-    /**
-     * Schedule a report.
-     */
-    public function schedule(int $id)
+    /** Download the report: csv, xlsx or pdf from the route segment; json is the definition. */
+    public function export(int $id, string $format)
     {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.schedule', compact('report'));
-    }
+        $report = $this->report($id);
+        $format = strtolower($format);
+        abort_unless(in_array($format, ['csv', 'xlsx', 'pdf', 'json'], true), 404);
+        $source = (string) $report->data_source;
+        abort_unless(ReportSourceRegistry::has($source), 404, 'This report has no data source.');
+        $def = $this->definition($report, $source);
 
-    /**
-     * Share a report.
-     */
-    public function share(int $id)
-    {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.share', compact('report'));
-    }
-
-    /**
-     * Report execution history.
-     */
-    public function history(int $id)
-    {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.history', compact('report'));
-    }
-
-    /**
-     * Report widget configuration.
-     */
-    public function widget(int $id)
-    {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.widget', compact('report'));
-    }
-
-    /**
-     * Report templates listing.
-     */
-    public function templates()
-    {
-        $report = null;
-        return view('ahg-reports::report-builder.templates', compact('report'));
-    }
-
-    /**
-     * Archived reports listing.
-     */
-    public function archive()
-    {
-        $report = null;
-        return view('ahg-reports::report-builder.archive', compact('report'));
-    }
-
-    /**
-     * Edit a report template.
-     */
-    public function editTemplate(int $id)
-    {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.edit-template', compact('report'));
-    }
-
-    /**
-     * Preview a report template.
-     */
-    public function previewTemplate(int $id)
-    {
-        $report = $this->getReport($id);
-        return view('ahg-reports::report-builder.preview-template', compact('report'));
-    }
-
-    /**
-     * Delete a report template.
-     */
-    public function deleteTemplate(int $id)
-    {
-        try {
-            if (Schema::hasTable('ahg_report')) {
-                DB::table('ahg_report')->where('id', $id)->delete();
-            }
-        } catch (\Exception $e) {
-            // ignore
+        if ($format === 'json') {
+            return response()->json([
+                'name' => $report->name, 'description' => $report->description, 'category' => $report->category,
+                'data_source' => $source, 'query_definition' => $def,
+            ])->header('Content-Disposition', 'attachment; filename="report-'.$id.'.json"');
         }
 
-        return redirect()->route('reports.builder.templates')
-            ->with('success', __('Template deleted successfully.'));
+        $total = $format === 'pdf' ? $this->runner->count($source, $def) : null;
+        $limit = $format === 'pdf' ? ReportExporter::PDF_ROW_LIMIT : null;
+
+        return $this->exporter->download($format, (string) $report->name, $this->runner->headings($source, $def),
+            $this->runner->rows($source, $def, $limit), $total);
     }
 
-    // ── Report Builder API Actions (AJAX) ─────────────────────────
-
-    /**
-     * API: Delete a report.
-     */
-    public function apiDelete(Request $request, int $id)
-    {
-        try {
-            if (Schema::hasTable('ahg_report')) {
-                DB::table('ahg_report')->where('id', $id)->delete();
-            }
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
-        }
-
-        return response()->json(['success' => true]);
-    }
-
-    /**
-     * API: Save report (create or update).
-     */
-    public function apiSave(Request $request)
-    {
-        $request->validate(['name' => 'required|string|max:255']);
-
-        try {
-            if (!Schema::hasTable('ahg_report')) {
-                return response()->json(['success' => false, 'error' => 'Report table not available']);
-            }
-
-            $data = [
-                'name' => $request->input('name'),
-                'description' => $request->input('description'),
-                'data_source' => $request->input('data_source'),
-                'category' => $request->input('category', 'General'),
-                'query_definition' => $request->input('query_definition'),
-                'layout_config' => $request->input('layout_config'),
-                'chart_config' => $request->input('chart_config'),
-                'filters' => $request->input('filters'),
-                'is_public' => $request->boolean('is_public') ? 1 : 0,
-                'is_shared' => $request->boolean('is_shared') ? 1 : 0,
-                'updated_at' => now(),
-            ];
-
-            $id = $request->input('id');
-            if ($id) {
-                DB::table('ahg_report')->where('id', $id)->update($data);
-            } else {
-                $data['status'] = 'draft';
-                $data['created_at'] = now();
-                $data['created_by'] = auth()->id();
-                $id = DB::table('ahg_report')->insertGetId($data);
-            }
-
-            return response()->json(['success' => true, 'id' => $id]);
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
-        }
-    }
-
-    /**
-     * API: Get report data for rendering.
-     */
-    public function apiData(Request $request, int $id)
-    {
-        $report = $this->getReport($id);
-        if (!$report) {
-            return response()->json(['success' => false, 'error' => 'Report not found']);
-        }
-
-        $data = [];
-        try {
-            $queryDef = json_decode($report->query_definition ?? '{}', true);
-            if (!empty($queryDef['table'])) {
-                if (! $this->isAllowedTable($queryDef['table'])) {
-                    abort(403, 'Table not permitted for reporting.');
-                }
-                $query = DB::table($queryDef['table']);
-                if (!empty($queryDef['columns'])) {
-                    $query->select($queryDef['columns']);
-                }
-                if (!empty($queryDef['where'])) {
-                    foreach ($queryDef['where'] as $condition) {
-                        $query->where($condition['column'], $condition['operator'] ?? '=', $condition['value']);
-                    }
-                }
-                $limit = $queryDef['limit'] ?? 1000;
-                $data = $query->limit($limit)->get()->toArray();
-            }
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
-        }
-
-        return response()->json(['success' => true, 'data' => $data, 'count' => count($data)]);
-    }
-
-    /**
-     * API: Get available columns for a data source.
-     */
-    public function apiColumns(Request $request)
-    {
-        $table = $request->input('table');
-        if (!$table) {
-            return response()->json(['success' => false, 'error' => 'Table name required']);
-        }
-
-        try {
-            if (!$this->isAllowedTable($table) || !Schema::hasTable($table)) {
-                return response()->json(['success' => false, 'error' => 'Table not found']);
-            }
-            $columns = Schema::getColumnListing($table);
-            return response()->json(['success' => true, 'columns' => $columns]);
-        } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
-        }
-    }
-
-    /**
-     * API: Get available tables for query builder.
-     */
-    /**
-     * #1384 - the ONLY tables the report builder may query / export / introspect.
-     * Enforced (via isAllowedTable) at every dynamic DB::table()/Schema site so
-     * an admin cannot pull `user` (password hashes) or anything off this list.
-     */
-    private const REPORT_TABLES = [
-        'information_object', 'information_object_i18n', 'actor', 'actor_i18n',
-        'accession', 'accession_i18n', 'repository', 'repository_i18n',
-        'donor', 'term', 'term_i18n', 'physical_object', 'physical_object_i18n',
-        'digital_object', 'event', 'relation', 'status', 'note', 'note_i18n',
-        'property', 'property_i18n', 'contact_information',
-    ];
-
-    /** #1384 - true only if $table is on the report-builder allow-list. */
-    private function isAllowedTable($table): bool
-    {
-        return is_string($table) && in_array($table, self::REPORT_TABLES, true);
-    }
-
-    /**
-     * Clone an existing report.
-     */
     public function cloneReport(int $id)
     {
-        $report = $this->getReport($id);
-        if (!$report) {
-            abort(404, 'Report not found');
-        }
+        $report = $this->report($id);
+        $newId = DB::table('ahg_report')->insertGetId([
+            'name' => mb_substr($report->name.' ('.__('Copy').')', 0, 255),
+            'description' => $report->description,
+            'data_source' => $report->data_source,
+            'category' => $report->category,
+            'query_definition' => $report->query_definition,
+            'status' => 'draft',
+            'is_public' => 0,
+            'is_shared' => 0,
+            'created_by' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
-        try {
-            if (Schema::hasTable('ahg_report')) {
-                $newId = DB::table('ahg_report')->insertGetId([
-                    'name' => $report->name . ' (Copy)',
-                    'description' => $report->description,
-                    'data_source' => $report->data_source,
-                    'category' => $report->category,
-                    'query_definition' => $report->query_definition,
-                    'layout_config' => $report->layout_config,
-                    'chart_config' => $report->chart_config,
-                    'filters' => $report->filters,
-                    'status' => 'draft',
-                    'is_public' => 0,
-                    'is_shared' => 0,
-                    'created_by' => auth()->id(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+        return redirect()->route('reports.builder.edit', $newId)->with('success', __('Report copied.'));
+    }
 
-                return redirect()->route('reports.builder.edit', $newId)
-                    ->with('success', __('Report cloned successfully.'));
-            }
-        } catch (\Exception $e) {
-            return redirect()->route('reports.builder.index')
-                ->with('error', __('Failed to clone report: :message', ['message' => $e->getMessage()]));
-        }
+    // Pages that the builder does not offer yet go back to the report,
+    // instead of showing a placeholder.
 
+    public function schedule(int $id)
+    {
+        return $this->notOffered($id, __('Scheduled reports are not available yet. Download the report instead.'));
+    }
+
+    public function scheduleStore(Request $request, int $id)
+    {
+        return $this->schedule($id);
+    }
+
+    public function share(int $id)
+    {
+        return $this->notOffered($id, __('Set who can see this report under Visibility when you edit it.'));
+    }
+
+    public function history(int $id)
+    {
+        return $this->notOffered($id, __('Run history is not kept yet.'));
+    }
+
+    public function widget(int $id)
+    {
+        return $this->notOffered($id, __('Dashboard widgets are not available yet.'));
+    }
+
+    public function templates()
+    {
+        return redirect()->route('reports.builder.create');
+    }
+
+    public function archive()
+    {
         return redirect()->route('reports.builder.index');
     }
 
-    /**
-     * Export a report (download).
-     */
-    public function export(Request $request, int $id)
+    public function editTemplate(int $id)
     {
-        $report = $this->getReport($id);
-        if (!$report) {
-            abort(404, 'Report not found');
-        }
-
-        $format = $request->input('format', 'json');
-
-        if ($format === 'json') {
-            return response()->json($report)
-                ->header('Content-Disposition', 'attachment; filename="report-' . $id . '.json"');
-        }
-
-        // CSV export
-        $queryDef = json_decode($report->query_definition ?? '{}', true);
-        $data = [];
-        try {
-            if (!empty($queryDef['table'])) {
-                if (! $this->isAllowedTable($queryDef['table'])) {
-                    abort(403, 'Table not permitted for reporting.');
-                }
-                $query = DB::table($queryDef['table']);
-                if (!empty($queryDef['columns'])) {
-                    $query->select($queryDef['columns']);
-                }
-                $data = $query->limit(10000)->get()->toArray();
-            }
-        } catch (\Exception $e) {
-            abort(500, 'Error generating export: ' . $e->getMessage());
-        }
-
-        if (empty($data)) {
-            abort(404, 'No data to export');
-        }
-
-        $headers = array_keys((array) $data[0]);
-        $csv = implode(',', $headers) . "\n";
-        foreach ($data as $row) {
-            $values = array_map(function ($v) {
-                return '"' . str_replace('"', '""', $v ?? '') . '"';
-            }, array_values((array) $row));
-            $csv .= implode(',', $values) . "\n";
-        }
-
-        return response($csv, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="report-' . $id . '.csv"',
-        ]);
+        return redirect()->route('reports.builder.edit', $id);
     }
 
-    /**
-     * Store/update a schedule for a report (POST).
-     */
-    public function scheduleStore(Request $request, int $id)
+    public function previewTemplate(int $id)
+    {
+        return redirect()->route('reports.builder.view', $id);
+    }
+
+    public function deleteTemplate(int $id)
+    {
+        return $this->apiDelete(request(), $id);
+    }
+
+    // ── API (JSON) ──────────────────────────────────────────────────
+
+    public function apiDelete(Request $request, int $id)
+    {
+        $this->report($id, true);
+        DB::table('ahg_report')->where('id', $id)->delete();
+
+        return $request->expectsJson()
+            ? response()->json(['success' => true])
+            : redirect()->route('reports.builder.index')->with('success', __('Report deleted.'));
+    }
+
+    /** Create or update a report from JSON: name, data_source, query_definition {columns, filters, sort}. */
+    public function apiSave(Request $request)
     {
         $request->validate([
-            'frequency' => 'required|string|in:daily,weekly,monthly',
-            'day_of_week' => 'nullable|integer|min:0|max:6',
-            'day_of_month' => 'nullable|integer|min:1|max:31',
-            'time' => 'required|string',
-            'email_recipients' => 'nullable|string',
-            'format' => 'nullable|string|in:csv,pdf,xlsx',
+            'name' => 'required|string|max:255',
+            'data_source' => 'required|string|in:'.implode(',', array_keys(ReportSourceRegistry::options())),
+            'id' => 'nullable|integer',
         ]);
-
-        try {
-            if (Schema::hasTable('ahg_report_schedule')) {
-                $data = [
-                    'report_id' => $id,
-                    'frequency' => $request->input('frequency'),
-                    'day_of_week' => $request->input('day_of_week'),
-                    'day_of_month' => $request->input('day_of_month'),
-                    'time' => $request->input('time'),
-                    'email_recipients' => $request->input('email_recipients'),
-                    'format' => $request->input('format', 'csv'),
-                    'is_active' => 1,
-                    'updated_at' => now(),
-                ];
-
-                $existing = DB::table('ahg_report_schedule')->where('report_id', $id)->first();
-                if ($existing) {
-                    DB::table('ahg_report_schedule')->where('report_id', $id)->update($data);
-                } else {
-                    $data['created_at'] = now();
-                    DB::table('ahg_report_schedule')->insert($data);
-                }
-            }
-        } catch (\Exception $e) {
-            return redirect()->route('reports.builder.schedule', $id)
-                ->with('error', __('Failed to save schedule: :message', ['message' => $e->getMessage()]));
+        $source = (string) $request->input('data_source');
+        $fields = [
+            'name' => $request->input('name'),
+            'description' => $request->input('description'),
+            'category' => $request->input('category', 'General'),
+            'data_source' => $source,
+            'query_definition' => json_encode($this->runner->normalise($source, $request->input('query_definition', []))),
+            'is_public' => $request->boolean('is_public') ? 1 : 0,
+            'is_shared' => $request->boolean('is_shared') ? 1 : 0,
+            'updated_at' => now(),
+        ];
+        $id = (int) $request->input('id');
+        if ($id) {
+            $this->report($id, true);
+            DB::table('ahg_report')->where('id', $id)->update($fields);
+        } else {
+            $id = DB::table('ahg_report')->insertGetId($fields + ['status' => 'draft', 'created_by' => auth()->id(), 'created_at' => now()]);
         }
 
-        return redirect()->route('reports.builder.schedule', $id)
-            ->with('success', __('Schedule saved.'));
+        return response()->json(['success' => true, 'id' => $id]);
     }
 
-    /**
-     * Get a single report by ID.
-     */
-    private function getReport(int $id): ?object
+    /** Rows of a saved report: {id, page?}. */
+    public function apiData(Request $request)
     {
-        try {
-            if (Schema::hasTable('ahg_report')) {
-                return DB::table('ahg_report')->where('id', $id)->first();
-            }
-        } catch (\Exception $e) {
-            // ignore
+        $request->validate(['id' => 'required|integer', 'page' => 'nullable|integer|min:1']);
+        $report = $this->report((int) $request->input('id'));
+        $source = (string) $report->data_source;
+        abort_unless(ReportSourceRegistry::has($source), 422, 'This report has no data source.');
+        $def = $this->definition($report, $source);
+        $page = (int) $request->input('page', 1);
+
+        return response()->json([
+            'success' => true,
+            'columns' => array_map(fn ($h) => $h['label'], $this->runner->headings($source, $def)),
+            'rows' => $this->runner->page($source, $def, $page, self::PER_PAGE),
+            'total' => $this->runner->count($source, $def),
+            'page' => $page,
+        ]);
+    }
+
+    /** Columns a source offers: key => {label, type}. */
+    public function apiColumns(string $source)
+    {
+        $src = ReportSourceRegistry::get($source);
+        if (! $src) {
+            return response()->json(['success' => false, 'error' => 'Unknown data source'], 404);
         }
-        return null;
+
+        return response()->json([
+            'success' => true,
+            'source' => $source,
+            'columns' => array_map(fn ($c) => ['label' => $c[0], 'type' => $c[2]], $src['columns']),
+            'defaults' => $src['defaults'],
+        ]);
+    }
+
+    // ── internals ───────────────────────────────────────────────────
+
+    private function report(int $id, bool $write = false): object
+    {
+        $report = DB::table('ahg_report')->where('id', $id)->first();
+        abort_if(! $report, 404, 'Report not found');
+        abort_unless($write ? $this->canWrite($report) : $this->canRead($report), 403);
+
+        return $report;
+    }
+
+    private function canWrite(object $report): bool
+    {
+        return AclService::isAdministrator() || $report->created_by === null || (int) $report->created_by === (int) auth()->id();
+    }
+
+    private function canRead(object $report): bool
+    {
+        return $this->canWrite($report) || (int) $report->is_shared === 1 || (int) $report->is_public === 1;
+    }
+
+    private function definition(object $report, string $source): array
+    {
+        return $this->runner->normalise($source, $report->query_definition ?? []);
+    }
+
+    /** @return array{0: array, 1: string, 2: array} [fields, source, definition] */
+    private function validated(Request $request): array
+    {
+        $sources = array_keys(ReportSourceRegistry::options());
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:5000',
+            'category' => 'nullable|string|max:255',
+            'visibility' => 'nullable|in:private,shared,public',
+            'data_source' => 'required|string|in:'.implode(',', $sources),
+        ]);
+        $source = (string) $request->input('data_source');
+        $request->validate([
+            "def.{$source}.columns" => 'required|array|min:1',
+        ], ["def.{$source}.columns.required" => __('Choose at least one column.')]);
+
+        $in = (array) $request->input("def.{$source}", []);
+        $columns = array_values((array) ($in['columns'] ?? []));
+        $position = (array) ($in['position'] ?? []);
+        $order = array_flip($columns);
+        usort($columns, fn ($a, $b) => [(int) ($position[$a] ?? 999), $order[$a]] <=> [(int) ($position[$b] ?? 999), $order[$b]]);
+        $def = $this->runner->normalise($source, [
+            'columns' => $columns,
+            'filters' => array_values((array) ($in['filters'] ?? [])),
+            'sort' => array_values((array) ($in['sort'] ?? [])),
+        ]);
+        $visibility = $request->input('visibility', 'private');
+        $fields = [
+            'name' => $request->input('name'),
+            'description' => $request->input('description'),
+            'category' => $request->input('category') ?: 'General',
+            'is_public' => $visibility === 'public' ? 1 : 0,
+            'is_shared' => $visibility === 'shared' ? 1 : 0,
+        ];
+
+        return [$fields, $source, $def];
+    }
+
+    private function formData(?object $report, string $source, ?array $def): array
+    {
+        $sources = [];
+        foreach (ReportSourceRegistry::options() as $key => [$label, $description]) {
+            $src = ReportSourceRegistry::get($key);
+            $sources[$key] = [
+                'label' => $label,
+                'description' => $description,
+                'columns' => array_map(fn ($c) => ['label' => $c[0], 'type' => $c[2]], $src['columns']),
+                'defaults' => $src['defaults'],
+            ];
+        }
+
+        return [
+            'report' => $report,
+            'source' => $source,
+            'def' => $def,
+            'sources' => $sources,
+            'operators' => ReportRunner::operators(),
+            'categoryOptions' => \AhgCore\Support\DropdownOptions::resolve('report_category', []),
+            'maxFilters' => ReportRunner::MAX_FILTERS,
+            'maxSort' => ReportRunner::MAX_SORT,
+        ];
+    }
+
+    /** Filters and sort in words, for the report page. */
+    private function summary(string $source, array $def): array
+    {
+        $cols = ReportSourceRegistry::get($source)['columns'];
+        $ops = ReportRunner::operators();
+
+        return [
+            'filters' => array_map(fn ($f) => $cols[$f['column']][0].' '.$ops[$f['operator']].(in_array($f['operator'], ['empty', 'not_empty'], true) ? '' : ' "'.$f['value'].'"'), $def['filters']),
+            'sort' => array_map(fn ($s) => $cols[$s['column']][0].' ('.($s['dir'] === 'desc' ? __('descending') : __('ascending')).')', $def['sort']),
+        ];
+    }
+
+    private function notOffered(int $id, string $message)
+    {
+        $this->report($id);
+
+        return redirect()->route('reports.builder.view', $id)->with('info', $message);
     }
 }

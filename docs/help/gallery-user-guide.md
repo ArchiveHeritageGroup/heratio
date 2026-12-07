@@ -72,6 +72,18 @@ The create and edit form offers built-in choice lists for work type, creator rol
 
 The **Display standard** list offers the description standards (Gallery, Museum (CCO), ISAD(G) and so on). A new artwork starts on Gallery, and so does an older one that has none set yet. Your choice is saved with the artwork; tick "Make this selection the new default for existing children" to give every record below it the same standard.
 
+### What the artwork page shows
+
+Everything the add and edit form saves is shown on the artwork page in the matching section: Creator (display) under Creator, Dimensions (display), height, width, depth, weight and dimension notes under Measurements, Medium (display) and Support under Materials / Techniques, culture and school under Creation, subject display, subjects depicted, iconography and named subjects under Subject, edition number, size, state and impression quality under State / Edition, related works in their own section, and the rights statement and location within the repository under Provenance. Signed-in staff also get **Print label** (opens the label page in a new tab) and **Condition reports** in the Actions bar, and **Condition assessment** in the Actions card.
+
+If an artwork is deleted, its condition reports are kept. Opening one shows a note that the record has been deleted.
+
+### Your own fields on the artwork form
+
+An administrator can add fields of the gallery's own, such as "Purchase fund", "Insurance category" or "Catalogue raisonne number", at **Admin > Custom Fields** with the entity type **Gallery artwork**. They appear in an **Additional fields** section at the bottom of the add and edit form and in an **Additional fields** panel on the artwork page. Text, multi-line text, number, date, yes/no, URL, dropdown and multi-select fields are available; dropdown values come from the Dropdown Manager. Values are saved with the artwork, kept when other fields are edited, and the Artwork Template never hides them. A field marked required must be filled in before the artwork saves. See the Custom Fields user guide for the details.
+
+When a save is refused because the template's required fields are empty, the form opens every section that holds one of the missing fields, so you can see and fill them without hunting through closed sections.
+
 ### Manage artists
 
 - List: **/gallery/artists** (public), with search and sort (Name, Date modified, Nationality). Only active artists are shown by default.
@@ -156,6 +168,17 @@ php artisan gallery:seed-demo
 ```
 
 It loads a set of sample images shipped under `docs/` as published gallery items. Options include `--source=<dir>`, `--force` (re-seed existing) and `--dry-run`.
+
+## Importing artworks from a spreadsheet
+
+A collection kept in Excel can be loaded in one go with the Data Ingest wizard (**Admin -> Ingestion Manager**, URL `/ingest`):
+
+1. On the Ingestion Manager open **Gallery / museum** and download the gallery template (Excel or CSV). It has the columns Object number, Title, Artist / creator, Creator role, Date, Earliest date, Latest date, Medium, Support, Dimensions, Work type, Credit line, Location, Description, Value and Value currency; the Excel file also has a Notes sheet with the rules and a fictional example row. More columns can be added, for example Place made, Techniques, Inscriptions, Signature, Style, Provenance, Condition, Exhibition history or Valuation date. Your own spreadsheet works too: common headings such as Accession number, Artist, Medium, Size or Insurance value are recognised.
+2. Start a **New Ingest** with **Sector** Gallery and standard CCO, choose the repository and whether the artworks are saved as draft or published.
+3. Upload the .xlsx or .csv file, check the column mapping, then **Validate**. Every row needs a title and an object number not used elsewhere; dates are YYYY, YYYY-MM or YYYY-MM-DD; a value must be a number. Problems are listed per row and those rows are not imported.
+4. **Preview** and **Commit**.
+
+Each row becomes a gallery artwork exactly as if it had been typed into **Add artwork**: the artist is linked to the authority record with that name (a new one is created when there is none), the date and date range become the creation date, a value becomes the artwork's current valuation, and a work type that names an object template (painting, sculpture, photograph, print, ...) selects that template. Imported artworks are edited and deleted like any other. The full column list is in the Data Ingest help under "Gallery and museum spreadsheets".
 
 ## Configuration
 

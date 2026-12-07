@@ -19,30 +19,27 @@
       <strong>{{ __('The following rights will be removed:') }}</strong>
       <ul class="mb-0 mt-2">
         @if(($currentRights->rights_statement ?? null))
-          <li><i class="fas fa-balance-scale me-1"></i>{{ __('Rights Statement:') }} {{ $currentRights->rights_statement->name ?? '' }}</li>
+          <li><i class="fas fa-balance-scale me-1"></i>{{ __('Rights Statement:') }} {{ $currentRights->rights_statement }}</li>
         @endif
         @if(($currentRights->cc_license ?? null))
-          <li><i class="fab fa-creative-commons me-1"></i>{{ __('Creative Commons License:') }} {{ $currentRights->cc_license->name ?? '' }}</li>
-        @endif
-        @if(!empty($currentRights->tk_labels ?? []))
-          <li><i class="fas fa-hand-holding-heart me-1"></i>{{ __('Traditional Knowledge Labels:') }} {{ implode(', ', $currentRights->tk_labels ?? []) }}</li>
+          <li><i class="fab fa-creative-commons me-1"></i>{{ __('Creative Commons License:') }} {{ $currentRights->cc_license }}</li>
         @endif
         @if(($currentRights->rights_holder ?? null))
-          <li><i class="fas fa-user me-1"></i>{{ __('Rights Holder:') }} {{ $currentRights->rights_holder->name ?? '' }}</li>
+          <li><i class="fas fa-user me-1"></i>{{ __('Rights Holder:') }} {{ $currentRights->rights_holder }}</li>
         @endif
-        @if(!($currentRights->rights_statement ?? null) && !($currentRights->cc_license ?? null) && empty($currentRights->tk_labels ?? []) && !($currentRights->rights_holder ?? null))
+        @if(!($currentRights->rights_statement ?? null) && !($currentRights->cc_license ?? null) && !($currentRights->rights_holder ?? null))
           <li class="text-muted"><em>{{ __('No extended rights currently assigned') }}</em></li>
         @endif
       </ul>
     </div>
 
-    <p class="text-muted small">{{ __('Note: This action will not affect embargoes. Use the embargo management to lift embargoes.') }}</p>
+    <p class="text-muted small">{{ __('Note: This action removes every rights record of this record. Embargoes and Traditional Knowledge labels are not affected; manage them on their own pages.') }}</p>
 
     <form method="post" action="{{ route('extended-rights.clear.store', $resource->slug ?? '') }}">
       @csrf
       <div class="d-flex gap-2">
         <button type="submit" class="btn atom-btn-outline-danger"><i class="fas fa-eraser me-2"></i>{{ __('Yes, clear all rights') }}</button>
-        <a href="{{ url()->previous() }}" class="btn atom-btn-outline-light"><i class="fas fa-times me-2"></i>{{ __('Cancel') }}</a>
+        <a href="{{ route('extended-rights.view', $resource->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-times me-2"></i>{{ __('Cancel') }}</a>
       </div>
     </form>
   </div>

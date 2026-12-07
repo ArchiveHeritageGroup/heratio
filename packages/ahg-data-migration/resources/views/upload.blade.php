@@ -117,7 +117,7 @@
         </div>
 
         <div class="alert alert-info small py-2 mb-4">
-          <i class="fas fa-info-circle me-1"></i>{{ __('This wizard imports the rows of a CSV or Excel file with a header row, mapped column by column, as archival descriptions, accessions, authority records or repositories. To import library, museum, gallery or digital-asset records, or files with digital objects, use the') }}
+          <i class="fas fa-info-circle me-1"></i>{{ __('This wizard imports the rows of a CSV or Excel file with a header row, mapped column by column, as archival descriptions, accessions, authority records or repositories. To import gallery artworks or museum objects from a CSV or Excel file (with artist, medium, dimensions and dates), or files with digital objects, use the') }}
           <a href="{{ route('ingest.index') }}">{{ __('Ingest wizard') }}</a>.
         </div>
 

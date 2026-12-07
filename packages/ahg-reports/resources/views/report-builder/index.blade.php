@@ -10,15 +10,18 @@
       <h1><i class="fas fa-wrench me-2"></i>{{ __('Report Builder') }}</h1>
       <div>
         <a href="{{ route('reports.builder.create') }}" class="btn atom-btn-white btn-sm"><i class="fas fa-plus me-1"></i>{{ __('Create New Report') }}</a>
-        <a href="{{ route('reports.builder.templates') }}" class="btn atom-btn-white btn-sm ms-1"><i class="fas fa-copy me-1"></i>{{ __('From Template') }}</a>
       </div>
     </div>
+
+    @foreach(['success' => 'success', 'error' => 'danger', 'info' => 'info'] as $key => $class)
+      @if(session($key))<div class="alert alert-{{ $class }}">{{ session($key) }}</div>@endif
+    @endforeach
 
 {{-- Stats --}}
     <div class="row mb-4">
       <div class="col-md-3"><div class="card bg-primary text-white"><div class="card-body"><h6 class="mb-0 text-white-50">{{ __('Total Reports') }}</h6><h2 class="mb-0">{{ $statistics['total_reports'] ?? 0 }}</h2></div></div></div>
       @foreach(array_slice($statistics['by_source'] ?? [], 0, 3) as $source => $count)
-      <div class="col-md-3"><div class="card bg-{{ ['success','info','warning'][$loop->index % 3] }} text-white"><div class="card-body"><h6 class="mb-0 text-white-50">{{ ucfirst($source) }}</h6><h2 class="mb-0">{{ $count }}</h2></div></div></div>
+      <div class="col-md-3"><div class="card bg-{{ ['success','info','warning'][$loop->index % 3] }} text-white"><div class="card-body"><h6 class="mb-0 text-white-50">{{ $labels[$source] ?? ucfirst(str_replace('_', ' ', $source)) }}</h6><h2 class="mb-0">{{ $count }}</h2></div></div></div>
       @endforeach
     </div>
 
@@ -44,10 +47,10 @@
             <tr class="report-row">
               <td class="text-center"><i class="fas fa-file-alt text-muted"></i></td>
               <td>
-                <a href="{{ route('reports.builder.preview', $report->id) }}" class="fw-bold text-decoration-none">{{ $report->name }}</a>
+                <a href="{{ route('reports.builder.view', $report->id) }}" class="fw-bold text-decoration-none">{{ $report->name }}</a>
                 @if($report->description)<br><small class="text-muted">{{ Str::limit($report->description, 80) }}</small>@endif
               </td>
-              <td><span class="badge bg-light text-dark">{{ ucfirst($report->data_source ?? '') }}</span></td>
+              <td><span class="badge bg-light text-dark">{{ $labels[$report->data_source ?? ''] ?? ucfirst(str_replace('_', ' ', $report->data_source ?? '')) }}</span></td>
               <td>
                 @php $statusClass = ['draft'=>'bg-secondary','in_review'=>'bg-warning text-dark','approved'=>'bg-info','published'=>'bg-success','archived'=>'bg-dark'][$report->status ?? 'draft'] ?? 'bg-secondary'; @endphp
                 <span class="badge {{ $statusClass }}">{{ ucfirst(str_replace('_',' ',$report->status ?? 'draft')) }}</span>
@@ -60,7 +63,7 @@
               <td><small class="text-muted">{{ isset($report->updated_at) ? \Carbon\Carbon::parse($report->updated_at)->format('Y-m-d H:i') : '-' }}</small></td>
               <td>
                 <div class="btn-group btn-group-sm">
-                  <a href="{{ route('reports.builder.preview', $report->id) }}" class="btn btn-outline-primary" title="{{ __('View') }}"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>
+                  <a href="{{ route('reports.builder.view', $report->id) }}" class="btn btn-outline-primary" title="{{ __('View') }}"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>
                   <a href="{{ route('reports.builder.edit', $report->id) }}" class="btn btn-outline-secondary" title="{{ __('Edit') }}"><i class="fas fa-pencil-alt me-1"></i>{{ __('Edit') }}</a>
                 </div>
               </td>

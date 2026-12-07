@@ -63,15 +63,18 @@
     @foreach ($labels as $label)
       <div class="label-cell">
         @if ($showTitle)
-          <div class="l-title mb-1">{{ e($label['title'] ?: $label['slug']) }}</div>
+          <div class="l-title mb-1">{{ $label['title'] ?: $label['slug'] }}</div>
+        @endif
+        @if ($showIdentifier && !empty($label['identifier']) && !($showBarcode && $label['identifier'] === $label['barcodeData']))
+          <div class="l-repo mb-1">{{ $label['identifier'] }}</div>
         @endif
         @if ($showRepo && !empty($label['repository']))
-          <div class="l-repo mb-1">{{ e($label['repository']) }}</div>
+          <div class="l-repo mb-1">{{ $label['repository'] }}</div>
         @endif
         @if ($showBarcode && !empty($label['barcodeData']))
           <div class="mb-1">
-            <img class="barcode-img" src="https://barcodeapi.org/api/128/{{ rawurlencode($label['barcodeData']) }}" alt="{{ __('Barcode') }}">
-            <div style="font-size: {{ max(5, $fontPt - 3) }}pt;">{{ e($label['barcodeData']) }}</div>
+            @if ($label['barcodeImg'])<img class="barcode-img" src="{{ $label['barcodeImg'] }}" alt="{{ __('Barcode') }}">@endif
+            <div style="font-size: {{ max(5, $fontPt - 3) }}pt;">{{ $label['barcodeData'] }}</div>
           </div>
         @endif
         @if ($showQr)

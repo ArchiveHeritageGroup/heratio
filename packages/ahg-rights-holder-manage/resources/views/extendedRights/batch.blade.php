@@ -140,9 +140,18 @@
         <div class="col-md-6 mb-3">
           <label for="embargo_type" class="form-label">{{ __('Embargo Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
           <select name="embargo_type" id="embargo_type" class="form-select">
-            <option value="full">{{ __('Full (no access)') }}</option>
-            <option value="metadata_only">{{ __('Metadata only') }}</option>
-            <option value="thumbnail_only">{{ __('Thumbnail only') }}</option>
+            @foreach($formOptions['embargo_type_options'] as $value => $label)
+              <option value="{{ $value }}">{{ __($label) }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="embargo_reason" class="form-label">{{ __('Reason') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+          <select name="embargo_reason" id="embargo_reason" class="form-select">
+            <option value="">{{ __('-- Select --') }}</option>
+            @foreach($formOptions['embargo_reason_options'] as $value => $label)
+              <option value="{{ $value }}">{{ __($label) }}</option>
+            @endforeach
           </select>
         </div>
         <div class="col-md-6 mb-3">

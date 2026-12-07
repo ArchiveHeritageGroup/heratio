@@ -2,7 +2,10 @@
 @section('title', __('Storage containers'))
 @section('content')
 <div class="container-fluid">
-  <h1 class="h4 mb-3"><i class="fas fa-box me-2"></i>{{ __('Storage containers') }}</h1>
+  <div class="d-flex align-items-center mb-3">
+    <h1 class="h4 mb-0 me-3"><i class="fas fa-box me-2"></i>{{ __('Storage containers') }}</h1>
+    <a href="{{ route('ahglabel.scan') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-qrcode me-1"></i>{{ __('Scan') }}</a>
+  </div>
 
   @if($containers->isEmpty())
     <div class="alert alert-info">{{ __('No storage containers recorded.') }}</div>
@@ -34,7 +37,7 @@
       </table>
     </div>
     <button type="submit" class="btn atom-btn-secondary btn-sm">
-      <i class="fas fa-qrcode me-1"></i>{{ __('Print labels with QR for selected') }}
+      <i class="fas fa-qrcode me-1"></i>{{ __('Print labels (barcode and QR) for selected') }}
     </button>
   </form>
   @endif

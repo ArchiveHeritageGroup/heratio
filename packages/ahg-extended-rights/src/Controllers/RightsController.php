@@ -61,10 +61,12 @@ class RightsController extends Controller
         $tkLabels = $this->service->getTkLabelsForObject($resource->id);
         $orphanWork = $this->service->getOrphanWork($resource->id);
         $accessCheck = $this->service->checkAccess($resource->id, auth()->id());
-        $canEdit = auth()->check() && (auth()->user()->is_admin ?? false);
+        $canEdit = \AhgCore\Services\AclService::check($resource, 'update');
+        $canDelete = \AhgCore\Services\AclService::check($resource, 'delete');
+        $formOptions = $this->service->getFormOptions();
 
         return view('ahg-extended-rights::rights.index', compact(
-            'resource', 'rights', 'embargo', 'tkLabels', 'orphanWork', 'accessCheck', 'canEdit'
+            'resource', 'rights', 'embargo', 'tkLabels', 'orphanWork', 'accessCheck', 'canEdit', 'canDelete', 'formOptions'
         ));
     }
 
@@ -77,8 +79,9 @@ class RightsController extends Controller
         $formOptions = $this->service->getFormOptions();
         $isNew = true;
         $right = null;
+        $selectedTk = \AhgExtendedRights\Services\TkLabelResolver::legacyIdsForObject($resource->id);
 
-        return view('ahg-extended-rights::rights.edit', compact('resource', 'formOptions', 'isNew', 'right'));
+        return view('ahg-extended-rights::rights.edit', compact('resource', 'formOptions', 'isNew', 'right', 'selectedTk'));
     }
 
     /**
@@ -87,16 +90,12 @@ class RightsController extends Controller
     public function edit(string $slug, int $id)
     {
         $resource = $this->resolveResource($slug);
-        $right = $this->service->getRightsRecord($id);
-
-        if (!$right || $right->object_id !== $resource->id) {
-            abort(404);
-        }
-
+        $right = $this->recordOf($resource, $id);
         $formOptions = $this->service->getFormOptions();
         $isNew = false;
+        $selectedTk = \AhgExtendedRights\Services\TkLabelResolver::legacyIdsForObject($resource->id);
 
-        return view('ahg-extended-rights::rights.edit', compact('resource', 'formOptions', 'isNew', 'right'));
+        return view('ahg-extended-rights::rights.edit', compact('resource', 'formOptions', 'isNew', 'right', 'selectedTk'));
     }
 
     /**
@@ -105,42 +104,56 @@ class RightsController extends Controller
     public function store(Request $request, string $slug, ?int $id = null)
     {
         $resource = $this->resolveResource($slug);
+        if ($id) {
+            // The record must belong to the object in the URL (else 404).
+            $this->recordOf($resource, $id);
+        }
 
+        $opts = $this->service->getFormOptions();
         $request->validate([
-            'basis' => 'required|string',
+            'basis' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($opts['basis_options']))],
+            'copyright_status' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys($opts['copyright_status_options']))],
+            'rights_statement_id' => 'nullable|integer|exists:rights_statement,id',
+            'cc_license_id' => 'nullable|integer|exists:rights_cc_license,id',
+            'copyright_holder_actor_id' => 'nullable|integer|exists:actor,id',
+            'copyright_jurisdiction' => 'nullable|string|max:10',
+            'statute_jurisdiction' => 'nullable|string|max:10',
+            'copyright_holder' => 'nullable|string|max:255',
+            'rights_holder_uri' => 'nullable|url|max:500',
+            'donor_name' => 'nullable|string|max:255',
+            'policy_identifier' => 'nullable|string|max:100',
+            'license_identifier' => 'nullable|string|max:255',
+            'statute_citation' => 'nullable|string|max:255',
+            'copyright_status_date' => 'nullable|date',
+            'statute_determination_date' => 'nullable|date',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'tk_label_ids' => 'nullable|array',
+            'tk_label_ids.*' => 'integer',
+            'acts' => 'nullable|array',
+            'acts.*' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys($opts['act_options']))],
+            'restrictions.*' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys($opts['restriction_options']))],
         ]);
 
+        // only() returns just the fields the form sent, so a field this form
+        // does not carry keeps its stored value.
         $data = $request->only([
-            'basis', 'basis_note', 'rights_statement_id', 'copyright_status',
+            'basis', 'rights_statement_id', 'copyright_status',
             'copyright_jurisdiction', 'copyright_status_date', 'copyright_holder',
-            'copyright_expiry_date', 'copyright_note', 'license_type', 'cc_license_id',
-            'license_identifier', 'license_terms', 'license_url', 'license_note',
+            'copyright_holder_actor_id', 'rights_holder_uri', 'copyright_note', 'cc_license_id',
+            'license_identifier', 'license_terms', 'license_note',
             'statute_jurisdiction', 'statute_citation', 'statute_determination_date',
-            'statute_note', 'donor_name', 'policy_identifier', 'start_date', 'end_date',
-            'rights_holder_name', 'rights_note',
+            'statute_note', 'donor_name', 'donor_note', 'policy_identifier', 'policy_note',
+            'start_date', 'end_date', 'end_date_open', 'rights_note', 'restriction_note',
         ]);
         $data['id'] = $id;
         $data['object_id'] = $resource->id;
-        $data['end_date_open'] = $request->has('end_date_open') ? 1 : 0;
-
-        // Process granted rights
-        $grantedRights = [];
-        $acts = $request->input('acts', []);
-        $restrictions = $request->input('restrictions', []);
-        $restrictionReasons = $request->input('restriction_reasons', []);
-
-        if (is_array($acts)) {
-            foreach ($acts as $i => $act) {
-                if (!empty($act)) {
-                    $grantedRights[] = [
-                        'act' => $act,
-                        'restriction' => $restrictions[$i] ?? 'allow',
-                        'restriction_reason' => $restrictionReasons[$i] ?? null,
-                    ];
-                }
-            }
+        if ($request->has('acts')) {
+            $data['granted_rights'] = $this->grantsFromForm($request);
         }
-        $data['granted_rights'] = $grantedRights;
+        if ($request->boolean('tk_labels_present')) {
+            $data['tk_label_ids'] = $request->input('tk_label_ids', []);
+        }
 
         $this->service->saveRightsRecord($data);
 
@@ -153,6 +166,7 @@ class RightsController extends Controller
     public function delete(Request $request, string $slug, int $id)
     {
         $resource = $this->resolveResource($slug);
+        $this->recordOf($resource, $id);
         $this->service->deleteRightsRecord($id);
 
         return redirect()->route('ext-rights.index', $slug)->with('success', __('Rights record deleted.'));
@@ -177,10 +191,14 @@ class RightsController extends Controller
     {
         $resource = $this->resolveResource($slug);
 
+        $opts = $this->service->getFormOptions();
+        $current = $this->service->getEmbargo($resource->id);
         $request->validate([
-            'embargo_type' => 'required|string',
-            'reason' => 'required|string',
+            'embargo_type' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_type_options']))],
+            // A reason stored before the list existed may be kept as it is.
+            'reason' => ['required', 'string', \Illuminate\Validation\Rule::in(array_merge(array_keys($opts['embargo_reason_options']), array_filter([$current->reason ?? null])))],
             'start_date' => 'required|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
         ]);
 
         $data = $request->only([
@@ -190,9 +208,8 @@ class RightsController extends Controller
         $data['object_id'] = $resource->id;
         $data['auto_release'] = $request->has('auto_release') ? 1 : 0;
 
-        $embargo = $this->service->getEmbargo($resource->id);
-        if ($embargo) {
-            $this->service->updateEmbargo($embargo->id, $data);
+        if ($current) {
+            $this->service->updateEmbargo($current->id, $data);
         } else {
             $this->service->createEmbargo($data);
         }
@@ -205,6 +222,11 @@ class RightsController extends Controller
      */
     public function releaseEmbargo(Request $request, string $slug, int $id)
     {
+        $resource = $this->resolveResource($slug);
+        $embargo = $this->service->getEmbargoById($id);
+        if (! $embargo || (int) $embargo->object_id !== (int) $resource->id) {
+            abort(404);
+        }
         $this->service->liftEmbargo($id);
         return redirect()->route('ext-rights.index', $slug)->with('success', __('Embargo released.'));
     }
@@ -270,6 +292,32 @@ class RightsController extends Controller
             'embargoed' => $embargo !== null,
             'embargo' => $embargo,
         ]);
+    }
+
+    /** The rights record $id of this object, or 404 (also for another object's record). */
+    protected function recordOf(object $resource, int $id): object
+    {
+        $right = $this->service->getRightsRecord($id);
+        if (! $right || (int) $right->object_id !== (int) $resource->id) {
+            abort(404);
+        }
+
+        return $right;
+    }
+
+    /** Parallel acts[] / restrictions[] / restriction_reasons[] rows; empty acts skipped. */
+    protected function grantsFromForm(Request $request): array
+    {
+        $restrictions = (array) $request->input('restrictions', []);
+        $reasons = (array) $request->input('restriction_reasons', []);
+        $grants = [];
+        foreach ((array) $request->input('acts', []) as $i => $act) {
+            if (! empty($act)) {
+                $grants[] = ['act' => $act, 'restriction' => $restrictions[$i] ?? 'allow', 'restriction_reason' => $reasons[$i] ?? null];
+            }
+        }
+
+        return $grants;
     }
 
     /**

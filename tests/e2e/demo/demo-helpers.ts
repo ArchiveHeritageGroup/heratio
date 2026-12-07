@@ -38,16 +38,35 @@ export async function narrate(page: Page, text: string, holdMs?: number): Promis
  * optional `displayName` is the human title the final mp4/wav is saved under
  * (e.g. "Archival Description with digital object").
  */
-export async function fillFields(page: Page, fields: Record<string, string>): Promise<void> {
+export async function fillFields(page: Page, fields: Record<string, string>): Promise<string[]> {
+  const missed: string[] = [];
   for (const [name, val] of Object.entries(fields)) {
-    const loc = page.locator(`[name="${name}"]`).first();
-    if ((await loc.count()) === 0) continue;
+    // Prefer the visible match: chrome forms (feedback panel) reuse names like 'remarks'.
+    let loc = page.locator(`[name="${name}"]:visible`).first();
+    if ((await loc.count()) === 0) loc = page.locator(`[name="${name}"]`).first();
+    if ((await loc.count()) === 0) { missed.push(`${name} (not on the form)`); continue; }
     const tag = await loc.evaluate((el) => el.tagName.toLowerCase()).catch(() => '');
     try {
-      if (tag === 'select') await page.selectOption(`[name="${name}"]`, { index: 1 });
-      else await loc.fill(val);
-    } catch { /* optional / not interactable - skip */ }
+      // Some inputs are readonly until focused (an anti-autofill trick:
+      // readonly onfocus="this.removeAttribute('readonly')"); fill() waits for
+      // an editable element, so focus it first.
+      if (await loc.evaluate((el: HTMLInputElement) => el.readOnly && el.hasAttribute('onfocus')).catch(() => false)) {
+        await loc.focus().catch(() => {});
+      }
+      if (tag === 'select') await loc.selectOption(val ? val : { index: 1 }, { timeout: 5000 })
+        .catch(() => loc.selectOption({ index: 1 }, { timeout: 5000 }));
+      else await loc.fill(val, { timeout: 5000 });
+    } catch (e) {
+      // Not interactable (collapsed area, hidden by a template): say so, so a
+      // later "required field missing" refusal can be traced to this fill.
+      missed.push(`${name} (${String((e as Error).message).split('\n')[0].slice(0, 80)})`);
+    }
   }
+  if (missed.length) {
+    console.warn(`[demo] fillFields could not fill: ${missed.join('; ')}`);
+    test.info().annotations.push({ type: 'unfilled-fields', description: missed.join('; ') });
+  }
+  return missed;
 }
 
 /**
@@ -144,12 +163,29 @@ export async function expandAccordion(page: Page, targetId: string): Promise<voi
 
 /** Expand every collapsed Bootstrap accordion on the page (unknown area ids). */
 export async function expandAll(page: Page): Promise<void> {
-  const toggles = page.locator('[data-bs-target^="#"][aria-expanded="false"]');
-  const n = await toggles.count();
-  for (let i = 0; i < n; i++) {
-    await toggles.nth(i).click().catch(() => {});
+  // The CCO forms (museum, gallery) are one-open-at-a-time accordions: every
+  // area carries data-bs-parent, so clicking each toggle in turn closed the
+  // one before and left only the last area open, with the fields of the
+  // others at zero size (fill() then throws). Drop the parent link first so
+  // every area stays open.
+  await page.evaluate(() =>
+    document.querySelectorAll('.collapse[data-bs-parent]').forEach((el) => el.removeAttribute('data-bs-parent'))
+  ).catch(() => {});
+  // Snapshot the handles: a live locator re-indexes as each toggle opens.
+  // Toggles without aria-expanded (the DAM IPTC card headers) count too: a
+  // toggle is closed when its target collapse is not shown.
+  const toggles = await page.locator('[data-bs-toggle="collapse"][data-bs-target^="#"], [data-bs-target^="#"][aria-expanded="false"]').elementHandles();
+  for (const t of toggles) {
+    const closed = await t.evaluate((el) => {
+      const target = document.querySelector(el.getAttribute('data-bs-target') || '');
+      return !!target && target.classList.contains('collapse') && !target.classList.contains('show');
+    }).catch(() => false);
+    if (!closed) continue;
+    // Areas a CCO template hides (display:none) cannot be clicked; skip them.
+    if (!(await t.isVisible().catch(() => false))) continue;
+    await t.click({ timeout: 3000 }).catch(() => {});
   }
-  if (n) await page.waitForTimeout(600);
+  if (toggles.length) await page.waitForTimeout(600);
 }
 
 /**

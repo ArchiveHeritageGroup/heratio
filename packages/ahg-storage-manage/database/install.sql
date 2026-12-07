@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS ahg_storage_location (
     location_type   VARCHAR(50) DEFAULT NULL COMMENT 'ahg_dropdown taxonomy storage_location_type',
     parent_id       BIGINT UNSIGNED DEFAULT NULL,
     capacity_value  DECIMAL(10,2) DEFAULT NULL,
-    capacity_unit   VARCHAR(50) DEFAULT NULL COMMENT 'ahg_dropdown taxonomy capacity_unit',
+    capacity_unit   VARCHAR(50) DEFAULT NULL COMMENT 'ahg_dropdown taxonomy storage_capacity_unit',
     notes           TEXT,
     level           INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'depth in the tree; 0 is a root location',
     created_at      TIMESTAMP NULL,

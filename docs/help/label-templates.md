@@ -27,6 +27,8 @@ When you batch-print labels, the selected template (or the default) drives the p
 
 ## Notes
 
+- The default template also sets the starting choices on the single label page (`/label/{record}`): which parts show, the barcode source and the QR target. A barcode assigned to a record always wins over the template's barcode source, because it is the code scanners know the record by. See [Barcodes, labels and scanning](/help/article/barcode-user-guide).
+
 - Marking a template as **Default** automatically clears the default flag on the others (only one default at a time).
 - Templates are additive presets - editing or deleting one never changes already-printed output.
 

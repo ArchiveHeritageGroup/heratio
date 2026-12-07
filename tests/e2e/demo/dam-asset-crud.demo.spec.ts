@@ -5,7 +5,7 @@
  * fields, then views, edits and deletes it. Non-prod only.
  */
 import { test, expect } from '@playwright/test';
-import { HERATIO_URL, isProd, ensureLoggedIn, fillFields, startNarration, narrate, writeNarration } from './demo-helpers';
+import { HERATIO_URL, isProd, ensureLoggedIn, fillFields, expandAll, startNarration, narrate, writeNarration } from './demo-helpers';
 
 const NAME = 'dam-asset-crud';
 
@@ -41,12 +41,13 @@ test.describe('Demo: Digital Asset (DAM) - full CRUD (complete record)', () => {
         asset_type: '',
         extent_and_medium: 'One digital image, JPEG',
         genre: 'Photograph',
-        remarks: 'A demonstration digital asset created by the walkthrough.',
+        scope_and_content: 'A demonstration digital asset created by the walkthrough.',
       });
     });
 
     await test.step('Complete the IPTC and rights fields', async () => {
       await narrate(page, 'Then the IPTC and rights metadata: caption, creator, copyright, and location.', 5200);
+      await expandAll(page); // the IPTC areas start collapsed
       await fillFields(page, {
         iptc_caption: 'Demonstration image for the Heratio walkthrough.',
         iptc_creator: 'Heratio Demo',

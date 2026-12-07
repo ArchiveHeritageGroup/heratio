@@ -89,6 +89,37 @@ TK Labels are designed by indigenous communities to indicate cultural protocols 
 
 ---
 
+## Working with Rights on a Record
+
+For a record (an artwork, an object or a description) open `/<record-slug>/ext-rights`, or the rights summary at `/extended-rights/<record-slug>/view` and choose **Edit** (it opens the record's main rights record, or a new one when there is none). The rights page lists every rights record the item has, with its basis, statement or licence, holder and dates. From there you can **Add rights**, edit or delete a record, add or edit the **embargo**, and manage **TK labels**. **Back to record** returns you to the item.
+
+The rights form keeps everything on one page:
+
+- **Basis** (required), **Rights Statement** and, depending on the basis, the copyright, licence, statute, donor or policy fields. The Creative Commons licence sits in the licence section.
+- **Rights holder**: pick a rights holder or donor record, type a name, or both. If you pick a record and leave the name empty, the record's name is used. The **Rights holder URI** (VIAF, ORCID, Wikidata) is stored with it.
+- **Start date** and **End date**; tick **Open** when the rights have no end date.
+- **Rights note** and **Usage conditions**.
+- **Traditional Knowledge and Biocultural labels**: tick the labels that apply. Labels belong to the item, not to one rights record, so deleting a rights record keeps them.
+- **Act / Granted rights**: what may be done (render, replicate, publish and so on), allowed or not, with a reason.
+
+Saving changes only the fields on the form. Values entered elsewhere (an import, the batch screen, the record page's short form) stay as they are, and the basis is never reset behind your back.
+
+The embargo form stores the **reason** (from the list) separately from the **public note** visitors see and the **internal note** staff see. Review dates and notification lists set elsewhere are kept when you save.
+
+All the lists on these forms (basis, copyright status, acts, restriction, embargo type and embargo reason) come from the Dropdown Manager (Admin > Dropdowns: `rights_basis`, `copyright_status`, `act_type`, `restriction_type`, `embargo_type`, `embargo_reason`). Add or rename a value there and the forms follow.
+
+A rights record can only be opened, changed or deleted through the record it belongs to. A link that pairs one record's address with another record's rights number gives "not found".
+
+### Batch Rights
+
+**Admin > Extended Rights > Batch** (`/ext-rights-admin/batch`) applies one action to many items. Enter the record IDs one per line or separated by commas, then choose:
+
+- **Assign Rights**: sets the rights statement, Creative Commons licence, rights holder, copyright notice and TK labels. Items that already have rights are skipped unless **Overwrite existing rights** is ticked; an overwrite changes only the fields you filled in.
+- **Apply Embargo**: adds an embargo of the chosen type and reason, from today to the end date (or with no end date). Items already under embargo are skipped unless overwrite is ticked.
+- **Clear Rights**: removes the items' rights records. Embargoes and TK labels are not touched.
+
+The message after the run says how many items were processed and how many were skipped.
+
 ## Retention and Disposal
 
 Retention schedules and disposal now live in one place: **Records Management** (Admin > Records Management, `/admin/records`). Extended Rights no longer keeps its own retention schedules, record assignments or disposal approvals.

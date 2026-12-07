@@ -112,6 +112,21 @@
                             @endforeach
                         </select>
                     </div>
+
+                    @php
+                        $pubVal = json_decode((string) ($session->config ?? ''), true)['publication_status'] ?? 'draft';
+                        $mayPublish = \AhgCore\Services\AclService::hasPermission(auth()->id(), 'publish');
+                    @endphp
+                    <div class="mb-3">
+                        <label for="publication_status" class="form-label">{{ __('Publication status of the imported records') }}</label>
+                        <select class="form-select" id="publication_status" name="publication_status">
+                            <option value="draft" @selected($pubVal !== 'published')>{{ __('Draft (staff only)') }}</option>
+                            @if($mayPublish)
+                                <option value="published" @selected($pubVal === 'published')>{{ __('Published (visible to the public)') }}</option>
+                            @endif
+                        </select>
+                        <small class="text-muted">{{ __('Gallery and museum imports create gallery artworks or museum objects with their artist, medium, dimensions and dates, as the editor does.') }}</small>
+                    </div>
                 </div>
             </div>
 

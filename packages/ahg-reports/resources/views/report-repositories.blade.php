@@ -103,8 +103,8 @@
         <tr>
           <td>@if($item->identifier)<a href="{{ url('/repository/' . $item->id) }}">{{ $item->identifier }}</a>@else - @endif</td>
           <td>{{ $item->authorized_form_of_name ?? '-' }}</td>
-          <td>{{ $item->desc_status_id ?? '-' }}</td>
-          <td>{{ $item->desc_detail_id ?? '-' }}</td>
+          <td>{{ $item->desc_status ?? '-' }}</td>
+          <td>{{ $item->desc_detail ?? '-' }}</td>
           <td>{{ $item->desc_identifier ?? '-' }}</td>
           <td>{{ $item->geocultural_context ?? '-' }}</td>
           <td>{{ $item->collecting_policies ?? '-' }}</td>

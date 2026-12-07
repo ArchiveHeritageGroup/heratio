@@ -11,16 +11,25 @@
 @endsection
 
 @section('content')
-  @auth
-  <div class="mb-3">
+  @if(session('success'))
+    <div class="alert alert-success">{{ session('success') }}</div>
+  @endif
+  <div class="mb-3 d-flex flex-wrap gap-2">
+    <a href="{{ url('/' . $resource->slug) }}" class="btn btn-outline-secondary">
+      <i class="fas fa-arrow-left me-1"></i>{{ __('Back to record') }}
+    </a>
+    @if($canEdit)
     <a href="{{ route('ext-rights.add', $resource->slug) }}" class="btn btn-primary">
       <i class="fas fa-plus me-1"></i>{{ __('Add rights') }}
     </a>
     <a href="{{ route('ext-rights.edit-embargo', $resource->slug) }}" class="btn btn-outline-warning">
-      <i class="fas fa-clock me-1"></i>{{ __('Add Embargo') }}
+      <i class="fas fa-clock me-1"></i>{{ $embargo ? __('Edit embargo') : __('Add embargo') }}
     </a>
+    <a href="{{ route('ext-rights.tk-labels', $resource->slug) }}" class="btn btn-outline-secondary">
+      <i class="fas fa-tags me-1"></i>{{ __('TK labels') }}
+    </a>
+    @endif
   </div>
-  @endauth
 
   {{-- Access Status Summary --}}
   <div class="card mb-4 border-{{ ($accessCheck['accessible'] ?? true) ? 'success' : 'warning' }}">
@@ -82,10 +91,10 @@
     <div class="card-body">
       <dl class="row mb-0">
         <dt class="col-sm-3">{{ __('Type') }}</dt>
-        <dd class="col-sm-9">{{ ucfirst(str_replace('_', ' ', $embargo->embargo_type ?? '')) }}</dd>
+        <dd class="col-sm-9">{{ $formOptions['embargo_type_options'][$embargo->embargo_type] ?? ucfirst(str_replace('_', ' ', $embargo->embargo_type ?? '')) }}</dd>
 
         <dt class="col-sm-3">{{ __('Reason') }}</dt>
-        <dd class="col-sm-9">{{ ucfirst(str_replace('_', ' ', $embargo->reason ?? '')) }}</dd>
+        <dd class="col-sm-9">{{ $formOptions['embargo_reason_options'][$embargo->reason] ?? ($embargo->reason ?: '-') }}</dd>
 
         <dt class="col-sm-3">{{ __('Start Date') }}</dt>
         <dd class="col-sm-9">{{ $embargo->start_date ? \Carbon\Carbon::parse($embargo->start_date)->format('j F Y') : '-' }}</dd>
@@ -179,7 +188,8 @@
                     'copyright' => 'primary', 'license' => 'success', 'statute' => 'warning', 'donor' => 'info', 'policy' => 'secondary', default => 'light'
                   };
                 @endphp
-                <span class="badge bg-{{ $basisColor }}">{{ ucfirst($right->basis ?? '') }}</span>
+                <span class="badge bg-{{ $basisColor }}">{{ $formOptions['basis_options'][$right->basis] ?? ucfirst($right->basis ?? '') }}</span>
+                @if($right->is_primary ?? false)<br><small class="text-muted">{{ __('Primary') }}</small>@endif
               </td>
               <td>
                 @if($right->rights_statement_name ?? null)
@@ -200,10 +210,17 @@
               </td>
               <td>
                 @if($right->copyright_status ?? null)
-                  {{ ucfirst(str_replace('_', ' ', $right->copyright_status)) }}
+                  {{ $formOptions['copyright_status_options'][$right->copyright_status] ?? ucfirst(str_replace('_', ' ', $right->copyright_status)) }}
                 @endif
                 @if($right->copyright_holder ?? null)
                   <br><small>{{ __('Holder: :holder', ['holder' => $right->copyright_holder]) }}</small>
+                  @if($right->rights_holder_uri ?? null)<a href="{{ $right->rights_holder_uri }}" target="_blank" rel="noopener" class="small ms-1"><i class="fas fa-external-link-alt"></i></a>@endif
+                @endif
+                @if($right->rights_note ?? null)
+                  <br><small class="text-muted">{{ $right->rights_note }}</small>
+                @endif
+                @if($right->restriction_note ?? null)
+                  <br><small class="text-muted">{{ __('Usage: :text', ['text' => $right->restriction_note]) }}</small>
                 @endif
               </td>
               <td>
@@ -214,20 +231,22 @@
                 @endif
               </td>
               <td>
-                @auth
                 <div class="btn-group btn-group-sm">
-                  <a href="{{ route('ext-rights.edit', [$resource->slug, $right->id]) }}" class="btn btn-outline-secondary" title="{{ __('Edit') }}">
+                  @if($canEdit)
+                  <a href="{{ route('ext-rights.edit', [$resource->slug, $right->id]) }}" class="btn btn-outline-secondary" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}">
                     <i class="fas fa-edit"></i>
                   </a>
+                  @endif
+                  @if($canDelete)
                   <form action="{{ route('ext-rights.delete', [$resource->slug, $right->id]) }}" method="post"
-                        onsubmit="return confirm('Delete this rights record?');" class="d-inline">
+                        onsubmit="return confirm('{{ __('Delete this rights record?') }}');" class="d-inline">
                     @csrf
-                    <button type="submit" class="btn btn-outline-danger" title="{{ __('Delete') }}">
+                    <button type="submit" class="btn btn-outline-danger" title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}">
                       <i class="fas fa-trash"></i>
                     </button>
                   </form>
+                  @endif
                 </div>
-                @endauth
               </td>
             </tr>
             @endforeach

@@ -1,5 +1,5 @@
 @extends('theme::layouts.1col')
-@section('title', 'Edit Report')
+@section('title', __('Edit report'))
 @section('body-class', 'admin reports')
 
 @section('content')
@@ -7,39 +7,22 @@
   <div class="col-md-3">@include('ahg-reports::_menu')</div>
   <div class="col-md-9">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h1><i class="fas fa-pencil-alt me-2"></i>{{ __('Edit Report') }}</h1>
-      <a href="{{ route('reports.builder.index') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}</a>
+      <h1><i class="fas fa-pencil-alt me-2"></i>{{ __('Edit report') }}</h1>
+      <a href="{{ route('reports.builder.view', $report->id) }}" class="btn btn-sm atom-btn-white"><i class="fas fa-arrow-left me-1"></i>{{ __('Back to report') }}</a>
     </div>
-    <p class="text-muted">{{ __('Edit and configure your custom report.') }}</p>
 
-    @if(session('success'))
-      <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
-    @if(session('error'))
-      <div class="alert alert-danger">{{ session('error') }}</div>
-    @endif
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-    <div class="card">
-      <div class="card-header" style="background:var(--ahg-primary);color:#fff"><i class="fas fa-pencil-alt me-2"></i>{{ __('Edit Report') }}</div>
-      <div class="card-body">
-        @if(isset($report))
-          <h5>{{ $report->name ?? 'Report' }}</h5>
-          @if($report->description ?? null)
-            <p class="text-muted">{{ $report->description }}</p>
-          @endif
-          <table class="table table-sm">
-            <tr><th width="150">{{ __('ID') }}</th><td>{{ $report->id ?? '-' }}</td></tr>
-            <tr><th>{{ __('Data Source') }}</th><td>{{ ucfirst($report->data_source ?? '-') }}</td></tr>
-            <tr><th>{{ __('Category') }}</th><td>{{ $report->category ?? '-' }}</td></tr>
-            <tr><th>{{ __('Status') }}</th><td><span class="badge bg-secondary">{{ ucfirst($report->status ?? 'draft') }}</span></td></tr>
-            <tr><th>{{ __('Created') }}</th><td>{{ $report->created_at ?? '-' }}</td></tr>
-            <tr><th>{{ __('Updated') }}</th><td>{{ $report->updated_at ?? '-' }}</td></tr>
-          </table>
-        @else
-          <p class="text-muted text-center py-4">{{ __('No data available.') }}</p>
-        @endif
+    <form method="post" action="{{ route('reports.builder.update', $report->id) }}">
+      @csrf
+      @method('PUT')
+      @include('ahg-reports::report-builder._form')
+      <div class="d-flex gap-2 mb-4">
+        <button type="submit" class="btn atom-btn-white"><i class="fas fa-save me-1"></i>{{ __('Save report') }}</button>
+        <a href="{{ route('reports.builder.view', $report->id) }}" class="btn atom-btn-white">{{ __('Cancel') }}</a>
       </div>
-    </div>
+    </form>
   </div>
 </div>
 @endsection

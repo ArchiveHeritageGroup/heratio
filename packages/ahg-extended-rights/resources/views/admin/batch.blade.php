@@ -90,7 +90,7 @@
       </div>
       <div class="row">
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('Rights Holder (Donor)') }}</label>
+          <label class="form-label">{{ __('Rights holder') }}</label>
           <select name="rights_holder_id" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
             @foreach($donors ?? [] as $donor)
@@ -100,7 +100,7 @@
         </div>
         <div class="col-md-6 mb-3">
           <label class="form-label">{{ __('Copyright Notice') }}</label>
-          <input type="text" name="copyright_notice" class="form-control" placeholder="{{ __('© 2026 ...') }}">
+          <input type="text" name="copyright_notice" class="form-control" placeholder="{{ __('Copyright 2026 ...') }}">
         </div>
       </div>
 
@@ -134,9 +134,18 @@
         <div class="col-md-6 mb-3">
           <label class="form-label">{{ __('Embargo Type') }}</label>
           <select name="embargo_type" class="form-select">
-            <option value="full">{{ __('Full (no access)') }}</option>
-            <option value="metadata_only">{{ __('Metadata only') }}</option>
-            <option value="thumbnail_only">{{ __('Thumbnail only') }}</option>
+            @foreach($formOptions['embargo_type_options'] ?? [] as $value => $label)
+              <option value="{{ $value }}">{{ $label }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label">{{ __('Reason') }}</label>
+          <select name="embargo_reason" class="form-select">
+            <option value="">{{ __('-- Select --') }}</option>
+            @foreach($formOptions['embargo_reason_options'] ?? [] as $value => $label)
+              <option value="{{ $value }}">{{ $label }}</option>
+            @endforeach
           </select>
         </div>
         <div class="col-md-6 mb-3">

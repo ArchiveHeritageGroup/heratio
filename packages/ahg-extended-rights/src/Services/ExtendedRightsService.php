@@ -136,82 +136,12 @@ class ExtendedRightsService
     }
 
     /**
-     * Save (create or update) a rights record
+     * Save (create or update) a rights record. On an update only the fields
+     * sent are written (see RightsFormMapper). Returns 0 for an unknown id.
      */
     public function saveRightsRecord(array $data): int
     {
-        $id = $data['id'] ?? null;
-
-        $recordData = [
-            'object_id' => $data['object_id'],
-            'basis' => $data['basis'] ?? 'copyright',
-            'rights_statement_id' => $data['rights_statement_id'] ?? null,
-            'cc_license_id' => $data['cc_license_id'] ?? null,
-            'copyright_status' => $data['copyright_status'] ?? null,
-            'copyright_holder' => $data['copyright_holder'] ?? null,
-            'copyright_jurisdiction' => $data['copyright_jurisdiction'] ?? null,
-            'copyright_determination_date' => $data['copyright_status_date'] ?? null,
-            'copyright_note' => $data['copyright_note'] ?? null,
-            'copyright_expiry_date' => $data['copyright_expiry_date'] ?? null,
-            'license_type' => $data['license_type'] ?? null,
-            'license_identifier' => $data['license_identifier'] ?? null,
-            'license_terms' => $data['license_terms'] ?? null,
-            'license_url' => $data['license_url'] ?? null,
-            'license_note' => $data['license_note'] ?? null,
-            'statute_jurisdiction' => $data['statute_jurisdiction'] ?? null,
-            'statute_citation' => $data['statute_citation'] ?? null,
-            'statute_determination_date' => $data['statute_determination_date'] ?? null,
-            'statute_note' => $data['statute_note'] ?? null,
-            'donor_name' => $data['donor_name'] ?? null,
-            'policy_identifier' => $data['policy_identifier'] ?? null,
-            'start_date' => $data['start_date'] ?? null,
-            'end_date' => $data['end_date'] ?? null,
-            'end_date_open' => $data['end_date_open'] ?? 0,
-            'rights_holder_name' => $data['rights_holder_name'] ?? null,
-        ];
-
-        $isCreate = !$id;
-        $beforeSnapshot = !$isCreate ? (array) (DB::table('rights_record')->where('id', $id)->first() ?? []) : [];
-        if ($id) {
-            $recordData['updated_at'] = now();
-            DB::table('rights_record')->where('id', $id)->update($recordData);
-        } else {
-            $recordData['created_by'] = $data['created_by'] ?? auth()->id();
-            $recordData['created_at'] = now();
-            $id = DB::table('rights_record')->insertGetId($recordData);
-        }
-
-        // Update i18n
-        DB::table('rights_record_i18n')->updateOrInsert(
-            ['id' => $id, 'culture' => $this->culture],
-            [
-                'rights_note' => $data['rights_note'] ?? null,
-                'restriction_note' => $data['restriction_note'] ?? null,
-            ]
-        );
-
-        // Handle granted rights
-        if (isset($data['granted_rights'])) {
-            // Remove existing grants
-            DB::table('rights_grant')->where('rights_record_id', $id)->delete();
-
-            foreach ($data['granted_rights'] as $grant) {
-                if (!empty($grant['act'])) {
-                    $this->createGrant($id, $grant);
-                }
-            }
-        }
-
-        $afterSnapshot = (array) (DB::table('rights_record')->where('id', $id)->first() ?? []);
-        unset($afterSnapshot['id'], $afterSnapshot['created_at'], $afterSnapshot['updated_at'], $afterSnapshot['created_by']);
-        unset($beforeSnapshot['id'], $beforeSnapshot['created_at'], $beforeSnapshot['updated_at'], $beforeSnapshot['created_by']);
-        if ($isCreate) {
-            \AhgCore\Support\AuditLog::captureCreate((int) $id, 'rights_record', $afterSnapshot);
-        } else {
-            \AhgCore\Support\AuditLog::captureEdit((int) $id, 'rights_record', $beforeSnapshot, $afterSnapshot);
-        }
-
-        return $id;
+        return app(RightsRecordWriter::class)->save($data);
     }
 
     /**
@@ -286,7 +216,7 @@ class ExtendedRightsService
         return DB::table('embargo as e')
             ->where('e.object_id', $objectId)
             ->where('e.status', 'active')
-            ->select(['e.*', 'e.reason as reason_note', 'e.notes as internal_note'])
+            ->select(['e.*', 'e.public_message as reason_note', 'e.notes as internal_note'])
             ->first();
     }
 
@@ -359,7 +289,7 @@ class ExtendedRightsService
 
         return DB::table('embargo as e')
             ->where('e.id', $id)
-            ->select(['e.*', 'e.reason as reason_note', 'e.notes as internal_note'])
+            ->select(['e.*', 'e.public_message as reason_note', 'e.notes as internal_note'])
             ->first();
     }
 
@@ -377,58 +307,20 @@ class ExtendedRightsService
 
     public function createEmbargo(array $data): int
     {
-        $id = DB::table('embargo')->insertGetId([
-            'object_id' => $data['object_id'],
-            'embargo_type' => $data['embargo_type'] ?? 'full',
-            'reason' => $data['reason'],
-            'start_date' => $data['start_date'] ?? now()->toDateString(),
-            'end_date' => $data['end_date'] ?? null,
-            'auto_release' => $data['auto_release'] ?? 1,
-            'review_date' => $data['review_date'] ?? null,
-            'review_interval_months' => $data['review_interval_months'] ?? 12,
-            'notify_days_before' => $data['notify_days_before'] ?? 30,
-            'notify_emails' => json_encode(array_filter(
-                array_map('trim', explode(',', $data['notify_emails'] ?? ''))
-            )),
-            'status' => 'active',
-            'is_active' => 1,
-            // #1464: embargo carries these directly; rights_embargo_i18n has no
-            // counterpart and is no longer written.
-            'reason' => $data['reason_note'] ?? null,
-            'notes' => $data['internal_note'] ?? null,
-            'created_by' => $data['created_by'] ?? auth()->id(),
-            'created_at' => now(),
-        ]);
-
+        $id = app(RightsRecordWriter::class)->createEmbargo($data);
         $this->logEmbargoAction($id, 'created', null, 'active');
 
         return $id;
     }
 
+    /** Update only the embargo fields sent; the reason code and the notes stay apart. */
     public function updateEmbargo(int $id, array $data): bool
     {
         $embargo = DB::table('embargo')->where('id', $id)->first();
         if (!$embargo) {
             return false;
         }
-
-        DB::table('embargo')->where('id', $id)->update([
-            'embargo_type' => $data['embargo_type'],
-            'reason' => $data['reason'],
-            'start_date' => $data['start_date'],
-            'end_date' => $data['end_date'] ?? null,
-            'auto_release' => $data['auto_release'] ?? 0,
-            'review_date' => $data['review_date'] ?? null,
-            'review_interval_months' => $data['review_interval_months'] ?? 12,
-            'notify_days_before' => $data['notify_days_before'] ?? 30,
-            'notify_emails' => json_encode(array_filter(
-                array_map('trim', explode(',', $data['notify_emails'] ?? ''))
-            )),
-            'reason' => $data['reason_note'] ?? null,
-            'notes' => $data['internal_note'] ?? null,
-            'updated_at' => now(),
-        ]);
-
+        app(RightsRecordWriter::class)->updateEmbargo($id, $data);
         $this->logEmbargoAction($id, 'updated', $embargo->status, $embargo->status);
 
         return true;
@@ -755,14 +647,15 @@ class ExtendedRightsService
      * Assign a label to an object.
      *
      * $labelId is a LEGACY rights_tk_label id (what the admin pickers still
-     * offer). The two vocabularies' id spaces overlap, so it is translated by
-     * code rather than trusted as an ICIP id - see IcipLabelAssignmentService.
+     * offer). The two vocabularies' id spaces overlap and some codes mean
+     * different labels, so it is translated by name - see TkLabelResolver.
      * The free-text community fields the old table carried are folded into
      * `notes`, which is icip_tk_label's equivalent.
      */
     public function assignTkLabel(int $objectId, int $labelId, array $data = []): int
     {
-        $attached = \AhgCore\Services\IcipLabelAssignmentService::applyLegacyIds($objectId, [$labelId]);
+        $typeId = TkLabelResolver::typeIds([$labelId], true)[$labelId] ?? null;
+        $attached = $typeId ? TkLabelResolver::add($objectId, [$labelId]) : 0;
 
         $note = implode(' - ', array_filter([
             $data['community_name'] ?? null,
@@ -770,18 +663,9 @@ class ExtendedRightsService
             $data['custom_text'] ?? $data['provenance_statement'] ?? null,
             $data['cultural_note'] ?? null,
         ]));
-
         if ($attached && $note !== '') {
-            $typeId = DB::table('rights_tk_label')->where('id', $labelId)->value('code');
-            $typeId = $typeId
-                ? DB::table('icip_tk_label_type')->where('code', strtolower(str_replace('-', '_', $typeId)))->value('id')
-                : null;
-            if ($typeId) {
-                DB::table('icip_tk_label')
-                    ->where('information_object_id', $objectId)
-                    ->where('label_type_id', $typeId)
-                    ->update(['notes' => $note, 'updated_at' => now()]);
-            }
+            DB::table('icip_tk_label')->where('information_object_id', $objectId)->where('label_type_id', $typeId)
+                ->update(['notes' => $note, 'updated_at' => now()]);
         }
 
         return $attached;
@@ -790,12 +674,9 @@ class ExtendedRightsService
     /** Remove a label from an object. $labelId is a legacy rights_tk_label id. */
     public function removeTkLabel(int $objectId, int $labelId): bool
     {
-        $code = DB::table('rights_tk_label')->where('id', $labelId)->value('code');
-        $typeId = $code
-            ? DB::table('icip_tk_label_type')->where('code', strtolower(str_replace('-', '_', $code)))->value('id')
-            : $labelId;
+        $typeId = TkLabelResolver::typeIds([$labelId])[$labelId] ?? null;
 
-        return DB::table('icip_tk_label')
+        return $typeId && DB::table('icip_tk_label')
             ->where('information_object_id', $objectId)
             ->where('label_type_id', $typeId)
             ->delete() > 0;
@@ -851,71 +732,44 @@ class ExtendedRightsService
             ->get();
     }
 
+    /** Rights holder authority records (and donors) for the holder picker. */
+    public function getRightsHolderOptions(): Collection
+    {
+        return DB::table('actor as a')
+            ->join('object as o', 'o.id', '=', 'a.id')
+            ->whereIn('o.class_name', ['QubitRightsHolder', 'QubitDonor'])
+            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'a.id', $this->culture))
+            ->whereNotNull(I18nFallback::col('ai', 'authorized_form_of_name'))
+            ->select(['a.id', I18nFallback::col('ai', 'authorized_form_of_name', 'name')])
+            ->orderBy(I18nFallback::col('ai', 'authorized_form_of_name'))
+            ->limit(1000)
+            ->get();
+    }
+
+    /**
+     * Form options. Every enumerated list comes from the Dropdown Manager
+     * (ahg_dropdown); only the orphan-work search sources have no list there
+     * yet, so they keep their in-code fallback until one is added.
+     */
     public function getFormOptions(): array
     {
+        $dd = fn (string $taxonomy, array $fallback = []) => \AhgCore\Support\DropdownOptions::resolve($taxonomy, $fallback);
+
         return [
-            'basis_options' => [
-                'copyright' => 'Copyright',
-                'license' => 'License',
-                'statute' => 'Statute',
-                'donor' => 'Donor',
-                'policy' => 'Policy',
-                'other' => 'Other',
-            ],
-            'copyright_status_options' => [
-                'copyrighted' => 'Copyrighted',
-                'public_domain' => 'Public Domain',
-                'unknown' => 'Unknown',
-            ],
-            'act_options' => [
-                'render' => 'Render',
-                'disseminate' => 'Disseminate',
-                'replicate' => 'Replicate',
-                'migrate' => 'Migrate',
-                'modify' => 'Modify',
-                'delete' => 'Delete',
-                'print' => 'Print',
-                'use' => 'Use',
-            ],
-            'restriction_options' => [
-                'allow' => 'Allow',
-                'disallow' => 'Disallow',
-                'conditional' => 'Conditional',
-            ],
-            'embargo_type_options' => [
-                'full' => 'Full',
-                'metadata_only' => 'Metadata Only',
-                'digital_only' => 'Digital Only',
-                'partial' => 'Partial',
-            ],
-            'embargo_reason_options' => [
-                'privacy' => 'Privacy',
-                'legal' => 'Legal Requirement',
-                'donor' => 'Donor Agreement',
-                'cultural' => 'Cultural Sensitivity',
-                'commercial' => 'Commercial Interest',
-                'security' => 'Security',
-                'other' => 'Other',
-            ],
-            'work_type_options' => [
-                'literary' => 'Literary Work',
-                'artistic' => 'Artistic Work',
-                'musical' => 'Musical Work',
-                'dramatic' => 'Dramatic Work',
-                'audiovisual' => 'Audiovisual Work',
-                'photographic' => 'Photographic Work',
-                'sound_recording' => 'Sound Recording',
-                'other' => 'Other',
-            ],
-            'search_source_options' => [
-                'copyright_registry' => 'Copyright Registry',
-                'author_society' => 'Author/Artist Society',
-                'publisher_records' => 'Publisher Records',
-                'library_catalog' => 'Library Catalog',
-                'internet_search' => 'Internet Search',
-                'newspaper_archive' => 'Newspaper Archive',
-                'other' => 'Other',
-            ],
+            'basis_options' => $dd('rights_basis'),
+            'copyright_status_options' => $dd('copyright_status'),
+            'act_options' => $dd('act_type'),
+            'restriction_options' => $dd('restriction_type'),
+            'embargo_type_options' => $dd('embargo_type'),
+            'embargo_reason_options' => $dd('embargo_reason'),
+            'work_type_options' => $dd('work_type'),
+            // ponytail: no orphan_search_source list in ahg_dropdown yet; seed one and drop this fallback.
+            'search_source_options' => $dd('orphan_search_source', [
+                'copyright_registry' => 'Copyright Registry', 'author_society' => 'Author/Artist Society',
+                'publisher_records' => 'Publisher Records', 'library_catalog' => 'Library Catalog',
+                'internet_search' => 'Internet Search', 'newspaper_archive' => 'Newspaper Archive', 'other' => 'Other',
+            ]),
+            'rights_holders' => $this->getRightsHolderOptions(),
             'rights_statements' => $this->getRightsStatements(),
             'cc_licenses' => $this->getCcLicenses(),
             'tk_labels' => $this->getTkLabels(),
@@ -1230,11 +1084,20 @@ class ExtendedRightsService
                 return collect();
             }
 
+            // `id` is the rights_tk_label id the rights forms tick (the ICIP
+            // type id is `type_id`); the short form on the record page reopens
+            // its checkboxes from it.
+            $legacy = array_flip(TkLabelResolver::typeIds(DB::table('rights_tk_label')->pluck('id')->all()));
+
             return DB::table('icip_tk_label as il')
                 ->join('icip_tk_label_type as tkl', 'il.label_type_id', '=', 'tkl.id')
                 ->where('il.information_object_id', $objectId)
                 ->select(['tkl.*'])
-                ->get();
+                ->get()
+                ->each(function ($r) use ($legacy) {
+                    $r->type_id = $r->id;
+                    $r->id = $legacy[$r->id] ?? null;
+                });
         } catch (\Illuminate\Database\QueryException $e) {
             return collect();
         }
@@ -1258,96 +1121,21 @@ class ExtendedRightsService
     }
 
     /**
-     * Create an extended right for an object: rights_record, its i18n row and
-     * the icip_tk_label assignments (#1464).
+     * Create an extended right for an object (the record page's short form and
+     * the manage form). Same write path as the full editor.
      */
     public function saveExtendedRight(int $objectId, array $data, ?int $userId = null): int
     {
-        $now = date('Y-m-d H:i:s');
-
-        // #1464: writes go to rights_record, the authoritative store.
-        if (!empty($data['is_primary'])) {
-            DB::table('rights_record')
-                ->where('object_id', $objectId)
-                ->where('is_primary', 1)
-                ->update(['is_primary' => 0, 'updated_at' => $now]);
-        }
-
-        $id = DB::table('rights_record')->insertGetId([
-            'object_id'           => $objectId,
-            // A CC licence is a licence grant; anything else defaults to
-            // copyright, matching the backfill and saveRightsRecord().
-            'basis'               => !empty($data['creative_commons_license_id']) ? 'license' : 'copyright',
-            'rights_statement_id' => $data['rights_statement_id'] ?? null,
-            'cc_license_id'       => $data['creative_commons_license_id'] ?? null,
-            'start_date'          => $data['rights_date'] ?? null,
-            'end_date'            => $data['expiry_date'] ?? null,
-            'copyright_holder'    => $data['rights_holder'] ?? null,
-            'rights_holder_uri'   => $data['rights_holder_uri'] ?? null,
-            'copyright_note'      => $data['copyright_notice'] ?? null,
-            'is_primary'          => $data['is_primary'] ?? 1,
-            'created_by'          => $userId,
-            'updated_by'          => $userId,
-            'created_at'          => $now,
-            'updated_at'          => $now,
-        ]);
-
-        DB::table('rights_record_i18n')->insert([
-            'id'               => $id,
-            'culture'          => $this->culture,
-            'rights_note'      => $data['rights_note'] ?? null,
-            'restriction_note' => $data['usage_conditions'] ?? null,
-        ]);
-
-        // TK/BC labels go to icip_tk_label, which is what TermProtocolService
-        // enforces against - recording them anywhere else has no effect.
-        \AhgCore\Services\IcipLabelAssignmentService::applyLegacyIds($objectId, $data['tk_label_ids'] ?? []);
-
-        \AhgCore\Support\AuditLog::captureCreate($id, 'rights_record', $this->rightSnapshot($id));
-        return $id;
+        return app(RightsRecordWriter::class)->save(['object_id' => $objectId, 'is_primary' => 1] + $data, $userId);
     }
 
     /**
-     * Update an existing extended right.
+     * Update an existing extended right. Only the fields in $data are written;
+     * the basis changes only when a basis is sent.
      */
     public function updateExtendedRight(int $rightsId, array $data, ?int $userId = null): void
     {
-        $before = $this->rightSnapshot($rightsId);
-        $now = date('Y-m-d H:i:s');
-
-        $record = [
-            'basis'               => !empty($data['creative_commons_license_id']) ? 'license' : 'copyright',
-            'rights_statement_id' => $data['rights_statement_id'] ?? null,
-            'cc_license_id'       => $data['creative_commons_license_id'] ?? null,
-            'start_date'          => $data['rights_date'] ?? null,
-            'end_date'            => $data['expiry_date'] ?? null,
-            'copyright_holder'    => $data['rights_holder'] ?? null,
-            'rights_holder_uri'   => $data['rights_holder_uri'] ?? null,
-            'copyright_note'      => $data['copyright_notice'] ?? null,
-            'is_primary'          => $data['is_primary'] ?? 1,
-            'updated_by'          => $userId,
-            'updated_at'          => $now,
-        ];
-
-        DB::table('rights_record')->where('id', $rightsId)->update($record);
-
-        DB::table('rights_record_i18n')->updateOrInsert(
-            ['id' => $rightsId, 'culture' => $this->culture],
-            [
-                'rights_note'      => $data['rights_note'] ?? null,
-                'restriction_note' => $data['usage_conditions'] ?? null,
-            ]
-        );
-
-        // Replace TK labels on the object (icip_tk_label is what the protocol
-        // layer enforces against).
-        $objectId = (int) DB::table('rights_record')->where('id', $rightsId)->value('object_id');
-        if ($objectId) {
-            DB::table('icip_tk_label')->where('information_object_id', $objectId)->delete();
-            \AhgCore\Services\IcipLabelAssignmentService::applyLegacyIds($objectId, $data['tk_label_ids'] ?? []);
-        }
-
-        \AhgCore\Support\AuditLog::captureEdit($rightsId, 'rights_record', $before, $this->rightSnapshot($rightsId));
+        app(RightsRecordWriter::class)->save(['id' => $rightsId] + $data, $userId);
     }
 
     /**

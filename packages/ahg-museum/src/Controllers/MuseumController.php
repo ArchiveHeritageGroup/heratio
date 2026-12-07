@@ -334,16 +334,16 @@ class MuseumController extends Controller
             'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
+        \AhgCustomFields\Services\CustomFieldService::validateRequest($request, \AhgCustomFields\Services\CustomFieldService::MUSEUM);
         if ($refused = CcoTemplateService::refuse($request, 'museum', true)) {
             return $refused;
         }
 
         $slug = $this->service->create(CcoTemplateService::mapFormInput($request->all()));
         CcoTemplateService::remember($slug, $request);
+        \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::MUSEUM);
 
-        return redirect()
-            ->route('museum.show', $slug)
-            ->with('success', __('Museum object created successfully.'));
+        return redirect()->route('museum.show', $slug)->with('success', __('Museum object created successfully.'));
     }
 
     /**
@@ -389,16 +389,16 @@ class MuseumController extends Controller
             'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
+        \AhgCustomFields\Services\CustomFieldService::validateRequest($request, \AhgCustomFields\Services\CustomFieldService::MUSEUM);
         if ($refused = CcoTemplateService::refuse($request, 'museum', false)) {
             return $refused;
         }
 
         $this->service->update($slug, CcoTemplateService::mapFormInput($request->all()));
         CcoTemplateService::remember($slug, $request);
+        \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::MUSEUM);
 
-        return redirect()
-            ->route('museum.show', $slug)
-            ->with('success', __('Museum object updated successfully.'));
+        return redirect()->route('museum.show', $slug)->with('success', __('Museum object updated successfully.'));
     }
 
     /**

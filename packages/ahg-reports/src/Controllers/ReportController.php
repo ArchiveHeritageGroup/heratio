@@ -186,11 +186,7 @@ class ReportController extends Controller
         $cultures = $this->service->getAvailableCultures();
 
         if ($request->query('export') === 'csv') {
-            return $this->service->exportCsv(
-                $data['results']->toArray(),
-                ['ID', 'Identifier', 'Title', 'Scope', 'Created', 'Updated'],
-                'accession-report.csv'
-            );
+            return $this->service->exportReport('accessions', $params);
         }
 
         return view('ahg-reports::report-accessions', array_merge($data, [
@@ -211,17 +207,7 @@ class ReportController extends Controller
         $levels = $this->service->getLevelsOfDescription();
 
         if ($request->query('export') === 'csv') {
-            return $this->service->exportCsv(
-                $data['results']->toArray(),
-                ['Identifier', 'Title', 'Alternate Title', 'Extent And Medium',
-                 'Archival History', 'Acquisition', 'Scope And Content',
-                 'Appraisal', 'Accruals', 'Arrangement', 'Access Conditions',
-                 'Reproduction Conditions', 'Physical Characteristics', 'Finding Aids',
-                 'Location Of Originals', 'Location Of Copies', 'Related Units',
-                 'Institution Responsible', 'Rules', 'Sources', 'Revision History',
-                 'Culture', 'Repository', 'Created'],
-                'description-report.csv'
-            );
+            return $this->service->exportReport('descriptions', $params);
         }
 
         return view('ahg-reports::report-descriptions', array_merge($data, [
@@ -237,11 +223,7 @@ class ReportController extends Controller
         $entityTypes = $this->service->getEntityTypes();
 
         if ($request->query('export') === 'csv') {
-            return $this->service->exportCsv(
-                $data['results']->toArray(),
-                ['ID', 'Name', 'Entity Type', 'Dates', 'Created', 'Updated'],
-                'authority-report.csv'
-            );
+            return $this->service->exportReport('authorities', $params);
         }
 
         return view('ahg-reports::report-authorities', array_merge($data, [
@@ -256,11 +238,7 @@ class ReportController extends Controller
         $data = $this->service->reportDonors($params);
 
         if ($request->query('export') === 'csv') {
-            return $this->service->exportCsv(
-                $data['results']->toArray(),
-                ['ID', 'Name', 'Email', 'Phone', 'City', 'Created', 'Updated'],
-                'donor-report.csv'
-            );
+            return $this->service->exportReport('donors', $params);
         }
 
         return view('ahg-reports::report-donors', array_merge($data, ['params' => $params]));
@@ -273,11 +251,7 @@ class ReportController extends Controller
         $data = $this->service->reportRepositories($params);
 
         if ($request->query('export') === 'csv') {
-            return $this->service->exportCsv(
-                $data['results']->toArray(),
-                ['ID', 'Identifier', 'Name', 'Holdings', 'Created', 'Updated'],
-                'repository-report.csv'
-            );
+            return $this->service->exportReport('repositories', $params);
         }
 
         return view('ahg-reports::report-repositories', array_merge($data, ['params' => $params]));
@@ -290,11 +264,7 @@ class ReportController extends Controller
         $data = $this->service->reportPhysicalStorage($params);
 
         if ($request->query('export') === 'csv') {
-            return $this->service->exportCsv(
-                $data['results']->toArray(),
-                ['ID', 'Name', 'Type', 'Location', 'Created', 'Updated'],
-                'physical-storage-report.csv'
-            );
+            return $this->service->exportReport('storage', $params);
         }
 
         return view('ahg-reports::report-storage', array_merge($data, ['params' => $params]));
@@ -630,195 +600,91 @@ class ReportController extends Controller
         return view('ahg-reports::report-select');
     }
 
-    /**
-     * Generic report viewer.
-     */
+    // The listing reports (P5). Each page shows one query from
+    // ListingReports; ?export=csv (or xlsx, pdf) downloads every row of the
+    // same query under the same headings.
+
     public function report(Request $request)
     {
-        $reportName = $request->input('name', 'Report');
-        $results = [];
-        $summary = [];
-
-        return view('ahg-reports::report', compact('reportName', 'results', 'summary'));
+        return $this->listing($request, 'report', 'report', ['reportName' => __('Records by type')]);
     }
 
-    /**
-     * Access report.
-     */
     public function reportAccess(Request $request)
     {
-        $results = collect();
-        $columns = ['Identifier', 'Title', 'Refusal', 'Sensitive', 'Publish', 'Classification', 'Restriction', 'Date'];
-
-        return view('ahg-reports::report-access', compact('results', 'columns'));
+        return $this->listing($request, 'access', 'report-access');
     }
 
-    /**
-     * Accession report (audit-style).
-     */
     public function reportAccession(Request $request)
     {
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'limit']);
-        $results = collect();
-        $columns = ['ID', 'Identifier', 'Title', 'Scope', 'Created', 'Updated'];
-
-        try {
-            $query = DB::table('accession')
-                ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', $params['culture'] ?? 'en'))
-                ->select('accession.id', 'accession.identifier', I18nFallback::col('accession_i18n', 'title', 'title'), I18nFallback::col('accession_i18n', 'scope_and_content', 'scope'), 'accession.created_at', 'accession.updated_at');
-
-            if (!empty($params['dateStart'])) {
-                $query->where('accession.created_at', '>=', $params['dateStart']);
-            }
-            if (!empty($params['dateEnd'])) {
-                $query->where('accession.created_at', '<=', $params['dateEnd']);
-            }
-
-            $results = $query->orderByDesc('accession.created_at')->paginate((int) ($params['limit'] ?? 25));
-        } catch (\Exception $e) {
-            $results = collect();
-        }
-
-        return view('ahg-reports::report-accession', compact('results', 'columns'));
+        return $this->listing($request, 'accession', 'report-accession');
     }
 
-    /**
-     * Authority record report.
-     */
     public function reportAuthorityRecord(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Identifier', 'Name', 'Entity Type', 'Created', 'Updated'];
-
-        try {
-            $results = DB::table('actor')
-                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'actor.id', $request->input('culture', 'en')))
-                ->select('actor.id', 'actor.description_identifier as identifier', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'), 'actor.entity_type_id', 'actor.created_at', 'actor.updated_at')
-                ->where('actor.id', '!=', 1)
-                ->orderByDesc('actor.created_at')
-                ->paginate(25);
-        } catch (\Exception $e) {
-            // ignore
-        }
-
-        return view('ahg-reports::report-authority-record', compact('results', 'columns'));
+        return $this->listing($request, 'authority-record', 'report-authority-record');
     }
 
-    /**
-     * Donor report.
-     */
     public function reportDonor(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Name', 'Created', 'Updated'];
-
-        try {
-            $results = DB::table('donor')
-                ->join('actor', 'donor.id', '=', 'actor.id')
-                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'actor.id', $request->input('culture', 'en')))
-                ->select('donor.id', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'), 'actor.created_at', 'actor.updated_at')
-                ->orderByDesc('actor.created_at')
-                ->paginate(25);
-        } catch (\Exception $e) {
-            // ignore
-        }
-
-        return view('ahg-reports::report-donor', compact('results', 'columns'));
+        return $this->listing($request, 'donor', 'report-donor');
     }
 
-    /**
-     * Information object report.
-     */
     public function reportInformationObject(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Identifier', 'Title', 'Level', 'Status', 'Created', 'Updated'];
-
-        return view('ahg-reports::report-information-object', compact('results', 'columns'));
+        return $this->listing($request, 'information-object', 'report-information-object');
     }
 
-    /**
-     * Physical storage report.
-     */
     public function reportPhysicalStorage(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Name', 'Location', 'Type', 'Created'];
-
-        return view('ahg-reports::report-physical-storage', compact('results', 'columns'));
+        return $this->listing($request, 'physical-storage', 'report-physical-storage');
     }
 
-    /**
-     * Repository report.
-     */
     public function reportRepository(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Identifier', 'Name', 'Created', 'Updated'];
-
-        return view('ahg-reports::report-repository', compact('results', 'columns'));
+        return $this->listing($request, 'repository', 'report-repository');
     }
 
-    /**
-     * Spatial analysis report.
-     */
     public function reportSpatialAnalysis(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Identifier', 'Title', 'Latitude', 'Longitude'];
-
-        return view('ahg-reports::report-spatial-analysis', compact('results', 'columns'));
+        return $this->listing($request, 'spatial-analysis', 'report-spatial-analysis');
     }
 
-    /**
-     * Taxonomy report.
-     */
     public function reportTaxonomyAudit(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Taxonomy', 'Term', 'Created', 'Updated'];
-
-        return view('ahg-reports::report-taxonomy-audit', compact('results', 'columns'));
+        return $this->listing($request, 'taxonomy-audit', 'report-taxonomy-audit');
     }
 
-    /**
-     * Updates report.
-     */
     public function reportUpdates(Request $request)
     {
-        $results = collect();
-        $columns = ['ID', 'Entity', 'Title', 'Action', 'User', 'Date'];
-
-        return view('ahg-reports::report-updates', compact('results', 'columns'));
+        return $this->listing($request, 'updates', 'report-updates');
     }
 
-    /**
-     * User activity report.
-     */
     public function reportUser(Request $request)
     {
-        $records = collect();
-        $columns = ['User', 'Action', 'Date', 'Identifier', 'Title', 'Repository', 'Area'];
+        return $this->listing($request, 'user', 'report-user');
+    }
 
-        try {
-            if (Schema::hasTable('ahg_audit_log')) {
-                $query = DB::table('ahg_audit_log')
-                    ->select('username as User', 'action as Action', 'created_at as Date', 'entity_id as Identifier', 'entity_type as Title', DB::raw("'' as Repository"), 'action as Area');
-
-                if ($request->filled('dateStart')) {
-                    $query->where('created_at', '>=', $request->input('dateStart'));
+    private function listing(Request $request, string $report, string $view, array $extra = [])
+    {
+        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'date_from', 'date_to']);
+        ['headings' => $headings, 'query' => $query] = app(\AhgReports\Services\ListingReports::class)->get($report, $params);
+        $format = (string) $request->query('export');
+        if (in_array($format, ['csv', 'xlsx', 'pdf'], true)) {
+            $rows = (function () use ($query, $headings) {
+                foreach ($query->cursor() as $r) {
+                    yield array_map(fn ($k) => $r->{$k} ?? null, array_combine(array_keys($headings), array_keys($headings)));
                 }
-                if ($request->filled('dateEnd')) {
-                    $query->where('created_at', '<=', $request->input('dateEnd'));
-                }
+            })();
 
-                $records = $query->orderByDesc('created_at')->paginate(25);
-            }
-        } catch (\Exception $e) {
-            // ignore
+            return app(\AhgReports\Services\ReportExporter::class)->download($format, $extra['reportName'] ?? $report.'-report', $headings, $rows);
         }
+        $results = $query->paginate(min(100, max(10, (int) $request->input('limit', 25))))->withQueryString();
 
-        return view('ahg-reports::report-user', compact('records', 'columns'));
+        return view('ahg-reports::'.$view, $extra + [
+            'results' => $report === 'report' ? $results->items() : $results,
+            'records' => $results,
+            'columns' => array_values($headings),
+        ]);
     }
 
     /**

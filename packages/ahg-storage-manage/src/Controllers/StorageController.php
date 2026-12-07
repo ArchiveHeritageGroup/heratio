@@ -286,11 +286,10 @@ class StorageController extends Controller
 
         $culture = app()->getLocale();
         $informationObjects = DB::table('relation')
-            ->join('information_object', 'relation.subject_id', '=', 'information_object.id')
+            ->join('information_object', 'information_object.id', '=', DB::raw(StorageService::RECORD_END))
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n', 'information_object.id', $culture))
             ->join('slug', 'information_object.id', '=', 'slug.object_id')
-            ->where('relation.object_id', $storage->id)
-            ->where('relation.type_id', 151) // HAS_PHYSICAL_OBJECT (was 179 = Artwork component)
+            ->tap(fn ($q) => StorageService::whereBox($q, (int) $storage->id))
             ->select(I18nFallback::col('information_object_i18n', 'title', 'title'), 'slug.slug')
             ->get();
 
@@ -384,11 +383,10 @@ class StorageController extends Controller
 
                 // Get linked information objects with AtoM box-list columns
                 $items = DB::table('relation')
-                    ->join('information_object', 'relation.subject_id', '=', 'information_object.id')
+                    ->join('information_object', 'information_object.id', '=', DB::raw(StorageService::RECORD_END))
                     ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n', 'information_object.id', $culture))
                     ->join('slug', 'information_object.id', '=', 'slug.object_id')
-                    ->where('relation.object_id', $storage->id)
-                    ->where('relation.type_id', 151)
+                    ->tap(fn ($q) => StorageService::whereBox($q, (int) $storage->id))
                     ->select([
                         'information_object.id',
                         'information_object.identifier',
@@ -517,7 +515,7 @@ class StorageController extends Controller
 
         // The record may be an ACCESSION rather than an information object - the
         // accession show page links here too. Accessions use the same relation
-        // (subject = the accession, object = the physical object, type 151), so
+        // (either link shape, see StorageService::RECORD_END), so
         // resolve the slug against the accession table when it is not an IO.
         if (! $io) {
             $io = DB::table('accession')
@@ -535,18 +533,16 @@ class StorageController extends Controller
             abort(404);
         }
 
-        // Current linked containers (subject = record, object = physical object,
-        // type 151 = HAS_PHYSICAL_OBJECT - matches linkToStore() + the IO show).
+        // Current linked containers, in either link shape (StorageService::RECORD_END).
         $linked = DB::table('relation')
-            ->join('physical_object', 'relation.object_id', '=', 'physical_object.id')
+            ->join('physical_object', 'physical_object.id', '=', DB::raw(StorageService::BOX_END))
             ->leftJoin('physical_object_i18n', function ($j) use ($culture) {
                 $j->on('physical_object.id', '=', 'physical_object_i18n.id')
                     ->where('physical_object_i18n.culture', $culture);
             })
             ->leftJoin('physical_object_extended as poe', 'physical_object.id', '=', 'poe.physical_object_id')
             ->leftJoin('slug as po_slug', 'physical_object.id', '=', 'po_slug.object_id')
-            ->where('relation.subject_id', $io->id)
-            ->where('relation.type_id', 151)
+            ->tap(fn ($q) => StorageService::whereRecord($q, (int) $io->id))
             ->select(
                 'relation.id as relation_id',
                 'physical_object.id as po_id',
@@ -592,37 +588,9 @@ class StorageController extends Controller
         if ($action === 'link_existing') {
             $poId = $request->input('physical_object_id');
             if ($poId) {
-                // Check not already linked
-                $exists = DB::table('relation')
-                    ->where('subject_id', $ioId)
-                    ->where('object_id', $poId)
-                    ->where('type_id', 151)
-                    ->exists();
-                if (! $exists) {
-                    // relation.id is a class-table-inheritance column (= object.id),
-                    // not auto-increment - pre-create a QubitRelation object row and
-                    // use its id (mirrors AccessionService::linkDonor). Without this
-                    // the insert fails: "Field 'id' doesn't have a default value".
-                    $relationId = DB::table('object')->insertGetId([
-                        'class_name' => 'QubitRelation',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                        'serial_number' => 0,
-                    ]);
-                    DB::table('relation')->insert([
-                        'id' => $relationId,
-                        // HAS_PHYSICAL_OBJECT (151): subject = the record,
-                        // object = the physical object - the direction/type both
-                        // the IO show "Physical storage" section and the container
-                        // view read. Was wrongly type 161 ("name access points")
-                        // with reversed ends, so the box showed up as a nameless
-                        // "PhysicalObject #<id>" name-access-point on the record.
-                        'subject_id' => $ioId,
-                        'object_id' => $poId,
-                        'type_id' => 151,
-                        'source_culture' => $culture,
-                    ]);
-                }
+                // 147, box -> record (StorageService::linkRecordToBox); an
+                // existing link in either shape is left as it is.
+                StorageService::linkRecordToBox((int) $ioId, (int) $poId, $culture);
             }
         } elseif ($action === 'create_new') {
             // Create physical_object + i18n + extended + relation
@@ -672,21 +640,8 @@ class StorageController extends Controller
                 'status' => 'active',
             ], fn ($v) => $v !== null));
 
-            // Link to IO - relation.id is a CTI column (= object.id); create a
-            // QubitRelation object row and use its id.
-            $relationId = DB::table('object')->insertGetId([
-                'class_name' => 'QubitRelation',
-                'created_at' => now(),
-                'updated_at' => now(),
-                'serial_number' => 0,
-            ]);
-            DB::table('relation')->insert([
-                'id' => $relationId,
-                'subject_id' => $ioId,
-                'object_id' => $objectId,
-                'type_id' => 151,
-                'source_culture' => $culture,
-            ]);
+            // Link to the record: 147, box -> record (StorageService::linkRecordToBox).
+            StorageService::linkRecordToBox((int) $ioId, (int) $objectId, $culture);
         }
 
         return redirect()->route('physicalobject.link-to', $slug)->with('success', __('Physical storage updated.'));
@@ -698,17 +653,23 @@ class StorageController extends Controller
     public function unlink(Request $request, int $relationId)
     {
         // #1395(A) - the `relation` table is generic (creator links, access
-        // points, …); scope this delete to physical-object CONTAINER links
-        // (type_id = 151) only, so an operator cannot delete arbitrary relation
-        // rows system-wide by iterating relationId.
-        $relation = DB::table('relation')->where('id', $relationId)->where('type_id', 151)->first();
+        // points, ...); scope this delete to record-box links (147, or the legacy
+        // 151 shape) whose box end really is a physical object, so an operator
+        // cannot delete arbitrary relation rows by iterating relationId.
+        $relation = DB::table('relation')
+            ->join('physical_object', 'physical_object.id', '=', DB::raw(StorageService::BOX_END))
+            ->where('relation.id', $relationId)
+            ->whereIn('relation.type_id', [\AhgCore\Constants\TermId::RELATION_HAS_PHYSICAL_OBJECT, StorageService::LEGACY_LINK_TYPE])
+            ->select('relation.id', DB::raw(StorageService::RECORD_END.' as record_id'))
+            ->first();
         if (! $relation) {
             abort(404);
         }
 
-        $slug = DB::table('slug')->where('object_id', $relation->object_id)->value('slug');
+        $slug = DB::table('slug')->where('object_id', $relation->record_id)->value('slug');
 
-        DB::table('relation')->where('id', $relationId)->where('type_id', 151)->delete();
+        DB::table('relation')->where('id', $relation->id)->delete();
+        DB::table('object')->where('id', $relation->id)->where('class_name', 'QubitRelation')->delete();
 
         return redirect()->route('physicalobject.link-to', $slug ?? '')->with('success', __('Container unlinked.'));
     }

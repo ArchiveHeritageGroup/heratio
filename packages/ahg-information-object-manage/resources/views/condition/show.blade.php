@@ -31,18 +31,27 @@
 
   <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
     <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="{{ route('informationobject.show', $io->slug) }}">{{ $io->title ?? '' }}</a></li>
-      <li class="breadcrumb-item"><a href="{{ route('io.condition', $io->slug) }}">{{ __('Condition') }}</a></li>
+      @if($io)
+        <li class="breadcrumb-item"><a href="{{ route('informationobject.show', $io->slug) }}">{{ $io->title ?? '' }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('io.condition', $io->slug) }}">{{ __('Condition') }}</a></li>
+      @else
+        <li class="breadcrumb-item">{{ __('Deleted record') }}</li>
+      @endif
       <li class="breadcrumb-item active">{{ ($report->source ?? null) === 'spectrum' ? __('Check #:id', ['id' => $report->id]) : __('Report #:id', ['id' => $report->id]) }}</li>
     </ol>
   </nav>
 
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0"><i class="fas fa-clipboard-check me-2"></i>{{ __('Condition Report') }}</h1>
-    <a href="{{ route('io.condition', $io->slug) }}" class="btn atom-btn-white">
+    <a href="{{ $io ? route('io.condition', $io->slug) : url()->previous() }}" class="btn atom-btn-white">
       <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
     </a>
   </div>
+
+  @unless($io)
+    {{-- The record was deleted; its condition reports are kept and stay readable. --}}
+    <div class="alert alert-warning" role="status" id="condition-record-deleted">{{ __('The record this report belongs to has been deleted. The report is kept for reference.') }}</div>
+  @endunless
 
   {{-- Report Summary --}}
   <div class="card mb-4">

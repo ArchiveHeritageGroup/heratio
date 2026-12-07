@@ -332,6 +332,14 @@
           <a href="{{ route('physicalobject.move', $storage->slug) }}" class="btn atom-btn-outline-success w-100 mb-2">
             <i class="fas fa-dolly me-1"></i>{{ __('Move') }}
           </a>
+          @if (Route::has('ahglabel.container.labels'))
+          <a href="{{ route('ahglabel.container.labels', ['ids' => [$storage->id]]) }}" class="btn atom-btn-outline-success w-100 mb-2" target="_blank">
+            <i class="fas fa-barcode me-1"></i>{{ __('Print label') }}
+          </a>
+          <a href="{{ route('ahglabel.scan') }}" class="btn atom-btn-outline-success w-100 mb-2">
+            <i class="fas fa-qrcode me-1"></i>{{ __('Scan') }}
+          </a>
+          @endif
           <a href="{{ route('physicalobject.browse') }}" class="btn atom-btn-outline-light w-100 mb-2">
             <i class="fas fa-list me-1"></i>{{ __('Browse storage locations') }}
           </a>

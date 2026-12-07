@@ -1430,6 +1430,35 @@
     </section>
   @endif
 
+  {{-- CCO fields the form saves that the sections above do not show (Creator (display), Dimensions (display), ...) --}}
+  @php
+    $ccoMore = [];
+    foreach (['object', 'creator', 'creation', 'measurements', 'materials', 'subject', 'edition', 'condition', 'location'] as $ccoGroup) {
+        $ccoMore += \AhgMuseum\Services\CcoShowFields::rows($museum, $ccoGroup, 'museum', [
+            'work_type_qualifier', 'components_count', 'title_language', 'creator_display', 'attribution_qualifier',
+            'school_group', 'dimensions_display', 'dimension_notes', 'materials_display', 'subjects_depicted',
+            'iconography', 'named_subjects', 'physical_characteristics', 'impression_quality', 'condition_summary',
+            'location_within_repository',
+        ]);
+    }
+  @endphp
+  @if($ccoMore)
+    <section id="ccoDetailsArea" class="border-bottom">
+      <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
+        {{ __('Cataloguing details (CCO)') }}
+      </h2>
+      @foreach($ccoMore as $ccoLabel => $ccoValue)
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ $ccoLabel }}</h3>
+          <div class="col-9 p-2">{!! nl2br(e($ccoValue)) !!}</div>
+        </div>
+      @endforeach
+    </section>
+  @endif
+
+  {{-- Custom fields an administrator defined for this record type --}}
+  @include('ahg-custom-fields::partials._view-fields', ['entityType' => \AhgCustomFields\Services\CustomFieldService::MUSEUM, 'objectId' => $museum->id])
+
   {{-- Exhibited in, loans and valuations (ahg-exhibition) --}}
   @includeIf('ahg-exhibition::partials._object-history', ['objectId' => (int) $museum->id])
 
@@ -1504,6 +1533,9 @@
     <li>
       <a href="{{ route('museum.edit', $museum->slug) }}" class="btn atom-btn-outline-light">{{ __('Edit') }}</a>
     </li>
+    @if(\Illuminate\Support\Facades\Route::has('ahglabel.index'))
+      <li><a href="{{ route('ahglabel.index', $museum->slug) }}" class="btn atom-btn-outline-light" target="_blank"><i class="fas fa-barcode me-1"></i>{{ __('Print label') }}</a></li>
+    @endif
 
     {{-- Delete (admin only) --}}
     @if($isAdmin)

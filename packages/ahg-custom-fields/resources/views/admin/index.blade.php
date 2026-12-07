@@ -44,7 +44,7 @@
                                     <td>{{ $def->sort_order ?? 0 }}</td>
                                     <td><strong>{{ $def->field_label }}</strong></td>
                                     <td><code>{{ $def->field_key }}</code></td>
-                                    <td>{{ $def->entity_type ?? '' }}</td>
+                                    <td>{{ __($entityTypes[\AhgCustomFields\Services\CustomFieldService::normaliseEntity((string) $def->entity_type)] ?? $def->entity_type) }}</td>
                                     <td>{{ $def->field_type ?? '' }}</td>
                                     <td>
                                         @if($def->is_required ?? false)

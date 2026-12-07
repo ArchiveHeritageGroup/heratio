@@ -308,48 +308,10 @@ class IngestService
             ->count();
     }
 
+    /** Check the rows and record their problems (IngestRowValidator). */
     public function validateSession(int $sessionId): array
     {
-        // Check the rows, with grid entry's rules (title required, a known level,
-        // ISO start/end dates, end not before start), record the problems and set
-        // is_valid. Uploaded rows are stored with is_valid=0 and nothing ever
-        // checked them, so the commit, which takes only valid rows, created
-        // nothing: "Commit complete: 0 IO(s), 0 error(s)" (10 Nov 2026).
-        $grid = new GridEntryService($this);
-        $levels = $grid->levelNames(app()->getLocale());
-        DB::table('ingest_validation')->where('session_id', $sessionId)->where('severity', 'error')->delete();
-        $rows = DB::table('ingest_row')->where('session_id', $sessionId)->where('is_excluded', 0)->whereNull('created_atom_id')
-            ->get(['id', 'row_number', 'title', 'level_of_description', 'data', 'enriched_data']);
-        foreach ($rows as $row) {
-            $f = json_decode((string) ($row->enriched_data ?: $row->data), true) ?: [];
-            $first = fn (string ...$keys) => trim(explode('|', (string) (collect($keys)->map(fn ($k) => $f[$k] ?? null)->first(fn ($v) => $v !== null && $v !== '') ?? ''))[0]);
-            $check = [[
-                'identifier' => $first('identifier'),
-                'title' => $first('title', 'Title') ?: trim((string) $row->title),
-                'levelOfDescription' => $first('levelOfDescription', 'level_of_description') ?: trim((string) $row->level_of_description),
-                'creationDatesStart' => $first('creationDatesStart', 'eventStartDates'),
-                'creationDatesEnd' => $first('creationDatesEnd', 'eventEndDates'),
-            ]];
-            $problems = $grid->validate($check, $levels)[0] ?? [];
-            foreach ($problems as $field => $message) {
-                DB::table('ingest_validation')->insert([
-                    'session_id' => $sessionId, 'row_number' => $row->row_number, 'severity' => 'error',
-                    'field_name' => $field, 'message' => $message, 'created_at' => now(),
-                ]);
-            }
-            DB::table('ingest_row')->where('id', $row->id)->update(['is_valid' => $problems ? 0 : 1]);
-        }
-
-        $total = DB::table('ingest_row')->where('session_id', $sessionId)->count();
-        $excluded = DB::table('ingest_row')->where('session_id', $sessionId)->where('is_excluded', 1)->count();
-        $errors = DB::table('ingest_validation')->where('session_id', $sessionId)->count();
-
-        return [
-            'total' => $total,
-            'excluded' => $excluded,
-            'valid' => DB::table('ingest_row')->where('session_id', $sessionId)->where('is_excluded', 0)->where('is_valid', 1)->count(),
-            'errors' => $errors,
-        ];
+        return (new IngestRowValidator($this))->validate($sessionId);
     }
 
     public function getJobBySession(int $sessionId): ?object
@@ -462,7 +424,7 @@ class IngestService
                 'level_of_description_id' => $meta['level_of_description_id'] ?? null,
                 'scope_and_content' => $meta['scope_and_content'] ?? null,
                 'source_standard' => $meta['source_standard'] ?? $session->standard ?? null,
-            ];
+            ] + $meta; // other mapped text fields (archival history, access conditions, ...)
 
             $ioId = \AhgInformationObjectManage\Services\InformationObjectService::create($ioData, $culture);
         }
@@ -842,8 +804,11 @@ class IngestService
             $startRow = (int) (DB::table('ingest_row')->where('session_id', $sessionId)->max('row_number') ?? 0);
             $rowNumber = $startRow;
             while (($cells = fgetcsv($handle, 0, $delimiter)) !== false) {
-                // fgetcsv yields [null] for blank lines.
-                if ($cells === [null]) {
+                // fgetcsv yields [null] for blank lines; a spreadsheet row with
+                // nothing in it is skipped too. Either keeps its number, so row N
+                // is still the Nth row under the headings.
+                if ($cells === [null] || implode('', array_map('strval', $cells)) === '') {
+                    $rowNumber++;
                     continue;
                 }
                 if (count($cells) < count($headers)) {
@@ -1078,7 +1043,7 @@ class IngestService
             'findingAids', 'locationOfOriginals', 'locationOfCopies',
             'relatedUnitsOfDescription', 'publicationNote',
             'creators', 'subjects', 'places',
-            'eventDates', 'eventStartDate', 'eventEndDate',
+            'creationDates', 'creationDatesStart', 'creationDatesEnd',
             'legacyId', 'parentId', 'repository',
         ];
         $dacs  = array_merge($isadg, ['biographicalHistory', 'preferredCitation']);
@@ -1086,17 +1051,23 @@ class IngestService
         $mods  = ['identifier', 'title', 'subTitle', 'language', 'genre', 'subject',
                   'publisher', 'placeOfPublication', 'dateIssued', 'abstract',
                   'physicalDescription', 'tableOfContents', 'note', 'classification'];
-        $spectrum = ['objectNumber', 'objectName', 'briefDescription', 'materials',
-                     'techniques', 'measurements', 'condition', 'location',
-                     'creator', 'placeOfOrigin', 'dateMade', 'subjectMatter'];
 
         return match (strtolower($standard)) {
             'dacs'     => $dacs,
             'rad'      => $rad,
             'mods'     => $mods,
-            'spectrum' => $spectrum,
+            'spectrum' => SectorImportFields::fields('museum'),
+            'cco'      => SectorImportFields::fields('gallery'),
             default    => $isadg,
         };
+    }
+
+    /** Map-step fields for a session: its sector's list for a gallery or museum import, else its standard's. */
+    public static function targetFieldsForSession(object $session): array
+    {
+        $sector = SectorImportFields::sectorOf($session);
+
+        return $sector ? SectorImportFields::fields($sector) : self::targetFieldsFor((string) ($session->standard ?? 'isadg'));
     }
 
     private function ensureMappingsForColumns(int $sessionId, array $columns): void
@@ -1104,12 +1075,11 @@ class IngestService
         // A column already named after a field ("title", "Scope and content",
         // "level_of_description") is mapped to it straight away; before this every
         // column started unmapped, even "title".
-        $norm = fn (string $x) => strtolower((string) preg_replace('/[^a-z0-9]/i', '', $x));
-        $standard = (string) (DB::table('ingest_session')->where('id', $sessionId)->value('standard') ?: 'isadg');
-        $byNorm = [];
-        foreach (self::targetFieldsFor($standard) as $f) {
-            $byNorm[$norm($f)] = $f;
-        }
+        // A gallery or museum session also knows common spreadsheet headings
+        // ("Artist", "Medium", "Accession number"), see SectorImportFields.
+        $session = $this->getSession($sessionId) ?? (object) [];
+        $sector = SectorImportFields::sectorOf($session);
+        $targets = self::targetFieldsForSession($session);
 
         $existing = DB::table('ingest_mapping')
             ->where('session_id', $sessionId)
@@ -1127,7 +1097,7 @@ class IngestService
             DB::table('ingest_mapping')->insert([
                 'session_id'    => $sessionId,
                 'source_column' => $col,
-                'target_field'  => $byNorm[$norm($col)] ?? null,
+                'target_field'  => SectorImportFields::autoMap($col, $sector, $targets),
                 'is_ignored'    => 0,
                 'sort_order'    => $sort++,
             ]);
