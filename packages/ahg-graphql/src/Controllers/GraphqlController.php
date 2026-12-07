@@ -106,6 +106,16 @@ class GraphqlController extends Controller
                 ->where('status.type_id', self::STATUS_TYPE_PUBLICATION)
                 ->where('status.status_id', self::STATUS_PUBLISHED);
         });
+
+        // Culturally restricted records (term or record protocol, ICIP label)
+        // stay hidden too, as they already were for ricO.
+        if (class_exists(\AhgCore\Services\TermProtocolGate::class)) {
+            try {
+                \AhgCore\Services\TermProtocolGate::excludeRestrictedRecords($query, $alias.'.id');
+            } catch (\Throwable $e) {
+                // gate table absent on a minimal install -> published scope stands
+            }
+        }
     }
 
     /**

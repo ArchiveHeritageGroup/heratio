@@ -785,61 +785,79 @@ class TermSkosController extends TermControllerBase
                 return back()->with('error', __('Please upload a file or provide a URL.'));
             }
 
-            $xml = simplexml_load_string($xmlContent);
-            if (! $xml) {
+            // === false, not !$xml: a SimpleXMLElement whose children are all
+            // namespaced (rdf:RDF > skos:Concept, i.e. every real SKOS file)
+            // casts to false, so the old check refused every valid file.
+            $xml = simplexml_load_string((string) $xmlContent);
+            if ($xml === false) {
                 return back()->with('error', __('Invalid XML content.'));
             }
 
             $xml->registerXPathNamespace('skos', 'http://www.w3.org/2004/02/skos/core#');
             $xml->registerXPathNamespace('rdf', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#');
 
-            $concepts = $xml->xpath('//skos:Concept');
+            // Each concept: its URI, preferred label, alternative labels and
+            // broader concept URIs. Terms are created through TermService so
+            // they land in the term tree (nested set + closure) under their
+            // skos:broader parent; before, an imported term had no parent and
+            // no lft/rgt, so it sat outside the tree and broader/altLabel were
+            // dropped.
+            $rdf = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+            $pending = [];
+            foreach ($xml->xpath('//skos:Concept') as $c) {
+                $skos = $c->children('skos', true);
+                $label = trim((string) $skos->prefLabel);
+                if ($label === '') {
+                    continue;
+                }
+                $uri = (string) ($c->attributes($rdf)['about'] ?? '');
+                $pending[$uri !== '' ? $uri : '_:'.count($pending)] = [
+                    'label' => $label,
+                    'alt' => array_values(array_filter(array_map(fn ($a) => trim((string) $a), iterator_to_array($skos->altLabel, false)))),
+                    'broader' => array_map(fn ($b) => (string) $b->attributes($rdf)['resource'], iterator_to_array($skos->broader, false)),
+                ];
+            }
+
+            $termIds = [];
             $imported = 0;
-
-            foreach ($concepts as $c) {
-                $label = (string) $c->children('skos', true)->prefLabel;
-                if (! $label) {
-                    continue;
+            // Parents first: each pass creates the concepts whose broader is
+            // absent, outside this file, or already created. A cycle stops the
+            // loop and its members are placed at the top level.
+            while ($pending) {
+                $ready = array_filter($pending, fn ($p) => ! array_filter($p['broader'], fn ($b) => isset($pending[$b])));
+                if (! $ready) {
+                    $ready = $pending;
+                    foreach ($ready as &$p) {
+                        $p['broader'] = [];
+                    }
+                    unset($p);
                 }
+                foreach ($ready as $uri => $p) {
+                    unset($pending[$uri]);
+                    $existing = DB::table('term')
+                        ->join('term_i18n', 'term.id', '=', 'term_i18n.id')
+                        ->where('term.taxonomy_id', $taxonomyId)
+                        ->where('term_i18n.culture', $culture)
+                        ->where('term_i18n.name', $p['label'])
+                        ->value('term.id');
+                    if ($existing) {
+                        $termIds[$uri] = (int) $existing;
 
-                // Check if exists
-                $existing = DB::table('term')
-                    ->join('term_i18n', 'term.id', '=', 'term_i18n.id')
-                    ->where('term.taxonomy_id', $taxonomyId)
-                    ->where('term_i18n.culture', $culture)
-                    ->where('term_i18n.name', $label)
-                    ->value('term.id');
-
-                if ($existing) {
-                    continue;
+                        continue;
+                    }
+                    $parent = null;
+                    foreach ($p['broader'] as $b) {
+                        $parent ??= $termIds[$b] ?? null;
+                    }
+                    $slug = $this->termService->create(['taxonomy_id' => $taxonomyId, 'name' => $p['label'], 'parent_id' => $parent], $culture);
+                    $termId = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+                    $termIds[$uri] = $termId;
+                    foreach ($p['alt'] as $alt) {
+                        $otherNameId = DB::table('other_name')->insertGetId(['object_id' => $termId, 'type_id' => null, 'source_culture' => $culture]);
+                        DB::table('other_name_i18n')->insert(['id' => $otherNameId, 'culture' => $culture, 'name' => $alt]);
+                    }
+                    $imported++;
                 }
-
-                // Create object + term + i18n + slug
-                $objectId = DB::table('object')->insertGetId([
-                    'class_name' => 'QubitTerm',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                DB::table('term')->insert([
-                    'id' => $objectId,
-                    'taxonomy_id' => $taxonomyId,
-                    'source_culture' => $culture,
-                ]);
-
-                DB::table('term_i18n')->insert([
-                    'id' => $objectId,
-                    'culture' => $culture,
-                    'name' => $label,
-                ]);
-
-                $slug = \Illuminate\Support\Str::slug($label).'-'.$objectId;
-                DB::table('slug')->insert([
-                    'object_id' => $objectId,
-                    'slug' => $slug,
-                ]);
-
-                $imported++;
             }
 
             return redirect()->route('taxonomy.show', $taxonomyId)

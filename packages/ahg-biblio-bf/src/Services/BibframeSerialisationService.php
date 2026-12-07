@@ -32,6 +32,13 @@ class BibframeSerialisationService
     {
         $this->openricUrl = rtrim(config('services.openric.url', 'http://localhost:3030'), '/');
         $this->easyrdfAvailable = class_exists(\EasyRdf\Graph::class);
+
+        // EasyRdf does not ship the bf prefix; without it 'bf:Work' was written
+        // out as the literal IRI <bf:Work>, so Turtle and JSON-LD had no BIBFRAME
+        // types or properties at all.
+        if ($this->easyrdfAvailable) {
+            \EasyRdf\RdfNamespace::set('bf', 'http://id.loc.gov/ontologies/bibframe/');
+        }
     }
 
     /**
@@ -60,8 +67,9 @@ class BibframeSerialisationService
 
         // Build Work node
         $workNode = $graph->resource($baseUri, 'bf:Work');
+        // resource() above already types the node bf:Work; a set('rdf:type',
+        // 'bf:Work') here replaced that type with the plain string "bf:Work".
         $workNode->set('bf:mainTitle', $workData['work']->title ?? 'Unknown Title', 'xsd:string');
-        $workNode->set('rdf:type', 'bf:Work');
 
         // Authors / agents
         foreach ($workData['agents'] as $agent) {
@@ -130,7 +138,6 @@ class BibframeSerialisationService
 
         $workNode = $graph->resource($baseUri, 'bf:Work');
         $workNode->set('bf:mainTitle', $workData['work']->title ?? 'Unknown Title');
-        $workNode->set('rdf:type', 'bf:Work');
 
         foreach ($workData['agents'] as $agent) {
             $agentUri = "https://heratio.theahg.co.za/bibframe/agent/{$agent->id}";

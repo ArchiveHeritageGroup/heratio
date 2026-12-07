@@ -130,18 +130,23 @@ class OaiPmhController extends Controller
      * oai_repository_identifier, oai_admin_emails, sample_oai_identifier,
      * resumption_token_limit, oai_additional_sets_enabled.
      */
+    /** @var array<string,mixed>|null per-instance (so per-request) settings cache */
+    private ?array $settingsCache = null;
+
     private function setting(string $key, $default = null)
     {
-        static $cache = null;
-        if ($cache === null) {
-            $cache = DB::table('setting as s')
+        // An instance property, not a function static: a static outlived the
+        // request in queue workers and the test process, so a changed setting
+        // (page size, repository identifier) was not seen until a restart.
+        if ($this->settingsCache === null) {
+            $this->settingsCache = DB::table('setting as s')
                 ->join('setting_i18n as si', 'si.id', '=', 's.id')
                 ->where('s.scope', 'oai')
                 ->where('si.culture', 'en')
                 ->pluck('si.value', 's.name')
                 ->all();
         }
-        $v = $cache[$key] ?? null;
+        $v = $this->settingsCache[$key] ?? null;
 
         return ($v === null || $v === '') ? $default : $v;
     }
@@ -320,6 +325,11 @@ class OaiPmhController extends Controller
                 return $this->errorResponse($request, 'badArgument');
             }
         }
+        // OAI-PMH 2.0 section 3.3.1: from and until must share a granularity.
+        if (! empty($params['from']) && ! empty($params['until'])
+            && (strlen((string) $params['from']) === 10) !== (strlen((string) $params['until']) === 10)) {
+            return $this->errorResponse($request, 'badArgument');
+        }
 
         // Dispatch to verb handler
         switch ($verb) {
@@ -460,9 +470,10 @@ class OaiPmhController extends Controller
             if ($oaiLocalId === null) {
                 return $this->errorResponse($request, 'idDoesNotExist');
             }
-            $exists = DB::table('information_object')
-                ->where('oai_local_identifier', $oaiLocalId)
-                ->exists();
+            // Same visibility as GetRecord (published, not restricted), or a
+            // tombstone: the format list must not confirm a draft exists.
+            $exists = $this->getTombstone($oaiLocalId) !== null
+                || $this->buildRecordQuery(null, null, null)->where('io.oai_local_identifier', $oaiLocalId)->exists();
             if (! $exists) {
                 return $this->errorResponse($request, 'idDoesNotExist');
             }
@@ -628,6 +639,8 @@ class OaiPmhController extends Controller
                 'cursor' => $cursor + $pageSize,
             ]);
             $xml .= '    <resumptionToken>'.$token.'</resumptionToken>'."\n";
+        } else {
+            $xml .= $this->lastPageToken($request);
         }
 
         $xml .= '  </ListSets>'."\n";
@@ -707,6 +720,8 @@ class OaiPmhController extends Controller
                     'set' => $set ?? '',
                 ]);
                 $xml .= '    <resumptionToken>'.$token.'</resumptionToken>'."\n";
+            } else {
+                $xml .= $this->lastPageToken($request);
             }
         }
 
@@ -745,6 +760,8 @@ class OaiPmhController extends Controller
                 'set' => $set ?? '',
             ]);
             $xml .= '    <resumptionToken>'.$token.'</resumptionToken>'."\n";
+        } else {
+            $xml .= $this->lastPageToken($request);
         }
 
         $xml .= '  </ListIdentifiers>'."\n";
@@ -821,6 +838,8 @@ class OaiPmhController extends Controller
                     'set' => $set ?? '',
                 ]);
                 $xml .= '    <resumptionToken>'.$token.'</resumptionToken>'."\n";
+            } else {
+                $xml .= $this->lastPageToken($request);
             }
         }
 
@@ -862,6 +881,8 @@ class OaiPmhController extends Controller
                 'set' => $set ?? '',
             ]);
             $xml .= '    <resumptionToken>'.$token.'</resumptionToken>'."\n";
+        } else {
+            $xml .= $this->lastPageToken($request);
         }
 
         $xml .= '  </ListRecords>'."\n";
@@ -1023,7 +1044,7 @@ class OaiPmhController extends Controller
         }
 
         if ($until) {
-            $query->where('o.updated_at', '<=', $this->mysqlDate($until));
+            $query->where('o.updated_at', '<=', $this->mysqlDate($until, true));
         }
 
         if ($set) {
@@ -1038,6 +1059,11 @@ class OaiPmhController extends Controller
                     // heratio#1541: closure subquery, not the nested set.
                     app(\AhgCore\Services\HierarchyQueryService::class)->scopeDescendants($query, 'information_object', (int) $collectionId, 'io.id', true);
                 }
+            }
+            // A set that does not resolve matches nothing (noRecordsMatch). It
+            // used to fall through unfiltered and hand back the whole corpus.
+            if ($setOaiId === null || empty($collectionId)) {
+                $query->whereRaw('1 = 0');
             }
         }
 
@@ -1117,7 +1143,7 @@ class OaiPmhController extends Controller
             $q->where('deleted_at', '>=', $this->mysqlDate($from));
         }
         if ($until) {
-            $q->where('deleted_at', '<=', $this->mysqlDate($until));
+            $q->where('deleted_at', '<=', $this->mysqlDate($until, true));
         }
 
         return $q->offset($cursor)->limit($limit)->get()->all();
@@ -1133,7 +1159,7 @@ class OaiPmhController extends Controller
             $q->where('deleted_at', '>=', $this->mysqlDate($from));
         }
         if ($until) {
-            $q->where('deleted_at', '<=', $this->mysqlDate($until));
+            $q->where('deleted_at', '<=', $this->mysqlDate($until, true));
         }
 
         return (int) $q->count();
@@ -1408,6 +1434,16 @@ class OaiPmhController extends Controller
     }
 
     /**
+     * The last page of a list that was harvested in parts carries an empty
+     * resumptionToken element (OAI-PMH 2.0 section 3.5); a complete list
+     * answered in one response carries none.
+     */
+    private function lastPageToken(Request $request): string
+    {
+        return $request->has('resumptionToken') ? '    <resumptionToken/>'."\n" : '';
+    }
+
+    /**
      * Encode a resumption token from an associative array.
      */
     private function encodeResumptionToken(array $data): string
@@ -1438,37 +1474,30 @@ class OaiPmhController extends Controller
      */
     private function isValidDate(string $date): bool
     {
-        $parts = explode('-', $date);
-        if (count($parts) !== 3) {
+        // Exactly the two granularities OAI-PMH 2.0 allows; the old explode()
+        // check let trailing junk through ('2026-03-10x' cast to day 10).
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})(T([01]\d|2[0-3]):[0-5]\d:[0-5]\dZ)?$/', $date, $m)) {
             return false;
         }
 
-        // If time is part of the date, validate it
-        if ($T_pos = strpos($parts[2], 'T')) {
-            $time = substr($parts[2], $T_pos);
-            $parts[2] = substr($parts[2], 0, $T_pos);
-            if (! preg_match('/^T(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$/i', $time)) {
-                return false;
-            }
-        }
-
-        if (! @checkdate((int) $parts[1], (int) $parts[2], (int) $parts[0])) {
-            return false;
-        }
-
-        return true;
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 
     /**
      * Convert an ISO 8601 UTC date to MySQL datetime format.
      */
-    private function mysqlDate(?string $date): ?string
+    private function mysqlDate(?string $date, bool $endOfDay = false): ?string
     {
         if (empty($date)) {
             return null;
         }
+        // A day-granularity value is a UTC day; as an `until` bound it covers
+        // the whole of that day (OAI-PMH 2.0 section 3.3.1), not just midnight.
+        if (strlen($date) === 10) {
+            $date .= $endOfDay ? 'T23:59:59Z' : 'T00:00:00Z';
+        }
 
-        return date('Y-m-d H:i:s', strtotime($date));
+        return gmdate('Y-m-d H:i:s', strtotime($date));
     }
 
     /**
@@ -1482,7 +1511,7 @@ class OaiPmhController extends Controller
     /**
      * Generate the XML envelope header.
      */
-    private function xmlHeader(Request $request): string
+    private function xmlHeader(Request $request, bool $withAttributes = true): string
     {
         $date = $this->getDate();
         $requestUrl = $request->url();
@@ -1493,7 +1522,7 @@ class OaiPmhController extends Controller
         $attrs = '';
         $reqParams = $request->all();
         unset($reqParams['_token'], $reqParams['_method']);
-        foreach ($reqParams as $key => $value) {
+        foreach ($withAttributes ? $reqParams : [] as $key => $value) {
             if (! is_scalar($value)) {
                 continue;
             }
@@ -1525,7 +1554,9 @@ class OaiPmhController extends Controller
     {
         $errorMsg = self::ERRORS[$errorCode] ?? 'Unknown error.';
 
-        $xml = $this->xmlHeader($request);
+        // OAI-PMH 2.0 section 3.6: after badVerb or badArgument the request
+        // element carries the base URL only, no attributes.
+        $xml = $this->xmlHeader($request, ! in_array($errorCode, ['badVerb', 'badArgument'], true));
         $xml .= '  <error code="'.$errorCode.'">'.$this->esc($errorMsg).'</error>'."\n";
         $xml .= $this->xmlFooter();
 

@@ -592,12 +592,12 @@ HTML;
         }
 
         // Publication notes
-        foreach ($notes->where('type_id', 141) as $note) {
+        foreach ($notes->where('type_id', 120) as $note) { // publication note
             $xml .= '  <bibliography><p>'.$this->e($note->content)."</p></bibliography>\n";
         }
 
         // Revision history / archivist notes
-        $archivistNotes = $notes->where('type_id', 142);
+        $archivistNotes = $notes->where('type_id', 124); // archivist's note
         if ($io->revision_history || $archivistNotes->isNotEmpty()) {
             $xml .= "  <processinfo>\n";
             if ($io->revision_history) {

@@ -140,9 +140,9 @@ A "set" in this provider is a top-level archival collection. By default `ListSet
 
 ### Incremental and paged harvesting
 
-To harvest only what changed, supply `from` and/or `until` as ISO 8601 dates (for example `2026-01-01` or `2026-01-01T00:00:00Z`). The provider matches these against each record's last-modified datestamp.
+To harvest only what changed, supply `from` and/or `until` as ISO 8601 dates (for example `2026-01-01` or `2026-01-01T00:00:00Z`). The provider matches these against each record's last-modified datestamp, in UTC. Both bounds are inclusive, and a day-only `until` covers the whole of that day. `from` and `until` must use the same form (both dates, or both date and time); mixing them, or sending a date with a time but no `Z`, is answered with `badArgument`.
 
-When a result list is larger than one page, the response ends with a `<resumptionToken>`. The harvester sends that token back (with only the `verb`) to fetch the next page, and repeats until no token is returned. A harvester that honours resumption tokens will walk every page and is unlikely to hit the rate limit.
+When a result list is larger than one page, the response ends with a `<resumptionToken>`. The harvester sends that token back (with only the `verb`) to fetch the next page, and repeats until the response carries an empty `<resumptionToken/>`, which marks the last page. A harvester that honours resumption tokens will walk every page and is unlikely to hit the rate limit.
 
 ### Deleted records
 
@@ -171,7 +171,7 @@ The provider works out of the box with sensible defaults; every setting below is
 
 | Setting | Purpose | Default behaviour when unset |
 |---|---|---|
-| `oai_repository_identifier` | The repository identifier published in `Identify` and used to compose record identifiers | Falls back to the request host name |
+| `oai_repository_identifier` | The repository identifier published in `Identify` and used to compose record identifiers. It must be a domain name (for example `archive.example.org`); the OAI identifier schema does not accept an IP address | Falls back to the request host name, so set it when the site is reached by IP address |
 | `oai_repository_code` | A short code prefixed onto each local id so federated harvesters can tell records apart when repositories share a host | No prefix; the bare local id is used |
 | `oai_admin_emails` | Comma-separated list of administrative contact emails for `Identify` | Falls back to the application's configured "from" mail address |
 | `sample_oai_identifier` | The example local id shown in the `Identify` sample identifier | Uses a built-in placeholder |
@@ -215,8 +215,8 @@ The provider returns the standard OAI-PMH error codes inside a well-formed envel
 |---|---|
 | `badVerb` error | The `verb` argument is missing, misspelled, or not one of the six legal verbs |
 | `cannotDisseminateFormat` | The `metadataPrefix` is not one of `oai_dc`, `oai_ead`, `oai_ead3`, `mods`, `marcxml` |
-| `noRecordsMatch` | No published records (and no tombstones) fall in the requested date range or set |
-| `idDoesNotExist` | The `identifier` is malformed or points to a record that is not published |
+| `noRecordsMatch` | No published records (and no tombstones) fall in the requested date range or set, or the `set` value is not a set this repository offers |
+| `idDoesNotExist` | The `identifier` is malformed or points to a record that is not published or is restricted (this applies to `ListMetadataFormats` with an identifier too) |
 | HTTP 401 | Authentication is enabled but no valid OAI-scoped key was supplied |
 | Harvester stops early | Confirm the client honours `resumptionToken`; without it, only the first page is collected |
 

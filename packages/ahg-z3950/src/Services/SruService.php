@@ -127,12 +127,18 @@ class SruService
             })
             ->select($select);
 
-        foreach ($parsed as $clause) {
-            $this->applyClause($query, $clause);
-        }
+        // The CQL clauses go inside ONE nested group: added straight onto the
+        // query, an OR clause became "gates AND a OR b", so `x OR y` returned
+        // drafts and non-library records past the published/catalogue gates.
+        $query->where(function ($group) use ($parsed) {
+            foreach ($parsed as $clause) {
+                $this->applyClause($group, $clause);
+            }
+        });
 
         $count = (clone $query)->count('library_item.id');
-        $rows = $query->offset($offset)->limit($maximumRecords)->get();
+        // Stable order so startRecord paging neither repeats nor skips records.
+        $rows = $query->orderBy('library_item.id')->offset($offset)->limit($maximumRecords)->get();
         $this->lastResultCount = (int) $count;
 
         $records = [];

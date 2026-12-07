@@ -27,6 +27,22 @@ trait InformationObjectFetcher
 {
     use FetchesRepositoryActor;
 
+    /** Replaces the public descendant gate (see fetchDescendants); null = public gate. */
+    protected ?\Closure $descendantGate = null;
+
+    /**
+     * Gate descendants with the caller's own rule instead of the public one.
+     * The record-page export uses this so staff see drafts and restricted
+     * branches there exactly as before, while OAI-PMH keeps the public gate.
+     * The closure receives the query; the id column is information_object.id.
+     */
+    public function withDescendantGate(callable $gate): static
+    {
+        $this->descendantGate = \Closure::fromCallable($gate);
+
+        return $this;
+    }
+
     protected function fetchIo(int $objectId, string $culture)
     {
         // The record in the requested language; if it has no text there (a visitor
@@ -161,14 +177,18 @@ trait InformationObjectFetcher
         // apply the SAME gates OAI's publishedQuery uses: publication status PLUS
         // the ICIP/TK + ODRL exclusion (previously this path had only the former,
         // leaking culturally/ODRL-restricted descendants into EAD/MODS/DACS output).
-        $gate = app(\AhgCore\Services\DisclosureGate::class);
-        $gate->wherePublished($query, 'information_object');
-        $gate->excludeRestricted($query, 'information_object.id');
+        if ($this->descendantGate !== null) {
+            ($this->descendantGate)($query);
+        } else {
+            $gate = app(\AhgCore\Services\DisclosureGate::class);
+            $gate->wherePublished($query, 'information_object');
+            $gate->excludeRestricted($query, 'information_object.id');
 
-        // #1388 - and drop descendants tagged with a restricted community-protocol
-        // term (sacred/secret, restricted, gendered, seasonal, community-voice).
-        // Fail-closed for anonymous web + CLI exports; editors bypass in the gate.
-        \AhgCore\Services\TermProtocolGate::excludeRestrictedRecords($query, 'information_object.id');
+            // #1388 - and drop descendants tagged with a restricted community-protocol
+            // term (sacred/secret, restricted, gendered, seasonal, community-voice).
+            // Fail-closed for anonymous web + CLI exports; editors bypass in the gate.
+            \AhgCore\Services\TermProtocolGate::excludeRestrictedRecords($query, 'information_object.id');
+        }
 
         return $hierarchy->nestRows($query->get(), (int) $io->id);
     }

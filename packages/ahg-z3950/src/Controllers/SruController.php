@@ -34,7 +34,9 @@ class SruController extends Controller
     public function handle(Request $request): Response
     {
         $operation = (string) $request->query('operation', 'explain');
-        $version = (string) $request->query('version', SruService::SRU_VERSION);
+        // The response states the version actually served (always 2.0); it used
+        // to echo whatever the client sent, so ?version=9.9 claimed 9.9.
+        $version = SruService::SRU_VERSION;
 
         return match ($operation) {
             'searchRetrieve' => $this->searchRetrieve($request, $version),
@@ -119,8 +121,16 @@ class SruController extends Controller
         $body .= '<version>' . htmlspecialchars($version, ENT_XML1) . '</version>';
         $body .= '<numberOfRecords>0</numberOfRecords>';
         $body .= '<diagnostics><diagnostic xmlns="http://docs.oasis-open.org/ns/search-ws/diagnostic">';
-        $body .= '<uri>info:srw/diagnostic/1/' . htmlspecialchars($code, ENT_XML1) . '</uri>';
+        // SRU diagnostics are numbered (info:srw/diagnostic/1/N); the names
+        // used in this controller map onto the standard list.
+        $number = [
+            'unsupportedOperation' => 4,
+            'mandatoryParameterNotSupplied' => 7,
+            'queryFeatureUnsupported' => 10, // only raised for CQL parse errors: "Query syntax error"
+        ][$code] ?? 1;
+        $body .= '<uri>info:srw/diagnostic/1/' . $number . '</uri>';
         $body .= '<details>' . htmlspecialchars($details, ENT_XML1) . '</details>';
+        $body .= '<message>' . htmlspecialchars($code, ENT_XML1) . '</message>';
         $body .= '</diagnostic></diagnostics>';
         $body .= '</searchRetrieveResponse>';
         return $this->xml($body);

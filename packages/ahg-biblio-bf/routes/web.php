@@ -17,8 +17,8 @@ Route::middleware('web')->group(function () {
 
     // Auth-gated management
     Route::middleware('auth')->group(function () {
-        Route::get('/bibframe/export', [BibframeController::class, 'export'])->name('bibframe.export');
-        Route::post('/bibframe/export', [BibframeController::class, 'exportRun'])->name('bibframe.export-run');
+        Route::get('/bibframe/export', [BibframeController::class, 'export'])->name('bibframe.export')->middleware('staff');
+        Route::post('/bibframe/export', [BibframeController::class, 'exportRun'])->name('bibframe.export-run')->middleware('staff');
 
         Route::get('/bibframe/import', [BibframeController::class, 'import'])->name('bibframe.import');
         Route::post('/bibframe/import', [BibframeController::class, 'importRun'])->name('bibframe.import-run')->middleware('acl:create');
@@ -48,11 +48,17 @@ Route::middleware('web')->group(function () {
     // These are public (MARC/HATHITrust-style open LOD pattern).
     Route::middleware('web')->group(function () {
         Route::get('/lodsparql/bibframe/{workId}.ttl', function (int $workId) {
+            // Public route: drafts are "not found" to everyone but staff.
+            abort_unless(app(\AhgBiblioBf\Services\BiblioWorkRepository::class)->visibleToCaller($workId), 404);
             $service = app(BibframeSerialisationService::class);
             if (! $service->supports('turtle')) {
                 abort(501, $service->unsupportedReason('turtle'));
             }
-            $turtle = $service->toTurtle($workId);
+            try {
+                $turtle = $service->toTurtle($workId);
+            } catch (\InvalidArgumentException $e) {
+                abort(404);
+            }
             return response($turtle, 200, [
                 'Content-Type' => 'text/turtle; charset=utf-8',
                 'Content-Disposition' => "attachment; filename=bibframe-{$workId}.ttl",
@@ -60,11 +66,17 @@ Route::middleware('web')->group(function () {
         })->name('bibframe.turtle')->whereNumber('workId');
 
         Route::get('/lodsparql/bibframe/{workId}.jsonld', function (int $workId) {
+            // Public route: drafts are "not found" to everyone but staff.
+            abort_unless(app(\AhgBiblioBf\Services\BiblioWorkRepository::class)->visibleToCaller($workId), 404);
             $service = app(BibframeSerialisationService::class);
             if (! $service->supports('jsonld')) {
                 abort(501, $service->unsupportedReason('jsonld'));
             }
-            $jsonld = $service->toJsonLd($workId);
+            try {
+                $jsonld = $service->toJsonLd($workId);
+            } catch (\InvalidArgumentException $e) {
+                abort(404);
+            }
             return response($jsonld, 200, [
                 'Content-Type' => 'application/ld+json; charset=utf-8',
                 'Content-Disposition' => "attachment; filename=bibframe-{$workId}.jsonld",

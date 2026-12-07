@@ -154,6 +154,18 @@ Integrations that harvested this API before v1.167.38 (records, list, export) or
 
 **SPARQL.** Use Heratio's own endpoint, `/api/sparql`, which applies the same access rules. Since 29 November 2026 the older `/sparql` address on heratio.org and atom.theahg.co.za answers 403: it passed queries unfiltered to a separate triple store.
 
+### Entity addresses
+
+Every RiC entity gets a permanent web address (its `@id`), built as `<base>/<type>/<id>`, for example `https://archive.example.org/ric/informationobject/minutes-1923`. The base comes from one setting, `RIC_BASE_URI`. When it is not set, the base is the installation's own address plus `/ric` (from `APP_URL`), and the installation answers those addresses itself: a browser is redirected to the public page, a Linked Data client (asking for JSON-LD, Turtle or RDF/XML) to the API.
+
+Set `RIC_BASE_URI` only to publish under a different host, and set it before you publish: changing it later changes every address that others may already have stored. Installations on v1.172.7 or earlier used `https://ric.theahg.co.za/ric` as the default; to keep those addresses, set `RIC_BASE_URI=https://ric.theahg.co.za/ric` in `.env`.
+
+### Checking an export against the shapes
+
+Add `validate=1` to a record export (`/api/ric/v1/records/{slug}/export?validate=1`) to have the exact output checked against Heratio's strict SHACL shapes. The answer comes back in the `X-SHACL-Validated` and `X-SHACL-Conformant` response headers (`unknown` when the server has no SHACL validator). The check needs Python with `pyshacl` and `rdflib`; set `RIC_SHACL_PYTHON` to that Python if it is not the system `python3`. `php artisan ahg:ric-conformance` runs the same check over a sample of your own records.
+
+Extents are published as `rico:Extent` nodes carrying the text (`rico:textualValue`) and, where known, the number and unit (`rico:quantity`, `rico:unitOfMeasurement`), as RiC-O 1.0.2 requires. Up to v1.172.7 a record's extent text was published under `rico:extentType` and a manual instantiation's extent as plain text; a harvester that read those should read `rico:textualValue` instead.
+
 ## Quick Reference
 
 ### Access Points

@@ -1,13 +1,19 @@
 # =============================================================================
 # RiC-O SHACL conformance gate (#1319 / ADR-0003)
 # =============================================================================
-# Validates representative RiC serialization fixtures against the STRICT
-# conformance shapes (sh:Violation-only). A non-conformant fixture - or a
-# shapes regression - FAILS the build. Lightweight: python + pyshacl only,
-# no DB/PHP. The live, DB-backed equivalent is `php artisan ahg:ric-conformance`.
+# Two jobs, both against the STRICT conformance shapes (sh:Violation-only):
 #
-# When the serializer's RiC output changes, regenerate the fixtures (they ARE
-# the serialization contract) so this gate keeps reflecting real output.
+#  generated  - the real gate. Builds the test database like test.yml,
+#               installs pyshacl, and runs the PHP tests that create a fixture
+#               record + agent + creation relation + extents, generate RiC-O
+#               through the live export code (JSON-LD and Turtle) and validate
+#               THAT output. --fail-on-skipped makes a missing validator a
+#               failure here, not a silent pass.
+#  samples    - quick check of the hand-kept sample files in
+#               tests/fixtures/conformance/ (examples of the expected shape,
+#               not regenerated from live output). Python only, no DB/PHP.
+#
+# The live, DB-backed equivalent over real data is `php artisan ahg:ric-conformance`.
 # =============================================================================
 
 name: RiC Conformance
@@ -20,8 +26,74 @@ on:
   workflow_dispatch:
 
 jobs:
-  conformance:
-    name: RiC-O SHACL conformance gate
+  generated:
+    name: RiC-O SHACL conformance of generated output
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: heratio_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql, mbstring, xml, gd, zip, bcmath
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SHACL tooling
+        run: pip install pyshacl rdflib
+      - name: Prepare .env.testing (copy template, blank placeholders)
+        run: |
+          cp .env.testing.example .env.testing
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.testing
+          sed -i "s|<<set in your local .env.testing>>||g" .env.testing
+          sed -i "s|^DB_SOCKET=.*|DB_SOCKET=|" .env.testing
+          sed -i "s|^DB_HOST=.*|DB_HOST=127.0.0.1|" .env.testing
+          sed -i "s|^DB_CONNECTION=.*|DB_CONNECTION=mysql|" .env.testing
+          sed -i "s|^DB_DATABASE=.*|DB_DATABASE=heratio_test|" .env.testing
+          sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=root|" .env.testing
+      - run: composer install --no-interaction --prefer-dist
+      - name: Create database + load core schema + base seeds + run migrations
+        # Same fixture install as test.yml (package-tests job); tests connect
+        # as heratio_test per phpunit.xml.
+        run: |
+          mysql -h 127.0.0.1 -u root -proot -e "CREATE DATABASE IF NOT EXISTS heratio_test;"
+          mysql -h 127.0.0.1 -u root -proot -e "CREATE USER IF NOT EXISTS 'heratio_test'@'%' IDENTIFIED BY 'H3ratio_Test!Local'; GRANT ALL PRIVILEGES ON heratio_test.* TO 'heratio_test'@'%'; FLUSH PRIVILEGES;"
+          for f in database/core/0*.sql; do
+            mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
+          done
+          DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
+            php artisan heratio:install-bootstrap --pass=2 --no-interaction --env=testing
+          for f in database/seeds/0[0-6]_*.sql; do
+            mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
+          done
+          DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
+            php artisan migrate --force --env=testing
+          DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
+            php artisan ahg:build-closure --all --env=testing
+      - name: Generate RiC-O for fixtures and validate it (fails on skip)
+        env:
+          RIC_SHACL_PYTHON: python3
+        run: |
+          ./vendor/bin/phpunit --colors=always --testdox --fail-on-skipped \
+            --filter 'RicShaclConformanceTest|test_export_validate_hook_sets_conformance_headers' \
+            packages/ahg-ric/tests/Feature
+
+  samples:
+    name: RiC-O SHACL check of the sample files
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -35,7 +107,7 @@ jobs:
       - name: Install SHACL tooling
         run: pip install pyshacl rdflib
 
-      - name: Validate RiC serialization fixtures against the conformance shapes
+      - name: Validate the sample files against the conformance shapes
         run: |
           set -u
           shapes=packages/ahg-ric/tools/ric_conformance_shapes.ttl

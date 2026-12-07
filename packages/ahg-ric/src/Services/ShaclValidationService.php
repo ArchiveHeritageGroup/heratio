@@ -99,8 +99,52 @@ class ShaclValidationService
         // exit 0 = conforms, exit 1 = does NOT conform. (The old `--data` flag
         // was wrong and the FAIL/Violation string-match never matched its
         // output, so validation silently passed.)
+        return $this->runValidator($tempFile, $shapesPath);
+    }
+
+    /**
+     * Validate a full JSON-LD document (exactly what the API publishes,
+     * nested nodes included) against a shapes file. Defaults to the STRICT
+     * conformance shapes. Same return shape as validateAgainstShapes().
+     */
+    public function validateDocument(array $jsonLd, ?string $shapesPath = null): array
+    {
+        if (!file_exists($this->validatorScript)) {
+            return ['valid' => true, 'ran' => false, 'reason' => 'validator script missing', 'violations' => []];
+        }
+        $tempFile = tempnam(sys_get_temp_dir(), 'ric_validation_') . '.jsonld';
+        file_put_contents($tempFile, json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        return $this->runValidator($tempFile, $shapesPath ?? $this->conformanceShapesPath());
+    }
+
+    /** Validate an RDF file (.ttl / .jsonld / .rdf) against a shapes file. */
+    public function validateFile(string $dataFile, ?string $shapesPath = null): array
+    {
+        return $this->runValidator($dataFile, $shapesPath ?? $this->conformanceShapesPath(), false);
+    }
+
+    /** True when the configured Python can import pyshacl and rdflib. */
+    public function validatorAvailable(): bool
+    {
+        $rc = 1;
+        $out = [];
+        exec(escapeshellarg($this->pythonBinary()) . ' -c "import pyshacl, rdflib" 2>&1', $out, $rc);
+
+        return $rc === 0;
+    }
+
+    /** Python used for pyshacl (RIC_SHACL_PYTHON, default python3). */
+    private function pythonBinary(): string
+    {
+        return (string) (config('ahg-ric.shacl_python') ?: 'python3');
+    }
+
+    private function runValidator(string $tempFile, string $shapesPath, bool $unlink = true): array
+    {
         $command = sprintf(
-            'python3 %s --validate --file %s --shapes %s 2>&1',
+            '%s %s --validate --file %s --shapes %s 2>&1',
+            escapeshellarg($this->pythonBinary()),
             escapeshellarg($this->validatorScript),
             escapeshellarg($tempFile),
             escapeshellarg($shapesPath)
@@ -109,7 +153,9 @@ class ShaclValidationService
         $output = [];
         $rc = 0;
         exec($command, $output, $rc);
-        @unlink($tempFile);
+        if ($unlink) {
+            @unlink($tempFile);
+        }
         $raw = implode("\n", $output);
 
         // A missing pyshacl/rdflib also exits non-zero (import error), which we

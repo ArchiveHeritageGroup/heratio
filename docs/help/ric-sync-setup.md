@@ -41,7 +41,8 @@ RIC_FUSEKI_USER=admin
 RIC_FUSEKI_PASS=<your-password>
 
 # --- RiC identity ---
-RIC_BASE_URI=https://your-heratio-host/ric
+# Optional: empty = APP_URL + /ric (this install's own address)
+# RIC_BASE_URI=https://your-heratio-host/ric
 RIC_INSTANCE_ID=heratio-prod
 
 # --- Source DB (optional; defaults to the Heratio DB) ---
@@ -65,7 +66,7 @@ Run `php artisan config:clear` after editing `.env`.
 | `RIC_FUSEKI_URL` | Base URL of the Fuseki server (no trailing slash, no dataset). |
 | `RIC_FUSEKI_DATASET` | Name of the Fuseki dataset that will hold RiC triples. |
 | `RIC_FUSEKI_USER` / `_PASS` | Basic-auth credentials for the Fuseki admin API. |
-| `RIC_BASE_URI` | URI prefix used when minting RiC entity URIs. Should resolve to your Heratio host. |
+| `RIC_BASE_URI` | Base of every RiC entity address, minted as `<base>/<type>/<id>` (the triple store sync adds the instance id: `<base>/<instance>/<type>/<id>`). The one setting for entity addresses. Empty = `APP_URL` + `/ric`, which this install answers itself. Set it only to publish under another host, and never change it once addresses are published. `HERATIO_RICO_BASE_URL` (discovery page index) is separate: point it at `<base>/<instance>/` of the loaded triple store. |
 | `RIC_INSTANCE_ID` | Short identifier for this Heratio instance, embedded in minted URIs. |
 | `RIC_SOURCE_DB_*` | Source database for RiC extraction. Defaults to the main Heratio DB. Set explicitly for hybrid installs (e.g. legacy AtoM alongside Heratio). |
 | `RIC_SYNC_SCRIPT` | Absolute path override for the shell runner. Leave unset to use the bundled script. |

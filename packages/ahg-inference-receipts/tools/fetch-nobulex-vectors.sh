@@ -5,6 +5,10 @@
 # Vectors are pulled from https://github.com/arian-gogani/nobulex/tree/main/spec/vectors
 # and converted into the simpler [{input, expected}, ...] shape this suite
 # expects. If upstream changes the layout, this script needs updating.
+#
+# NOTE (December 2026): the upstream repository is blocked on GitHub (HTTP 451)
+# and never published jcs-vectors.json. The conformance test no longer depends
+# on this script; it reads RFC 8785 vectors from tests/fixtures/rfc8785/.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

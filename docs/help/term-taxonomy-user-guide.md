@@ -69,7 +69,7 @@ The plugin's own seed file (`packages/ahg-term-taxonomy/database/install.sql`) c
 ### Bulk import a taxonomy from SKOS
 
 1. `/term/import/skos` (admin only).
-2. Upload `.rdf` / `.ttl` file. The plugin parses `skos:Concept` nodes, maps `skos:prefLabel` → preferred label, `skos:altLabel` → use-for, `skos:broader` → parent.
+2. Upload an RDF/XML (`.rdf`) file; Turtle is not read by the importer. Each `skos:Concept` becomes a term: the first `skos:prefLabel` is its preferred label, every `skos:altLabel` becomes a use-for label, and `skos:broader` places it under its parent in the term tree, whatever order the concepts appear in the file. A concept whose label already exists in the taxonomy is skipped, so importing the same file twice adds nothing.
 3. Preview first 50 mappings; commit. Background job runs the load.
 
 ### De-duplicate terms

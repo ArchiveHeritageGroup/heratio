@@ -103,7 +103,7 @@ class RicSerializationService
         // Canonical, environment-independent entity-IRI base (governance pin).
         // NOT config('app.url') - that produced http://localhost/... in CI/dev
         // and a Heratio-host IRI in prod, so entity IRIs were not stable.
-        $this->baseUri = config('ric.base_uri', 'https://ric.theahg.co.za/ric');
+        $this->baseUri = config('ric.base_uri');
         $this->instanceId = SettingHelper::get('ahg_ric_instance_id', 'default');
         $this->fusekiEndpoint = config('heratio.fuseki_endpoint', 'http://localhost:3030/heratio');
     }
@@ -176,9 +176,12 @@ class RicSerializationService
 
         // Extent
         if (!empty($io->extent_and_medium)) {
+            // RiC-O 1.0.2: rico:hasExtent ranges over rico:Extent; the
+            // free-text statement goes on the Extent as rico:textualValue
+            // (rico:extentType is not a RiC-O property).
             $record['rico:hasExtent'] = [
                 '@type' => self::RICO_NS . 'Extent',
-                'rico:extentType' => $io->extent_and_medium,
+                'rico:textualValue' => $io->extent_and_medium,
             ];
         }
 
@@ -839,7 +842,7 @@ class RicSerializationService
             $ricInst['rico:hasExtent'] = [
                 '@type' => 'rico:Extent',
                 'rico:quantity' => (float) $inst->extent_value,
-                'rico:extentType' => $inst->extent_unit ?: 'bytes',
+                'rico:unitOfMeasurement' => $inst->extent_unit ?: 'bytes',
             ];
         }
 
@@ -1039,11 +1042,13 @@ class RicSerializationService
             ->where('event.object_id', $ioId)
             ->where('event.type_id', TermId::EVENT_TYPE_CREATION)
             ->whereNotNull('event.actor_id')
-            ->select('a.id', 'i18n.authorized_form_of_name', 'a.entity_type_id')
+            ->leftJoin('slug as s', 's.object_id', '=', 'a.id')
+            ->select('a.id', 's.slug', 'i18n.authorized_form_of_name', 'a.entity_type_id')
             ->distinct()
             ->get()
             ->map(fn($actor) => [
-                '@id' => $this->baseUri . '/actor/' . $actor->id,
+                // Same address the agent itself is published under (slug, else id).
+                '@id' => $this->baseUri . '/actor/' . ($actor->slug ?: $actor->id),
                 '@type' => self::RICO_NS . ($this->actorTypeToRic[strtolower($actor->entity_type_id ?? '')] ?? 'Agent'),
                 'rico:name' => $actor->authorized_form_of_name,
             ])
@@ -1096,8 +1101,14 @@ class RicSerializationService
                     'rico:identifier' => $ri->title ?? null,
                     'rico:mimeType' => $ri->mime_type ?? null,
                     'rico:hasCarrierType' => $ri->carrier_type ?? null,
+                    // An Extent node, not a literal (RiC-O 1.0.2 range rico:Extent).
                     'rico:hasExtent' => ($ri->extent_value !== null && $ri->extent_value !== '')
-                        ? trim(((string) $ri->extent_value) . ' ' . ($ri->extent_unit ?? ''))
+                        ? array_filter([
+                            '@type' => self::RICO_NS . 'Extent',
+                            'rico:textualValue' => trim(((string) $ri->extent_value) . ' ' . ($ri->extent_unit ?? '')),
+                            'rico:quantity' => is_numeric($ri->extent_value) ? (float) $ri->extent_value : null,
+                            'rico:unitOfMeasurement' => $ri->extent_unit ?: null,
+                        ], fn ($v) => $v !== null && $v !== '')
                         : null,
                     'rico:descriptiveNote' => $ri->description ?? null,
                 ], fn ($v) => $v !== null && $v !== ''))
@@ -1333,10 +1344,11 @@ class RicSerializationService
             ->join('actor_i18n as i18n', 'a.id', '=', 'i18n.id')
             ->where('r.subject_id', $functionId)
             ->where('r.type_id', 40) // Performs function
-            ->select('a.id', 'i18n.authorized_form_of_name')
+            ->leftJoin('slug as s', 's.object_id', '=', 'a.id')
+            ->select('a.id', 's.slug', 'i18n.authorized_form_of_name')
             ->get()
             ->map(fn($agent) => [
-                '@id' => $this->baseUri . '/actor/' . $agent->id,
+                '@id' => $this->baseUri . '/actor/' . ($agent->slug ?: $agent->id),
                 '@type' => self::RICO_NS . 'Agent',
                 'rico:name' => $agent->authorized_form_of_name,
             ])

@@ -135,14 +135,13 @@ If any check fails, verification stops and returns the first failure point.
 
 ## Conformance
 
-The conformance suite under `tests/Conformance/` consumes the [nobulex](https://github.com/arian-gogani/nobulex) test vectors as fixtures, so this implementation stays byte-compatible with the broader ecosystem.
+The conformance suite under `tests/Conformance/` checks the JCS encoder against RFC 8785's own vectors (Appendix B numbers, the section 3.2.2 example and the section 3.2.3 key-sorting example), shipped in `tests/fixtures/rfc8785/jcs-vectors.json`, and checks the receipt shape the nobulex format expects.
 
 ```bash
-./tools/fetch-nobulex-vectors.sh
 vendor/bin/phpunit --testsuite conformance
 ```
 
-If the fixtures are absent the relevant tests are skipped, so the default suite stays green for downstream consumers who do not pull external vectors.
+The vectors ship with the package, so nothing is skipped. The nobulex repository never published standalone JCS vectors and has been blocked on GitHub since October 2026, so `tools/fetch-nobulex-vectors.sh` is kept only for reference.
 
 ## Threat model
 

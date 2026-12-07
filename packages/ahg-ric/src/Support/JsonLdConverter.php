@@ -20,9 +20,9 @@
  *
  * Known limitations:
  *   - Language tags on literals are preserved only via @language objects.
- *   - Nested structures deeper than one level are emitted as blank nodes
- *     without unique skolemization - good enough for single-document export,
- *     not for triple-store ingest with deduplication.
+ *   - Nested nodes without @id are emitted as inline [ ... ] blank nodes
+ *     (not skolemized) - good enough for single-document export, not for
+ *     triple-store ingest with deduplication.
  */
 
 namespace AhgRic\Support;
@@ -59,8 +59,13 @@ class JsonLdConverter
         $out .= "\n";
 
         $bnCounter = 0;
-        foreach ($nodes as $node) {
-            $out .= self::nodeToTurtle($node, $prefixes, $bnCounter) . "\n";
+        // Embedded nodes that carry an @id plus their own properties (e.g. a
+        // creator agent inside a record) are queued and written as their own
+        // subject blocks, so their type and name are not lost.
+        $queue = $nodes;
+        while ($queue) {
+            $node = array_shift($queue);
+            $out .= self::nodeToTurtle($node, $prefixes, $bnCounter, $queue) . "\n";
         }
         return $out;
     }
@@ -110,10 +115,19 @@ class JsonLdConverter
         return [$context, [$doc]];
     }
 
-    private static function nodeToTurtle(array $node, array $prefixes, int &$bnCounter): string
+    private static function nodeToTurtle(array $node, array $prefixes, int &$bnCounter, array &$queue = []): string
     {
         $subject = $node['@id'] ?? ('_:b' . (++$bnCounter));
         $subjectTerm = self::iriOrBlank($subject, $prefixes);
+        $lines = self::predicateLines($node, $prefixes, $bnCounter, $queue);
+
+        if (empty($lines)) return '';
+        return $subjectTerm . "\n" . implode(" ;\n", $lines) . " .\n";
+    }
+
+    /** "a ..." and "predicate object" lines for one node (no subject). */
+    private static function predicateLines(array $node, array $prefixes, int &$bnCounter, array &$queue): array
+    {
         $lines = [];
 
         if (isset($node['@type'])) {
@@ -125,18 +139,22 @@ class JsonLdConverter
             if (str_starts_with($key, '@')) continue;
             $predicate = self::iriOrBlank($key, $prefixes);
             foreach (is_array($value) && array_is_list($value) ? $value : [$value] as $v) {
-                $lines[] = '    ' . $predicate . ' ' . self::valueToTurtle($v, $prefixes, $bnCounter);
+                if ($v === null) continue;
+                $lines[] = '    ' . $predicate . ' ' . self::valueToTurtle($v, $prefixes, $bnCounter, $queue);
             }
         }
 
-        if (empty($lines)) return '';
-        return $subjectTerm . "\n" . implode(" ;\n", $lines) . " .\n";
+        return $lines;
     }
 
-    private static function valueToTurtle($v, array $prefixes, int &$bnCounter): string
+    private static function valueToTurtle($v, array $prefixes, int &$bnCounter, array &$queue = []): string
     {
         if (is_array($v)) {
             if (isset($v['@id'])) {
+                // A described embedded node: write its own triples too.
+                if (count(array_diff(array_keys($v), ['@id', '@context'])) > 0) {
+                    $queue[] = $v;
+                }
                 return self::iriOrBlank($v['@id'], $prefixes);
             }
             if (isset($v['@value'])) {
@@ -145,12 +163,19 @@ class JsonLdConverter
                 if (isset($v['@type']))     $lit .= '^^' . self::iriOrBlank($v['@type'], $prefixes);
                 return $lit;
             }
-            // Blank-node with nested object structure.
+            // Nested node without @id (e.g. a rico:Extent): a labelled blank
+            // node whose own type and properties are written as a separate
+            // block (labelled _:bN rather than [ ... ] so the Heratio Turtle
+            // importer, which has no [ ] support, still reads it).
             $bn = '_:b' . (++$bnCounter);
-            return $bn;  // nested values are skolemised away - good enough for single-doc export
+            $queue[] = ['@id' => $bn] + $v;
+            return $bn;
         }
         if (is_bool($v))   return $v ? 'true' : 'false';
-        if (is_numeric($v)) return (string) $v;
+        // Only real PHP numbers become numeric literals; a numeric-looking
+        // string (an identifier such as "2025") stays a string literal.
+        if (is_int($v))    return (string) $v;
+        if (is_float($v))  return is_finite($v) ? '"' . sprintf('%F', $v) . '"^^<http://www.w3.org/2001/XMLSchema#decimal>' : '"' . $v . '"';
         return '"' . self::escapeTurtleLit((string) $v) . '"';
     }
 

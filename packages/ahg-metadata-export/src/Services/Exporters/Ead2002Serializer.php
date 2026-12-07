@@ -136,6 +136,21 @@ class Ead2002Serializer
         $xml .= "<archdesc level=\"{$eadLevel}\" relatedencoding=\"isad\">\n";
         $xml .= $this->buildDidElement($io, $events, $creators, $repository, $culture);
 
+        // ISAD 3.2.2 administrative / biographical history of each creator
+        // (merged from the record-page export when this became the one EAD 2002 path).
+        foreach ($creators as $creator) {
+            if (empty($creator->actor_id)) {
+                continue;
+            }
+            $history = DB::table('actor')
+                ->tap(fn ($q) => \AhgCore\Support\I18nFallback::join($q, 'actor_i18n', 'actor.id', $culture, required: true))
+                ->where('actor.id', $creator->actor_id)
+                ->value(\AhgCore\Support\I18nFallback::col('actor_i18n', 'history', 'history'));
+            if ($history) {
+                $xml .= '  <bioghist encodinganalog="3.2.2"><p>'.$this->escXml($history)."</p></bioghist>\n";
+            }
+        }
+
         if ($io->scope_and_content) {
             $xml .= '  <scopecontent encodinganalog="3.3.1"><p>'.$this->escXml($io->scope_and_content)."</p></scopecontent>\n";
         }
@@ -176,6 +191,23 @@ class Ead2002Serializer
         }
         if ($io->finding_aids) {
             $xml .= '  <otherfindaid encodinganalog="3.4.5"><p>'.$this->escXml($io->finding_aids)."</p></otherfindaid>\n";
+        }
+
+        // Publication notes (ISAD 3.5.4) and archivist's notes + revision
+        // history (ISAD 3.7). Note types: 120 publication, 124 archivist.
+        foreach ($notes->where('type_id', 120) as $note) {
+            $xml .= '  <bibliography encodinganalog="3.5.4"><p>'.$this->escXml($note->content)."</p></bibliography>\n";
+        }
+        $archivistNotes = $notes->where('type_id', 124);
+        if ($io->revision_history || $archivistNotes->isNotEmpty()) {
+            $xml .= "  <processinfo encodinganalog=\"3.7.1\">\n";
+            if ($io->revision_history) {
+                $xml .= '    <p><date>'.$this->escXml($io->revision_history)."</date></p>\n";
+            }
+            foreach ($archivistNotes as $note) {
+                $xml .= '    <p>'.$this->escXml($note->content)."</p>\n";
+            }
+            $xml .= "  </processinfo>\n";
         }
 
         // heratio#1548: admin-defined custom fields for this record and its components

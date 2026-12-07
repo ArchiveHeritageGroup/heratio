@@ -357,12 +357,23 @@ XML;
         $isbn = $this->xmlEscape($instance->isbn ?? '');
         $format = $this->xmlEscape($instance->carrier ?? '');
 
+        // An ISBN is a bf:Isbn (it was written as bf:LCCN); empty values are
+        // left out rather than emitted as blank identifiers or carrier URIs.
+        $identifiers = $isbn === '' ? '' : "    <bf:identifiedBy>\n      <bf:Isbn>\n        <rdf:value>{$isbn}</rdf:value>\n      </bf:Isbn>\n    </bf:identifiedBy>\n";
+        $carrier = $format === '' ? '' : "    <bf:carrier rdf:resource=\"http://id.loc.gov/vocabulary/carriers/{$format}\"/>\n";
+
+        // Each copy is described as a bf:Item (bf:itemOf plus its barcode),
+        // not only referenced, so the item URIs resolve inside the document
+        // and the importer can attach the copies again.
         $itemRefs = '';
+        $itemBlocks = '';
         foreach ($items as $item) {
             $itemUri = "urn:uuid:{$item->id}-item";
-            $itemRefs .= <<<XML
-    <bf:hasItem rdf:resource="{$itemUri}"/>
-XML;
+            $itemRefs .= "    <bf:hasItem rdf:resource=\"{$itemUri}\"/>\n";
+            $barcode = $this->xmlEscape((string) ($item->barcode ?? ''));
+            $itemBlocks .= "  <bf:Item rdf:about=\"{$itemUri}\">\n    <bf:itemOf rdf:resource=\"{$instanceUri}\"/>\n"
+                .($barcode === '' ? '' : "    <bf:identifiedBy>\n      <bf:Barcode>\n        <rdf:value>{$barcode}</rdf:value>\n      </bf:Barcode>\n    </bf:identifiedBy>\n")
+                ."  </bf:Item>\n";
         }
 
         return <<<XML
@@ -389,16 +400,10 @@ XML;
         <bf:date>{$pubDate}</bf:date>
       </bf:ProvisionActivity>
     </bf:provisionActivity>
-    <bf:identifiedBy>
-      <bf:LCCN>
-        <rdf:value>{$isbn}</rdf:value>
-      </bf:LCCN>
-    </bf:identifiedBy>
-    <bf:carrier rdf:resource="http://id.loc.gov/vocabulary/carriers/{$format}"/>
-{$itemRefs}
+{$identifiers}{$carrier}{$itemRefs}
   </bf:Instance>
 
-XML;
+XML . $itemBlocks;
     }
 
     protected function bfAgentBlock(object $agent, string $agentUri): string

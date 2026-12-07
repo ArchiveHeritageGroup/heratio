@@ -133,10 +133,19 @@ class RicDatasetTest extends TestCase
 
         $res = $this->get('/api/ric/v1/records/'.$slug.'/export?format=jsonld&validate=1');
         $res->assertOk();
-        // Header is present regardless of whether pyshacl is installed (validated
-        // true/false; conformant true/false/unknown). The hook ran.
+        // Header is present regardless of whether pyshacl is installed. The hook ran.
         $this->assertNotNull($res->headers->get('X-SHACL-Validated'));
         $this->assertContains($res->headers->get('X-SHACL-Conformant'), ['true', 'false', 'unknown']);
+
+        // With a validator present the export MUST actually conform; without
+        // one, say so instead of passing silently.
+        if (! app(\AhgRic\Services\ShaclValidationService::class)->validatorAvailable()) {
+            $this->markTestSkipped('pyshacl/rdflib not importable by the configured Python (RIC_SHACL_PYTHON, default python3): '
+                .'header presence checked, conformance not verified. CI installs them.');
+        }
+        $this->assertSame('true', $res->headers->get('X-SHACL-Validated'));
+        $this->assertSame('true', $res->headers->get('X-SHACL-Conformant'),
+            'The freshly generated export does not conform to the RiC-O conformance shapes.');
     }
 
     private function makeRecord(): int

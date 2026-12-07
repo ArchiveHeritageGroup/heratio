@@ -122,7 +122,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
 
         $ricController = new \AhgRic\Controllers\RicController();
         $instanceId = \AhgCore\Services\SettingHelper::get('ahg_ric_instance_id', 'heratio');
-        $baseUri = config('ric.base_uri', 'https://ric.theahg.co.za/ric');
+        $baseUri = config('ric.base_uri');
 
         // Dispatch by entity type from the URI.
         $graph = null;

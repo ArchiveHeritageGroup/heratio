@@ -467,7 +467,7 @@ class RicSyncController extends RicControllerBase
                 'source_db_user' => config('ahg-ric.source_db.user') ?: config('database.connections.mysql.username'),
                 'source_db_pass' => config('ahg-ric.source_db.password') ?: config('database.connections.mysql.password'),
                 'source_db_name' => config('ahg-ric.source_db.name') ?: config('database.connections.mysql.database'),
-                'base_uri'       => config('ric.base_uri', 'https://ric.theahg.co.za/ric'),
+                'base_uri'       => config('ric.base_uri'),
                 'instance_id'    => config('ahg-ric.instance_id', 'heratio'),
             ],
         ];

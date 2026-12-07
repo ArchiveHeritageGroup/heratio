@@ -104,6 +104,28 @@ class BiblioWorkRepository
     }
 
     /**
+     * Whether the current caller may see this work on a public route: staff
+     * (administrator or editor) always; everyone else only when the record
+     * behind the representative item is Published (status type 158 = 160),
+     * as SRU and OAI-PMH already require.
+     */
+    public function visibleToCaller(int $workId): bool
+    {
+        if (\AhgCore\Services\AclService::canAdmin(\Illuminate\Support\Facades\Auth::id())) {
+            return true;
+        }
+
+        return DB::table('library_item')
+            ->where('library_item.id', $workId)
+            ->whereExists(function ($s) {
+                $s->select(DB::raw(1))->from('status')
+                    ->whereColumn('status.object_id', 'library_item.information_object_id')
+                    ->where('status.type_id', 158)->where('status.status_id', 160);
+            })
+            ->exists();
+    }
+
+    /**
      * Physical copies of an instance, as BIBFRAME Items.
      *
      * @param  int $instanceId  library_item.id

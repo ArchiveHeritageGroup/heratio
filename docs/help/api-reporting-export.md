@@ -663,6 +663,8 @@ php artisan ahg:metadata-export \
   --list          # List available formats (--output is a directory)
 ```
 
+Formats: `ead3`, `marc21`, `rico`, `premis` (or `all`). Each is written by the serializer the web side uses, so the files match the record page and OAI-PMH output. `lido` and `bibframe` are refused: they only ever wrote placeholders. Drafts are left out unless `--include-drafts` is given.
+
 **Database:** `metadata_export_config` (per-format settings), `metadata_export_log` (export audit trail)
 **Reporting Views:** `v_metadata_export_stats` (per-format aggregate), `v_metadata_export_daily` (30-day activity)
 
@@ -817,7 +819,7 @@ In Heratio the granular per-entity AtoM CSV exporters are consolidated into a sm
 |---------|-------------|
 | `heratio:export:csv` | Export data to CSV format |
 | `ahg:export-bulk` | Bulk export descriptions in a GLAM standard (`--format`, `--criteria`, `--path`, `--limit`) |
-| `ahg:metadata-export` | GLAM metadata export (EAD3, LIDO, MARC21, RIC-O, PREMIS, BIBFRAME) |
+| `ahg:metadata-export` | GLAM metadata export (EAD3, MARC21, RiC-O, PREMIS), through the same serializers as the web and OAI-PMH exports |
 | `ahg:finding-aid-generate` | Generate a finding aid (`--slug`, `--all`, `--format`) |
 
 ### 9.2 Framework Import Commands (`php artisan`)

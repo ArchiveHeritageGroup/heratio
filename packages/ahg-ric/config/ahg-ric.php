@@ -45,15 +45,10 @@ return [
     */
     'instance_id' => env('RICO_INSTANCE_ID', 'default'),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Base URI
-    |--------------------------------------------------------------------------
-    |
-    | The base URI for generating entity URIs.
-    |
-    */
-    'base_uri' => env('APP_URL', 'http://localhost'),
+    // Entity addresses: there is no base URI here. Every RiC entity address
+    // is minted from config('ric.base_uri') (config/ric.php, env RIC_BASE_URI,
+    // default APP_URL + /ric). The old unused 'base_uri' key was removed so
+    // there is only one setting.
 
     /*
     |--------------------------------------------------------------------------
@@ -64,6 +59,9 @@ return [
     |
     */
     'shacl_shapes_path' => __DIR__ . '/../tools/ric_shacl_shapes.ttl',
+
+    // Python interpreter that has pyshacl + rdflib (e.g. a venv's python).
+    'shacl_python' => env('RIC_SHACL_PYTHON', 'python3'),
 
     /*
     |--------------------------------------------------------------------------

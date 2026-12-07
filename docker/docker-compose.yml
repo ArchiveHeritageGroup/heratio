@@ -57,6 +57,8 @@ services:
       HERATIO_KEYS_PATH:           /var/www/heratio/storage/private/keys
       HERATIO_PUBLIC_UPLOAD_FOLDERS: ${HERATIO_PUBLIC_UPLOAD_FOLDERS:-}
       HERATIO_HOMEPAGE_MODE:   ${HERATIO_HOMEPAGE_MODE:-}
+      # RiC entity addresses; empty = APP_URL + /ric (see .env.docker.example).
+      RIC_BASE_URI:            ${RIC_BASE_URI:-}
       ADMIN_EMAIL:             ${ADMIN_EMAIL:-admin@heratio.test}
       ADMIN_PASSWORD:          ${ADMIN_PASSWORD:-admin-please-change}
     ports:

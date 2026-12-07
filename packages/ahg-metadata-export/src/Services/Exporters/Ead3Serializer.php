@@ -209,10 +209,11 @@ class Ead3Serializer
 
         // <legalstatus> - publication / disclosure status. Mapped from the
         // status table (type_id=158 publication status) when present so
-        // EAD3 harvesters can distinguish Published vs Draft. EAD3 schema
-        // requires <legalstatus> to live inside <accessrestrict>.
+        // EAD3 harvesters can distinguish Published vs Draft. In EAD3 1.1.1
+        // <legalstatus> is a description element of its own with block
+        // content; it is not allowed inside <accessrestrict>.
         if ($legalStatus !== null) {
-            $xml .= '  <accessrestrict><legalstatus>'.$this->escXml($legalStatus)."</legalstatus></accessrestrict>\n";
+            $xml .= '  <legalstatus><p>'.$this->escXml($legalStatus)."</p></legalstatus>\n";
         }
 
         // heratio#1548: admin-defined custom fields for this record and its components
@@ -240,11 +241,16 @@ class Ead3Serializer
         if (! empty($relations)) {
             $xml .= "  <relations>\n";
             foreach ($relations as $r) {
-                $type = $r->relationtype ?: 'otherrelationtype';
+                // @relationtype is a closed list in EAD3; a related description
+                // is a resourcerelation. The relation's own type term goes in
+                // <descriptivenote> (it used to land in @relationtype, invalid).
                 $href = $r->slug ? '/'.$r->slug : ('#io-'.$r->related_id);
                 $label = $r->related_title ?: $r->related_identifier ?: ('IO #'.$r->related_id);
-                $xml .= '    <relation relationtype="'.$this->escXml($type).'" href="'.$this->escXml($href).'">';
+                $xml .= '    <relation relationtype="resourcerelation" href="'.$this->escXml($href).'">';
                 $xml .= '<relationentry>'.$this->escXml($label).'</relationentry>';
+                if ($r->relationtype) {
+                    $xml .= '<descriptivenote><p>'.$this->escXml($r->relationtype).'</p></descriptivenote>';
+                }
                 $xml .= "</relation>\n";
             }
             $xml .= "  </relations>\n";

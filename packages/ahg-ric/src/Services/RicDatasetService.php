@@ -63,7 +63,7 @@ class RicDatasetService
 
     private function base(): string
     {
-        return rtrim((string) config('ric.base_uri', 'https://ric.theahg.co.za/ric'), '/');
+        return rtrim((string) config('ric.base_uri'), '/');
     }
 
     private function api(): string

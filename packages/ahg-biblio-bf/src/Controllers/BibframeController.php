@@ -71,7 +71,8 @@ class BibframeController extends Controller
      */
     public function show(int $workId): Response
     {
-        if (! $this->works->find($workId)['work']) {
+        // Public route: a draft record is "not found" to everyone but staff.
+        if (! $this->works->visibleToCaller($workId) || ! $this->works->find($workId)['work']) {
             abort(404);
         }
 

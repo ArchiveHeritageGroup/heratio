@@ -6,5 +6,6 @@
 <https://ric.theahg.co.za/ric/informationobject/title-of-object> rico:title "Title of object" .
 <https://ric.theahg.co.za/ric/informationobject/title-of-object> rico:identifier "2025-11-24/146" .
 <https://ric.theahg.co.za/ric/informationobject/title-of-object> rico:description "Description" .
-<https://ric.theahg.co.za/ric/informationobject/title-of-object> rico:hasExtent "https://www.ica.org/standards/RiC/ontology#Extent" .
-<https://ric.theahg.co.za/ric/informationobject/title-of-object> rico:hasExtent "1x2x3" .
+<https://ric.theahg.co.za/ric/informationobject/title-of-object> rico:hasExtent _:extent1 .
+_:extent1 rdf:type rico:Extent .
+_:extent1 rico:textualValue "1x2x3" .

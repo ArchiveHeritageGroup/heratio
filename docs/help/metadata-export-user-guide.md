@@ -25,9 +25,9 @@ The GLAM Metadata Export plugin allows you to export your archival descriptions 
 |--------|--------|--------|----------|
 | **EAD3** | Archives | XML | Finding aids, ArchivesSpace, ArchivesHub |
 | **RIC-O** | Archives | JSON-LD | Linked data, semantic web |
-| **LIDO** | Museums | XML | Europeana, museum aggregators |
+| **LIDO** | Museums | XML | Not available: Heratio has no LIDO export. Use CIDOC-CRM or EDM for museum exchange |
 | **MARC21** | Libraries | XML | Library catalogs (Koha, Alma) |
-| **BIBFRAME** | Libraries | JSON-LD | Library of Congress linked data |
+| **BIBFRAME** | Libraries | RDF/XML | Library works only, from the `/bibframe` pages (not archival descriptions) |
 | **VRA Core 4** | Visual | XML | Art/photography collections |
 | **PBCore** | Media | XML | Public broadcasting, video archives |
 | **EBUCore** | Media | XML | European broadcasters |
@@ -53,7 +53,9 @@ The GLAM Metadata Export plugin allows you to export your archival descriptions 
 
 ## Using the Command Line
 
-The CLI is ideal for bulk exports and automation.
+The CLI is ideal for bulk exports and automation. It offers four formats - `ead3`, `marc21`, `rico` and `premis` - and writes exactly what the web side writes for the same record: EAD3 as OAI-PMH `oai_ead3`, MARC21 as the record page MARCXML download, RiC-O as the record page JSON-LD download, and PREMIS as the admin PREMIS download. Each record gets its own file (`<id>.<format>.xml`, or `.jsonld` for RiC-O).
+
+`lido` and `bibframe` used to be offered but only wrote a title placeholder; the command now refuses them with a message saying where to go instead. Drafts are left out unless you add `--include-drafts`.
 
 ### Basic Commands
 
@@ -72,7 +74,7 @@ php artisan ahg:metadata-export --format=all --slug=my-fonds --output=/exports/
 
 | Option | Description |
 |--------|-------------|
-| `--format=FORMAT` | Export format (ead3, rico, lido, marc21, etc.) |
+| `--format=FORMAT` | Export format: ead3, marc21, rico, premis, or all |
 | `--slug=SLUG` | Record slug to export |
 | `--repository=SLUG` | Export all records from a repository (by repository slug) |
 | `--output=PATH` | Output directory (default: /tmp) |
@@ -90,11 +92,6 @@ php artisan ahg:metadata-export --format=ead3 --slug=smith-family-papers --outpu
 **Export entire repository to RIC-O linked data:**
 ```bash
 php artisan ahg:metadata-export --format=rico --repository=my-repository --include-children --output=/exports/rico/
-```
-
-**Export museum objects to LIDO:**
-```bash
-php artisan ahg:metadata-export --format=lido --repository=my-repository --include-digital-objects --output=/exports/lido/
 ```
 
 **Export all formats for a record:**

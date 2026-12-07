@@ -60,6 +60,8 @@ services:
       HERATIO_FINDING_AIDS_PATH:   /var/www/heratio/storage/private/finding-aids
       HERATIO_PUBLIC_UPLOAD_FOLDERS: ${HERATIO_PUBLIC_UPLOAD_FOLDERS:-}
       HERATIO_HOMEPAGE_MODE:   ${HERATIO_HOMEPAGE_MODE:-}
+      # RiC entity addresses; empty = APP_URL + /ric (see .env.docker.example).
+      RIC_BASE_URI:            ${RIC_BASE_URI:-}
       ADMIN_EMAIL:             ${ADMIN_EMAIL:?ADMIN_EMAIL must be set in .env.docker}
       ADMIN_PASSWORD:          ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env.docker}
     ports:

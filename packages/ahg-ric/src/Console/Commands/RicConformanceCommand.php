@@ -85,7 +85,8 @@ class RicConformanceCommand extends Command
                     continue;
                 }
 
-                $r = $shacl->validateAgainstShapes($entity, $shapesPath);
+                // The full JSON-LD node (nested Extent etc. included), as published.
+                $r = $shacl->validateDocument($entity, $shapesPath);
                 $checked++;
 
                 if (($r['ran'] ?? true) === false) {

@@ -171,7 +171,8 @@ class EadXmlImporterTest extends TestCase
             $this->markTestSkipped('No published IO available to exercise legalstatus emit');
         }
         $xml = (new Ead3Serializer())->serializeRecord((int) $ioId, 'en', false);
-        $this->assertStringContainsString('<legalstatus>Published</legalstatus>', $xml);
+        // EAD3 1.1.1: <legalstatus> is a description element with block content.
+        $this->assertStringContainsString('<legalstatus><p>Published</p></legalstatus>', $xml);
     }
 
     public function test_malformed_xml_is_rejected(): void

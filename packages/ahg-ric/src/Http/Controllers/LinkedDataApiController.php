@@ -255,13 +255,14 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         $graph = $this->serializer->exportRecordSet($io->id);
 
         // #1321 validate-on-export hook: ?validate=1 runs the published output
-        // through the RiC-O SHACL shapes and reports conformance via headers.
+        // (this exact JSON-LD graph, nested nodes included) through the STRICT
+        // RiC-O conformance shapes and reports conformance via headers.
         // Fails open (degrades to "unknown") when pyshacl is unavailable.
         $vHeaders = [];
         if ($request->boolean('validate')) {
             try {
                 $report = app(\AhgRic\Services\ShaclValidationService::class)
-                    ->validateAgainstShapes($this->serializer->serializeRecord($io->id));
+                    ->validateDocument($graph);
                 $vHeaders['X-SHACL-Validated'] = ($report['ran'] ?? false) ? 'true' : 'false';
                 $vHeaders['X-SHACL-Conformant'] = ($report['ran'] ?? false)
                     ? (($report['valid'] ?? false) ? 'true' : 'false')

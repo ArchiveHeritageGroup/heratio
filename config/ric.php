@@ -48,11 +48,18 @@ return [
     | THE single source for every RiC entity @id. IRIs are minted as
     | <base_uri>/<type>/<stable-id> and are permanent once published, so this
     | must be the stable, dereferenceable public host (= the SPARQL/REST host).
-    | Supersedes the old app.url-based + archives.theahg.co.za + heratio.theahg
-    | minting. The AHG extension predicate namespace (openric:) is the public
-    | https://openric.org/ns/v1# and is fixed in code, not configured here.
+    | Default: this install's own address (APP_URL + /ric). Addresses shaped
+    | <APP_URL>/ric/<type>/<id> are answered by the openric.id-resolver route
+    | (packages/ahg-ric/routes/web.php), which 303-redirects to the JSON-LD
+    | API or the public page, so the default resolves on the install itself.
+    | Set RIC_BASE_URI to pin a different public host (the AHG sites pin
+    | https://ric.theahg.co.za/ric). Never change it once addresses are
+    | published. The AHG extension predicate namespace (openric:) is the
+    | public https://openric.org/ns/v1# and is fixed in code, not configured.
+    | This is the ONLY entity-address setting; the ahg-ric package config
+    | does not carry its own.
     */
-    'base_uri' => env('RIC_BASE_URI', 'https://ric.theahg.co.za/ric'),
+    'base_uri' => env('RIC_BASE_URI') ?: rtrim((string) env('APP_URL', 'http://localhost'), '/').'/ric',
 
     /*
     |--------------------------------------------------------------------------

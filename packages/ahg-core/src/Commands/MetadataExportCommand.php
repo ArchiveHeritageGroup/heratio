@@ -3,10 +3,12 @@
 /**
  * MetadataExportCommand - export descriptions in GLAM standards.
  *
- * Renders one file per IO per format, using lightweight XML/JSON
- * serialisers that mirror the structure of AtoM's standards-templates.
- * The full external-namespace XSDs are deliberately not validated here -
- * downstream consumers (research portal, OAI, RIC) re-validate.
+ * Writes one file per record per format through the same serializers the
+ * record page, the admin export pages and OAI-PMH use (see render()), so
+ * the command's output is the web output. LIDO and BIBFRAME were dropped:
+ * Heratio has no real LIDO serializer, and its BIBFRAME serializer covers
+ * library works, not archival descriptions. The command used to write
+ * title-only placeholders for both.
  *
  * Copyright (C) 2026 Johan Pieterse, Plain Sailing Information Systems
  * Licensed under the GNU AGPL v3.
@@ -21,7 +23,7 @@ use Illuminate\Support\Facades\Schema;
 class MetadataExportCommand extends Command
 {
     protected $signature = 'ahg:metadata-export
-        {--format=all : Export format (ead3, lido, marc21, rico, premis, bibframe, all)}
+        {--format=all : Export format (ead3, marc21, rico, premis, all)}
         {--slug= : Information object slug}
         {--repository= : Repository slug}
         {--output=/tmp : Output directory}
@@ -30,9 +32,15 @@ class MetadataExportCommand extends Command
         {--include-drafts : Include draft records}
         {--list : List available export formats}';
 
-    protected $description = 'Export metadata in GLAM standards (EAD3, LIDO, MARC21, RIC-O, PREMIS, BIBFRAME)';
+    protected $description = 'Export metadata in GLAM standards (EAD3, MARC21, RiC-O, PREMIS)';
 
-    protected array $formats = ['ead3', 'lido', 'marc21', 'rico', 'premis', 'bibframe'];
+    protected array $formats = ['ead3', 'marc21', 'rico', 'premis'];
+
+    /** Formats this command used to offer as placeholders, and where to go instead. */
+    protected array $withdrawn = [
+        'lido' => 'Heratio has no LIDO serializer, so the command no longer writes a title-only placeholder. For museum exchange use CIDOC-CRM (/admin/metadata-export) or EDM.',
+        'bibframe' => 'BIBFRAME export covers library works and lives at /bibframe; archival descriptions have no BIBFRAME serializer.',
+    ];
 
     public function handle(): int
     {
@@ -47,6 +55,11 @@ class MetadataExportCommand extends Command
         $format = (string) $this->option('format');
         $formats = $format === 'all' ? $this->formats : [$format];
         foreach ($formats as $f) {
+            if (isset($this->withdrawn[$f])) {
+                $this->error("format {$f} is not available: ".$this->withdrawn[$f]);
+
+                return self::FAILURE;
+            }
             if (! in_array($f, $this->formats, true)) {
                 $this->error("unknown format: {$f}");
 
@@ -63,28 +76,37 @@ class MetadataExportCommand extends Command
         $this->info("exporting {$rows->count()} IOs in [".implode(',', $formats).']');
 
         $written = 0;
+        $perFormat = array_fill_keys($formats, 0);
         foreach ($rows as $r) {
             foreach ($formats as $f) {
-                $body = match ($f) {
-                    'ead3' => $this->renderEad3($r),
-                    'lido' => $this->renderLido($r),
-                    'marc21' => $this->renderMarc21($r),
-                    'rico' => $this->renderRiCo($r),
-                    'premis' => $this->renderPremis($r),
-                    'bibframe' => $this->renderBibframe($r),
-                };
+                $body = self::render($f, (int) $r->id);
+                if ($body === '' || $body === false) {
+                    continue;
+                }
                 $ext = $f === 'rico' ? 'jsonld' : 'xml';
                 file_put_contents("{$out}/{$r->id}.{$f}.{$ext}", $body);
                 $written++;
+                $perFormat[$f]++;
             }
         }
+        // One row per format, in the table's real columns (the old insert
+        // named columns the table does not have and failed every run).
         if (Schema::hasTable('metadata_export_log')) {
-            DB::table('metadata_export_log')->insert([
-                'format' => implode(',', $formats),
-                'count' => $written,
-                'output_path' => $out,
-                'created_at' => now(),
-            ]);
+            foreach ($perFormat as $f => $count) {
+                DB::table('metadata_export_log')->insert([
+                    'format_code' => $f,
+                    'resource_type' => 'information_object',
+                    'export_count' => $count,
+                    'file_path' => $out,
+                    'options' => json_encode(array_filter([
+                        'slug' => $this->option('slug'), 'repository' => $this->option('repository'),
+                        'include_children' => (bool) $this->option('include-children'),
+                        'include_drafts' => (bool) $this->option('include-drafts'),
+                    ], fn ($v) => $v !== null && $v !== false)),
+                    'status' => 'success',
+                    'created_at' => now(),
+                ]);
+            }
         }
         $this->info("written={$written} -> {$out}");
 
@@ -103,6 +125,11 @@ class MetadataExportCommand extends Command
         // #1388 - never export a record under a restricted community protocol
         // (also nulls a restricted root below, yielding an empty result).
         \AhgCore\Services\TermProtocolGate::excludeRestrictedRecords($q, 'i.id');
+        // --include-drafts was documented but ignored, so drafts always went out.
+        $drafts = (bool) $this->option('include-drafts');
+        if (! $drafts) {
+            app(\AhgCore\Services\DisclosureGate::class)->wherePublished($q, 'i');
+        }
 
         if ($slug = $this->option('slug')) {
             $q->join('slug as s', 's.object_id', '=', 'i.id')->where('s.slug', $slug);
@@ -120,6 +147,9 @@ class MetadataExportCommand extends Command
                 // heratio#1541: closure subquery, not the nested set.
                 app(\AhgCore\Services\HierarchyQueryService::class)->scopeDescendants($children, 'information_object', (int) $base->id, 'i.id', true);
                 \AhgCore\Services\TermProtocolGate::excludeRestrictedRecords($children, 'i.id'); // #1388
+                if (! $drafts) {
+                    app(\AhgCore\Services\DisclosureGate::class)->wherePublished($children, 'i');
+                }
                 return $children->get();
             }
 
@@ -134,49 +164,25 @@ class MetadataExportCommand extends Command
         return $q->limit(2000)->get();
     }
 
-    protected function renderEad3(object $r): string
+    /**
+     * One export through the same serializer the web and OAI-PMH side uses,
+     * so the command can never drift from them. Returns '' when the serializer
+     * has nothing for the record.
+     */
+    public static function render(string $format, int $id, string $culture = 'en'): string
     {
-        $t = e($r->title ?: '(untitled)');
-        $sc = e($r->scope_and_content ?? '');
+        $xml = fn (string $body) => $body === '' ? '' : '<?xml version="1.0" encoding="UTF-8"?>'."\n".$body."\n";
 
-        return "<?xml version='1.0' encoding='UTF-8'?>\n<ead xmlns='http://ead3.archivists.org/schema/'><archdesc level='collection'><did><unitid>".e($r->identifier ?? '')."</unitid><unittitle>{$t}</unittitle></did><scopecontent><p>{$sc}</p></scopecontent></archdesc></ead>";
-    }
-
-    protected function renderLido(object $r): string
-    {
-        $t = e($r->title ?: '(untitled)');
-
-        return "<?xml version='1.0' encoding='UTF-8'?>\n<lido xmlns='http://www.lido-schema.org'><lidoRecID>{$r->id}</lidoRecID><descriptiveMetadata><objectIdentificationWrap><titleWrap><titleSet><appellationValue>{$t}</appellationValue></titleSet></titleWrap></objectIdentificationWrap></descriptiveMetadata></lido>";
-    }
-
-    protected function renderMarc21(object $r): string
-    {
-        $t = e($r->title ?: '(untitled)');
-
-        return "<?xml version='1.0' encoding='UTF-8'?>\n<record xmlns='http://www.loc.gov/MARC21/slim'><leader>     ngm a22     uu 4500</leader><controlfield tag='001'>{$r->id}</controlfield><datafield tag='245' ind1='1' ind2='0'><subfield code='a'>{$t}</subfield></datafield></record>";
-    }
-
-    protected function renderRiCo(object $r): string
-    {
-        return json_encode([
-            '@context' => 'https://www.ica.org/standards/RiC/ontology',
-            '@id' => 'urn:ric:io:'.$r->id,
-            '@type' => 'rico:Record',
-            'rico:hasIdentifier' => $r->identifier,
-            'rico:title' => $r->title,
-            'rico:scopeAndContent' => $r->scope_and_content,
-        ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-    }
-
-    protected function renderPremis(object $r): string
-    {
-        return "<?xml version='1.0' encoding='UTF-8'?>\n<premis xmlns='http://www.loc.gov/premis/v3' version='3.0'><object><objectIdentifier><objectIdentifierType>local</objectIdentifierType><objectIdentifierValue>{$r->id}</objectIdentifierValue></objectIdentifier></object></premis>";
-    }
-
-    protected function renderBibframe(object $r): string
-    {
-        $t = e($r->title ?: '(untitled)');
-
-        return "<?xml version='1.0' encoding='UTF-8'?>\n<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:bf='http://id.loc.gov/ontologies/bibframe/'><bf:Work rdf:about='urn:heratio:io:{$r->id}'><bf:title><bf:Title><bf:mainTitle>{$t}</bf:mainTitle></bf:Title></bf:title></bf:Work></rdf:RDF>";
+        return match ($format) {
+            // As oai_ead3; one file per record, so descendants are not nested in.
+            'ead3' => $xml((new \AhgMetadataExport\Services\Exporters\Ead3Serializer)->serializeRecord($id, $culture, false)),
+            // As the record page MARCXML download.
+            'marc21' => $xml((new \AhgMetadataExport\Services\Exporters\MarcxmlSerializer)->serializeRecord($id, $culture)),
+            // As the admin PREMIS download (a full document, declaration included).
+            'premis' => (new \AhgMetadataExport\Services\Exporters\PremisSerializer)->serializeRecord($id, $culture, false),
+            // As the record page RiC-O JSON-LD download.
+            'rico' => json_encode((new \AhgRic\Services\RicSerializationService)->serializeRecord($id, ['culture' => $culture]),
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        };
     }
 }

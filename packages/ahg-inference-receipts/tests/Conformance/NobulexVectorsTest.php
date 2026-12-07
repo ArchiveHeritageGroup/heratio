@@ -14,28 +14,27 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Conformance tests against the nobulex test vectors
- * (https://github.com/arian-gogani/nobulex/tree/main/spec/vectors).
+ * JCS conformance vectors plus the receipt shape the nobulex project expects.
  *
- * The vectors live in tests/fixtures/nobulex/. Run
- *   ./tools/fetch-nobulex-vectors.sh
- * to refresh from upstream before running this suite.
- *
- * If the fixtures are absent the relevant tests are marked skipped, so
- * the suite stays green for downstream consumers who don't pull the
- * vectors. CI on this repo pulls them as part of its setup step.
+ * The JCS vectors were meant to come from nobulex
+ * (github.com/arian-gogani/nobulex/spec/vectors), but that project never
+ * published a jcs-vectors.json and its repository has been blocked on
+ * GitHub since October 2026, so the test skipped everywhere. The vectors
+ * now ship in tests/fixtures/rfc8785/jcs-vectors.json and are taken from
+ * RFC 8785 itself: the Appendix B number bit patterns, the section 3.2.2
+ * example and the section 3.2.3 key-sorting example. Expected text was
+ * produced by a JavaScript engine's JSON.stringify, which is the ECMA-262
+ * serialisation RFC 8785 adopts. A missing fixture is a failure, not a skip.
  */
 final class NobulexVectorsTest extends TestCase
 {
-    private const FIXTURES_DIR = __DIR__ . '/../fixtures/nobulex';
+    private const FIXTURES_DIR = __DIR__ . '/../fixtures/rfc8785';
 
     public static function jcsVectors(): array
     {
         $path = self::FIXTURES_DIR . '/jcs-vectors.json';
         if (!is_readable($path)) {
-            return [
-                'fixtures-missing' => [null, null],
-            ];
+            throw new \RuntimeException('JCS vectors missing: ' . $path);
         }
         $rows = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
         $out = [];
@@ -46,14 +45,8 @@ final class NobulexVectorsTest extends TestCase
     }
 
     #[DataProvider('jcsVectors')]
-    public function testJcsVectorRoundtrip(mixed $input, ?string $expected): void
+    public function testJcsVectorRoundtrip(mixed $input, string $expected): void
     {
-        if ($expected === null) {
-            $this->markTestSkipped(
-                'nobulex JCS vectors not present at tests/fixtures/nobulex/jcs-vectors.json '
-                . '(run tools/fetch-nobulex-vectors.sh to populate)'
-            );
-        }
         $this->assertSame($expected, JcsEncoder::encode($input));
     }
 

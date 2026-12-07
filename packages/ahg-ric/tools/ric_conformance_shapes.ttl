@@ -33,6 +33,35 @@
         sh:message "rico:identifier MUST be a string literal."
     ] .
 
+# RiC-O 1.0.2: rico:hasExtent is an object property with range rico:Extent.
+# Applies to every subject that uses it (records, instantiations, things).
+# The extent text belongs on the Extent node (rico:textualValue), never as a
+# literal object of rico:hasExtent.
+:HasExtentConformanceShape a sh:NodeShape ;
+    sh:targetSubjectsOf rico:hasExtent ;
+    sh:property [
+        sh:path rico:hasExtent ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:class rico:Extent ;
+        sh:severity sh:Violation ;
+        sh:message "rico:hasExtent MUST point to a rico:Extent node, not a literal."
+    ] .
+
+:ExtentConformanceShape a sh:NodeShape ;
+    sh:targetClass rico:Extent ;
+    sh:property [
+        sh:path rico:textualValue ;
+        sh:datatype xsd:string ;
+        sh:severity sh:Violation ;
+        sh:message "rico:textualValue on an Extent MUST be a string literal."
+    ] ;
+    sh:property [
+        sh:path rico:quantity ;
+        sh:or ( [ sh:datatype xsd:decimal ] [ sh:datatype xsd:integer ] [ sh:datatype xsd:double ] ) ;
+        sh:severity sh:Violation ;
+        sh:message "rico:quantity MUST be a numeric literal."
+    ] .
+
 # Agents (rico:Agent + its subclasses the serializer emits).
 :AgentConformanceShape a sh:NodeShape ;
     sh:targetClass rico:Agent, rico:Person, rico:CorporateBody, rico:Family ;

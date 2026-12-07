@@ -257,7 +257,7 @@ class RicController extends RicControllerBase
         $fusekiEndpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? config('services.ric.fuseki_endpoint', 'http://localhost:3030/ric'));
         $fusekiUsername  = $config['fuseki_username'] ?? config('services.ric.fuseki_username', 'admin');
         $fusekiPassword  = SecretCrypto::reveal($config['fuseki_password'] ?? config('services.ric.fuseki_password', '')); // #1395(D) decrypt-at-rest
-        $baseUri         = $config['ric_base_uri'] ?? config('ric.base_uri', 'https://ric.theahg.co.za/ric');
+        $baseUri         = $config['ric_base_uri'] ?? config('ric.base_uri');
         $instanceId      = $config['ric_instance_id'] ?? config('services.ric.instance_id', 'atom-psis');
 
         if ($recordId !== 'overview') {

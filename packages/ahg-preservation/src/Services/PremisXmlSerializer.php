@@ -190,7 +190,11 @@ class PremisXmlSerializer
             $checksum = $this->latestChecksum((int) $do->id) ?? $this->checksumFromObjectRow($do);
             if ($checksum) {
                 $w->startElementNs('premis', 'fixity', null);
-                $w->writeElementNs('premis', 'messageDigestAlgorithm', null, $checksum['algorithm']);
+                // Stored types are "sha256", "SHA256"...; PREMIS takes the LoC
+                // cryptographicHashFunctions labels ("SHA-256").
+                $alg = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $checksum['algorithm']));
+                $alg = preg_match('/^sha(1|224|256|384|512)$/', $alg, $m) ? 'SHA-'.$m[1] : strtoupper($checksum['algorithm']);
+                $w->writeElementNs('premis', 'messageDigestAlgorithm', null, $alg);
                 $w->writeElementNs('premis', 'messageDigest', null, $checksum['value']);
                 $w->writeElementNs('premis', 'messageDigestOriginator', null, 'heratio-preservation');
                 $w->endElement();

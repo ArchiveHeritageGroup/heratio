@@ -288,8 +288,22 @@ class BagItService
             $ok++;
         }
 
+        // RFC 8493 3: every payload file must be listed in a manifest. A file
+        // added under data/ after bagging makes the bag invalid.
+        $listed = $rows->pluck('relative_path')->flip();
+        $unlisted = 0;
+        if (is_dir($bagPath . '/data')) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($bagPath . '/data', \FilesystemIterator::SKIP_DOTS)) as $f) {
+                $rel = substr($f->getPathname(), strlen($bagPath) + 1);
+                if (! isset($listed[$rel])) {
+                    $unlisted++;
+                    $errors[] = ['file' => $rel, 'reason' => 'not_in_manifest'];
+                }
+            }
+        }
+
         $total      = $rows->count();
-        $allClean   = ($mismatched + $missing) === 0;
+        $allClean   = ($mismatched + $missing + $unlisted) === 0;
         $endStatus  = $allClean ? 'success' : 'failure';
 
         DB::table('preservation_package')->where('id', $packageId)->update([
@@ -300,7 +314,7 @@ class BagItService
         $this->logPackageEvent(
             $packageId,
             'fixityCheck',
-            "validate: ok={$ok} mismatched={$mismatched} missing={$missing}",
+            "validate: ok={$ok} mismatched={$mismatched} missing={$missing} unlisted={$unlisted}",
             $endStatus,
             null
         );
@@ -311,6 +325,7 @@ class BagItService
             'ok'         => $ok,
             'mismatched' => $mismatched,
             'missing'    => $missing,
+            'unlisted'   => $unlisted,
             'errors'     => $errors,
         ];
     }

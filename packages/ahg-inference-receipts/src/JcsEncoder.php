@@ -87,52 +87,41 @@ final class JcsEncoder
             return '0';
         }
 
-        if ($value == floor($value) && abs($value) < 1e21) {
-            $intVal = (int) $value;
-            if ((float) $intVal === $value) {
-                return (string) $intVal;
-            }
-        }
-
+        // Shortest round-trip digits from PHP (serialize_precision -1), then
+        // laid out by the ECMA-262 Number::toString rules that RFC 8785 adopts.
+        // The earlier version kept PHP's "5.0e-324" mantissa and cut decimals
+        // at 20 places, which broke RFC 8785 Appendix B vectors.
         $previous = ini_get('serialize_precision');
         ini_set('serialize_precision', '-1');
-        $str = json_encode($value);
+        $str = json_encode(abs($value));
         ini_set('serialize_precision', (string) $previous);
 
         if ($str === false) {
             throw new InvalidArgumentException('JCS encoder: cannot serialize float');
         }
 
-        if (str_contains($str, 'E') || str_contains($str, 'e')) {
-            $str = self::normalizeExponent($str);
-        }
+        $parts = preg_split('/[eE]/', $str, 2);
+        [$int, $frac] = array_pad(explode('.', $parts[0], 2), 2, '');
+        $digits = $int . $frac;
+        $n = strlen($int) + (int) ($parts[1] ?? 0);
+        $trimmed = ltrim($digits, '0');
+        $n -= strlen($digits) - strlen($trimmed);
+        $digits = rtrim($trimmed, '0');
+        $k = strlen($digits);
 
-        return $str;
-    }
-
-    private static function normalizeExponent(string $str): string
-    {
-        [$mantissa, $exp] = preg_split('/[eE]/', $str, 2);
-
-        $sign = '';
-        if ($exp !== '' && ($exp[0] === '+' || $exp[0] === '-')) {
-            $sign = $exp[0] === '-' ? '-' : '+';
-            $exp = substr($exp, 1);
+        if ($k <= $n && $n <= 21) {
+            $out = $digits . str_repeat('0', $n - $k);
+        } elseif (0 < $n && $n <= 21) {
+            $out = substr($digits, 0, $n) . '.' . substr($digits, $n);
+        } elseif (-6 < $n && $n <= 0) {
+            $out = '0.' . str_repeat('0', -$n) . $digits;
         } else {
-            $sign = '+';
-        }
-        $exp = ltrim($exp, '0');
-        if ($exp === '') {
-            $exp = '0';
+            $e = $n - 1;
+            $out = ($k === 1 ? $digits : $digits[0] . '.' . substr($digits, 1))
+                . 'e' . ($e < 0 ? '-' : '+') . abs($e);
         }
 
-        $expInt = (int) ($sign === '-' ? "-{$exp}" : $exp);
-
-        if ($expInt >= -6 && $expInt < 21) {
-            return rtrim(rtrim(sprintf('%.20F', (float) $str), '0'), '.');
-        }
-
-        return $mantissa . 'e' . ($expInt < 0 ? '-' : '+') . abs($expInt);
+        return ($value < 0 ? '-' : '') . $out;
     }
 
     private static function serializeString(string $value): string
@@ -182,12 +171,9 @@ final class JcsEncoder
             return '[' . implode(',', $parts) . ']';
         }
 
-        $keys = array_keys($value);
-        foreach ($keys as $k) {
-            if (!is_string($k)) {
-                throw new InvalidArgumentException('JCS encoder: object keys must be strings');
-            }
-        }
+        // PHP turns a numeric-string key such as "1" into int 1 (json_decode
+        // does this for RFC 8785's own sorting example), so key it back as text.
+        $keys = array_map('strval', array_keys($value));
 
         usort($keys, [self::class, 'compareUtf16']);
 

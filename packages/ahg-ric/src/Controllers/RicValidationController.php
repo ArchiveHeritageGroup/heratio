@@ -80,7 +80,7 @@ class RicValidationController extends RicControllerBase
         // Generate a URI for the new entity
         $slug = \Illuminate\Support\Str::slug($name);
         $uid = substr(md5($name . microtime(true)), 0, 8);
-        $entityUri = rtrim(config('ric.base_uri', 'https://ric.theahg.co.za/ric'), '/') . '/' . strtolower($type) . "/{$slug}-{$uid}";
+        $entityUri = rtrim(config('ric.base_uri'), '/') . '/' . strtolower($type) . "/{$slug}-{$uid}";
 
         // Build SPARQL INSERT
         $escapeName = addslashes($name);
@@ -346,7 +346,7 @@ SPARQL;
         $fusekiEndpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? config('services.ric.fuseki_endpoint', 'http://localhost:3030/ric'));
         $fusekiUsername  = $config['fuseki_username'] ?? config('services.ric.fuseki_username', 'admin');
         $fusekiPassword  = SecretCrypto::reveal($config['fuseki_password'] ?? config('services.ric.fuseki_password', '')); // #1395(D) decrypt-at-rest
-        $baseUri         = $config['ric_base_uri'] ?? config('ric.base_uri', 'https://ric.theahg.co.za/ric');
+        $baseUri         = $config['ric_base_uri'] ?? config('ric.base_uri');
         $instanceId      = $config['ric_instance_id'] ?? config('services.ric.instance_id', 'atom-psis');
 
         // Build graph data
