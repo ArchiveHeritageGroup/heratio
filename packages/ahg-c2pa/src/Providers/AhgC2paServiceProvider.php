@@ -145,15 +145,11 @@ final class AhgC2paServiceProvider extends ServiceProvider
                 ? storage_path('keys/inference-signing.sk')
                 : sys_get_temp_dir() . '/c2pa-signing.sk';
 
-            if (!is_readable($secretPath)) {
-                $kp = KeyPair::generate();
-                $publicPath = function_exists('storage_path')
-                    ? storage_path('keys/inference-signing.pk')
-                    : sys_get_temp_dir() . '/c2pa-signing.pk';
-                $kp->saveTo($secretPath, $publicPath);
-                return new ReceiptSigner($kp);
-            }
-            return new ReceiptSigner(KeyPair::loadFrom($secretPath));
+            $publicPath = function_exists('storage_path')
+                ? storage_path('keys/inference-signing.pk')
+                : sys_get_temp_dir() . '/c2pa-signing.pk';
+            [$kp] = KeyPair::loadOrCreate($secretPath, $publicPath);
+            return new ReceiptSigner($kp);
         });
 
         $this->app->singleton(C2paService::class, function ($app) {

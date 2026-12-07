@@ -44,14 +44,11 @@ final class AhgAiComplianceServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(Signer::class, function ($app) {
-            $secretPath = storage_path('keys/inference-signing.sk');
-            if (!is_readable($secretPath)) {
-                $kp = KeyPair::generate();
-                $kp->saveTo($secretPath, storage_path('keys/inference-signing.pk'));
+            [$kp, $created] = KeyPair::loadOrCreate(storage_path('keys/inference-signing.sk'), storage_path('keys/inference-signing.pk'));
+            if ($created) {
                 $app->make(KeyResolver::class)->register($kp->kid(), $kp->publicKey(), active: true);
-                return new Signer($kp);
             }
-            return new Signer(KeyPair::loadFrom($secretPath));
+            return new Signer($kp);
         });
 
         $this->app->singleton(ReceiptChain::class, function ($app) {
@@ -88,7 +85,7 @@ final class AhgAiComplianceServiceProvider extends ServiceProvider
         try {
             $secretPath ??= storage_path('keys/inference-signing.sk');
             $publicPath ??= storage_path('keys/inference-signing.pk');
-            if (! is_readable($secretPath) || ! \Illuminate\Support\Facades\Schema::hasTable('ai_inference_key')) {
+            if (! file_exists($secretPath) || ! \Illuminate\Support\Facades\Schema::hasTable('ai_inference_key')) {
                 return true;
             }
             // Before the compromise migration has run we cannot tell: check again next request.

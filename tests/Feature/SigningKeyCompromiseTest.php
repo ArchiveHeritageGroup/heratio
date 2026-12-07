@@ -76,6 +76,34 @@ class SigningKeyCompromiseTest extends TestCase
         }
     }
 
+    public function test_an_existing_key_this_account_cannot_read_is_never_overwritten(): void
+    {
+        $dir = sys_get_temp_dir().'/sk-unreadable-'.getmypid();
+        $sk = $dir.'/inference-signing.sk';
+        $pk = $dir.'/inference-signing.pk';
+        try {
+            KeyPair::generate()->saveTo($sk, $pk);
+            $before = file_get_contents($sk);
+            chmod($sk, 0000);
+            if (is_readable($sk)) {
+                $this->markTestSkipped('running as a user who can read any file');
+            }
+            try {
+                KeyPair::loadOrCreate($sk, $pk);
+                $this->fail('an unreadable key must raise, not be replaced');
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString('cannot read', $e->getMessage());
+            }
+            chmod($sk, 0600);
+            $this->assertSame($before, file_get_contents($sk), 'the key file is unchanged');
+        } finally {
+            @chmod($sk, 0600);
+            @unlink($sk);
+            @unlink($pk);
+            @rmdir($dir);
+        }
+    }
+
     public function test_the_published_key_is_marked_compromised_by_the_migration(): void
     {
         DB::table('ai_inference_key')->updateOrInsert(['kid' => '127596d1e0e37e7f'], [

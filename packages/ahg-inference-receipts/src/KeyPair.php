@@ -115,12 +115,30 @@ final class KeyPair
         if (file_put_contents($secretPath, $this->secretKey, LOCK_EX) === false) {
             throw new RuntimeException("KeyPair: cannot write secret key to {$secretPath}");
         }
-        @chmod($secretPath, 0600);
+        @chmod($secretPath, 0640);
 
         if (file_put_contents($publicPath, $this->publicKey, LOCK_EX) === false) {
             throw new RuntimeException("KeyPair: cannot write public key to {$publicPath}");
         }
         @chmod($publicPath, 0644);
+    }
+
+    /**
+     * Load the key, or create one only when NO file exists. A key file that
+     * exists but this account cannot read (a CLI user other than the web
+     * server) must never be overwritten: that would replace the install's
+     * signing key. Returns [KeyPair, bool created].
+     */
+    public static function loadOrCreate(string $secretPath, string $publicPath): array
+    {
+        clearstatcache(true, $secretPath);
+        if (file_exists($secretPath)) {
+            return [self::loadFrom($secretPath), false];
+        }
+        $kp = self::generate();
+        $kp->saveTo($secretPath, $publicPath);
+
+        return [$kp, true];
     }
 
     public static function loadFrom(string $secretPath): self
