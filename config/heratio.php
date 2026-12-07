@@ -275,6 +275,9 @@ return [
     'iiif_image_server_url' => env('IIIF_IMAGE_SERVER_URL', 'http://127.0.0.1:8182'),
     'ric_sparql_via_python' => env('RIC_SPARQL_VIA_PYTHON', false),
     'ric_text_index' => env('RIC_TEXT_INDEX', false),
+    // Base URI of RiC-O entities in the triple store, used by the discovery
+    // page index (e.g. https://example.org/ric/). Empty = RiC-O indexing off.
+    'rico_base_url' => env('HERATIO_RICO_BASE_URL', ''),
 
     /*
     |--------------------------------------------------------------------------

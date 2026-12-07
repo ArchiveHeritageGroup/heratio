@@ -143,6 +143,7 @@ packages/ahg-gallery/src/Services/GalleryService.php        # #89 phase 2: galle
 packages/ahg-dam/src/Services/DamService.php                # #89 phase 2: dam sector wire-up
 packages/ahg-library/src/Services/LibraryService.php        # #89 phase 2: library sector wire-up
 packages/ahg-settings/src/Controllers/SettingsController.php # #89 form-side bootstrap fix in sectorNumbering()
+packages/ahg-settings/src/Controllers/GroupSettingsController.php # #89 form-side bootstrap fix in sectorNumbering()
 
 # #89 final pass - Accession + Repository + Actor + RiC Record wire-ups
 # (the targets the issue named explicitly that I'd silently dropped from

@@ -49,12 +49,6 @@ final class InferenceProvenanceService
 {
     use ResolvesProvenanceObject;
 
-    /** Publication status taxonomy: status.type_id for "publication status". */
-    private const PUBLICATION_STATUS_TYPE_ID = 158;
-
-    /** status.status_id value that means "Published" (same gate as GLAM browse). */
-    private const PUBLISHED_STATUS_ID = 160;
-
     /** The dedicated AI-inference provenance tables (issue #61 / ADR-0002). */
     private const INFERENCE_TABLE = 'ahg_ai_inference';
     private const OVERRIDE_TABLE  = 'ahg_ai_override';
@@ -586,15 +580,7 @@ final class InferenceProvenanceService
      */
     private function isPublished(int $informationObjectId): bool
     {
-        if (! $this->tableExists('status')) {
-            return false;
-        }
-
-        return DB::table('status')
-            ->where('object_id', $informationObjectId)
-            ->where('type_id', self::PUBLICATION_STATUS_TYPE_ID)
-            ->where('status_id', self::PUBLISHED_STATUS_ID)
-            ->exists();
+        return \AhgCore\Services\DisclosureGate::isPublished($informationObjectId);
     }
 
 

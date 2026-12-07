@@ -163,7 +163,8 @@ class AuditLeftoversTest extends TestCase
 
     public function test_heritage_errors_stay_in_the_log(): void
     {
-        $src = file_get_contents(base_path('packages/ahg-heritage-manage/src/Controllers/HeritageController.php'));
+        // HeritageController was split (shared code in HeritageControllerBase); scan every part.
+        $src = implode("\n", array_map('file_get_contents', glob(base_path('packages/ahg-heritage-manage/src/Controllers/Heritage{,Api,Contribution,Dashboard}Controller{,Base}.php'), GLOB_BRACE)));
         $this->assertDoesNotMatchRegularExpression('/json\([^\n]*getMessage\(\)/', $src, 'no exception text in a JSON reply');
         $this->assertDoesNotMatchRegularExpression("/with\\('error'[^\\n]*getMessage\\(\\)/", $src, 'no exception text in a flash message');
 

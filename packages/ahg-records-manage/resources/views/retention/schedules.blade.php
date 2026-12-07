@@ -29,10 +29,7 @@
       <div class="col-md-3">
         <select name="status" class="form-select form-select-sm">
           <option value="">{{ __('All statuses') }}</option>
-          <option value="draft" {{ ($filters['status'] ?? '') === 'draft' ? 'selected' : '' }}>{{ __('Draft') }}</option>
-          <option value="active" {{ ($filters['status'] ?? '') === 'active' ? 'selected' : '' }}>{{ __('Active') }}</option>
-          <option value="superseded" {{ ($filters['status'] ?? '') === 'superseded' ? 'selected' : '' }}>{{ __('Superseded') }}</option>
-          <option value="expired" {{ ($filters['status'] ?? '') === 'expired' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+          @include('ahg-core::components.dropdown-options', ['options' => $statusOptions, 'selected' => $filters['status'] ?? null])
         </select>
       </div>
       <div class="col-md-3">

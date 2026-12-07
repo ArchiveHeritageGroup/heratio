@@ -1799,7 +1799,7 @@ class PrivacyController extends Controller
         if (ctype_digit($value)) {
             return DB::table('information_object')->where('id', (int) $value)->exists() ? (int) $value : null;
         }
-        $objectId = DB::table('slug')->where('slug', $value)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($value);
         if ($objectId && DB::table('information_object')->where('id', $objectId)->exists()) {
             return (int) $objectId;
         }

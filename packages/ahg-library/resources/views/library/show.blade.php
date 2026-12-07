@@ -248,9 +248,7 @@
   @php
     $hasExtRights = \Illuminate\Support\Facades\Schema::hasTable('rights_record')
         && \Illuminate\Support\Facades\DB::table('rights_record')->where('object_id', $item->id)->exists();
-    $activeEmbargo = \Illuminate\Support\Facades\Schema::hasTable('embargo')
-        ? \Illuminate\Support\Facades\DB::table('embargo')->where('object_id', $item->id)->where('is_active', 1)->first()
-        : null;
+    $activeEmbargo = $currentEmbargo ?? null;
   @endphp
   <div class="card mb-3">
     <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff;">
@@ -889,9 +887,7 @@
         : collect();
 
     // Embargo
-    $embargo = \Illuminate\Support\Facades\Schema::hasTable('embargo')
-        ? \Illuminate\Support\Facades\DB::table('embargo')->where('object_id', $item->id)->where('is_active', 1)->first()
-        : null;
+    $embargo = $currentEmbargo ?? null;
 
     // Merge: PREMIS rights_holder takes precedence, fallback to extended
     $primaryHolder = $premisRights->pluck('rights_holder_name')->filter()->first();

@@ -47,10 +47,7 @@
           <div class="col-md-6">
             <label class="form-label" for="accession_default_priority">{{ __('Default Priority') }}</label>
             <select class="form-select" id="accession_default_priority" name="accession_default_priority">
-              <option value="low" {{ ($settings['accession_default_priority'] ?? 'normal') === 'low' ? 'selected' : '' }}>{{ __('Low') }}</option>
-              <option value="normal" {{ ($settings['accession_default_priority'] ?? 'normal') === 'normal' ? 'selected' : '' }}>{{ __('Normal') }}</option>
-              <option value="high" {{ ($settings['accession_default_priority'] ?? 'normal') === 'high' ? 'selected' : '' }}>{{ __('High') }}</option>
-              <option value="urgent" {{ ($settings['accession_default_priority'] ?? 'normal') === 'urgent' ? 'selected' : '' }}>{{ __('Urgent') }}</option>
+              @include('ahg-core::components.dropdown-options', ['options' => $priorityOptions, 'selected' => $settings['accession_default_priority'] ?? 'normal'])
             </select>
             <div class="form-text">{{ __('Default priority assigned to new accessions in the intake queue.') }}</div>
           </div>

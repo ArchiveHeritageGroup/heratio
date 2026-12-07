@@ -1,6 +1,8 @@
 <?php
 
 use AhgTermTaxonomy\Controllers\TermController;
+use AhgTermTaxonomy\Controllers\TermEditController;
+use AhgTermTaxonomy\Controllers\TermSkosController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/taxonomy/index', [TermController::class, 'taxonomyIndex'])->name('taxonomy.index');
@@ -15,14 +17,14 @@ Route::middleware('auth')->group(function () {
 Route::get('/term/browse', [TermController::class, 'browse'])->name('term.browse');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/term/add', [TermController::class, 'create'])->name('term.create')->middleware('acl:createTerm'); // #1349 align GET form with its write verb
-    Route::post('/term/store', [TermController::class, 'store'])->name('term.store')->middleware('acl:createTerm');
-    Route::get('/term/{slug}/edit', [TermController::class, 'edit'])->name('term.edit')->middleware('acl:update'); // #1349
-    Route::put('/term/{slug}', [TermController::class, 'update'])->name('term.update')->middleware('acl:update');
-    Route::post('/term/{slug}/move-taxonomy', [TermController::class, 'moveTaxonomy'])->name('term.move-taxonomy')->middleware('acl:update'); // #1534
-    Route::post('/term/{slug}/merge', [TermController::class, 'merge'])->name('term.merge')->middleware('acl:delete'); // #1533
-    Route::get('/term/{slug}/delete', [TermController::class, 'confirmDelete'])->name('term.confirmDelete')->middleware('acl:delete'); // #1349
-    Route::delete('/term/{slug}', [TermController::class, 'destroy'])->name('term.destroy')->middleware('acl:delete');
+    Route::get('/term/add', [TermEditController::class, 'create'])->name('term.create')->middleware('acl:createTerm'); // #1349 align GET form with its write verb
+    Route::post('/term/store', [TermEditController::class, 'store'])->name('term.store')->middleware('acl:createTerm');
+    Route::get('/term/{slug}/edit', [TermEditController::class, 'edit'])->name('term.edit')->middleware('acl:update'); // #1349
+    Route::put('/term/{slug}', [TermEditController::class, 'update'])->name('term.update')->middleware('acl:update');
+    Route::post('/term/{slug}/move-taxonomy', [TermEditController::class, 'moveTaxonomy'])->name('term.move-taxonomy')->middleware('acl:update'); // #1534
+    Route::post('/term/{slug}/merge', [TermEditController::class, 'merge'])->name('term.merge')->middleware('acl:delete'); // #1533
+    Route::get('/term/{slug}/delete', [TermEditController::class, 'confirmDelete'])->name('term.confirmDelete')->middleware('acl:delete'); // #1349
+    Route::delete('/term/{slug}', [TermEditController::class, 'destroy'])->name('term.destroy')->middleware('acl:delete');
 });
 
 Route::get('/term/autocomplete', [TermController::class, 'autocomplete'])->name('term.autocomplete');
@@ -30,19 +32,19 @@ Route::get('/taxonomy/autocomplete', [TermController::class, 'taxonomyAutocomple
 
 // SKOS import/export - must be registered BEFORE the {slug} catch-all
 Route::middleware('auth')->group(function () {
-    Route::match(['get', 'post'], '/term/import/skos', [TermController::class, 'importSkos'])->name('term.import.skos')->middleware('acl:createTerm'); // #1349 bulk vocab mutation must carry the same ACL grant as term.store
+    Route::match(['get', 'post'], '/term/import/skos', [TermSkosController::class, 'importSkos'])->name('term.import.skos')->middleware('acl:createTerm'); // #1349 bulk vocab mutation must carry the same ACL grant as term.store
 });
 
 // Legacy + multi-format SKOS export (#661 Phase 2)
 // The unsuffixed endpoint defaults to RDF/XML for backward compatibility.
-Route::get('/term/export/skos', [TermController::class, 'exportSkos'])->name('term.export.skos');
-Route::get('/term/export/skos/rdf-xml', [TermController::class, 'exportSkos'])
+Route::get('/term/export/skos', [TermSkosController::class, 'exportSkos'])->name('term.export.skos');
+Route::get('/term/export/skos/rdf-xml', [TermSkosController::class, 'exportSkos'])
     ->defaults('format', 'rdfxml')->name('term.export.skos.rdfxml');
-Route::get('/term/export/skos/turtle', [TermController::class, 'exportSkos'])
+Route::get('/term/export/skos/turtle', [TermSkosController::class, 'exportSkos'])
     ->defaults('format', 'turtle')->name('term.export.skos.turtle');
-Route::get('/term/export/skos/ntriples', [TermController::class, 'exportSkos'])
+Route::get('/term/export/skos/ntriples', [TermSkosController::class, 'exportSkos'])
     ->defaults('format', 'ntriples')->name('term.export.skos.ntriples');
-Route::get('/term/export/skos/jsonld', [TermController::class, 'exportSkos'])
+Route::get('/term/export/skos/jsonld', [TermSkosController::class, 'exportSkos'])
     ->defaults('format', 'jsonld')->name('term.export.skos.jsonld');
 
 // #743 Term parity actions ported from PSIS.

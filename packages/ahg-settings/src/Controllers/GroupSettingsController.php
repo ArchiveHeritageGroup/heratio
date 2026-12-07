@@ -90,7 +90,11 @@ class GroupSettingsController extends SettingsControllerBase
                 ->with('notice', __('Accession settings saved.'));
         }
 
-        return view('ahg-settings::accession-settings', compact('menu', 'settings'));
+        $priorityOptions = \AhgCore\Support\DropdownOptions::resolve('accession_priority', [
+            'low' => 'Low', 'normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent',
+        ]);
+
+        return view('ahg-settings::accession-settings', compact('menu', 'settings', 'priorityOptions'));
     }
 
     // ─── Levels ────────────────────────────────────────────────────────

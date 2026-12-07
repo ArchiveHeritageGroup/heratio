@@ -16,17 +16,11 @@
     <div class="d-flex gap-2">
         <select id="filterType" class="form-select form-select-sm" style="width:auto;">
             <option value="">{{ __('All Types') }}</option>
-            <option value="biographical">{{ __('Biographical') }}</option>
-            <option value="chronological">{{ __('Chronological') }}</option>
-            <option value="spatial">{{ __('Spatial') }}</option>
-            <option value="relational">{{ __('Relational') }}</option>
-            <option value="attributive">{{ __('Attributive') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $assertionTypeOptions ?? [], 'selected' => null])
         </select>
         <select id="filterStatus" class="form-select form-select-sm" style="width:auto;">
             <option value="">{{ __('All Statuses') }}</option>
-            <option value="proposed">{{ __('Proposed') }}</option>
-            <option value="verified">{{ __('Verified') }}</option>
-            <option value="disputed">{{ __('Disputed') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $assertionStatusOptions ?? [], 'selected' => null])
         </select>
         <input type="text" id="nodeSearch" class="form-control form-control-sm" style="width:180px;" placeholder="{{ __('Search nodes...') }}">
         <div class="btn-group btn-group-sm">

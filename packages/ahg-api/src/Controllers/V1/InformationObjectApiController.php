@@ -529,7 +529,7 @@ class InformationObjectApiController extends Controller
         // Resolve parent
         $parentId = $input['parent_id'] ?? 1;
         if (! empty($input['parent_slug'])) {
-            $parentId = DB::table('slug')->where('slug', $input['parent_slug'])->value('object_id');
+            $parentId = \AhgCore\Models\Slug::idFor((string) $input['parent_slug']);
             if (! $parentId) {
                 return response()->json(['error' => 'Parent not found.'], 400);
             }

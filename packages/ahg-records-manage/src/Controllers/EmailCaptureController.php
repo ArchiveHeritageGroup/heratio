@@ -37,6 +37,9 @@ class EmailCaptureController extends Controller
             'total' => $page['total'],
             'filters' => $filters,
             'counts' => $counts,
+            'sourceOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_email_capture_source', [
+                'imap' => 'IMAP polling', 'smtp_drop' => 'SMTP dropbox', 'eml_upload' => 'EML file upload', 'msg_upload' => 'MSG file upload',
+            ]),
         ]);
     }
 

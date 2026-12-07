@@ -156,7 +156,7 @@ Route::prefix('admin/privacy')->middleware(['dp.enabled', 'auth'])->group(functi
 // Suggest redaction regions for the personal information in a record's PDF
 // (PiiRedactionSuggester). Same permission as saving regions in the editor.
 Route::post('/privacy/redaction/{slug}/suggest-pii', function (string $slug) {
-    $id = (int) \Illuminate\Support\Facades\DB::table('slug')->where('slug', $slug)->value('object_id');
+    $id = (int) \AhgCore\Models\Slug::idFor($slug);
     abort_if($id <= 0, 404);
     $r = app(\AhgPrivacy\Services\PiiRedactionSuggester::class)->suggest($id, auth()->id());
     if (isset($r['error'])) {

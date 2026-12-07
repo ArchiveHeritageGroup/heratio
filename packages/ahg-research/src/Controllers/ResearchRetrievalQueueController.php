@@ -74,7 +74,10 @@ class ResearchRetrievalQueueController extends Controller
                 return redirect()->route('research.retrievalQueue', ['status' => $request->input('current_status')])->with('success', __('Status updated.'));
             }
 
-            if ($action === 'batch_update' && $request->input('new_status')) {
+            // The batch Check out / Return buttons write in_use and returned
+            // directly, so those stay allowed even if hidden in the Dropdown Manager.
+            $allowed = array_merge(self::retrievalStatusCodes(), ['in_transit', 'delivered', 'in_use', 'returned']);
+            if ($action === 'batch_update' && in_array((string) $request->input('new_status'), $allowed, true)) {
                 $ids = $request->input('request_ids', []);
                 if (!empty($ids)) {
                     DB::table('research_material_request')
@@ -98,7 +101,19 @@ class ResearchRetrievalQueueController extends Controller
 
         return view('research::research.retrieval-queue', array_merge(
             $this->getSidebarData('retrievalQueue'),
-            compact('rooms', 'requests')
+            compact('rooms', 'requests'),
+            ['statusOptions' => \AhgCore\Support\DropdownOptions::resolve('material_request_status', self::RETRIEVAL_STATUS_FALLBACK)]
         ));
+    }
+
+    /** Material request statuses the queue has always offered (fallback when the taxonomy is missing). */
+    private const RETRIEVAL_STATUS_FALLBACK = [
+        'requested' => 'Requested', 'in_transit' => 'In Transit', 'delivered' => 'Delivered',
+        'in_use' => 'In Use', 'returned' => 'Returned', 'unavailable' => 'Unavailable',
+    ];
+
+    private static function retrievalStatusCodes(): array
+    {
+        return \AhgCore\Support\DropdownOptions::codes('material_request_status', array_keys(self::RETRIEVAL_STATUS_FALLBACK));
     }
 }

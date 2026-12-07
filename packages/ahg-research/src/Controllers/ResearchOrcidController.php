@@ -68,7 +68,7 @@ class ResearchOrcidController extends Controller
     public function orcidLink(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $svc = app(\AhgResearch\Services\OrcidService::class);
         $link = $svc->getLink((int) $researcher->id);
@@ -88,7 +88,7 @@ class ResearchOrcidController extends Controller
     public function orcidSaveCredentials(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $data = $request->validate([
             'client_id'     => 'required|string|max:100',
@@ -110,7 +110,7 @@ class ResearchOrcidController extends Controller
     public function orcidClearCredentials(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         app(\AhgResearch\Services\OrcidService::class)->clearCredentials((int) $researcher->id);
         return redirect()->route('research.orcid')->with('success', __('ORCID client credentials removed.'));
@@ -119,7 +119,7 @@ class ResearchOrcidController extends Controller
     public function orcidAuthorize(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $svc = app(\AhgResearch\Services\OrcidService::class);
         if (!$svc->isConfiguredFor((int) $researcher->id)) {
@@ -133,7 +133,7 @@ class ResearchOrcidController extends Controller
     public function orcidCallback(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $code = $request->query('code');
         $state = $request->query('state');
@@ -158,7 +158,7 @@ class ResearchOrcidController extends Controller
     public function orcidSync(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $svc = app(\AhgResearch\Services\OrcidService::class);
         try {
@@ -173,7 +173,7 @@ class ResearchOrcidController extends Controller
     public function orcidUnlink(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         app(\AhgResearch\Services\OrcidService::class)->unlink((int) $researcher->id);
         return redirect()->route('research.orcid')->with('success', __('ORCID unlinked.'));
@@ -231,7 +231,7 @@ class ResearchOrcidController extends Controller
     public function orcidPullProfile(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         // No isConfigured() gate: pullProfile reads the public record tokenless.
         $svc = app(\AhgResearch\Services\OrcidService::class);

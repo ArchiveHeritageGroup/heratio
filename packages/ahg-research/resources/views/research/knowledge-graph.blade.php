@@ -17,11 +17,7 @@
         <input type="text" id="nodeSearch" class="form-control form-control-sm" style="width:160px;" placeholder="{{ __('Search nodes...') }}">
         <select id="filterType" class="form-select form-select-sm" style="width:auto;">
             <option value="">{{ __('All Types') }}</option>
-            <option value="biographical">{{ __('Biographical') }}</option>
-            <option value="chronological">{{ __('Chronological') }}</option>
-            <option value="spatial">{{ __('Spatial') }}</option>
-            <option value="relational">{{ __('Relational') }}</option>
-            <option value="attributive">{{ __('Attributive') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $assertionTypeOptions ?? [], 'selected' => null])
         </select>
         <div class="btn-group btn-group-sm">
             <button id="exportGraphMLBtn" class="btn btn-outline-secondary" title="{{ __('Export GraphML') }}"><i class="fas fa-download me-1"></i>{{ __('GraphML') }}</button>

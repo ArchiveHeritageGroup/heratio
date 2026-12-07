@@ -8491,9 +8491,9 @@ CREATE TABLE IF NOT EXISTS `cart` (
   `id` int NOT NULL AUTO_INCREMENT,
   `kind` varchar(40) NOT NULL DEFAULT 'reproduction',
   `listing_id` int DEFAULT NULL,
-  `user_id` varchar(50) DEFAULT NULL,
+  `user_id` int DEFAULT NULL,
   `session_id` varchar(128) DEFAULT NULL,
-  `archival_description_id` varchar(50) DEFAULT NULL,
+  `archival_description_id` int DEFAULT NULL,
   `archival_description` varchar(1024) DEFAULT NULL,
   `slug` varchar(1024) DEFAULT NULL,
   `completed_at` datetime DEFAULT NULL,
@@ -11386,9 +11386,9 @@ DROP TABLE IF EXISTS `favorites`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE IF NOT EXISTS `favorites` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `user_id` varchar(50) DEFAULT NULL,
+  `user_id` int DEFAULT NULL,
   `folder_id` int DEFAULT NULL,
-  `archival_description_id` varchar(50) DEFAULT NULL,
+  `archival_description_id` int DEFAULT NULL,
   `archival_description` varchar(1024) DEFAULT NULL,
   `slug` varchar(1024) DEFAULT NULL,
   `url` varchar(1024) DEFAULT NULL,

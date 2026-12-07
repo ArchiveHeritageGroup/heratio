@@ -49,10 +49,7 @@
         <div class="col-md-3">
           <select name="status" class="form-select">
             <option value="">{{ __('All Status') }}</option>
-            <option value="protected" @selected($currentStatus === 'protected')>{{ __('Protected') }}</option>
-            <option value="proposed" @selected($currentStatus === 'proposed')>{{ __('Proposed') }}</option>
-            <option value="at_risk" @selected($currentStatus === 'at_risk')>{{ __('At Risk') }}</option>
-            <option value="destroyed" @selected($currentStatus === 'destroyed')>{{ __('Destroyed') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['site_protection_status'] ?? [], 'selected' => $currentStatus])
           </select>
         </div>
         <div class="col-md-2">

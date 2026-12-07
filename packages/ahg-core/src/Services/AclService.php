@@ -488,12 +488,7 @@ class AclService
             }
         }
 
-        $published = DB::table('status')
-            ->where('object_id', $actorId)
-            ->where('type_id', TermId::STATUS_TYPE_PUBLICATION)
-            ->where('status_id', 160)
-            ->exists();
-        if (! $published) {
+        if (! DisclosureGate::isPublished($actorId)) {
             return false;
         }
 

@@ -111,6 +111,7 @@ class EmbargoService
             ->where('e.object_id', $objectId)
             ->where(fn ($q) => \AhgCore\Support\EmbargoScope::current($q, 'e'))
             ->select(['e.*'])
+            ->orderByDesc('e.created_at')
             ->first();
     }
 
@@ -435,9 +436,12 @@ class EmbargoService
             'end_date' => $data['end_date'] ?? null,
             'auto_release' => !($data['is_perpetual'] ?? false),
             'is_perpetual' => ($data['is_perpetual'] ?? false) ? 1 : 0,
-            'is_active' => $status === 'active' ? 1 : 0,
+            // 1 even while pending: EmbargoScope enforces a pending embargo
+            // from its start date, and is_active=0 would keep it off for good.
+            'is_active' => 1,
             'status' => $status,
             'created_by' => $data['created_by'] ?? null,
+            'notify_on_expiry' => $data['notify_on_expiry'] ?? 1,
             'notify_days_before' => $data['notify_days_before'] ?? 30,
             'created_at' => $now,
             'updated_at' => $now,
@@ -494,11 +498,16 @@ class EmbargoService
         if (isset($data['start_date'])) {
             $updateData['start_date'] = $data['start_date'];
         }
-        if (isset($data['end_date'])) {
+        // array_key_exists: a null end date (made perpetual) must clear it.
+        if (array_key_exists('end_date', $data)) {
             $updateData['end_date'] = $data['end_date'];
         }
         if (isset($data['is_perpetual'])) {
+            $updateData['is_perpetual'] = $data['is_perpetual'] ? 1 : 0;
             $updateData['auto_release'] = !$data['is_perpetual'];
+        }
+        if (isset($data['notify_on_expiry'])) {
+            $updateData['notify_on_expiry'] = $data['notify_on_expiry'] ? 1 : 0;
         }
         if (isset($data['status'])) {
             $updateData['status'] = $data['status'];
@@ -506,8 +515,9 @@ class EmbargoService
         if (isset($data['notify_days_before'])) {
             $updateData['notify_days_before'] = $data['notify_days_before'];
         }
-        if (isset($data['reason'])) {
-            $updateData['reason'] = $this->mapReasonToEnum($data['reason']);
+        // `reason` is free text, as createEmbargo() stores it (#1464).
+        if (array_key_exists('reason', $data)) {
+            $updateData['reason'] = $data['reason'];
         }
 
         $updated = DB::table('embargo')
@@ -541,6 +551,7 @@ class EmbargoService
             ->where('id', $id)
             ->update([
                 'status' => 'lifted',
+                'is_active' => 0,
                 'lifted_by' => $userId,
                 'lifted_at' => $now,
                 'lift_reason' => $reason,
@@ -608,6 +619,14 @@ class EmbargoService
         }
 
         return $results;
+    }
+
+    /**
+     * Number of descendants an embargo would propagate to (closure tables, heratio#1541).
+     */
+    public function getDescendantCount(int $objectId): int
+    {
+        return count(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', $objectId, false));
     }
 
     // =========================================================================

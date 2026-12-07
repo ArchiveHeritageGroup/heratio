@@ -129,4 +129,20 @@ class RecordPageDataService
             return $po;
         });
     }
+
+    /**
+     * The embargo in force today for a record, or null. Same rule as the
+     * archival record page (EmbargoScope::current): a lifted, expired or
+     * out-of-date embargo is not shown as active.
+     */
+    public static function currentEmbargo(int $objectId): ?object
+    {
+        if (! Schema::hasTable('embargo')) {
+            return null;
+        }
+
+        return \AhgCore\Support\EmbargoScope::current(DB::table('embargo')->where('object_id', $objectId))
+            ->orderByDesc('created_at')
+            ->first();
+    }
 }

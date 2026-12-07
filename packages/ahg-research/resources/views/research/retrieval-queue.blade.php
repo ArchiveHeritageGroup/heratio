@@ -155,12 +155,7 @@
                             <label class="form-label small">{{ __('Update Status') }}</label>
                             <select name="new_status" class="form-select form-select-sm">
                                 <option value="">{{ __('-- Select --') }}</option>
-                                <option value="requested">{{ __('Requested') }}</option>
-                                <option value="in_transit">{{ __('In Transit') }}</option>
-                                <option value="delivered">{{ __('Delivered') }}</option>
-                                <option value="in_use">{{ __('In Use') }}</option>
-                                <option value="returned">{{ __('Returned') }}</option>
-                                <option value="unavailable">{{ __('Unavailable') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $statusOptions ?? [], 'selected' => null])
                             </select>
                         </div>
                         <div class="col-md-4">

@@ -54,6 +54,28 @@
         <textarea name="citation" id="citation" class="form-control" rows="2">{{ old('citation') }}</textarea>
       </div>
       <div class="col-md-3 mb-3">
+        <label for="active_period_years" class="form-label">{{ __('Active Period (years)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+        <input type="number" name="active_period_years" id="active_period_years" class="form-control" min="0" max="999" value="{{ old('active_period_years') }}">
+        @error('active_period_years')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+      </div>
+      <div class="col-md-3 mb-3">
+        <label for="dormant_period_years" class="form-label">{{ __('Dormant Period (years)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+        <input type="number" name="dormant_period_years" id="dormant_period_years" class="form-control" min="0" max="999" value="{{ old('dormant_period_years') }}">
+        @error('dormant_period_years')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+      </div>
+      <div class="col-md-3 mb-3 d-flex align-items-end">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="requires_legal_signoff" value="1" id="requires_legal_signoff" {{ old('requires_legal_signoff', false) ? 'checked' : '' }}>
+          <label class="form-check-label" for="requires_legal_signoff">{{ __('Legal sign-off required') }}</label>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3 d-flex align-items-end">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="requires_executive_signoff" value="1" id="requires_executive_signoff" {{ old('requires_executive_signoff', false) ? 'checked' : '' }}>
+          <label class="form-check-label" for="requires_executive_signoff">{{ __('Executive sign-off required') }}</label>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
         <label for="sort_order" class="form-label">{{ __('Sort Order') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
         <input type="number" name="sort_order" id="sort_order" class="form-control" min="0" value="{{ old('sort_order', 0) }}">
       </div>

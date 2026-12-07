@@ -140,7 +140,6 @@ class BrokenPagesFixesTest extends TestCase
             'packages/ahg-donor-manage/resources/views/agreement-dashboard.blade.php',
             'packages/ahg-library/resources/views/acquisition/batch-capture.blade.php',
             'packages/ahg-rights-holder-manage/resources/views/_right.blade.php',
-            'packages/ahg-rights-holder-manage/resources/views/manage.blade.php',
             'packages/ahg-heritage-manage/resources/views/request-access.blade.php',
             'packages/ahg-user-manage/resources/views/login-success-mod-standard.blade.php',
             'packages/ahg-reports/resources/views/checksums-integrity.blade.php',

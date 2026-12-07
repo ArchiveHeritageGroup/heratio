@@ -19,6 +19,9 @@ class AhgLibraryServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
 
+        // Dropdown Manager values this package ships, on first boot (once per release).
+        \AhgCore\Services\PackageInstaller::seedDropdownsOnce(dirname(__DIR__, 2), 'library');
+
         // Seed library-acquisition dropdown taxonomies.
         // Schema: ahg_dropdown { taxonomy, taxonomy_label, taxonomy_section,
         // code, label, sort_order, is_default, is_active, created_at, updated_at }

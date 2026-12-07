@@ -57,7 +57,7 @@ class ClosureHierarchyReadsTest extends TestCase
 
     public function test_descendant_counts_include_a_child_without_nested_set_bounds(): void
     {
-        $this->assertSame(1, (new \AhgInformationObjectManage\Services\ExtendedRightsService('en'))->getDescendantCount($this->parent));
+        $this->assertSame(1, app(\AhgExtendedRights\Services\EmbargoService::class)->getDescendantCount($this->parent));
     }
 
     public function test_breadcrumbs_include_the_parent_of_a_child_without_bounds(): void

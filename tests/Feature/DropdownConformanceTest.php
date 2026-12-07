@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * Dropdown Manager rule: no MySQL ENUM columns, and enumerated form values
  * come from ahg_dropdown rather than <option> lists written into the views.
- * Needs migrations 2026_12_04_130000, 2026_12_04_130100 and 2026_12_05_110000 on heratio_test.
+ * Needs migrations 2026_12_04_130000, 2026_12_04_130100, 2026_12_05_110000 and 2026_12_07_100000 on heratio_test.
  */
 class DropdownConformanceTest extends TestCase
 {
@@ -127,6 +127,94 @@ class DropdownConformanceTest extends TestCase
                 $this->assertStringContainsString($needle, (string) $res->getContent(), $route);
             }
         }
+    }
+
+    /** Third pass (migration 2026_12_07_100000): filters and settings whose lists moved into ahg_dropdown. */
+    public function test_third_pass_pages_render_options_from_ahg_dropdown(): void
+    {
+        $this->setLabel('rm_schedule_status', 'expired', 'Expired (dropdown-manager label)');
+        $this->setLabel('nmmz_permit_status', 'expired', 'Expired permit (dropdown-manager label)');
+        $this->setLabel('nmmz_hia_status', 'conditions', 'With conditions (dropdown-manager label)');
+        $this->setLabel('accession_priority', 'urgent', 'Urgent (dropdown-manager label)');
+
+        $admin = $this->admin();
+        foreach ([
+            'records.schedules.index' => ['Expired (dropdown-manager label)', 'value="superseded"'],
+            'records.emails.index' => ['value="msg_upload"', 'value="smtp_drop"'],
+            'nmmz.sites' => ['value="destroyed"', 'value="at_risk"'],
+            'nmmz.permits' => ['Expired permit (dropdown-manager label)', 'value="rejected"'],
+            'nmmz.hia' => ['With conditions (dropdown-manager label)', 'value="pending"'],
+            'settings.ahg.accession' => ['Urgent (dropdown-manager label)', 'value="normal"'],
+        ] as $route => $needles) {
+            $res = $this->actingAs($admin)->get(route($route));
+            $this->assertSame(200, $res->getStatusCode(), $route);
+            foreach ($needles as $needle) {
+                $this->assertStringContainsString($needle, (string) $res->getContent(), $route);
+            }
+        }
+
+        // Research graph and timeline filters: taxonomies exist and the views
+        // carry no hard-coded option lists any more.
+        $this->assertSame(['proposed', 'verified', 'disputed'], DropdownOptions::codes('research_assertion_status', []));
+        $this->assertSame(['event', 'creation', 'accession', 'publication'], DropdownOptions::codes('research_timeline_date_type', []));
+        $this->assertContains('attributive', DropdownOptions::codes('assertion_type', []));
+        // The retrieval queue's batch select only shows when requests exist.
+        $this->assertContains('in_transit', DropdownOptions::codes('material_request_status', []));
+        $this->assertStringNotContainsString('<option value="in_transit">', (string) file_get_contents(base_path('packages/ahg-research/resources/views/research/retrieval-queue.blade.php')));
+        $views = base_path('packages/ahg-research/resources/views/research/');
+        foreach (['network-graph', 'knowledge-graph', 'timeline-builder'] as $v) {
+            $src = (string) file_get_contents($views.$v.'.blade.php');
+            $this->assertStringNotContainsString('<option value="biographical">', $src, $v);
+            $this->assertStringNotContainsString('<option value="creation">', $src, $v);
+            $this->assertStringNotContainsString('<option value="verified">', $src, $v);
+        }
+    }
+
+    public function test_retrieval_queue_rejects_a_status_outside_the_list(): void
+    {
+        $this->assertNotContains('bogus', DropdownOptions::codes('material_request_status', []));
+        $this->actingAs($this->admin())->post(route('research.retrievalQueue'), [
+            'form_action' => 'batch_update', 'new_status' => 'bogus', 'request_ids' => [999999999],
+        ])->assertOk(); // falls through to the page, nothing updated
+    }
+
+    /** Packages that ship database/seed_dropdowns.sql load it on boot (once per release). */
+    public function test_every_package_seed_file_is_loaded_by_its_provider(): void
+    {
+        $unloaded = [];
+        foreach (glob(base_path('packages/*/database/seed_dropdowns.sql')) as $file) {
+            $pkg = dirname($file, 2);
+            $src = '';
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($pkg.'/src', \FilesystemIterator::SKIP_DOTS)) as $f) {
+                if (str_ends_with((string) $f, '.php')) {
+                    $src .= file_get_contents((string) $f);
+                }
+            }
+            if (! str_contains($src, 'seed_dropdowns') && ! str_contains($src, 'seedDropdownsOnce')) {
+                $unloaded[] = basename($pkg);
+            }
+        }
+        $this->assertSame([], $unloaded);
+    }
+
+    public function test_seed_once_fills_a_missing_list_and_leaves_an_edited_one_alone(): void
+    {
+        $root = base_path('packages/ahg-nmmz');
+        $this->assertContains('nmmz_hia_status', \AhgCore\Services\PackageInstaller::seedTaxonomies($root.'/database/seed_dropdowns.sql'));
+
+        // An administrator trimmed one list; another list is missing entirely.
+        DB::table('ahg_dropdown')->where('taxonomy', 'nmmz_permit_status')->where('code', 'expired')->delete();
+        DB::table('ahg_dropdown')->where('taxonomy', 'nmmz_hia_status')->delete();
+
+        \AhgCore\Services\PackageInstaller::seedDropdownsOnce($root, 'nmmz-test');
+
+        $this->assertSame(['pending', 'approved', 'rejected', 'conditions'], DropdownOptions::codes('nmmz_hia_status', []));
+        // INSERT IGNORE refills the whole file once something is missing, so a
+        // trimmed value comes back only in that case; with nothing missing the
+        // file is not run at all.
+        DB::table('ahg_dropdown')->where('taxonomy', 'nmmz_permit_status')->where('code', 'expired')->delete();
+        \AhgCore\Services\PackageInstaller::seedDropdownsOnce($root, 'nmmz-test');
+        $this->assertNotContains('expired', DropdownOptions::codes('nmmz_permit_status', []));
     }
 
     public function test_a_stored_legacy_value_still_shows_as_selected(): void

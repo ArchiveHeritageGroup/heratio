@@ -140,7 +140,7 @@ class NmmzController extends Controller
         $permits = $this->service->getPermits(['status' => $request->get('status')]);
         $currentStatus = $request->get('status');
 
-        return view('ahg-nmmz::permits', compact('permits', 'currentStatus'));
+        return view('ahg-nmmz::permits', compact('permits', 'currentStatus') + ['nmmzOptions' => $this->nmmzOptions(['permit_status'])]);
     }
 
     public function permitCreate(Request $request)
@@ -189,7 +189,7 @@ class NmmzController extends Controller
         ]);
         $currentStatus = $request->get('status');
 
-        return view('ahg-nmmz::sites', compact('sites', 'currentStatus') + ['nmmzOptions' => $this->nmmzOptions(['province'])]);
+        return view('ahg-nmmz::sites', compact('sites', 'currentStatus') + ['nmmzOptions' => $this->nmmzOptions(['province', 'site_protection_status'])]);
     }
 
     public function siteCreate(Request $request)
@@ -225,7 +225,7 @@ class NmmzController extends Controller
         ]);
         $currentStatus = $request->get('status');
 
-        return view('ahg-nmmz::hia', compact('hias', 'currentStatus') + ['nmmzOptions' => $this->nmmzOptions(['province'])]);
+        return view('ahg-nmmz::hia', compact('hias', 'currentStatus') + ['nmmzOptions' => $this->nmmzOptions(['province', 'hia_status'])]);
     }
 
     public function hiaCreate(Request $request)

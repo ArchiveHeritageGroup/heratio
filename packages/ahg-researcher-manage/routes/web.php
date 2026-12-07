@@ -23,15 +23,3 @@ Route::middleware('auth')->group(function () {
 Route::middleware('admin')->group(function () {
     Route::post('/researcher/{id}/delete', [ResearcherSubmissionController::class, 'researcherDelete'])->name('researcher.delete')->whereNumber('id');
 });
-
-Route::middleware('auth')->group(function () {
-    Route::match(['get', 'post'], '/api-upload', function () {
-        return view('researchermanage::api-upload');
-    })->name('researcher.apiUpload');
-    Route::match(['get', 'post'], '/api-delete-file', function () {
-        return view('researchermanage::api-delete-file');
-    })->name('researcher.apiDeleteFile');
-    Route::match(['get', 'post'], '/api-autocomplete', function () {
-        return view('researchermanage::api-autocomplete');
-    })->name('researcher.apiAutocomplete');
-});

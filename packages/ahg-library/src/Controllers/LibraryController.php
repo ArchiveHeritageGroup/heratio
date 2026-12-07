@@ -190,6 +190,7 @@ class LibraryController extends Controller
             // Rights + physical storage blocks, read in a fixed number of queries.
             'premisRights' => \AhgCore\Services\RecordPageDataService::premisRights((int) $item->id, app()->getLocale()),
             'physicalStorage' => \AhgCore\Services\RecordPageDataService::physicalStorage((int) $item->id, app()->getLocale()),
+            'currentEmbargo' => \AhgCore\Services\RecordPageDataService::currentEmbargo((int) $item->id),
             'levelName' => $levelName,
             'creators' => $creators,
             'subjects' => $subjects,

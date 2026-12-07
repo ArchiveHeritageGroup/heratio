@@ -54,7 +54,7 @@ class ResearchNotebooksController extends Controller
     public function notebooks(Request $request)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $svc = app(\AhgResearch\Services\NotebookService::class);
 
@@ -80,7 +80,7 @@ class ResearchNotebooksController extends Controller
     public function notebookShow(Request $request, int $id)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $svc = app(\AhgResearch\Services\NotebookService::class);
         $notebook = $svc->get($id);
@@ -134,7 +134,7 @@ class ResearchNotebooksController extends Controller
     public function notebookDelete(Request $request, int $id)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $svc = app(\AhgResearch\Services\NotebookService::class);
         $notebook = $svc->get($id);
@@ -147,7 +147,7 @@ class ResearchNotebooksController extends Controller
     public function notebookPromote(Request $request, int $id)
     {
         $researcher = $this->getResearcherOrRedirect();
-        if (!is_object($researcher)) return $researcher;
+        if ($researcher instanceof \Symfony\Component\HttpFoundation\Response) return $researcher; // a redirect is an object too
 
         $svc = app(\AhgResearch\Services\NotebookService::class);
         $projectId = $svc->promoteToProject($id, (int) $researcher->id);

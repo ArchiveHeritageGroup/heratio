@@ -42,9 +42,7 @@
     <label class="form-label small mb-0">{{ __('Source') }}</label>
     <select name="source" class="form-select form-select-sm">
       <option value="">{{ __('All') }}</option>
-      <option value="eml_upload" @selected($filters['source']==='eml_upload')>{{ __('EML upload') }}</option>
-      <option value="imap"       @selected($filters['source']==='imap')>{{ __('IMAP') }}</option>
-      <option value="smtp_drop"  @selected($filters['source']==='smtp_drop')>{{ __('SMTP drop') }}</option>
+      @include('ahg-core::components.dropdown-options', ['options' => $sourceOptions, 'selected' => $filters['source']])
     </select>
   </div>
   <div class="col-md-4">

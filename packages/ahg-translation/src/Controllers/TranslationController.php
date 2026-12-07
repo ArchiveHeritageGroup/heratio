@@ -198,7 +198,7 @@ class TranslationController extends Controller
      */
     public function translate(Request $request, string $slug)
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             abort(404, 'Record not found');
         }
@@ -272,7 +272,7 @@ class TranslationController extends Controller
      */
     public function store(Request $request, string $slug)
     {
-        $objectId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             return response()->json(['ok' => false, 'error' => 'Record not found'], 404);
         }

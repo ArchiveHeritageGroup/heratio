@@ -38,7 +38,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
         return view('ahg-ai-services::document-fields', compact('io', 'fields', 'match', 'poSlug'));
     })->name('admin.ai.document-fields');
     Route::post('/document-fields/{slug}', function (string $slug) {
-        $id = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = (int) \AhgCore\Models\Slug::idFor($slug);
         abort_if($id <= 0, 404);
         $x = app(\AhgAiServices\Services\DocumentFieldExtractor::class);
         $r = $x->extract($id, auth()->id());
@@ -88,7 +88,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
         return view('ahg-ai-services::pages', compact('io', 'segments', 'rollup', 'types', 'pdfUrl'));
     })->name('admin.ai.pages');
     Route::post('/pages/{slug}', function (string $slug) {
-        $id = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = (int) \AhgCore\Models\Slug::idFor($slug);
         abort_if($id <= 0, 404);
         \AhgAiServices\Jobs\ClassifyPagesJob::dispatch($id, auth()->id());
         $msg = \AhgAiServices\Services\PageClassifier::gpuHours()
@@ -99,7 +99,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
     })->name('admin.ai.pages.run');
     Route::post('/pages/{slug}/review/{inference}', function (\Illuminate\Http\Request $request, string $slug, int $inference) {
         $data = $request->validate(['value' => 'required|string|max:64', 'reason' => 'nullable|string|max:500']);
-        $id = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
+        $id = (int) \AhgCore\Models\Slug::idFor($slug);
         $owner = (int) DB::table('ahg_ai_inference')->where('id', $inference)->value('target_entity_id');
         abort_if($id <= 0 || $owner !== $id, 404);
         try {

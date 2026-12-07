@@ -84,7 +84,7 @@ A controlled, auditable progression. The statuses (`rm_disposal_status`) run `pe
 ### Create and approve a retention schedule
 1. Go to `/admin/records/schedules` and click **Create** (`/admin/records/schedules/create`).
 2. Enter the reference, title, authority, jurisdiction, and the effective / review / expiry dates. New schedules start in **draft**.
-3. Open the schedule (`/admin/records/schedules/{id}`) and add **disposal classes** to it (`.../classes/create`): set the retention period, retention trigger, and disposal action for each.
+3. Open the schedule (`/admin/records/schedules/{id}`) and add **disposal classes** to it (`.../classes/create`): set the retention period, retention trigger, and disposal action for each. The form also has optional **Active Period (years)** and **Dormant Period (years)** boxes and two ticks, **Legal sign-off required** and **Executive sign-off required**, for classes that split time in the office from time in storage or need a sign-off before disposal. Leave a period box empty to clear it.
 4. When the schedule is ready, use **Approve** to move it into force. Only approved schedules govern disposal.
 
 ### Assign records to a disposal class

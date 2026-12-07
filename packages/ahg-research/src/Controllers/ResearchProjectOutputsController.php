@@ -93,7 +93,8 @@ class ResearchProjectOutputsController extends Controller
 
         return view('research::research.knowledge-graph', array_merge(
             $this->getSidebarData('projects'),
-            compact('project', 'researcher')
+            compact('project', 'researcher'),
+            ['assertionTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('assertion_type', ['biographical' => 'Biographical', 'chronological' => 'Chronological', 'spatial' => 'Spatial', 'relational' => 'Relational', 'attributive' => 'Attributive'])]
         ));
     }
 
@@ -411,7 +412,8 @@ class ResearchProjectOutputsController extends Controller
 
         return view('research::research.timeline-builder', array_merge(
             $this->getSidebarData('projects'),
-            compact('project', 'researcher', 'events')
+            compact('project', 'researcher', 'events'),
+            ['dateTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('research_timeline_date_type', ['event' => 'Event', 'creation' => 'Creation', 'accession' => 'Accession', 'publication' => 'Publication'])]
         ));
     }
 
@@ -506,7 +508,11 @@ class ResearchProjectOutputsController extends Controller
 
         return view('research::research.network-graph', array_merge(
             $this->getSidebarData('projects'),
-            compact('project', 'researcher')
+            compact('project', 'researcher'),
+            [
+                'assertionTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('assertion_type', ['biographical' => 'Biographical', 'chronological' => 'Chronological', 'spatial' => 'Spatial', 'relational' => 'Relational', 'attributive' => 'Attributive']),
+                'assertionStatusOptions' => \AhgCore\Support\DropdownOptions::resolve('research_assertion_status', ['proposed' => 'Proposed', 'verified' => 'Verified', 'disputed' => 'Disputed']),
+            ]
         ));
     }
 

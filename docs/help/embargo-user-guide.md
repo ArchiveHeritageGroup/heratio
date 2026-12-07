@@ -75,6 +75,8 @@ Shows:
 4. Optionally apply changes to descendants
 5. Save
 
+Saving changes the existing embargo rather than adding a second one. The reason you type is kept word for word. Ticking "perpetual" removes the end date. Every create, change and lift is written to the embargo audit trail.
+
 ### Lift an Embargo
 1. Go to the embargoed record
 2. Click "Manage embargo" 

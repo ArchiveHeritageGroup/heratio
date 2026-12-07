@@ -582,7 +582,7 @@ class StorageController extends Controller
     public function linkToStore(Request $request, string $slug)
     {
         $culture = app()->getLocale();
-        $ioId = DB::table('slug')->where('slug', $slug)->value('object_id');
+        $ioId = \AhgCore\Models\Slug::idFor($slug);
         if (! $ioId) {
             abort(404);
         }

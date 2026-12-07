@@ -78,10 +78,7 @@
                 </div>
                 <div class="mb-3"><label class="form-label">{{ __('Type') }}</label>
                     <select id="eventType" class="form-select">
-                        <option value="event">{{ __('Event') }}</option>
-                        <option value="creation">{{ __('Creation') }}</option>
-                        <option value="accession">{{ __('Accession') }}</option>
-                        <option value="publication">{{ __('Publication') }}</option>
+                        @include('ahg-core::components.dropdown-options', ['options' => $dateTypeOptions ?? [], 'selected' => null])
                     </select>
                 </div>
             </div>
@@ -105,10 +102,7 @@
                 </div>
                 <div class="mb-3"><label class="form-label">{{ __('Type') }}</label>
                     <select id="editEventType" class="form-select">
-                        <option value="event">{{ __('Event') }}</option>
-                        <option value="creation">{{ __('Creation') }}</option>
-                        <option value="accession">{{ __('Accession') }}</option>
-                        <option value="publication">{{ __('Publication') }}</option>
+                        @include('ahg-core::components.dropdown-options', ['options' => $dateTypeOptions ?? [], 'selected' => null])
                     </select>
                 </div>
             </div>

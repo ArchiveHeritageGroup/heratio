@@ -3,6 +3,8 @@
 use AhgRic\Controllers\CrmExportController;
 use AhgRic\Controllers\RdfImportController;
 use AhgRic\Controllers\RicController;
+use AhgRic\Controllers\RicSyncController;
+use AhgRic\Controllers\RicValidationController;
 use AhgRic\Controllers\RicEntityController;
 use AhgRic\Http\Controllers\RicOccupationController;
 use Illuminate\Support\Facades\Route;
@@ -11,8 +13,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('ric-api')->middleware('web')->group(function () {
     Route::get('/data', [RicController::class, 'getData'])->name('ric.public-data');
     Route::get('/autocomplete', [RicController::class, 'autocomplete'])->name('ric.public-autocomplete');
-    Route::get('/dashboard', [RicController::class, 'ajaxDashboard'])->name('ric.public-dashboard');
-    Route::get('/stats', [RicController::class, 'ajaxStats'])->name('ric.public-stats');
+    Route::get('/dashboard', [RicSyncController::class, 'ajaxDashboard'])->name('ric.public-dashboard');
+    Route::get('/stats', [RicSyncController::class, 'ajaxStats'])->name('ric.public-stats');
     Route::post('/view-mode', [RicController::class, 'setViewMode'])->name('ric.set-view-mode');
     Route::get('/relations/types', [RicEntityController::class, 'getRelationTypes'])->name('ric.public-relation-types');
     Route::get('/relations/{id}', [RicController::class, 'getRelations'])->where('id', '[0-9]+')->name('ric.public-relations');
@@ -41,12 +43,12 @@ Route::middleware('web')->group(function () {
 
     // RiC-O Community Features: entity validation, JSON-LD export, external authority linking (read-only).
     // Records the visitor may not see answer 404 (AhgRic\Support\RicDisclosure).
-    Route::get('/admin/ric/validate/{type}/{id}', [RicController::class, 'validateEntity'])
+    Route::get('/admin/ric/validate/{type}/{id}', [RicValidationController::class, 'validateEntity'])
         ->where(['type' => '[a-zA-Z]+', 'id' => '[0-9]+'])
         ->name('ric.validate-entity');
-    Route::get('/admin/ric/export/jsonld', [RicController::class, 'exportJsonLd'])->name('ric.export-jsonld');
+    Route::get('/admin/ric/export/jsonld', [RicValidationController::class, 'exportJsonLd'])->name('ric.export-jsonld');
     // Calls out to external authority services: signed-in users only, rate limited.
-    Route::get('/admin/ric/lookup-external', [RicController::class, 'lookupExternal'])->name('ric.lookup-external')->middleware(['auth', 'throttle:10,1']);
+    Route::get('/admin/ric/lookup-external', [RicValidationController::class, 'lookupExternal'])->name('ric.lookup-external')->middleware(['auth', 'throttle:10,1']);
 });
 
 // Operator/admin surface - dashboard, sync/queue/orphan status, config, RDF
@@ -54,42 +56,42 @@ Route::middleware('web')->group(function () {
 // prior anonymous exposure where these sat on bare 'web' (#1352): anon could read
 // the operator dashboards AND fire config/sync/cleanup/resync/delete mutations.
 Route::middleware(['web', 'admin'])->group(function () {
-    Route::get('/admin/ric', [RicController::class, 'index'])->name('ric.index');
-    Route::get('/admin/ric/sync-status', [RicController::class, 'syncStatus'])->name('ric.sync-status');
-    Route::get('/admin/ric/orphans', [RicController::class, 'orphans'])->name('ric.orphans');
-    Route::get('/admin/ric/queue', [RicController::class, 'queue'])->name('ric.queue');
-    Route::get('/admin/ric/logs', [RicController::class, 'logs'])->name('ric.logs');
+    Route::get('/admin/ric', [RicSyncController::class, 'index'])->name('ric.index');
+    Route::get('/admin/ric/sync-status', [RicSyncController::class, 'syncStatus'])->name('ric.sync-status');
+    Route::get('/admin/ric/orphans', [RicSyncController::class, 'orphans'])->name('ric.orphans');
+    Route::get('/admin/ric/queue', [RicSyncController::class, 'queue'])->name('ric.queue');
+    Route::get('/admin/ric/logs', [RicSyncController::class, 'logs'])->name('ric.logs');
     // Whole-triplestore SHACL report, raw Turtle included: an operator tool,
     // and it cannot be filtered per record, so it is not public.
-    Route::get('/admin/ric/shacl-validate', [RicController::class, 'shaclValidate'])->name('ric.shacl-validate');
-    Route::match(['get', 'post'], '/admin/ric/config', [RicController::class, 'config'])->name('ric.config');
-    Route::post('/admin/ric/create-entity', [RicController::class, 'createEntity'])->middleware('acl:create')->name('ric.create-entity');
+    Route::get('/admin/ric/shacl-validate', [RicValidationController::class, 'shaclValidate'])->name('ric.shacl-validate');
+    Route::match(['get', 'post'], '/admin/ric/config', [RicSyncController::class, 'config'])->name('ric.config');
+    Route::post('/admin/ric/create-entity', [RicValidationController::class, 'createEntity'])->middleware('acl:create')->name('ric.create-entity');
 
     // RDF inbound - TTL / JSON-LD / RDF-XML import (dry-run + commit)
     Route::get('/admin/ric/import',  [RdfImportController::class, 'form'])->name('ric.import');
     Route::post('/admin/ric/import', [RdfImportController::class, 'run'])->middleware('acl:create')->name('ric.import.run');
 
     // AJAX endpoints for dashboard
-    Route::get('/admin/ric/ajax-dashboard', [RicController::class, 'ajaxDashboard'])->name('ric.ajax-dashboard');
-    Route::post('/admin/ric/ajax-sync', [RicController::class, 'ajaxSync'])->name('ric.ajax-sync');
-    Route::get('/admin/ric/ajax-sync-readiness', [RicController::class, 'ajaxSyncReadiness'])->name('ric.ajax-sync-readiness');
-    Route::post('/admin/ric/ajax-integrity-check', [RicController::class, 'ajaxIntegrityCheck'])->name('ric.ajax-integrity');
-    Route::post('/admin/ric/ajax-cleanup-orphans', [RicController::class, 'ajaxCleanupOrphans'])->name('ric.ajax-cleanup');
-    Route::get('/admin/ric/ajax-sync-progress', [RicController::class, 'ajaxSyncProgress'])->name('ric.ajax-sync-progress');
+    Route::get('/admin/ric/ajax-dashboard', [RicSyncController::class, 'ajaxDashboard'])->name('ric.ajax-dashboard');
+    Route::post('/admin/ric/ajax-sync', [RicSyncController::class, 'ajaxSync'])->name('ric.ajax-sync');
+    Route::get('/admin/ric/ajax-sync-readiness', [RicSyncController::class, 'ajaxSyncReadiness'])->name('ric.ajax-sync-readiness');
+    Route::post('/admin/ric/ajax-integrity-check', [RicSyncController::class, 'ajaxIntegrityCheck'])->name('ric.ajax-integrity');
+    Route::post('/admin/ric/ajax-cleanup-orphans', [RicSyncController::class, 'ajaxCleanupOrphans'])->name('ric.ajax-cleanup');
+    Route::get('/admin/ric/ajax-sync-progress', [RicSyncController::class, 'ajaxSyncProgress'])->name('ric.ajax-sync-progress');
 
     // AJAX endpoints: resync, queue item management, orphan updates, stats
-    Route::post('/admin/ric/ajax-resync', [RicController::class, 'ajaxResync'])->name('ric.ajax-resync');
-    Route::post('/admin/ric/ajax-clear-queue-item', [RicController::class, 'ajaxClearQueueItem'])->name('ric.ajax-clear-queue-item');
-    Route::post('/admin/ric/ajax-update-orphan', [RicController::class, 'ajaxUpdateOrphan'])->name('ric.ajax-update-orphan');
-    Route::get('/admin/ric/ajax-stats', [RicController::class, 'ajaxStats'])->name('ric.ajax-stats');
+    Route::post('/admin/ric/ajax-resync', [RicSyncController::class, 'ajaxResync'])->name('ric.ajax-resync');
+    Route::post('/admin/ric/ajax-clear-queue-item', [RicSyncController::class, 'ajaxClearQueueItem'])->name('ric.ajax-clear-queue-item');
+    Route::post('/admin/ric/ajax-update-orphan', [RicSyncController::class, 'ajaxUpdateOrphan'])->name('ric.ajax-update-orphan');
+    Route::get('/admin/ric/ajax-stats', [RicSyncController::class, 'ajaxStats'])->name('ric.ajax-stats');
 
     // Legacy camelCase AJAX aliases (ahgRicExplorerPlugin compatibility)
-    Route::get('/admin/ric/ajax/stats', [RicController::class, 'ajaxStats'])->name('ric.ajax-stats-legacy');
-    Route::get('/admin/ric/ajax/integrity-check', [RicController::class, 'ajaxIntegrityCheck'])->name('ric.ajax-integrity-legacy');
-    Route::post('/admin/ric/ajax/cleanup-orphans', [RicController::class, 'ajaxCleanupOrphans'])->name('ric.ajax-cleanup-legacy');
-    Route::post('/admin/ric/ajax/resync', [RicController::class, 'ajaxResync'])->name('ric.ajax-resync-legacy');
-    Route::post('/admin/ric/ajax/queue-item', [RicController::class, 'ajaxClearQueueItem'])->name('ric.ajax-queue-item-legacy');
-    Route::post('/admin/ric/ajax/update-orphan', [RicController::class, 'ajaxUpdateOrphan'])->name('ric.ajax-update-orphan-legacy');
+    Route::get('/admin/ric/ajax/stats', [RicSyncController::class, 'ajaxStats'])->name('ric.ajax-stats-legacy');
+    Route::get('/admin/ric/ajax/integrity-check', [RicSyncController::class, 'ajaxIntegrityCheck'])->name('ric.ajax-integrity-legacy');
+    Route::post('/admin/ric/ajax/cleanup-orphans', [RicSyncController::class, 'ajaxCleanupOrphans'])->name('ric.ajax-cleanup-legacy');
+    Route::post('/admin/ric/ajax/resync', [RicSyncController::class, 'ajaxResync'])->name('ric.ajax-resync-legacy');
+    Route::post('/admin/ric/ajax/queue-item', [RicSyncController::class, 'ajaxClearQueueItem'])->name('ric.ajax-queue-item-legacy');
+    Route::post('/admin/ric/ajax/update-orphan', [RicSyncController::class, 'ajaxUpdateOrphan'])->name('ric.ajax-update-orphan-legacy');
 });
 
 // Legacy camelCase public endpoints (ricExplorer prefix)

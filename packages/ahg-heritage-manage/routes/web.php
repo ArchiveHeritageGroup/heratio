@@ -1,6 +1,9 @@
 <?php
 
 use AhgHeritageManage\Controllers\HeritageController;
+use AhgHeritageManage\Controllers\HeritageApiController;
+use AhgHeritageManage\Controllers\HeritageContributionController;
+use AhgHeritageManage\Controllers\HeritageDashboardController;
 use AhgHeritageManage\Controllers\HeritageAccountingController;
 use AhgHeritageManage\Controllers\GrapComplianceController;
 use AhgHeritageManage\Controllers\HeritageAdminController;
@@ -33,85 +36,85 @@ Route::get('/heritage/error', [HeritageController::class, 'landingError'])->name
 Route::get('/heritage/search-error', [HeritageController::class, 'searchError'])->name('heritage.search-error');
 
 // Public API endpoints (JSON)
-Route::get('/heritage/api/landing', [HeritageController::class, 'apiLanding'])->name('heritage.api.landing');
-Route::get('/heritage/api/discover', [HeritageController::class, 'apiDiscover'])->name('heritage.api.discover');
-Route::get('/heritage/api/autocomplete', [HeritageController::class, 'apiAutocomplete'])->name('heritage.api.autocomplete');
-Route::post('/heritage/api/click', [HeritageController::class, 'apiClick'])->name('heritage.api.click');
-Route::post('/heritage/api/dwell', [HeritageController::class, 'apiDwell'])->name('heritage.api.dwell');
-Route::get('/heritage/api/hero-slides', [HeritageController::class, 'apiHeroSlides'])->name('heritage.api.hero-slides');
-Route::get('/heritage/api/featured-collections', [HeritageController::class, 'apiFeaturedCollections'])->name('heritage.api.featured-collections');
-Route::get('/heritage/api/explore-categories', [HeritageController::class, 'apiExploreCategories'])->name('heritage.api.explore-categories');
-Route::get('/heritage/api/explore/{category}/items', [HeritageController::class, 'apiExploreCategoryItems'])->name('heritage.api.explore-category-items');
-Route::get('/heritage/api/timeline-periods', [HeritageController::class, 'apiTimelinePeriods'])->name('heritage.api.timeline-periods');
-Route::get('/heritage/api/timeline/{period_id}/items', [HeritageController::class, 'apiTimelinePeriodItems'])->name('heritage.api.timeline-period-items');
-Route::get('/heritage/api/suggest-tags', [HeritageController::class, 'apiSuggestTags'])->name('heritage.api.suggest-tags');
-Route::get('/heritage/api/entity/{type}/{value}', [HeritageController::class, 'apiEntity'])->name('heritage.api.entity')->where(['type' => '[A-Za-z_]+', 'value' => '.*']); // a numeric first segment is {id}/related below
-Route::get('/heritage/api/entity/{id}/related', [HeritageController::class, 'apiEntityRelated'])->name('heritage.api.entity-related');
-Route::get('/heritage/api/entity/search', [HeritageController::class, 'apiEntitySearch'])->name('heritage.api.entity-search');
-Route::get('/heritage/api/graph/stats', [HeritageController::class, 'apiGraphStats'])->name('heritage.api.graph-stats');
+Route::get('/heritage/api/landing', [HeritageApiController::class, 'apiLanding'])->name('heritage.api.landing');
+Route::get('/heritage/api/discover', [HeritageApiController::class, 'apiDiscover'])->name('heritage.api.discover');
+Route::get('/heritage/api/autocomplete', [HeritageApiController::class, 'apiAutocomplete'])->name('heritage.api.autocomplete');
+Route::post('/heritage/api/click', [HeritageApiController::class, 'apiClick'])->name('heritage.api.click');
+Route::post('/heritage/api/dwell', [HeritageApiController::class, 'apiDwell'])->name('heritage.api.dwell');
+Route::get('/heritage/api/hero-slides', [HeritageApiController::class, 'apiHeroSlides'])->name('heritage.api.hero-slides');
+Route::get('/heritage/api/featured-collections', [HeritageApiController::class, 'apiFeaturedCollections'])->name('heritage.api.featured-collections');
+Route::get('/heritage/api/explore-categories', [HeritageApiController::class, 'apiExploreCategories'])->name('heritage.api.explore-categories');
+Route::get('/heritage/api/explore/{category}/items', [HeritageApiController::class, 'apiExploreCategoryItems'])->name('heritage.api.explore-category-items');
+Route::get('/heritage/api/timeline-periods', [HeritageApiController::class, 'apiTimelinePeriods'])->name('heritage.api.timeline-periods');
+Route::get('/heritage/api/timeline/{period_id}/items', [HeritageApiController::class, 'apiTimelinePeriodItems'])->name('heritage.api.timeline-period-items');
+Route::get('/heritage/api/suggest-tags', [HeritageApiController::class, 'apiSuggestTags'])->name('heritage.api.suggest-tags');
+Route::get('/heritage/api/entity/{type}/{value}', [HeritageApiController::class, 'apiEntity'])->name('heritage.api.entity')->where(['type' => '[A-Za-z_]+', 'value' => '.*']); // a numeric first segment is {id}/related below
+Route::get('/heritage/api/entity/{id}/related', [HeritageApiController::class, 'apiEntityRelated'])->name('heritage.api.entity-related');
+Route::get('/heritage/api/entity/search', [HeritageApiController::class, 'apiEntitySearch'])->name('heritage.api.entity-search');
+Route::get('/heritage/api/graph/stats', [HeritageApiController::class, 'apiGraphStats'])->name('heritage.api.graph-stats');
 
 // Access request (public GET, auth POST)
-Route::match(['get', 'post'], '/heritage/access/request/{slug}', [HeritageController::class, 'requestAccessBySlug'])->name('heritage.access-request'); // ACL must be checked in controller (Route::match)
+Route::match(['get', 'post'], '/heritage/access/request/{slug}', [HeritageContributionController::class, 'requestAccessBySlug'])->name('heritage.access-request'); // ACL must be checked in controller (Route::match)
 
 // Contributor routes (auth required)
 Route::middleware('auth')->group(function () {
-    Route::match(['get', 'post'], '/heritage/contribute/{slug}', [HeritageController::class, 'contributeToItem'])->name('heritage.contribute-to-item'); // ACL must be checked in controller (Route::match)
-    Route::get('/heritage/contribute', [HeritageController::class, 'contribute'])->name('heritage.contribute');
-    Route::get('/heritage/my/contributions', [HeritageController::class, 'myContributions'])->name('heritage.my-contributions');
-    Route::get('/heritage/my/access-requests', [HeritageController::class, 'myAccessRequests'])->name('heritage.my-access-requests');
-    Route::get('/heritage/request-access/{id?}', [HeritageController::class, 'requestAccess'])->name('heritage.request-access');
-    Route::get('/heritage/contributor/profile', [HeritageController::class, 'contributorProfile'])->name('heritage.contributor-profile');
-    Route::get('/heritage/contributor/{id}', [HeritageController::class, 'contributorProfileById'])->where('id', '[0-9]+')->name('heritage.contributor-profile-by-id');
+    Route::match(['get', 'post'], '/heritage/contribute/{slug}', [HeritageContributionController::class, 'contributeToItem'])->name('heritage.contribute-to-item'); // ACL must be checked in controller (Route::match)
+    Route::get('/heritage/contribute', [HeritageContributionController::class, 'contribute'])->name('heritage.contribute');
+    Route::get('/heritage/my/contributions', [HeritageContributionController::class, 'myContributions'])->name('heritage.my-contributions');
+    Route::get('/heritage/my/access-requests', [HeritageContributionController::class, 'myAccessRequests'])->name('heritage.my-access-requests');
+    Route::get('/heritage/request-access/{id?}', [HeritageContributionController::class, 'requestAccess'])->name('heritage.request-access');
+    Route::get('/heritage/contributor/profile', [HeritageContributionController::class, 'contributorProfile'])->name('heritage.contributor-profile');
+    Route::get('/heritage/contributor/{id}', [HeritageContributionController::class, 'contributorProfileById'])->where('id', '[0-9]+')->name('heritage.contributor-profile-by-id');
 
     // API endpoints requiring auth
-    Route::post('/heritage/api/contribution/submit', [HeritageController::class, 'apiSubmitContribution'])->name('heritage.api.contribution-submit')->middleware('acl:create');
-    Route::get('/heritage/api/contribution/{id}', [HeritageController::class, 'apiContributionStatus'])->name('heritage.api.contribution-status');
-    Route::get('/heritage/api/analytics', [HeritageController::class, 'apiAnalytics'])->name('heritage.api.analytics');
+    Route::post('/heritage/api/contribution/submit', [HeritageApiController::class, 'apiSubmitContribution'])->name('heritage.api.contribution-submit')->middleware('acl:create');
+    Route::get('/heritage/api/contribution/{id}', [HeritageApiController::class, 'apiContributionStatus'])->name('heritage.api.contribution-status');
+    Route::get('/heritage/api/analytics', [HeritageApiController::class, 'apiAnalytics'])->name('heritage.api.analytics');
 });
 
 // Contributor auth (public)
-Route::match(['get', 'post'], '/heritage/register', [HeritageController::class, 'contributorRegister'])->name('heritage.contributor-register')->middleware('throttle:login'); // ACL must be checked in controller (Route::match)
-Route::get('/heritage/logout', [HeritageController::class, 'contributorLogout'])->name('heritage.contributor-logout');
-Route::get('/heritage/verify/{token}', [HeritageController::class, 'contributorVerifyToken'])->name('heritage.contributor-verify-token');
-Route::get('/heritage/contributor/login', [HeritageController::class, 'contributorLogin'])->name('heritage.contributor-login');
-Route::get('/heritage/contributor/verify', [HeritageController::class, 'contributorVerify'])->name('heritage.contributor-verify');
+Route::match(['get', 'post'], '/heritage/register', [HeritageContributionController::class, 'contributorRegister'])->name('heritage.contributor-register')->middleware('throttle:login'); // ACL must be checked in controller (Route::match)
+Route::get('/heritage/logout', [HeritageContributionController::class, 'contributorLogout'])->name('heritage.contributor-logout');
+Route::get('/heritage/verify/{token}', [HeritageContributionController::class, 'contributorVerifyToken'])->name('heritage.contributor-verify-token');
+Route::get('/heritage/contributor/login', [HeritageContributionController::class, 'contributorLogin'])->name('heritage.contributor-login');
+Route::get('/heritage/contributor/verify', [HeritageContributionController::class, 'contributorVerify'])->name('heritage.contributor-verify');
 
 // Admin heritage routes
 Route::middleware('admin')->group(function () {
-    Route::get('/heritage/admin', [HeritageController::class, 'adminDashboard'])->name('heritage.admin');
-    Route::get('/heritage/analytics', [HeritageController::class, 'analyticsDashboard'])->name('heritage.analytics');
-    Route::get('/heritage/custodian', [HeritageController::class, 'custodianDashboard'])->name('heritage.custodian');
+    Route::get('/heritage/admin', [HeritageDashboardController::class, 'adminDashboard'])->name('heritage.admin');
+    Route::get('/heritage/analytics', [HeritageDashboardController::class, 'analyticsDashboard'])->name('heritage.analytics');
+    Route::get('/heritage/custodian', [HeritageDashboardController::class, 'custodianDashboard'])->name('heritage.custodian');
 
     // Admin sub-pages
-    Route::get('/heritage/admin/access-requests', [HeritageController::class, 'adminAccessRequests'])->name('heritage.admin-access-requests');
+    Route::get('/heritage/admin/access-requests', [HeritageDashboardController::class, 'adminAccessRequests'])->name('heritage.admin-access-requests');
     // Theme/branding is owned solely by Settings → Themes (`settings.themes`).
     // This page duplicated those controls, wrote to a table nothing reads, and
     // POSTed to a GET-only route (405 on save). Kept as a redirect so existing
     // bookmarks land on the canonical page.
     Route::get('/heritage/admin/branding', fn () => redirect()->route('settings.themes'))->name('heritage.admin-branding');
-    Route::match(['get', 'post'], '/heritage/admin/config', [HeritageController::class, 'adminConfig'])->name('heritage.admin-config');
-    Route::get('/heritage/admin/embargoes', [HeritageController::class, 'adminEmbargoes'])->name('heritage.admin-embargoes');
-    Route::get('/heritage/admin/featured-collections', [HeritageController::class, 'adminFeaturedCollections'])->name('heritage.admin-featured-collections');
-    Route::get('/heritage/admin/features', [HeritageController::class, 'adminFeatures'])->name('heritage.admin-features');
-    Route::get('/heritage/admin/hero-slides', [HeritageController::class, 'adminHeroSlides'])->name('heritage.admin-hero-slides');
-    Route::get('/heritage/admin/popia', [HeritageController::class, 'adminPopia'])->name('heritage.admin-popia');
-    Route::get('/heritage/admin/users', [HeritageController::class, 'adminUsers'])->name('heritage.admin-users');
+    Route::match(['get', 'post'], '/heritage/admin/config', [HeritageDashboardController::class, 'adminConfig'])->name('heritage.admin-config');
+    Route::get('/heritage/admin/embargoes', [HeritageDashboardController::class, 'adminEmbargoes'])->name('heritage.admin-embargoes');
+    Route::get('/heritage/admin/featured-collections', [HeritageDashboardController::class, 'adminFeaturedCollections'])->name('heritage.admin-featured-collections');
+    Route::get('/heritage/admin/features', [HeritageDashboardController::class, 'adminFeatures'])->name('heritage.admin-features');
+    Route::get('/heritage/admin/hero-slides', [HeritageDashboardController::class, 'adminHeroSlides'])->name('heritage.admin-hero-slides');
+    Route::get('/heritage/admin/popia', [HeritageDashboardController::class, 'adminPopia'])->name('heritage.admin-popia');
+    Route::get('/heritage/admin/users', [HeritageDashboardController::class, 'adminUsers'])->name('heritage.admin-users');
 
     // Analytics sub-pages
-    Route::get('/heritage/analytics/alerts', [HeritageController::class, 'analyticsAlerts'])->name('heritage.analytics-alerts');
-    Route::get('/heritage/analytics/content', [HeritageController::class, 'analyticsContent'])->name('heritage.analytics-content');
-    Route::get('/heritage/analytics/search', [HeritageController::class, 'analyticsSearch'])->name('heritage.analytics-search');
+    Route::get('/heritage/analytics/alerts', [HeritageDashboardController::class, 'analyticsAlerts'])->name('heritage.analytics-alerts');
+    Route::get('/heritage/analytics/content', [HeritageDashboardController::class, 'analyticsContent'])->name('heritage.analytics-content');
+    Route::get('/heritage/analytics/search', [HeritageDashboardController::class, 'analyticsSearch'])->name('heritage.analytics-search');
 
     // Custodian sub-pages
-    Route::get('/heritage/custodian/batch', [HeritageController::class, 'custodianBatch'])->name('heritage.custodian-batch');
-    Route::get('/heritage/custodian/history', [HeritageController::class, 'custodianHistory'])->name('heritage.custodian-history');
-    Route::get('/heritage/custodian/item/{id}', [HeritageController::class, 'custodianItem'])->name('heritage.custodian-item');
-    Route::get('/heritage/custodian/{slug}', [HeritageController::class, 'custodianItemBySlug'])->name('heritage.custodian-item-slug')->where('slug', '[a-z0-9\-]+');
+    Route::get('/heritage/custodian/batch', [HeritageDashboardController::class, 'custodianBatch'])->name('heritage.custodian-batch');
+    Route::get('/heritage/custodian/history', [HeritageDashboardController::class, 'custodianHistory'])->name('heritage.custodian-history');
+    Route::get('/heritage/custodian/item/{id}', [HeritageDashboardController::class, 'custodianItem'])->name('heritage.custodian-item');
+    Route::get('/heritage/custodian/{slug}', [HeritageDashboardController::class, 'custodianItemBySlug'])->name('heritage.custodian-item-slug')->where('slug', '[a-z0-9\-]+');
 
     // Review & leaderboard
-    Route::get('/heritage/review', [HeritageController::class, 'reviewQueue'])->name('heritage.review');
-    Route::get('/heritage/review-queue', [HeritageController::class, 'reviewQueue'])->name('heritage.review-queue');
-    Route::get('/heritage/review/{id}', [HeritageController::class, 'reviewContribution'])->name('heritage.review-contribution');
+    Route::get('/heritage/review', [HeritageContributionController::class, 'reviewQueue'])->name('heritage.review');
+    Route::get('/heritage/review-queue', [HeritageContributionController::class, 'reviewQueue'])->name('heritage.review-queue');
+    Route::get('/heritage/review/{id}', [HeritageContributionController::class, 'reviewContribution'])->name('heritage.review-contribution');
     Route::get('/heritage/leaderboard', [HeritageController::class, 'leaderboard'])->name('heritage.leaderboard');
 
     // Heritage Accounting

@@ -25,6 +25,8 @@
 
 use Illuminate\Support\Facades\Route;
 use AhgRic\Http\Controllers\LinkedDataApiController;
+use AhgRic\Http\Controllers\LinkedDataGraphController;
+use AhgRic\Http\Controllers\LinkedDataWriteController;
 use AhgRic\Http\Controllers\OaiPmhController;
 use AhgRic\Http\Controllers\KeyRequestController;
 use AhgRic\Http\Controllers\ImportController;
@@ -104,8 +106,8 @@ Route::prefix('api/ric/v1')->middleware([
     // SPARQL & Graph
     // Staff only: the triple store is not filtered by publication, embargo,
     // classification or ICIP, so raw SPARQL is not a public surface (#1558).
-    Route::get('/sparql', [LinkedDataApiController::class, 'sparql'])->middleware(['api.auth:read', 'api.staff']);
-    Route::get('/graph', [LinkedDataApiController::class, 'graph']);
+    Route::get('/sparql', [LinkedDataGraphController::class, 'sparql'])->middleware(['api.auth:read', 'api.staff']);
+    Route::get('/graph', [LinkedDataGraphController::class, 'graph']);
 
     // Thumbnails - derivative of /uploads/. Generates + caches on first call.
     // Public (no auth) since the /uploads/ files themselves are public.
@@ -124,7 +126,7 @@ Route::prefix('api/ric/v1')->middleware([
     Route::get ('/keys/request/{id}',   [KeyRequestController::class, 'status'])->where('id', '[0-9]+');
     
     // Validation
-    Route::post('/validate', [LinkedDataApiController::class, 'validate']);
+    Route::post('/validate', [LinkedDataGraphController::class, 'validate']);
     
     // Vocabulary
     Route::get('/vocabulary', [LinkedDataApiController::class, 'vocabulary']);
@@ -173,40 +175,40 @@ Route::prefix('api/ric/v1')->middleware([
         // File / content upload (images, PDFs, audio, any binary)
         // Returns {id, url, mime, size, filename}; the url is publicly reachable
         // without the API key (for embedding in UIs, IIIF manifests, etc.).
-        Route::post('/upload', [LinkedDataApiController::class, 'uploadContent']);
+        Route::post('/upload', [LinkedDataWriteController::class, 'uploadContent']);
 
-        Route::post('/relations', [LinkedDataApiController::class, 'createRelation']);
-        Route::match(['patch', 'put'], '/relations/{id}', [LinkedDataApiController::class, 'updateRelation'])->where('id', '[0-9]+');
-        Route::delete('/relations/{id}', [LinkedDataApiController::class, 'deleteRelation'])->where('id', '[0-9]+')->middleware('api.auth:delete');
+        Route::post('/relations', [LinkedDataWriteController::class, 'createRelation']);
+        Route::match(['patch', 'put'], '/relations/{id}', [LinkedDataWriteController::class, 'updateRelation'])->where('id', '[0-9]+');
+        Route::delete('/relations/{id}', [LinkedDataWriteController::class, 'deleteRelation'])->where('id', '[0-9]+')->middleware('api.auth:delete');
 
         // Agents (rico:Agent / rico:Person / rico:CorporateBody / rico:Family)
-        Route::post('/agents', [LinkedDataApiController::class, 'createAgent']);
-        Route::match(['patch', 'put'], '/agents/{id}', [LinkedDataApiController::class, 'updateAgent'])->where('id', '[0-9]+');
-        Route::delete('/agents/{id}', [LinkedDataApiController::class, 'deleteAgent'])->where('id', '[0-9]+')->middleware('api.auth:delete');
+        Route::post('/agents', [LinkedDataWriteController::class, 'createAgent']);
+        Route::match(['patch', 'put'], '/agents/{id}', [LinkedDataWriteController::class, 'updateAgent'])->where('id', '[0-9]+');
+        Route::delete('/agents/{id}', [LinkedDataWriteController::class, 'deleteAgent'])->where('id', '[0-9]+')->middleware('api.auth:delete');
 
         // Records (rico:Record / rico:RecordSet - information_object)
-        Route::post('/records', [LinkedDataApiController::class, 'createRecord']);
-        Route::match(['patch', 'put'], '/records/{id}', [LinkedDataApiController::class, 'updateRecord'])->where('id', '[0-9]+');
-        Route::delete('/records/{id}', [LinkedDataApiController::class, 'deleteRecord'])->where('id', '[0-9]+')->middleware('api.auth:delete');
+        Route::post('/records', [LinkedDataWriteController::class, 'createRecord']);
+        Route::match(['patch', 'put'], '/records/{id}', [LinkedDataWriteController::class, 'updateRecord'])->where('id', '[0-9]+');
+        Route::delete('/records/{id}', [LinkedDataWriteController::class, 'deleteRecord'])->where('id', '[0-9]+')->middleware('api.auth:delete');
 
         // Repositories (ISDIAH - rico:CorporateBody with repository extension)
-        Route::post('/repositories', [LinkedDataApiController::class, 'createRepository']);
-        Route::match(['patch', 'put'], '/repositories/{id}', [LinkedDataApiController::class, 'updateRepository'])->where('id', '[0-9]+');
-        Route::delete('/repositories/{id}', [LinkedDataApiController::class, 'deleteRepository'])->where('id', '[0-9]+')->middleware('api.auth:delete');
+        Route::post('/repositories', [LinkedDataWriteController::class, 'createRepository']);
+        Route::match(['patch', 'put'], '/repositories/{id}', [LinkedDataWriteController::class, 'updateRepository'])->where('id', '[0-9]+');
+        Route::delete('/repositories/{id}', [LinkedDataWriteController::class, 'deleteRepository'])->where('id', '[0-9]+')->middleware('api.auth:delete');
 
         // Functions (ISDF - rico:Function)
-        Route::post('/functions', [LinkedDataApiController::class, 'createFunction']);
-        Route::match(['patch', 'put'], '/functions/{id}', [LinkedDataApiController::class, 'updateFunction'])->where('id', '[0-9]+');
-        Route::delete('/functions/{id}', [LinkedDataApiController::class, 'deleteFunctionEntity'])->where('id', '[0-9]+')->middleware('api.auth:delete');
+        Route::post('/functions', [LinkedDataWriteController::class, 'createFunction']);
+        Route::match(['patch', 'put'], '/functions/{id}', [LinkedDataWriteController::class, 'updateFunction'])->where('id', '[0-9]+');
+        Route::delete('/functions/{id}', [LinkedDataWriteController::class, 'deleteFunctionEntity'])->where('id', '[0-9]+')->middleware('api.auth:delete');
 
         // Generic delete-by-id (looks up class_name and dispatches) - useful
         // for UIs that hold only an id, not a type.
-        Route::delete('/entities/{id}', [LinkedDataApiController::class, 'deleteEntityById'])->where('id', '[0-9]+')->middleware('api.auth:delete');
+        Route::delete('/entities/{id}', [LinkedDataWriteController::class, 'deleteEntityById'])->where('id', '[0-9]+')->middleware('api.auth:delete');
 
-        Route::post('/{type}', [LinkedDataApiController::class, 'createEntity'])->where('type', 'places|rules|activities|instantiations');
-        Route::match(['patch', 'put'], '/{type}/{id}', [LinkedDataApiController::class, 'updateEntity'])
+        Route::post('/{type}', [LinkedDataWriteController::class, 'createEntity'])->where('type', 'places|rules|activities|instantiations');
+        Route::match(['patch', 'put'], '/{type}/{id}', [LinkedDataWriteController::class, 'updateEntity'])
             ->where('type', 'places|rules|activities|instantiations')->where('id', '[0-9]+');
-        Route::delete('/{type}/{id}', [LinkedDataApiController::class, 'deleteEntity'])
+        Route::delete('/{type}/{id}', [LinkedDataWriteController::class, 'deleteEntity'])
             ->where('type', 'places|rules|activities|instantiations')->where('id', '[0-9]+')->middleware('api.auth:delete');
     });
     

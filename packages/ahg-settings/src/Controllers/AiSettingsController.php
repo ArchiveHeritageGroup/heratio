@@ -80,25 +80,10 @@ class AiSettingsController extends SettingsControllerBase
         }
 
         // ── Training contributions per client ──
-        $trainingContributions = [];
-        if (Schema::hasTable('ahg_ai_condition_training')) {
-            try {
-                $contribs = DB::table('ahg_ai_condition_training')
-                    ->select(
-                        'client_id',
-                        DB::raw('COUNT(*) as total'),
-                        DB::raw("SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending"),
-                        DB::raw("SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved")
-                    )
-                    ->groupBy('client_id')
-                    ->get();
-                foreach ($contribs as $row) {
-                    $trainingContributions[$row->client_id] = $row;
-                }
-            } catch (\Throwable $e) {
-                // graceful fallback
-            }
-        }
+        // Confirmed assessments, how many pass the training-eligibility rules
+        // (ConditionTrainingService: consent, ConAss, restricted records) and
+        // the dataset packages built for the client.
+        $trainingContributions = $this->trainingContributions();
 
         // ── Handle settings POST ──
         if ($request->isMethod('post') && $request->input('form_action') === 'save_settings') {
@@ -136,6 +121,57 @@ class AiSettingsController extends SettingsControllerBase
         return view('ahg-settings::ai-condition', compact(
             'menu', 'settings', 'stats', 'clients', 'trainingContributions'
         ));
+    }
+
+    /**
+     * Per-client training contribution counts, keyed by client id:
+     * confirmed, eligible, datasets, last_dataset_at.
+     */
+    protected function trainingContributions(): array
+    {
+        $out = [];
+        $row = fn () => (object) ['confirmed' => 0, 'eligible' => 0, 'datasets' => 0, 'last_dataset_at' => null];
+
+        try {
+            if (Schema::hasTable('ahg_ai_condition_assessment')) {
+                $confirmed = DB::table('ahg_ai_condition_assessment')
+                    ->where('is_confirmed', 1)->whereNotNull('api_client_id')
+                    ->groupBy('api_client_id')
+                    ->select('api_client_id', DB::raw('COUNT(*) as n'))
+                    ->get();
+                foreach ($confirmed as $c) {
+                    $out[(int) $c->api_client_id] ??= $row();
+                    $out[(int) $c->api_client_id]->confirmed = (int) $c->n;
+                }
+
+                if (class_exists(\AhgAiServices\Services\ConditionTrainingService::class)) {
+                    $items = app(\AhgAiServices\Services\ConditionTrainingService::class)->eligibility()['items'];
+                    foreach ($items as $a) {
+                        if ($a->api_client_id) {
+                            $out[(int) $a->api_client_id] ??= $row();
+                            $out[(int) $a->api_client_id]->eligible++;
+                        }
+                    }
+                }
+            }
+
+            if (Schema::hasTable('ahg_ai_condition_training_dataset')) {
+                $sets = DB::table('ahg_ai_condition_training_dataset')
+                    ->whereNotNull('client_id')
+                    ->groupBy('client_id')
+                    ->select('client_id', DB::raw('COUNT(*) as n'), DB::raw('MAX(created_at) as last_at'))
+                    ->get();
+                foreach ($sets as $d) {
+                    $out[(int) $d->client_id] ??= $row();
+                    $out[(int) $d->client_id]->datasets = (int) $d->n;
+                    $out[(int) $d->client_id]->last_dataset_at = $d->last_at;
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('AI condition training contributions: ' . $e->getMessage());
+        }
+
+        return $out;
     }
 
     /**

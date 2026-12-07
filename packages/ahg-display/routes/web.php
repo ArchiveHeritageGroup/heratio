@@ -1,6 +1,8 @@
 <?php
 
 use AhgDisplay\Controllers\DisplayController;
+use AhgDisplay\Controllers\DisplayAdminController;
+use AhgDisplay\Controllers\DisplayBrowseSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Public browse routes
@@ -19,19 +21,19 @@ Route::get('/glam/exportCsv', [DisplayController::class, 'exportCsv'])->name('gl
 
 // Admin routes (require auth)
 Route::middleware('admin')->group(function () {
-    Route::match(['GET', 'POST'], '/glam', [DisplayController::class, 'index'])->name('glam.index');
-    Route::match(['GET', 'POST'], '/glam/profiles', [DisplayController::class, 'profiles'])->name('glam.profiles');
-    Route::match(['GET', 'POST'], '/glam/levels', [DisplayController::class, 'levels'])->name('glam.levels');
-    Route::match(['GET', 'POST'], '/glam/fields', [DisplayController::class, 'fields'])->name('glam.fields');
-    Route::match(['GET', 'POST'], '/glam/setType', [DisplayController::class, 'setType'])->name('glam.set.type');
-    Route::match(['GET', 'POST'], '/glam/assignProfile', [DisplayController::class, 'assignProfile'])->name('glam.assign.profile');
-    Route::match(['GET', 'POST'], '/glam/bulkSetType', [DisplayController::class, 'bulkSetType'])->name('glam.bulk.set.type');
-    Route::match(['GET', 'POST'], '/glam/changeType', [DisplayController::class, 'changeType'])->name('glam.change.type');
-    Route::match(['GET', 'POST'], '/glam/settings', [DisplayController::class, 'browseSettings'])->name('glam.browse.settings');
-    Route::post('/glam/toggleGlamBrowse', [DisplayController::class, 'toggleGlamBrowse'])->name('glam.toggle');
-    Route::post('/glam/saveBrowseSettings', [DisplayController::class, 'saveBrowseSettings'])->name('glam.save.settings');
-    Route::get('/glam/getBrowseSettings', [DisplayController::class, 'getBrowseSettings'])->name('glam.get.settings');
-    Route::post('/glam/resetBrowseSettings', [DisplayController::class, 'resetBrowseSettings'])->name('glam.reset.settings');
+    Route::match(['GET', 'POST'], '/glam', [DisplayAdminController::class, 'index'])->name('glam.index');
+    Route::match(['GET', 'POST'], '/glam/profiles', [DisplayAdminController::class, 'profiles'])->name('glam.profiles');
+    Route::match(['GET', 'POST'], '/glam/levels', [DisplayAdminController::class, 'levels'])->name('glam.levels');
+    Route::match(['GET', 'POST'], '/glam/fields', [DisplayAdminController::class, 'fields'])->name('glam.fields');
+    Route::match(['GET', 'POST'], '/glam/setType', [DisplayAdminController::class, 'setType'])->name('glam.set.type');
+    Route::match(['GET', 'POST'], '/glam/assignProfile', [DisplayAdminController::class, 'assignProfile'])->name('glam.assign.profile');
+    Route::match(['GET', 'POST'], '/glam/bulkSetType', [DisplayAdminController::class, 'bulkSetType'])->name('glam.bulk.set.type');
+    Route::match(['GET', 'POST'], '/glam/changeType', [DisplayAdminController::class, 'changeType'])->name('glam.change.type');
+    Route::match(['GET', 'POST'], '/glam/settings', [DisplayBrowseSettingsController::class, 'browseSettings'])->name('glam.browse.settings');
+    Route::post('/glam/toggleGlamBrowse', [DisplayBrowseSettingsController::class, 'toggleGlamBrowse'])->name('glam.toggle');
+    Route::post('/glam/saveBrowseSettings', [DisplayBrowseSettingsController::class, 'saveBrowseSettings'])->name('glam.save.settings');
+    Route::get('/glam/getBrowseSettings', [DisplayBrowseSettingsController::class, 'getBrowseSettings'])->name('glam.get.settings');
+    Route::post('/glam/resetBrowseSettings', [DisplayBrowseSettingsController::class, 'resetBrowseSettings'])->name('glam.reset.settings');
     Route::get('/glam/browse-embedded', [DisplayController::class, 'browseEmbedded'])->name('glam.browse.embedded');
     Route::get('/glam/reindex', [DisplayController::class, 'reindex'])->name('glam.reindex');
     Route::get('/glam/search', [DisplayController::class, 'glamSearch'])->name('glam.search');

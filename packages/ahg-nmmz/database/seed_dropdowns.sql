@@ -82,3 +82,16 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('nmmz_export_purpose', 'Export permit purpose', 'heritage_monuments', 'sale', 'Sale', 40, 0, 1, NULL, NOW(), NOW()),
   ('nmmz_export_purpose', 'Export permit purpose', 'heritage_monuments', 'permanent', 'Permanent Export', 50, 0, 1, NULL, NOW(), NOW()),
   ('nmmz_export_purpose', 'Export permit purpose', 'heritage_monuments', 'loan', 'Temporary Loan', 60, 0, 1, NULL, NOW(), NOW());
+
+-- Browse-page status filters (Dec 2026).
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('nmmz_site_protection_status', 'Site protection status', 'heritage_monuments', 'destroyed', 'Destroyed', 40, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_permit_status', 'Export permit status', 'heritage_monuments', 'pending', 'Pending', 10, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_permit_status', 'Export permit status', 'heritage_monuments', 'approved', 'Approved', 20, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_permit_status', 'Export permit status', 'heritage_monuments', 'rejected', 'Rejected', 30, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_permit_status', 'Export permit status', 'heritage_monuments', 'expired', 'Expired', 40, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_hia_status', 'Heritage impact assessment status', 'heritage_monuments', 'pending', 'Pending Review', 10, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_hia_status', 'Heritage impact assessment status', 'heritage_monuments', 'approved', 'Approved', 20, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_hia_status', 'Heritage impact assessment status', 'heritage_monuments', 'rejected', 'Rejected', 30, 0, 1, NULL, NOW(), NOW()),
+  ('nmmz_hia_status', 'Heritage impact assessment status', 'heritage_monuments', 'conditions', 'Approved with Conditions', 40, 0, 1, NULL, NOW(), NOW());

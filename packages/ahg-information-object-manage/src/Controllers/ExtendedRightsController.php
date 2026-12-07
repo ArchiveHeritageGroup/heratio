@@ -27,7 +27,8 @@
 
 namespace AhgInformationObjectManage\Controllers;
 
-use AhgInformationObjectManage\Services\ExtendedRightsService;
+use AhgExtendedRights\Services\EmbargoService;
+use AhgExtendedRights\Services\ExtendedRightsService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,9 +41,12 @@ class ExtendedRightsController extends Controller
 {
     protected ExtendedRightsService $service;
 
+    protected EmbargoService $embargoes;
+
     public function __construct()
     {
-        $this->service = new ExtendedRightsService();
+        $this->service = app(ExtendedRightsService::class);
+        $this->embargoes = app(EmbargoService::class);
     }
 
     /**
@@ -58,7 +62,7 @@ class ExtendedRightsController extends Controller
         $culture = app()->getLocale();
 
         // Standard rights via relation table
-        $rights = $this->service->getRightsForObject($io->id, $culture);
+        $rights = $this->service->getPremisRightsForObject($io->id, $culture);
 
         // Extended rights
         $extendedRights = $this->service->getExtendedRights($io->id);
@@ -81,7 +85,7 @@ class ExtendedRightsController extends Controller
         $donors = $this->service->getDonors();
 
         // Active embargo
-        $embargo = $this->service->getActiveEmbargo($io->id);
+        $embargo = $this->embargoes->getActiveEmbargo($io->id);
 
         return view('ahg-io-manage::rights.extended', [
             'io'              => $io,
@@ -171,13 +175,13 @@ class ExtendedRightsController extends Controller
         }
 
         // Active embargo
-        $activeEmbargo = $this->service->getActiveEmbargo($io->id);
+        $activeEmbargo = $this->embargoes->getActiveEmbargo($io->id);
 
         // All embargoes (history)
-        $embargoes = $this->service->getAllEmbargoes($io->id);
+        $embargoes = $this->embargoes->getObjectEmbargoes($io->id);
 
         // Descendant count for propagation option
-        $descendantCount = $this->service->getDescendantCount($io->id);
+        $descendantCount = $this->embargoes->getDescendantCount($io->id);
 
         return view('ahg-io-manage::rights.embargo', [
             'io'              => $io,
@@ -223,26 +227,26 @@ class ExtendedRightsController extends Controller
 
         // "Edit embargo" opens this form on a record that already has one:
         // change that embargo, don't add a second beside it.
-        $active = $this->service->getActiveEmbargo($io->id);
+        $active = $this->embargoes->getActiveEmbargo($io->id);
         if ($active && ! $applyToChildren) {
             $update = $data;
             unset($update['object_id'], $update['created_by']);
             if ($update['is_perpetual']) {
                 $update['end_date'] = null;
             }
-            $this->service->updateEmbargo((int) $active->id, $update);
+            $this->embargoes->updateEmbargo((int) $active->id, $update);
 
             return redirect($this->resolveRecordUrl($slug))->with('notice', __('Embargo updated.'));
         }
 
         if ($applyToChildren) {
-            $results = $this->service->createEmbargoWithPropagation($data, true);
+            $results = $this->embargoes->createEmbargoWithPropagation($io->id, $data, true);
             $message = "Embargo created for {$results['created']} record(s).";
             if ($results['failed'] > 0) {
                 $message .= " {$results['failed']} record(s) failed.";
             }
         } else {
-            $this->service->createEmbargo($data);
+            $this->embargoes->createEmbargo($data);
             $message = 'Embargo created successfully.';
         }
 
@@ -267,7 +271,7 @@ class ExtendedRightsController extends Controller
         $userId = auth()->id() ?? 0;
         $reason = $request->input('lift_reason', '');
 
-        $this->service->liftEmbargo($id, $userId, $reason);
+        $this->embargoes->liftEmbargo($id, $userId, $reason);
 
         // Resolve the slug for redirect
         $slug = DB::table('slug')
@@ -315,7 +319,7 @@ class ExtendedRightsController extends Controller
         $culture = app()->getLocale();
 
         // Existing PREMIS rights (via relation type 168)
-        $premisRights = $this->service->getRightsForObject($io->id, $culture);
+        $premisRights = $this->service->getPremisRightsForObject($io->id, $culture);
 
         // Granted rights for each PREMIS right
         $grantedRights = collect();
@@ -336,7 +340,7 @@ class ExtendedRightsController extends Controller
         }
 
         // Active embargo
-        $embargo = $this->service->getActiveEmbargo($io->id);
+        $embargo = $this->embargoes->getActiveEmbargo($io->id);
 
         // Form dropdown data
         $rightsStatements = $this->service->getRightsStatements();
@@ -502,7 +506,7 @@ class ExtendedRightsController extends Controller
 
             // 4. Save/update embargo
             if ($request->filled('lift_embargo_id')) {
-                $this->service->liftEmbargo(
+                $this->embargoes->liftEmbargo(
                     (int) $request->input('lift_embargo_id'),
                     $userId ?? 0,
                     $request->input('lift_reason', '')
@@ -524,11 +528,11 @@ class ExtendedRightsController extends Controller
                 ];
 
                 if ($existingEmbargo) {
-                    $this->service->updateEmbargo($existingEmbargo->id, array_merge($embargoData, [
+                    $this->embargoes->updateEmbargo($existingEmbargo->id, array_merge($embargoData, [
                         'updated_by' => $userId,
                     ]));
                 } else {
-                    $this->service->createEmbargo(array_merge($embargoData, [
+                    $this->embargoes->createEmbargo(array_merge($embargoData, [
                         'object_id'  => $io->id,
                         'created_by' => $userId,
                     ]));

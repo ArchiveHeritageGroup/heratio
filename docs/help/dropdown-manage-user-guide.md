@@ -107,6 +107,23 @@ For `ahg_dropdown`, translations are written to `ahg_dropdown_i18n`; for `term`,
 
 Afrikaans labels for the standard dropdown values ship with Heratio (`database/seeds/12_dropdown_labels_af.sql`). A form shows the label for the reader's language when one exists and falls back to English otherwise. A label you have already set for a language is never overwritten. Some older screens still read the English label directly; report any that stay in English.
 
+### Option lists added in December 2026
+
+Between 4 and 7 December 2026 many forms stopped carrying their own fixed lists and now read them from the Dropdown Manager. Each list kept the values the form always saved, so existing records still match. You can now rename, reorder, hide or translate these values like any other list. Search for the name below (or its code, in brackets) on the landing page.
+
+- **Records management** - Retention Schedule Status (`rm_schedule_status`, gained Active and Expired), Disposal Status (`rm_disposal_status`, gained Legally cleared), Disposal class retention trigger (`rm_class_retention_trigger`), Disposal class disposal action (`rm_class_disposal_action`), File plan node status (`rm_fileplan_status`), File plan disposal action (`rm_fileplan_disposal_action`). The email capture Source filter now reads the existing Email Capture Source list (`rm_email_capture_source`).
+- **NAZ (Zimbabwe archives)** - closure type, closure status, schedule disposal action, records classification and access restriction (`naz_*`).
+- **NMMZ (Zimbabwe monuments)** - province, monument protection level, legal status and ownership, condition rating, archaeological site type, site research potential, site protection status (gained Destroyed), antiquity object type, HIA project type, HIA impact level, export permit applicant type and purpose, plus the new browse filters Export permit status (`nmmz_permit_status`) and Heritage impact assessment status (`nmmz_hia_status`).
+- **Privacy and compliance** - privacy breach type, cause and severity, data subject request type and ID type, processing activity status, privacy template category, description redaction status, field redaction type, CDPA breach type, request type, verification method and processing activity category, and legal basis.
+- **Research** - entity resolution status, relationship and match method, reproduction purpose, delivery method and urgency, personal title, researcher affiliation type, project resource type, document template type, walk-in visit purpose, annotation type, journal entry type, custody return condition, quality metric type, ODRL policy, action and target types, Material Request Status (used by the retrieval queue, gained In Transit), Assertion Type (graph filters), Assertion status (`research_assertion_status`) and Timeline event type (`research_timeline_date_type`).
+- **Accessions** - appraisal type, significance, appraisal recommendation, attachment category, and the default priority on the accession settings page (`accession_priority`).
+- **Museum, gallery and digital assets** - CCO title type and attribution qualifier, museum condition summary, item extent unit, condition rating, gallery work type qualifier, print impression quality, related work relationship, gallery venue type, physical access status, the DAM asset, colour, format, holding condition, access status, external link and version types, IPTC licence, model release and property release status, and caption track type.
+- **Loans and storage** - loan sector, purpose, insurance responsibility, currency and document type; storage capacity unit, location status and security level.
+- **Library** - budget status, EDI standard, EDI message profile, EDI endpoint type and work grouping override mode.
+- **Other modules** - access request type and urgency, preferred contact method, contribution relationship, confidence and context type (heritage), custom report category, reproduction planned use (cart), destruction method, bot category (statistics), workflow step type and action required, RiC audit action and RiC API key request status, AI chatbot message role, AI training consent scope, and self-registration status.
+
+Packages that ship their own lists (DAM, museum, gallery, loan, library, exhibition, NMMZ, CDPA and scanning) add them on first start after an upgrade, once per release, and only for a list that does not exist yet. A list you have already edited is never refilled.
+
 ## Configuration
 
 - **Access** - the Dropdown Manager is administrator-only (`admin` middleware). Translation drafting is available to users with editor (translate) rights, but their edits are queued rather than applied.

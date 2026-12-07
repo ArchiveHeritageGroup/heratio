@@ -739,7 +739,7 @@ class InformationObjectController extends Controller
             }
 
             // Extended rights (from extended_rights + extended_rights_i18n tables)
-            $erService = new \AhgInformationObjectManage\Services\ExtendedRightsService($culture);
+            $erService = app(\AhgExtendedRights\Services\ExtendedRightsService::class);
             try {
                 $extendedRights = $erService->getExtendedRights($io->id);
                 foreach ($extendedRights as $er) {
@@ -751,7 +751,7 @@ class InformationObjectController extends Controller
 
             // Active embargo for sidebar display
             try {
-                $activeEmbargo = $erService->getActiveEmbargo($io->id);
+                $activeEmbargo = app(\AhgExtendedRights\Services\EmbargoService::class)->getActiveEmbargo($io->id);
             } catch (\Exception $e) {
                 // embargo table may not exist
             }

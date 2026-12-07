@@ -44,6 +44,9 @@ class AhgScanServiceProvider extends ServiceProvider
         Route::middleware('api')->group(__DIR__.'/../../routes/api.php');
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'ahg-scan');
 
+        // Dropdown Manager values this package ships, on first boot (once per release).
+        \AhgCore\Services\PackageInstaller::seedDropdownsOnce(dirname(__DIR__, 2), 'scan');
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \AhgScan\Console\ScanWatchCommand::class,

@@ -14,11 +14,12 @@
 @section('content')
 
 @php
-    {{-- #1478: getRevenueStats() returns an ARRAY, and these read it as an
-         object - so every figure on this report rendered 0 regardless of
-         takings. Two of the four keys were also wrong: the service reports
-         total_seller_amount and total_sales, not net_seller_payouts and
-         transaction_count. Array access with the real keys. --}}
+    // #1478: getRevenueStats() returns an ARRAY, and these read it as an
+    // object - so every figure on this report rendered 0 regardless of
+    // takings. Two of the four keys were also wrong: the service reports
+    // total_seller_amount and total_sales, not net_seller_payouts and
+    // transaction_count. Array access with the real keys.
+    // (A Blade comment inside @php is not stripped and broke the page.)
     $revenueStats     = (array) ($revenueStats ?? []);
     $totalRevenue     = (float) ($revenueStats['total_revenue'] ?? 0);
     $totalCommission  = (float) ($revenueStats['total_commission'] ?? 0);

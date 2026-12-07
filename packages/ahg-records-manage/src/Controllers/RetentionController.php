@@ -82,6 +82,9 @@ class RetentionController extends Controller
             'stats' => $stats,
             'jurisdictions' => $jurisdictions,
             'filters' => $filters,
+            'statusOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_schedule_status', [
+                'draft' => 'Draft', 'active' => 'Active', 'superseded' => 'Superseded', 'expired' => 'Expired',
+            ]),
         ]);
     }
 
@@ -245,11 +248,17 @@ class RetentionController extends Controller
             'review_required' => 'nullable|boolean',
             'citation' => 'nullable|string',
             'sort_order' => 'nullable|integer|min:0',
+            'active_period_years' => 'nullable|integer|min:0|max:999',
+            'dormant_period_years' => 'nullable|integer|min:0|max:999',
+            'requires_legal_signoff' => 'nullable|boolean',
+            'requires_executive_signoff' => 'nullable|boolean',
         ]);
 
         $validated['created_by'] = auth()->id();
         $validated['disposal_confirmation_required'] = $request->has('disposal_confirmation_required') ? 1 : 0;
         $validated['review_required'] = $request->has('review_required') ? 1 : 0;
+        $validated['requires_legal_signoff'] = $request->has('requires_legal_signoff') ? 1 : 0;
+        $validated['requires_executive_signoff'] = $request->has('requires_executive_signoff') ? 1 : 0;
 
         $this->classService->create($id, $validated);
 
@@ -308,11 +317,20 @@ class RetentionController extends Controller
             'citation' => 'nullable|string',
             'is_active' => 'nullable|boolean',
             'sort_order' => 'nullable|integer|min:0',
+            'active_period_years' => 'nullable|integer|min:0|max:999',
+            'dormant_period_years' => 'nullable|integer|min:0|max:999',
+            'requires_legal_signoff' => 'nullable|boolean',
+            'requires_executive_signoff' => 'nullable|boolean',
         ]);
 
         $validated['disposal_confirmation_required'] = $request->has('disposal_confirmation_required') ? 1 : 0;
         $validated['review_required'] = $request->has('review_required') ? 1 : 0;
         $validated['is_active'] = $request->has('is_active') ? 1 : 0;
+        $validated['requires_legal_signoff'] = $request->has('requires_legal_signoff') ? 1 : 0;
+        $validated['requires_executive_signoff'] = $request->has('requires_executive_signoff') ? 1 : 0;
+        // Blank number boxes clear the stored value rather than being skipped.
+        $validated['active_period_years'] = $request->filled('active_period_years') ? (int) $request->input('active_period_years') : null;
+        $validated['dormant_period_years'] = $request->filled('dormant_period_years') ? (int) $request->input('dormant_period_years') : null;
 
         $this->classService->update($classId, $validated);
 

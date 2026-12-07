@@ -259,13 +259,14 @@
                     <tr>
                         <th>{{ __('Client') }}</th>
                         <th>{{ __('Consent') }}</th>
+                        <th class="text-center">{{ __('Contributions') }}</th>
                         <th class="text-center">{{ __('Status') }}</th>
                         <th class="text-end">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($approvalClients as $ac)
-                    @php $consent = ($trainingConsents ?? [])[$ac->id] ?? null; @endphp
+                    @php $consent = ($trainingConsents ?? [])[$ac->id] ?? null; $contrib = ($trainingContributions ?? [])[$ac->id] ?? null; @endphp
                     <tr>
                         <td>
                             <strong>{{ $ac->name }}</strong>
@@ -282,6 +283,11 @@
                             @else
                                 <span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>{{ __('No consent recorded') }}</span>
                             @endif
+                        </td>
+                        <td class="text-center small">
+                            <span title="{{ __('Assessments confirmed by a reviewer') }}">{{ __(':n confirmed', ['n' => $contrib->confirmed ?? 0]) }}</span>
+                            <br><span title="{{ __('Confirmed assessments that pass every training rule today') }}">{{ __(':n eligible', ['n' => $contrib->eligible ?? 0]) }}</span>
+                            <br><span class="text-muted">{{ __(':n datasets', ['n' => $contrib->datasets ?? 0]) }}@if(!empty($contrib->last_dataset_at)), {{ __('last :date', ['date' => date('d M Y', strtotime($contrib->last_dataset_at))]) }}@endif</span>
                         </td>
                         <td class="text-center">
                             @if($consent && $consent->approved_at)

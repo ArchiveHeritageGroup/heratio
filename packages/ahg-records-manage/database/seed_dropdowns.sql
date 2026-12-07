@@ -38,7 +38,9 @@ INSERT IGNORE INTO `ahg_dropdown` (`taxonomy`, `taxonomy_label`, `taxonomy_secti
   ('rm_schedule_status', 'Retention Schedule Status', 'records', 'approved',  'Approved',  20, 1),
   ('rm_schedule_status', 'Retention Schedule Status', 'records', 'effective', 'In force',  30, 1),
   ('rm_schedule_status', 'Retention Schedule Status', 'records', 'superseded','Superseded',40, 1),
-  ('rm_schedule_status', 'Retention Schedule Status', 'records', 'withdrawn', 'Withdrawn', 50, 1);
+  ('rm_schedule_status', 'Retention Schedule Status', 'records', 'withdrawn', 'Withdrawn', 50, 1),
+  ('rm_schedule_status', 'Retention Schedule Status', 'records', 'active',    'Active',    25, 1),
+  ('rm_schedule_status', 'Retention Schedule Status', 'records', 'expired',   'Expired',   60, 1);
 
 -- Disposal action workflow status codes.
 INSERT IGNORE INTO `ahg_dropdown` (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_active`) VALUES

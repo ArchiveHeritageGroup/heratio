@@ -192,9 +192,7 @@
     @php
       $hasExtRights = \Illuminate\Support\Facades\Schema::hasTable('rights_record')
           && \Illuminate\Support\Facades\DB::table('rights_record')->where('object_id', $asset->id)->exists();
-      $activeEmbargoSidebar = \Illuminate\Support\Facades\Schema::hasTable('embargo')
-          ? \Illuminate\Support\Facades\DB::table('embargo')->where('object_id', $asset->id)->where('is_active', 1)->first()
-          : null;
+      $activeEmbargoSidebar = \AhgCore\Services\RecordPageDataService::currentEmbargo((int) $asset->id);
     @endphp
     <div class="card mb-3">
       <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff;">

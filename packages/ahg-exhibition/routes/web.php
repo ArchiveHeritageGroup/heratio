@@ -3,6 +3,11 @@
 use AhgExhibition\Controllers\ExhibitionController;
 use AhgExhibition\Controllers\ExhibitionEventController;
 use AhgExhibition\Controllers\ExhibitionSpaceController;
+use AhgExhibition\Controllers\ExhibitionSpaceAnalyticsController;
+use AhgExhibition\Controllers\ExhibitionSpacePlacementController;
+use AhgExhibition\Controllers\ExhibitionSpacePlanController;
+use AhgExhibition\Controllers\ExhibitionSpaceSurfaceController;
+use AhgExhibition\Controllers\ExhibitionSpaceVisitorController;
 use AhgExhibition\Controllers\GenerativeController;
 use AhgExhibition\Controllers\ReconstructionController;
 use Illuminate\Support\Facades\Route;
@@ -80,9 +85,9 @@ Route::middleware('auth')->group(function () {
     // layout, visitor figures and conservation data, so they need edit rights.
     Route::get('/exhibition-space/{slug}/builder', [ExhibitionSpaceController::class, 'builder'])->name('exhibition-space.builder')->middleware('acl:update');
     Route::get('/exhibition-space/{slug}/plan', [ExhibitionSpaceController::class, 'plan'])->name('exhibition-space.plan')->middleware('acl:update');
-    Route::get('/exhibition-space/{slug}/forecast', [ExhibitionSpaceController::class, 'forecast'])->name('exhibition-space.forecast')->middleware('acl:update');
-    Route::get('/exhibition-space/{slug}/analytics', [ExhibitionSpaceController::class, 'analytics'])->name('exhibition-space.analytics')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/annotation/{id}/delete', [ExhibitionSpaceController::class, 'annotationDeleteAjax'])->name('exhibition-space.annotation.delete')->middleware('acl:update')->whereNumber('id');
+    Route::get('/exhibition-space/{slug}/forecast', [ExhibitionSpaceAnalyticsController::class, 'forecast'])->name('exhibition-space.forecast')->middleware('acl:update');
+    Route::get('/exhibition-space/{slug}/analytics', [ExhibitionSpaceAnalyticsController::class, 'analytics'])->name('exhibition-space.analytics')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/annotation/{id}/delete', [ExhibitionSpaceVisitorController::class, 'annotationDeleteAjax'])->name('exhibition-space.annotation.delete')->middleware('acl:update')->whereNumber('id');
     // heratio#1186 - generative exhibitions: theme -> AI-curated draft (rooms + objects + labels)
     Route::get('/exhibition-space/generate', [GenerativeController::class, 'index'])->name('exhibition-space.generate');
     Route::post('/exhibition-space/generate/suggest', [GenerativeController::class, 'suggestAjax'])->name('exhibition-space.generate.suggest')->middleware('acl:create');
@@ -99,78 +104,78 @@ Route::middleware('auth')->group(function () {
     Route::post('/exhibition-space/add', [ExhibitionSpaceController::class, 'store'])->name('exhibition-space.store')->middleware('acl:create');
     Route::get('/exhibition-space/{slug}/edit', [ExhibitionSpaceController::class, 'edit'])->name('exhibition-space.edit')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/edit', [ExhibitionSpaceController::class, 'update'])->name('exhibition-space.update')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/place', [ExhibitionSpaceController::class, 'placePlacement'])->name('exhibition-space.place')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/place', [ExhibitionSpacePlacementController::class, 'placePlacement'])->name('exhibition-space.place')->middleware('acl:update');
     // heratio#1277 federated twin: borrow a peer institution's object into this space (read-only)
     Route::post('/exhibition-space/{slug}/peer-scene', [ExhibitionSpaceController::class, 'peerScene'])->name('exhibition-space.peer-scene')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/place-remote', [ExhibitionSpaceController::class, 'placeRemote'])->name('exhibition-space.place-remote')->middleware('acl:update');
     // heratio#1195 - publish this space into the RiC graph as a rico:Activity
     Route::post('/exhibition-space/{slug}/sync-ric', [ExhibitionSpaceController::class, 'syncRic'])->name('exhibition-space.sync-ric')->middleware('acl:update');
-    Route::post('/exhibition-space/placement/{placementId}/remove', [ExhibitionSpaceController::class, 'removePlacement'])->name('exhibition-space.placement.remove')->middleware('acl:update')->whereNumber('placementId');
+    Route::post('/exhibition-space/placement/{placementId}/remove', [ExhibitionSpacePlacementController::class, 'removePlacement'])->name('exhibition-space.placement.remove')->middleware('acl:update')->whereNumber('placementId');
 
     // heratio#1138 - digital twin builder + #1143 plan editor: GET views are public (see above);
     // all save/edit/delete actions below stay auth+acl gated.
-    Route::post('/exhibition-space/{slug}/plan/save', [ExhibitionSpaceController::class, 'savePlanAjax'])->name('exhibition-space.plan.save')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/doors', [ExhibitionSpaceController::class, 'saveDoorsAjax'])->name('exhibition-space.plan.doors')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/shape', [ExhibitionSpaceController::class, 'saveShapeAjax'])->name('exhibition-space.plan.shape')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/windows', [ExhibitionSpaceController::class, 'saveWindowsAjax'])->name('exhibition-space.plan.windows')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/add-room', [ExhibitionSpaceController::class, 'addRoomAjax'])->name('exhibition-space.plan.add-room')->middleware('acl:create');
-    Route::post('/exhibition-space/{slug}/plan/group', [ExhibitionSpaceController::class, 'savePlanGroupAjax'])->name('exhibition-space.plan.group')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/stairs', [ExhibitionSpaceController::class, 'savePlanStairsAjax'])->name('exhibition-space.plan.stairs')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/room-floor', [ExhibitionSpaceController::class, 'savePlanRoomFloorAjax'])->name('exhibition-space.plan.room-floor')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/room-lock', [ExhibitionSpaceController::class, 'savePlanRoomLockAjax'])->name('exhibition-space.plan.room-lock')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/delete-room', [ExhibitionSpaceController::class, 'deleteRoomAjax'])->name('exhibition-space.plan.delete-room')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/save', [ExhibitionSpacePlanController::class, 'savePlanAjax'])->name('exhibition-space.plan.save')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/doors', [ExhibitionSpacePlanController::class, 'saveDoorsAjax'])->name('exhibition-space.plan.doors')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/shape', [ExhibitionSpacePlanController::class, 'saveShapeAjax'])->name('exhibition-space.plan.shape')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/windows', [ExhibitionSpacePlanController::class, 'saveWindowsAjax'])->name('exhibition-space.plan.windows')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/add-room', [ExhibitionSpacePlanController::class, 'addRoomAjax'])->name('exhibition-space.plan.add-room')->middleware('acl:create');
+    Route::post('/exhibition-space/{slug}/plan/group', [ExhibitionSpacePlanController::class, 'savePlanGroupAjax'])->name('exhibition-space.plan.group')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/stairs', [ExhibitionSpacePlanController::class, 'savePlanStairsAjax'])->name('exhibition-space.plan.stairs')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/room-floor', [ExhibitionSpacePlanController::class, 'savePlanRoomFloorAjax'])->name('exhibition-space.plan.room-floor')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/room-lock', [ExhibitionSpacePlanController::class, 'savePlanRoomLockAjax'])->name('exhibition-space.plan.room-lock')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/delete-room', [ExhibitionSpacePlanController::class, 'deleteRoomAjax'])->name('exhibition-space.plan.delete-room')->middleware('acl:update');
     // authored audio guided tour (curator saves route + narration)
-    Route::post('/exhibition-space/{slug}/guided-tour', [ExhibitionSpaceController::class, 'saveGuidedTourAjax'])->name('exhibition-space.guided-tour')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/tour-audio', [ExhibitionSpaceController::class, 'uploadTourAudio'])->name('exhibition-space.tour-audio')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/guided-tour', [ExhibitionSpaceVisitorController::class, 'saveGuidedTourAjax'])->name('exhibition-space.guided-tour')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/tour-audio', [ExhibitionSpaceVisitorController::class, 'uploadTourAudio'])->name('exhibition-space.tour-audio')->middleware('acl:update');
     // heratio#1146 - live data link
-    Route::post('/exhibition-space/{slug}/readings', [ExhibitionSpaceController::class, 'recordReadingsAjax'])->name('exhibition-space.readings')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/readings/simulate', [ExhibitionSpaceController::class, 'simulateReadingsAjax'])->name('exhibition-space.readings.simulate')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/sensor/regenerate', [ExhibitionSpaceController::class, 'regenerateSensorTokenAjax'])->name('exhibition-space.sensor.regenerate')->middleware('acl:update');   // #1188
+    Route::post('/exhibition-space/{slug}/readings', [ExhibitionSpaceAnalyticsController::class, 'recordReadingsAjax'])->name('exhibition-space.readings')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/readings/simulate', [ExhibitionSpaceAnalyticsController::class, 'simulateReadingsAjax'])->name('exhibition-space.readings.simulate')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/sensor/regenerate', [ExhibitionSpaceAnalyticsController::class, 'regenerateSensorTokenAjax'])->name('exhibition-space.sensor.regenerate')->middleware('acl:update');   // #1188
     // heratio#1149 - precompute AI recommendations (admin)
-    Route::post('/exhibition-space/{slug}/recommend/generate', [ExhibitionSpaceController::class, 'generateRecommendationsAjax'])->name('exhibition-space.recommend.generate')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/image-rect', [ExhibitionSpaceController::class, 'planImageRectAjax'])->name('exhibition-space.plan.image-rect')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/corridor-add', [ExhibitionSpaceController::class, 'corridorAddAjax'])->name('exhibition-space.plan.corridor-add')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/corridor-move', [ExhibitionSpaceController::class, 'corridorMoveAjax'])->name('exhibition-space.plan.corridor-move')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/corridor-remove', [ExhibitionSpaceController::class, 'corridorRemoveAjax'])->name('exhibition-space.plan.corridor-remove')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/image', [ExhibitionSpaceController::class, 'uploadBuildingPlan'])->name('exhibition-space.plan.image')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/plan/image-clear', [ExhibitionSpaceController::class, 'clearBuildingPlan'])->name('exhibition-space.plan.image-clear')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/layout', [ExhibitionSpaceController::class, 'saveLayout'])->name('exhibition-space.builder.layout')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/place', [ExhibitionSpaceController::class, 'placeAjax'])->name('exhibition-space.builder.place')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/remove', [ExhibitionSpaceController::class, 'removeAjax'])->name('exhibition-space.builder.remove')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/size', [ExhibitionSpaceController::class, 'updateSizeAjax'])->name('exhibition-space.builder.size')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/tilt', [ExhibitionSpaceController::class, 'updateTiltAjax'])->name('exhibition-space.builder.tilt')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/spotlight', [ExhibitionSpaceController::class, 'updateSpotlightAjax'])->name('exhibition-space.builder.spotlight')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/display-case', [ExhibitionSpaceController::class, 'updateDisplayCaseAjax'])->name('exhibition-space.builder.display-case')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/on-floor', [ExhibitionSpaceController::class, 'updateOnFloorAjax'])->name('exhibition-space.builder.on-floor')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/lay-flat', [ExhibitionSpaceController::class, 'updateLayFlatAjax'])->name('exhibition-space.builder.lay-flat')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/view-spot', [ExhibitionSpaceController::class, 'updatePlacementViewAjax'])->name('exhibition-space.builder.view-spot')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/zorder', [ExhibitionSpaceController::class, 'updateZOrderAjax'])->name('exhibition-space.builder.zorder')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/furniture-add', [ExhibitionSpaceController::class, 'furnitureAddAjax'])->name('exhibition-space.builder.furniture-add')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/furniture-move', [ExhibitionSpaceController::class, 'furnitureMoveAjax'])->name('exhibition-space.builder.furniture-move')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/furniture-remove', [ExhibitionSpaceController::class, 'furnitureRemoveAjax'])->name('exhibition-space.builder.furniture-remove')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/furniture-poles', [ExhibitionSpaceController::class, 'furniturePolesAjax'])->name('exhibition-space.builder.furniture-poles')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/furniture-asset-upload', [ExhibitionSpaceController::class, 'uploadFurnitureAsset'])->name('exhibition-space.builder.furniture-asset-upload')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/furniture-asset-delete', [ExhibitionSpaceController::class, 'deleteFurnitureAssetAjax'])->name('exhibition-space.builder.furniture-asset-delete')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/walls', [ExhibitionSpaceController::class, 'saveWallsAjax'])->name('exhibition-space.builder.walls')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/wall', [ExhibitionSpaceController::class, 'updateWallAjax'])->name('exhibition-space.builder.wall')->middleware('acl:update');
-    Route::get('/exhibition-space/{slug}/builder/placements', [ExhibitionSpaceController::class, 'placementsJson'])->name('exhibition-space.builder.placements')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/wall-place', [ExhibitionSpaceController::class, 'placeWallAjax'])->name('exhibition-space.builder.wall-place')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/wall-pos', [ExhibitionSpaceController::class, 'updateWallPosAjax'])->name('exhibition-space.builder.wall-pos')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/floorplan', [ExhibitionSpaceController::class, 'uploadFloorplan'])->name('exhibition-space.builder.floorplan')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/ceiling', [ExhibitionSpaceController::class, 'uploadCeiling'])->name('exhibition-space.builder.ceiling')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/ceiling-clear', [ExhibitionSpaceController::class, 'clearCeiling'])->name('exhibition-space.builder.ceiling-clear')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/wall-image', [ExhibitionSpaceController::class, 'uploadWallImage'])->name('exhibition-space.builder.wall-image')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/wall-image-clear', [ExhibitionSpaceController::class, 'clearWallImage'])->name('exhibition-space.builder.wall-image-clear')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/floor-image', [ExhibitionSpaceController::class, 'uploadFloorImage'])->name('exhibition-space.builder.floor-image')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/floor-image-clear', [ExhibitionSpaceController::class, 'clearFloorImage'])->name('exhibition-space.builder.floor-image-clear')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/floor-grout', [ExhibitionSpaceController::class, 'setFloorGroutAjax'])->name('exhibition-space.builder.floor-grout')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/scan-shell', [ExhibitionSpaceController::class, 'uploadScanShell'])->name('exhibition-space.builder.scan-shell')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/scan-shell-clear', [ExhibitionSpaceController::class, 'clearScanShell'])->name('exhibition-space.builder.scan-shell-clear')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/scan-meta', [ExhibitionSpaceController::class, 'setScanMetaAjax'])->name('exhibition-space.builder.scan-meta')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/wall-color', [ExhibitionSpaceController::class, 'saveWallColor'])->name('exhibition-space.builder.wall-color')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/wall-color-clear', [ExhibitionSpaceController::class, 'clearWallColor'])->name('exhibition-space.builder.wall-color-clear')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/room-dims', [ExhibitionSpaceController::class, 'roomDimsAjax'])->name('exhibition-space.builder.room-dims')->middleware('acl:update');
-    Route::post('/exhibition-space/{slug}/builder/walkthrough-path', [ExhibitionSpaceController::class, 'saveWalkthroughPath'])->name('exhibition-space.builder.walkthrough-path')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/recommend/generate', [ExhibitionSpaceVisitorController::class, 'generateRecommendationsAjax'])->name('exhibition-space.recommend.generate')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/image-rect', [ExhibitionSpacePlanController::class, 'planImageRectAjax'])->name('exhibition-space.plan.image-rect')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/corridor-add', [ExhibitionSpacePlanController::class, 'corridorAddAjax'])->name('exhibition-space.plan.corridor-add')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/corridor-move', [ExhibitionSpacePlanController::class, 'corridorMoveAjax'])->name('exhibition-space.plan.corridor-move')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/corridor-remove', [ExhibitionSpacePlanController::class, 'corridorRemoveAjax'])->name('exhibition-space.plan.corridor-remove')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/image', [ExhibitionSpacePlanController::class, 'uploadBuildingPlan'])->name('exhibition-space.plan.image')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/plan/image-clear', [ExhibitionSpacePlanController::class, 'clearBuildingPlan'])->name('exhibition-space.plan.image-clear')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/layout', [ExhibitionSpacePlacementController::class, 'saveLayout'])->name('exhibition-space.builder.layout')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/place', [ExhibitionSpacePlacementController::class, 'placeAjax'])->name('exhibition-space.builder.place')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/remove', [ExhibitionSpacePlacementController::class, 'removeAjax'])->name('exhibition-space.builder.remove')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/size', [ExhibitionSpacePlacementController::class, 'updateSizeAjax'])->name('exhibition-space.builder.size')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/tilt', [ExhibitionSpacePlacementController::class, 'updateTiltAjax'])->name('exhibition-space.builder.tilt')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/spotlight', [ExhibitionSpacePlacementController::class, 'updateSpotlightAjax'])->name('exhibition-space.builder.spotlight')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/display-case', [ExhibitionSpacePlacementController::class, 'updateDisplayCaseAjax'])->name('exhibition-space.builder.display-case')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/on-floor', [ExhibitionSpacePlacementController::class, 'updateOnFloorAjax'])->name('exhibition-space.builder.on-floor')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/lay-flat', [ExhibitionSpacePlacementController::class, 'updateLayFlatAjax'])->name('exhibition-space.builder.lay-flat')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/view-spot', [ExhibitionSpacePlacementController::class, 'updatePlacementViewAjax'])->name('exhibition-space.builder.view-spot')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/zorder', [ExhibitionSpacePlacementController::class, 'updateZOrderAjax'])->name('exhibition-space.builder.zorder')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/furniture-add', [ExhibitionSpacePlacementController::class, 'furnitureAddAjax'])->name('exhibition-space.builder.furniture-add')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/furniture-move', [ExhibitionSpacePlacementController::class, 'furnitureMoveAjax'])->name('exhibition-space.builder.furniture-move')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/furniture-remove', [ExhibitionSpacePlacementController::class, 'furnitureRemoveAjax'])->name('exhibition-space.builder.furniture-remove')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/furniture-poles', [ExhibitionSpacePlacementController::class, 'furniturePolesAjax'])->name('exhibition-space.builder.furniture-poles')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/furniture-asset-upload', [ExhibitionSpacePlacementController::class, 'uploadFurnitureAsset'])->name('exhibition-space.builder.furniture-asset-upload')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/furniture-asset-delete', [ExhibitionSpacePlacementController::class, 'deleteFurnitureAssetAjax'])->name('exhibition-space.builder.furniture-asset-delete')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/walls', [ExhibitionSpacePlanController::class, 'saveWallsAjax'])->name('exhibition-space.builder.walls')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/wall', [ExhibitionSpacePlanController::class, 'updateWallAjax'])->name('exhibition-space.builder.wall')->middleware('acl:update');
+    Route::get('/exhibition-space/{slug}/builder/placements', [ExhibitionSpacePlacementController::class, 'placementsJson'])->name('exhibition-space.builder.placements')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/wall-place', [ExhibitionSpacePlacementController::class, 'placeWallAjax'])->name('exhibition-space.builder.wall-place')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/wall-pos', [ExhibitionSpacePlacementController::class, 'updateWallPosAjax'])->name('exhibition-space.builder.wall-pos')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/floorplan', [ExhibitionSpaceSurfaceController::class, 'uploadFloorplan'])->name('exhibition-space.builder.floorplan')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/ceiling', [ExhibitionSpaceSurfaceController::class, 'uploadCeiling'])->name('exhibition-space.builder.ceiling')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/ceiling-clear', [ExhibitionSpaceSurfaceController::class, 'clearCeiling'])->name('exhibition-space.builder.ceiling-clear')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/wall-image', [ExhibitionSpaceSurfaceController::class, 'uploadWallImage'])->name('exhibition-space.builder.wall-image')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/wall-image-clear', [ExhibitionSpaceSurfaceController::class, 'clearWallImage'])->name('exhibition-space.builder.wall-image-clear')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/floor-image', [ExhibitionSpaceSurfaceController::class, 'uploadFloorImage'])->name('exhibition-space.builder.floor-image')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/floor-image-clear', [ExhibitionSpaceSurfaceController::class, 'clearFloorImage'])->name('exhibition-space.builder.floor-image-clear')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/floor-grout', [ExhibitionSpaceSurfaceController::class, 'setFloorGroutAjax'])->name('exhibition-space.builder.floor-grout')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/scan-shell', [ExhibitionSpaceSurfaceController::class, 'uploadScanShell'])->name('exhibition-space.builder.scan-shell')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/scan-shell-clear', [ExhibitionSpaceSurfaceController::class, 'clearScanShell'])->name('exhibition-space.builder.scan-shell-clear')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/scan-meta', [ExhibitionSpaceSurfaceController::class, 'setScanMetaAjax'])->name('exhibition-space.builder.scan-meta')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/wall-color', [ExhibitionSpaceSurfaceController::class, 'saveWallColor'])->name('exhibition-space.builder.wall-color')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/wall-color-clear', [ExhibitionSpaceSurfaceController::class, 'clearWallColor'])->name('exhibition-space.builder.wall-color-clear')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/room-dims', [ExhibitionSpacePlanController::class, 'roomDimsAjax'])->name('exhibition-space.builder.room-dims')->middleware('acl:update');
+    Route::post('/exhibition-space/{slug}/builder/walkthrough-path', [ExhibitionSpaceVisitorController::class, 'saveWalkthroughPath'])->name('exhibition-space.builder.walkthrough-path')->middleware('acl:update');
 
     // heratio#1192 - live virtual openings: admin schedule + manage (multi-segment URLs
     // so they never collide with the single-segment /exhibition-space/{slug} catch-all).
@@ -211,39 +216,39 @@ Route::post('/exhibition-space/opening/{token}/rsvp', [ExhibitionEventController
 Route::get('/exhibition-space/opening/{token}/join', [ExhibitionEventController::class, 'join'])->name('exhibition-space.opening-join')->where('token', '[a-z0-9]+');
 
 // heratio#1138 - digital twin: 2.5D pannable walkthrough (Phase 2, visitor-facing/public)
-Route::get('/exhibition-space/{slug}/walkthrough', [ExhibitionSpaceController::class, 'walkthrough'])->name('exhibition-space.walkthrough');
+Route::get('/exhibition-space/{slug}/walkthrough', [ExhibitionSpaceVisitorController::class, 'walkthrough'])->name('exhibition-space.walkthrough');
 // Book reader: page images of a placed scrapbook or album, for turning its pages in the walkthrough
-Route::get('/exhibition-space/{slug}/book/{placement}', [ExhibitionSpaceController::class, 'bookPages'])->name('exhibition-space.book')->where('placement', '[0-9]+');
+Route::get('/exhibition-space/{slug}/book/{placement}', [ExhibitionSpaceVisitorController::class, 'bookPages'])->name('exhibition-space.book')->where('placement', '[0-9]+');
 // heratio#1191 - on-site AR companion (first slice): mobile-first phone page opened in the
 // gallery via QR; twin-sourced object cards + room AI docent. Geo/marker AR anchoring is a later slice.
-Route::get('/exhibition-space/{slug}/companion', [ExhibitionSpaceController::class, 'companion'])->name('exhibition-space.companion');
+Route::get('/exhibition-space/{slug}/companion', [ExhibitionSpaceVisitorController::class, 'companion'])->name('exhibition-space.companion');
 // heratio#1194 - accessible text + narration tour (keyboard / screen-reader alternative)
-Route::get('/exhibition-space/{slug}/accessible-tour', [ExhibitionSpaceController::class, 'accessibleTour'])->name('exhibition-space.accessible-tour');
+Route::get('/exhibition-space/{slug}/accessible-tour', [ExhibitionSpaceVisitorController::class, 'accessibleTour'])->name('exhibition-space.accessible-tour');
 // heratio#1153 - WebGPU renderer spike (proof page; live walkthrough untouched)
-Route::get('/exhibition-space/{slug}/walkthrough-webgpu', [ExhibitionSpaceController::class, 'walkthroughWebgpu'])->name('exhibition-space.walkthrough-webgpu');
+Route::get('/exhibition-space/{slug}/walkthrough-webgpu', [ExhibitionSpaceVisitorController::class, 'walkthroughWebgpu'])->name('exhibition-space.walkthrough-webgpu');
 // heratio#1153/#1193 - BETA ESM/r169 walkthrough with in-room Gaussian splats (live one untouched)
-Route::get('/exhibition-space/{slug}/walkthrough-next', [ExhibitionSpaceController::class, 'walkthroughNext'])->name('exhibition-space.walkthrough-next');
+Route::get('/exhibition-space/{slug}/walkthrough-next', [ExhibitionSpaceVisitorController::class, 'walkthroughNext'])->name('exhibition-space.walkthrough-next');
 // heratio#1149 - in-twin recommendations (public, read-only) for the walkthrough
-Route::get('/exhibition-space/{slug}/recommend', [ExhibitionSpaceController::class, 'recommendAjax'])->name('exhibition-space.recommend');
+Route::get('/exhibition-space/{slug}/recommend', [ExhibitionSpaceVisitorController::class, 'recommendAjax'])->name('exhibition-space.recommend');
 // AI-describe an object with no metadata (walkthrough T=talk docent, public)
-Route::get('/exhibition-space/object/{ioId}/describe', [ExhibitionSpaceController::class, 'describeObjectAjax'])->name('exhibition-space.describe')->whereNumber('ioId')->middleware('throttle:60,1');
+Route::get('/exhibition-space/object/{ioId}/describe', [ExhibitionSpaceVisitorController::class, 'describeObjectAjax'])->name('exhibition-space.describe')->whereNumber('ioId')->middleware('throttle:60,1');
 // heratio#1185 - AI docent: grounded Q&A about an object (public, read-only)
-Route::get('/exhibition-space/object/{ioId}/ask', [ExhibitionSpaceController::class, 'askObjectAjax'])->name('exhibition-space.ask')->whereNumber('ioId')->middleware('throttle:60,1');
+Route::get('/exhibition-space/object/{ioId}/ask', [ExhibitionSpaceVisitorController::class, 'askObjectAjax'])->name('exhibition-space.ask')->whereNumber('ioId')->middleware('throttle:60,1');
 // heratio#1185 - AI docent: grounded Q&A about the whole ROOM / exhibition + suggested questions (public, read-only)
-Route::get('/exhibition-space/{slug}/ask-room', [ExhibitionSpaceController::class, 'askRoomAjax'])->name('exhibition-space.ask-room')->middleware('throttle:60,1');
-Route::get('/exhibition-space/{slug}/room-questions', [ExhibitionSpaceController::class, 'roomQuestionsAjax'])->name('exhibition-space.room-questions');
+Route::get('/exhibition-space/{slug}/ask-room', [ExhibitionSpaceVisitorController::class, 'askRoomAjax'])->name('exhibition-space.ask-room')->middleware('throttle:60,1');
+Route::get('/exhibition-space/{slug}/room-questions', [ExhibitionSpaceVisitorController::class, 'roomQuestionsAjax'])->name('exhibition-space.room-questions');
 // heratio#1185 - conversational (multi-turn) room docent; POST so the transcript fits the body
-Route::post('/exhibition-space/{slug}/converse', [ExhibitionSpaceController::class, 'converseRoomAjax'])->name('exhibition-space.converse')->middleware('throttle:60,1');
-Route::post('/exhibition-space/tts', [ExhibitionSpaceController::class, 'ttsAjax'])->name('exhibition-space.tts')->middleware('throttle:120,1');   // #1168 neural TTS via the gateway (public; walkthrough narration)
+Route::post('/exhibition-space/{slug}/converse', [ExhibitionSpaceVisitorController::class, 'converseRoomAjax'])->name('exhibition-space.converse')->middleware('throttle:60,1');
+Route::post('/exhibition-space/tts', [ExhibitionSpaceVisitorController::class, 'ttsAjax'])->name('exhibition-space.tts')->middleware('throttle:120,1');   // #1168 neural TTS via the gateway (public; walkthrough narration)
 // heratio#1188 - IoT sensor/gateway ingest, authenticated by a per-space token (no session/CSRF)
-Route::post('/exhibition-space/sensor/ingest', [ExhibitionSpaceController::class, 'sensorIngestAjax'])->name('exhibition-space.sensor.ingest')->middleware('throttle:120,1');
+Route::post('/exhibition-space/sensor/ingest', [ExhibitionSpaceAnalyticsController::class, 'sensorIngestAjax'])->name('exhibition-space.sensor.ingest')->middleware('throttle:120,1');
 // heratio#1150 - multi-user presence (public; docent role gated server-side on auth)
-Route::post('/exhibition-space/{slug}/presence/beat', [ExhibitionSpaceController::class, 'presenceBeatAjax'])->name('exhibition-space.presence.beat');
-Route::post('/exhibition-space/{slug}/presence/leave', [ExhibitionSpaceController::class, 'presenceLeaveAjax'])->name('exhibition-space.presence.leave');
+Route::post('/exhibition-space/{slug}/presence/beat', [ExhibitionSpaceVisitorController::class, 'presenceBeatAjax'])->name('exhibition-space.presence.beat');
+Route::post('/exhibition-space/{slug}/presence/leave', [ExhibitionSpaceVisitorController::class, 'presenceLeaveAjax'])->name('exhibition-space.presence.leave');
 // heratio#1165 - wall graffiti / annotations (public, walkthrough)
-Route::post('/exhibition-space/{slug}/annotation', [ExhibitionSpaceController::class, 'annotationAddAjax'])->name('exhibition-space.annotation')->middleware('throttle:20,1');
+Route::post('/exhibition-space/{slug}/annotation', [ExhibitionSpaceVisitorController::class, 'annotationAddAjax'])->name('exhibition-space.annotation')->middleware('throttle:20,1');
 // heratio#1173 - visitor analytics event (public, walkthrough)
-Route::post('/exhibition-space/{slug}/visit-event', [ExhibitionSpaceController::class, 'visitEventAjax'])->name('exhibition-space.visit-event');
+Route::post('/exhibition-space/{slug}/visit-event', [ExhibitionSpaceVisitorController::class, 'visitEventAjax'])->name('exhibition-space.visit-event');
 // heratio#1151 - open-standard interoperability exports (public, read-only, CORS *)
 Route::get('/exhibition-space/{slug}/manifest.json', [ExhibitionSpaceController::class, 'iiifManifest'])->name('exhibition-space.iiif');
 Route::get('/exhibition-space/{slug}/scene.json', [ExhibitionSpaceController::class, 'sceneExport'])->name('exhibition-space.scene');

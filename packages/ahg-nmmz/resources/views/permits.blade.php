@@ -43,10 +43,7 @@
         <div class="col-md-3">
           <select name="status" class="form-select">
             <option value="">{{ __('All Status') }}</option>
-            <option value="pending" @selected($currentStatus === 'pending')>{{ __('Pending') }}</option>
-            <option value="approved" @selected($currentStatus === 'approved')>{{ __('Approved') }}</option>
-            <option value="rejected" @selected($currentStatus === 'rejected')>{{ __('Rejected') }}</option>
-            <option value="expired" @selected($currentStatus === 'expired')>{{ __('Expired') }}</option>
+            @include('ahg-core::components.dropdown-options', ['options' => $nmmzOptions['permit_status'] ?? [], 'selected' => $currentStatus])
           </select>
         </div>
         <div class="col-md-2">

@@ -155,6 +155,55 @@ class PackageInstaller
      * Pull the first table name from a CREATE TABLE [IF NOT EXISTS] statement
      * in the given file. Returns null if no CREATE TABLE is found.
      */
+    /**
+     * Load a package's database/seed_dropdowns.sql on first boot: asked once
+     * per release (ReleaseOnce), and the file runs only when one of the
+     * taxonomies it ships has no rows at all. So a fresh install, or a
+     * release that adds a new list, gets its values, while a list an
+     * administrator already has (and may have edited or trimmed in the
+     * Dropdown Manager) is never refilled.
+     *
+     * It is asked again on the next request while ahg_dropdown is missing or
+     * the file failed.
+     */
+    public static function seedDropdownsOnce(string $packageRoot, string $key): void
+    {
+        $file = rtrim($packageRoot, '/').'/database/seed_dropdowns.sql';
+        // Also remembered in the cache, keyed on the file's contents, so a seed
+        // that is complete costs no query even where ReleaseOnce re-runs (tests,
+        // a cleared schema cache); a changed seed file is checked again.
+        $memo = is_readable($file) ? 'ahg_seed_once:'.$key.':'.md5_file($file) : null;
+        if ($memo && \Illuminate\Support\Facades\Cache::get($memo)) {
+            return;
+        }
+        try {
+            \AhgCore\Support\ReleaseOnce::run($key.'-dropdown-seed', function () use ($packageRoot, $file, $memo) {
+                if (! is_readable($file) || ! Schema::hasTable('ahg_dropdown')) {
+                    return false;
+                }
+                $shipped = self::seedTaxonomies($file);
+                $missing = array_diff($shipped, DB::table('ahg_dropdown')
+                    ->whereIn('taxonomy', $shipped)->distinct()->pluck('taxonomy')->all());
+                $ok = $missing === [] || self::autoInstall($packageRoot, true, $file);
+                if ($ok && $memo) {
+                    \Illuminate\Support\Facades\Cache::forever($memo, 1);
+                }
+
+                return $ok;
+            });
+        } catch (\Throwable $e) {
+            Log::warning("{$key}: dropdown seed skipped: ".$e->getMessage());
+        }
+    }
+
+    /** Taxonomy names a seed file inserts (the first value of each row). */
+    public static function seedTaxonomies(string $sqlFile): array
+    {
+        preg_match_all("/\\(\\s*'([A-Za-z0-9_]+)'\\s*,\\s*'/", (string) @file_get_contents($sqlFile), $m);
+
+        return array_values(array_unique($m[1]));
+    }
+
     private static function firstTableName(string $sqlFile): ?string
     {
         $fh = @fopen($sqlFile, 'r');

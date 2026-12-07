@@ -106,7 +106,7 @@ return [
     \AhgForms\Controllers\FormsController::class => [
         'apiAutosave' => 'own',
     ],
-    \AhgHeritageManage\Controllers\HeritageController::class => [
+    \AhgHeritageManage\Controllers\HeritageContributionController::class => [
         'contributeToItem' => 'design',
     ],
     \AhgIiifCollection\Controllers\WorkspaceController::class => [
@@ -561,9 +561,6 @@ return [
         'restore' => 'ctrl',
     ],
     'Closure' => [
-        'api-autocomplete' => 'read',
-        'api-delete-file' => 'read',
-        'api-upload' => 'read',
         'donor/add' => 'read',
         'object/{slug}/icip/consent' => 'ctrl',
         'object/{slug}/icip/labels' => 'ctrl',

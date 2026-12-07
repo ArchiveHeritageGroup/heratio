@@ -705,7 +705,13 @@ class PageIndexService
      */
     private function extractRicoContent(int $objectId): array
     {
-        $baseUri = 'https://archives.theahg.co.za/ric/';
+        // Base of the RiC-O entity URIs in the triple store. Empty = RiC-O
+        // indexing is off on this install (no site-specific default).
+        $baseUri = trim((string) config('heratio.rico_base_url', ''));
+        if ($baseUri === '') {
+            return ['success' => false, 'text' => '', 'error' => 'RiC-O indexing is off: set HERATIO_RICO_BASE_URL'];
+        }
+        $baseUri = rtrim($baseUri, '/').'/';
         $entityUri = $baseUri.'informationobject/'.$objectId;
 
         // Query all triples for this entity and its related entities
