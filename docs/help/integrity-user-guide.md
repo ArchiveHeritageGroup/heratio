@@ -94,6 +94,16 @@ breakdown, a failure-type breakdown, a 30-day trend, and the most recent runs.
   signed entry in the audit trail. If that entry cannot be signed (for example
   the audit signing key is missing), nothing is declared and the page says so;
   ask an administrator to check the audit signing key.
+- **Undeclaring a record:** a declared record is read-only. If it was declared
+  in error, an administrator can open the **All Declarations** tab on
+  **`/integrity/declarations`**, choose **Undeclare** on that row, give a reason
+  of at least 10 characters and confirm. The record's description and files
+  become editable again. The declaration row is kept with status
+  **Undeclared**, the reason is added to its notes, and a signed
+  `record_undeclare` entry is written to the audit trail. Undeclaring is refused
+  while a legal hold applies to the record (or to a file or series containing
+  it), and nothing changes if the audit entry cannot be signed. To declare the
+  record again, submit a new declaration and approve it.
 - **Vital records:** **`/integrity/vital-records`** - flag a record as vital with
   a review cycle, review it on schedule, and unflag it; overdue reviews are listed
   at **`/integrity/vital-records/overdue`**.

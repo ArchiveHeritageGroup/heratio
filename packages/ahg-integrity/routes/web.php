@@ -45,6 +45,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/integrity/declarations', [IntegrityController::class, 'declarations'])->name('integrity.declarations');
     Route::post('/integrity/declare-record', [IntegrityController::class, 'declareRecord'])->name('integrity.declare-record');
     Route::post('/integrity/declarations/{ioId}/approve', [IntegrityController::class, 'approveDeclaration'])->name('integrity.declarations.approve')->where('ioId', '[0-9]+');
+    Route::post('/integrity/declarations/{ioId}/undeclare', [IntegrityController::class, 'undeclareRecord'])->name('integrity.declarations.undeclare')->where('ioId', '[0-9]+');
 
     // Vital Records (P1.6)
     Route::get('/integrity/vital-records', [IntegrityController::class, 'vitalRecords'])->name('integrity.vital-records');

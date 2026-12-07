@@ -282,9 +282,7 @@ class ApiWriteGuard
 
     private static function outside(int $id): bool
     {
-        $outside = TenantScope::outsideIds();
-
-        return $outside !== [] && in_array($id, $outside, true);
+        return TenantScope::isOutside($id); // audit H-27: one id, not the full list
     }
 
     private static function notFound(): JsonResponse

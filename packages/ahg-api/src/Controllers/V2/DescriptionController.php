@@ -173,7 +173,7 @@ class DescriptionController extends BaseApiController
     {
         return DB::table('information_object as io')
             // #1384/#1389 - never resolve an ICIP/TK- or ODRL-restricted record
-            ->whereNotIn('io.id', app(\AhgCore\Services\DisclosureGate::class)->restrictedIds())
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'))
             // #1391 - published only (v2 show previously had NO publication gate)
             ->whereExists(function ($q) {
                 $q->select(DB::raw(1))->from('status')

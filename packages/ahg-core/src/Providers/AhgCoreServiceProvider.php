@@ -125,12 +125,11 @@ class AhgCoreServiceProvider extends ServiceProvider
         // they die with the request, which is the intended lifetime; in a
         // long-lived process they would carry one identity into the next unit
         // of work. Reset them before every queued job, and before every request
-        // under Octane if it is ever installed.
-        $forgetIdentity = static function (): void {
-            \AhgCore\Services\AclService::forgetUser();
-            \AhgCore\Services\TermProtocolGate::forgetMemo();
-        };
-        \Illuminate\Support\Facades\Queue::before($forgetIdentity);
+        // under Octane if it is ever installed. Audit H-08: ProcessState covers
+        // every such memo (tenant ranges, the DisclosureGate singleton,
+        // settings, menus, master access), not only these two.
+        $forgetIdentity = static fn () => \AhgCore\Support\ProcessState::flush();
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobProcessing::class, $forgetIdentity);
         if (class_exists(\Laravel\Octane\Events\RequestReceived::class)) {
             \Illuminate\Support\Facades\Event::listen(\Laravel\Octane\Events\RequestReceived::class, $forgetIdentity);
         }

@@ -97,6 +97,7 @@ final class AhgAiComplianceServiceProvider extends ServiceProvider
             if (! $resolver->isCompromised($current->kid())) {
                 return true;
             }
+            $resolver->recordCompromised($current->kid(), $current->publicKey(), 'Private key was published in the public source repository. Replaced by an install-unique key at start-up.');
             $fresh = KeyPair::generate();
             $fresh->saveTo($secretPath, $publicPath);
             $resolver->register($fresh->kid(), $fresh->publicKey(), active: true);

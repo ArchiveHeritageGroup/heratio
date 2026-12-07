@@ -131,19 +131,76 @@ class RecordDeclarationService
         });
     }
 
+    /** Minimum length of the reason an administrator must give to undeclare. */
+    public const UNDECLARE_REASON_MIN = 10;
+
+    /**
+     * Audit H-05: undeclare a declared (or archived) record so it can be
+     * edited again. Administrators only, with a written reason, never while a
+     * legal hold applies. The declaration row is kept as history with status
+     * 'undeclared' (DeclaredRecordLock treats it as not declared) and the
+     * reason appended to its notes; a signed 'record_undeclare' audit row is
+     * written in the same transaction, so an unsignable row undoes it.
+     *
+     * @return bool false when the record is not currently declared
+     *
+     * @throws \Illuminate\Auth\Access\AuthorizationException not an administrator
+     * @throws \InvalidArgumentException reason too short
+     * @throws \DomainException a legal hold applies
+     */
+    public function undeclareRecord(int $recordId, int $userId, string $reason): bool
+    {
+        if (! \AhgCore\Services\AclService::isAdministrator((object) ['id' => $userId])) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(__('Only an administrator can undeclare a record.'));
+        }
+        $reason = trim($reason);
+        if (mb_strlen($reason) < self::UNDECLARE_REASON_MIN) {
+            throw new \InvalidArgumentException(__('Give a reason of at least :min characters to undeclare a record.', ['min' => self::UNDECLARE_REASON_MIN]));
+        }
+        if ($hold = \AhgCore\Services\LegalHoldGate::holdOn($recordId)) {
+            throw new \DomainException(__('This record is under an active legal hold (hold #:hold), so it cannot be undeclared.', ['hold' => $hold->id ?? '?']));
+        }
+        if (! Schema::hasTable('record_declaration')) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($recordId, $userId, $reason) {
+            $row = DB::table('record_declaration')
+                ->where('information_object_id', $recordId)
+                ->whereIn('status', ['declared', 'archived'])
+                ->lockForUpdate()
+                ->first(['id', 'status', 'notes']);
+            if (! $row) {
+                return false;
+            }
+
+            $now = Carbon::now();
+            $entry = 'Undeclared '.$now->toDateTimeString().' by user #'.$userId.': '.$reason;
+            DB::table('record_declaration')->where('id', $row->id)->update([
+                'status' => 'undeclared',
+                'notes' => ltrim(($row->notes ?? '')."\n".$entry),
+                'updated_at' => $now,
+            ]);
+
+            $this->audit('record_undeclare', (int) $row->id, $recordId, $userId, 'undeclared', $row->status, ['reason' => $reason]);
+
+            return true;
+        });
+    }
+
     /**
      * Signed audit row for a declaration change. entity_type record_declaration
      * is high-stakes, so an unsignable row throws SignedAuditRequiredException
      * and the caller's transaction rolls the change back.
      */
-    private function audit(string $action, int $declarationId, int $ioId, int $userId, string $newStatus, ?string $oldStatus): void
+    private function audit(string $action, int $declarationId, int $ioId, int $userId, string $newStatus, ?string $oldStatus, array $extra = []): void
     {
         app(\AhgAuditTrail\Services\AuditLogger::class)->logAction($action, 'record_declaration', $declarationId, [
             'information_object_id' => $ioId,
             'acting_user_id' => $userId,
             'old_status' => $oldStatus,
             'new_status' => $newStatus,
-        ]);
+        ] + $extra);
     }
 
     /**

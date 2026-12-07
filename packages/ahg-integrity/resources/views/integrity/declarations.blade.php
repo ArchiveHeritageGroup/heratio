@@ -105,7 +105,7 @@
         <table class="table table-striped table-hover mb-0">
           <thead>
             <tr style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
-              <th>{{ __('ID') }}</th><th>{{ __('IO ID') }}</th><th>{{ __('IO Title') }}</th><th>{{ __('Status') }}</th><th>{{ __('Declared By') }}</th><th>{{ __('Declared At') }}</th>
+              <th>{{ __('ID') }}</th><th>{{ __('IO ID') }}</th><th>{{ __('IO Title') }}</th><th>{{ __('Status') }}</th><th>{{ __('Declared By') }}</th><th>{{ __('Declared At') }}</th>@if($canUndeclare)<th>{{ __('Actions') }}</th>@endif
             </tr>
           </thead>
           <tbody>
@@ -117,6 +117,8 @@
               <td>
                 @if($d->status === 'declared')
                   <span class="badge bg-success">{{ __('Declared') }}</span>
+                @elseif($d->status === 'undeclared')
+                  <span class="badge bg-info text-dark">{{ __('Undeclared') }}</span>
                 @elseif($d->status === 'pending_approval')
                   <span class="badge bg-warning text-dark">{{ __('Pending') }}</span>
                 @else
@@ -125,6 +127,21 @@
               </td>
               <td>{{ $d->declared_by_name ?? '-' }}</td>
               <td>{{ $d->declared_at ?? '-' }}</td>
+              @if($canUndeclare)
+              <td>
+                @if(in_array($d->status, ['declared', 'archived'], true))
+                <details>
+                  <summary class="btn btn-sm btn-outline-danger"><i class="fas fa-unlock me-1"></i>{{ __('Undeclare') }}</summary>
+                  <form method="POST" action="{{ route('integrity.declarations.undeclare', $d->information_object_id) }}" class="mt-2" onsubmit="return confirm(@js(__('Undeclare this record? Its description and files become editable again. This is recorded in the signed audit trail.')))">
+                    @csrf
+                    <label for="undeclare-reason-{{ $d->id }}" class="form-label small">{{ __('Reason (required)') }}</label>
+                    <textarea class="form-control form-control-sm mb-2" id="undeclare-reason-{{ $d->id }}" name="reason" rows="2" required minlength="{{ \AhgRecordsManage\Services\RecordDeclarationService::UNDECLARE_REASON_MIN }}" maxlength="2000"></textarea>
+                    <button type="submit" class="btn btn-sm btn-danger">{{ __('Confirm undeclare') }}</button>
+                  </form>
+                </details>
+                @endif
+              </td>
+              @endif
             </tr>
             @endforeach
           </tbody>

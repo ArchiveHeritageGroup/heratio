@@ -191,6 +191,10 @@ class ConditionTrainingService
         $rows = $q->orderBy('id')->get();
 
         $restricted = array_flip(app(DisclosureGate::class)->restrictedIds());
+        // Audit H-27: another tenant's records, checked for these rows only.
+        foreach (\AhgCore\Support\TenantScope::outsideAmong($rows->pluck('information_object_id')->filter()->all()) as $id) {
+            $restricted[$id] = true;
+        }
         [$conassPaths, $conassNames] = $this->conassPhotoIndex();
         $consents = $this->activeConsentsByClient();
         $clients = Schema::hasTable('ahg_ai_condition_client')

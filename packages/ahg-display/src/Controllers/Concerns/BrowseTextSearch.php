@@ -319,7 +319,7 @@ trait BrowseTextSearch
             $es = app(\AhgSearch\Services\ElasticsearchService::class);
             $ids = $es->fuzzyMatchingIoIds($original, $culture, self::ES_MATCH_LIMIT);
             if ($ids !== null) {
-                $restricted = $this->viewerIsStaff() ? [] : app(\AhgCore\Services\DisclosureGate::class)->restrictedIds();
+                $restricted = $this->viewerIsStaff() ? [] : app(\AhgCore\Services\DisclosureGate::class)->allRestrictedIds(); // ES filter: tenant included
                 $out['didYouMean'] = $es->browseSuggestion($original, $restricted);
                 if ($ids) {
                     $this->fuzzyMatchIds = $ids;

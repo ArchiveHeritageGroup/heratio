@@ -540,6 +540,7 @@ return redirect()->route('integrity.schedules')->with('success', __('Schedule up
             'page' => $allData['page'],
             'perPage' => $allData['per_page'],
             'pending' => $pending,
+            'canUndeclare' => \AhgCore\Services\AclService::isAdministrator(auth()->user()),
         ]);
     }
 
@@ -584,6 +585,25 @@ return redirect()->route('integrity.schedules')->with('success', __('Schedule up
 
         return redirect()->route('integrity.declarations')
             ->with('error', __('Could not approve declaration. It may not be in pending state.'));
+    }
+
+    /** Audit H-05: administrators undeclare a record, with a reason, through a signed audit. */
+    public function undeclareRecord(Request $request, int $ioId)
+    {
+        abort_unless(\AhgCore\Services\AclService::isAdministrator(auth()->user()), 403);
+        $request->validate([
+            'reason' => 'required|string|min:'.RecordDeclarationService::UNDECLARE_REASON_MIN.'|max:2000',
+        ]);
+
+        try {
+            $done = $this->declarationService->undeclareRecord($ioId, (int) auth()->id(), (string) $request->input('reason'));
+        } catch (\AhgAuditTrail\Services\SignedAuditRequiredException|\LogicException $e) {
+            return redirect()->route('integrity.declarations')->with('error', $e->getMessage());
+        }
+
+        return $done
+            ? redirect()->route('integrity.declarations')->with('success', __('Record undeclared. It can be edited again.'))
+            : redirect()->route('integrity.declarations')->with('error', __('Could not undeclare: the record is not currently declared.'));
     }
 
     // ── P1.6: Vital Records ────────────────────────────────────────────

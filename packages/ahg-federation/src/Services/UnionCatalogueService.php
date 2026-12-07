@@ -385,7 +385,7 @@ class UnionCatalogueService
             ->where('st.status_id', '=', self::STATUS_PUBLISHED)
             ->where('io.id', '>', $afterId)
             ->where('io.id', '>', 1)
-            ->whereNotIn('io.id', app(\AhgCore\Services\DisclosureGate::class)->restrictedIds()) // #1384/#1389 ICIP/TK + ODRL
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id')) // #1384/#1389 ICIP/TK + ODRL
             ->groupBy('io.id', 'io.level_of_description_id', I18nFallback::col('i18n', 'title'),
                 I18nFallback::col('lvl', 'name'), I18nFallback::col('repoi', 'authorized_form_of_name'), 's.slug')
             ->orderBy('io.id')

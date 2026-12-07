@@ -51,7 +51,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * The restricted-id set (ICIP, ODRL, embargo, classification) is small and bounded, so it is resolved
  * once and memoised for the request; callers keep (or gain) the cheap
- * publication join and simply add `whereNotIn` against this set.
+ * publication join and simply add excludeRestricted(), which layers this set
+ * and the tenant predicate (an indexed SQL condition, audit H-27) on top.
  */
 class DisclosureGate
 {
@@ -211,6 +212,12 @@ class DisclosureGate
      * reasons beyond publication status: ICIP/TK restriction, ODRL 'use'
      * prohibitions, active embargoes and security classification. Memoised per request.
      *
+     * Audit H-27: another tenant's records are NOT in this list any more (it
+     * held every out-of-tenant id). Tenant scope is applied by
+     * excludeRestricted() (SQL predicate), allows(), isRestricted() and
+     * filterIds(); a consumer that needs a PHP list with the tenant included
+     * (an Elasticsearch ids filter) takes allRestrictedIds().
+     *
      * @return int[]
      */
     public function restrictedIds(): array
@@ -219,16 +226,32 @@ class DisclosureGate
             return $this->restricted;
         }
         $ids = array_flip($this->icipRestrictedIds());
-        // GHSA-fqxh-fv8c-mq23: another tenant's records are restricted too, so
-        // every surface behind this gate is tenant-scoped (empty when off).
-        $tenant = \AhgCore\Support\TenantScope::outsideIds();
-        foreach ([$this->odrlRestrictedIds(), $this->embargoedIds(), $this->classifiedIds(), $tenant] as $set) {
+        foreach ([$this->odrlRestrictedIds(), $this->embargoedIds(), $this->classifiedIds()] as $set) {
             foreach ($set as $id) {
                 $ids[$id] = true;
             }
         }
 
         return $this->restricted = array_keys($ids);
+    }
+
+    /**
+     * restrictedIds() plus every record outside the active tenant
+     * (GHSA-fqxh-fv8c-mq23) - a full PHP list, for Elasticsearch filters only.
+     *
+     * @return int[]
+     */
+    public function allRestrictedIds(): array
+    {
+        $tenant = \AhgCore\Support\TenantScope::outsideIds();
+
+        return $tenant === [] ? $this->restrictedIds() : array_values(array_unique(array_merge($this->restrictedIds(), $tenant)));
+    }
+
+    /** Is this one record restricted (confidentiality or another tenant's)? */
+    public function isRestricted(int $ioId): bool
+    {
+        return in_array($ioId, $this->restrictedIds(), true) || \AhgCore\Support\TenantScope::isOutside($ioId);
     }
 
     /**
@@ -276,6 +299,9 @@ class DisclosureGate
         if (! empty($restricted)) {
             $query->whereNotIn($idColumn, $restricted);
         }
+        // GHSA-fqxh-fv8c-mq23 / audit H-27: another tenant's records, by an
+        // indexed predicate rather than a list of every out-of-tenant id.
+        \AhgCore\Support\TenantScope::excludeOutside($query, $idColumn);
 
         return $query;
     }
@@ -307,7 +333,7 @@ class DisclosureGate
         if ($ioId <= 1) {
             return false; // synthetic root / invalid
         }
-        if (in_array($ioId, $this->restrictedIds(), true)) {
+        if ($this->isRestricted($ioId)) {
             return false;
         }
 
@@ -350,6 +376,8 @@ class DisclosureGate
 
         $restricted = array_flip($this->restrictedIds());
         $ioIds = array_filter($ioIds, fn ($id) => $id > 1 && ! isset($restricted[$id]));
+        $outside = array_flip(\AhgCore\Support\TenantScope::outsideAmong($ioIds));
+        $ioIds = array_filter($ioIds, fn ($id) => ! isset($outside[$id]));
         if (empty($ioIds)) {
             return [];
         }

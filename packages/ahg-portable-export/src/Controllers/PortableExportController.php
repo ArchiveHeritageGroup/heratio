@@ -263,13 +263,10 @@ class PortableExportController extends Controller
             if ($scope === 'all') {
                 [$scope, $data['repository_id']] = ['repository', $tenantRepo];
             }
-            $outside = array_flip(\AhgCore\Support\TenantScope::outsideIds());
             $refs = $scope === 'fonds' ? [$data['scope_slug'] ?? ''] : ($scope === 'clipboard' ? (array) ($data['scope_items'] ?? []) : []);
-            $foreign = collect($refs)->contains(function ($ref) use ($outside) {
-                $id = ctype_digit((string) $ref) ? (int) $ref : (int) \AhgCore\Models\Slug::idFor((string) $ref);
-
-                return ! $id || isset($outside[$id]);
-            });
+            $ids = collect($refs)->map(fn ($ref) => ctype_digit((string) $ref) ? (int) $ref : (int) \AhgCore\Models\Slug::idFor((string) $ref));
+            // Audit H-27: only the chosen ids are checked, not a list of every out-of-tenant record.
+            $foreign = $ids->contains(fn ($id) => ! $id) || \AhgCore\Support\TenantScope::outsideAmong($ids->all()) !== [];
             if ($tenantRepo < 0 || $foreign || ($scope === 'repository' && (int) ($data['repository_id'] ?? 0) !== $tenantRepo)) {
                 return response()->json(['success' => false, 'error' => 'That scope includes records outside your organisation.'], 403);
             }

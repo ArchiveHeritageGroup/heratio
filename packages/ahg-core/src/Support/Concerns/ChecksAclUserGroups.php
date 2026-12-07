@@ -39,6 +39,12 @@ trait ChecksAclUserGroups
     /** @var array<int,array<int,int>> */
     private static array $groupCache = [];
 
+    /** Forget the memo (long-running workers: AhgCore\Support\ProcessState). */
+    public static function flushGroupCache(): void
+    {
+        self::$groupCache = [];
+    }
+
     private function getUserGroups(int $userId): array
     {
         if (isset(self::$groupCache[$userId])) {

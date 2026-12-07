@@ -104,6 +104,12 @@ class SigningKeyCompromiseTest extends TestCase
         }
     }
 
+    public function test_the_published_key_file_is_replaced_even_without_a_registry_row(): void
+    {
+        $this->assertContains('127596d1e0e37e7f', KeyResolver::KNOWN_COMPROMISED);
+        $this->assertTrue(app(KeyResolver::class)->isCompromised('127596d1e0e37e7f'));
+    }
+
     public function test_the_published_key_is_marked_compromised_by_the_migration(): void
     {
         DB::table('ai_inference_key')->updateOrInsert(['kid' => '127596d1e0e37e7f'], [

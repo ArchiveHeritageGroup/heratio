@@ -912,7 +912,7 @@ class OaiPmhController extends Controller
             ->where('io.oai_local_identifier', '=', $oaiLocalId)
             ->where('st.status_id', '=', 160)
             // #1384/#1389 - ICIP/TK + ODRL gate (fail-closed) on top of publication
-            ->whereNotIn('io.id', app(\AhgCore\Services\DisclosureGate::class)->restrictedIds())
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'))
             ->where('io.parent_id', '!=', null)
             ->select(
                 'io.id',

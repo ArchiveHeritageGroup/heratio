@@ -123,7 +123,8 @@ class SearchVocabularyService
         sort($restricted);
         $user = AclService::getUser();
         $protocolBypass = $user && (AclService::isAdministrator($user) || AclService::isEditor($user));
-        $key = 'ahg_display:vocab:v1:'.$culture.':'.md5(implode(',', $restricted)).':p'.(int) $protocolBypass;
+        // Audit H-27: the tenant scope is no longer in the restricted list, so it joins the key.
+        $key = 'ahg_display:vocab:v1:'.$culture.':'.md5(implode(',', $restricted).'|'.\AhgCore\Support\TenantScope::cacheTag()).':p'.(int) $protocolBypass;
 
         $ttl = AhgSettingsService::getInt('ahg_display_vocab_cache_ttl', 3600);
         if ($ttl <= 0) {

@@ -64,9 +64,81 @@ class TenantScope
     }
 
     /**
+     * Audit H-27: drop another tenant's records from a query by an indexed SQL
+     * predicate instead of whereNotIn(outsideIds()). `$idColumn` holds an
+     * information_object id (any alias, or a foreign key such as
+     * "do.object_id"). The rule is exactly the old list's: a row goes when
+     * its record exists, is not the root (id 1) and lies outside the tenant's
+     * lft ranges; a NULL id goes too (NULL NOT IN (...) was never true).
+     * The subquery is a primary-key lookup with a handful of range bindings,
+     * however large the catalogue.
+     */
+    public static function excludeOutside($query, string $idColumn): void
+    {
+        $repoId = self::getActiveRepoId();
+        if ($repoId === null) {
+            return;
+        }
+        $query->whereNotNull($idColumn)->whereNotExists(function ($s) use ($idColumn, $repoId) {
+            $s->select(DB::raw(1))->from('information_object as ts_out')
+                ->whereColumn('ts_out.id', $idColumn)
+                ->where('ts_out.id', '<>', 1)
+                ->whereNot(fn ($w) => self::whereInTenant($w, 'ts_out.lft', $repoId));
+        });
+    }
+
+    /**
+     * Audit H-27: which of `$ids` lie outside the active tenant (same rule as
+     * outsideIds(), but bounded by the ids asked about). Empty when unscoped.
+     *
+     * @param  array<int|string>  $ids
+     * @return int[]
+     */
+    public static function outsideAmong(array $ids): array
+    {
+        $repoId = self::getActiveRepoId();
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn ($id) => $id > 0)));
+        if ($repoId === null || $ids === []) {
+            return [];
+        }
+        $out = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $q = DB::table('information_object')->whereIn('id', $chunk)->where('id', '<>', 1);
+            $q->whereNot(fn ($w) => self::whereInTenant($w, 'lft', $repoId));
+            array_push($out, ...$q->pluck('id')->map('intval')->all());
+        }
+
+        return $out;
+    }
+
+    /** Is record $id outside the active tenant? False when unscoped. */
+    public static function isOutside(int $id): bool
+    {
+        return self::outsideAmong([$id]) !== [];
+    }
+
+    /**
+     * A short tag for cache keys whose content depends on the tenant scope:
+     * "-" when unscoped, else the repository and a hash of its live ranges.
+     */
+    public static function cacheTag(): string
+    {
+        $repoId = self::getActiveRepoId();
+        if ($repoId === null) {
+            return '-';
+        }
+
+        return $repoId.':'.($repoId > 0 ? md5(json_encode(self::ranges($repoId))) : 'none');
+    }
+
+    /**
      * Record ids outside the active tenant (empty when no scoping applies).
-     * DisclosureGate adds these to its restricted set, so every surface that
-     * goes through the gate is tenant-scoped.
+     *
+     * Audit H-27: a full id list, so only for consumers that need one in PHP
+     * - today the Elasticsearch ids filter (the index has no live inherited-
+     * repository field; its lft goes stale as the nested set shifts) and
+     * DisclosureGate::allRestrictedIds(). SQL queries use excludeOutside(),
+     * single ids isOutside()/outsideAmong().
      *
      * @return int[]
      */

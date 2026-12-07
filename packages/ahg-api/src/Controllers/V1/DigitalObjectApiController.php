@@ -35,7 +35,7 @@ class DigitalObjectApiController extends Controller
             })
             // #1384/#1389 - withhold digital objects of ICIP/ODRL-restricted or
             // PII-redacted records (raw derivatives must never leak).
-            ->whereNotIn('do.object_id', app(\AhgCore\Services\DisclosureGate::class)->restrictedIds())
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'do.object_id'))
             ->whereNotIn('do.object_id', app(\AhgCore\Services\DisclosureGate::class)->redactedIds())
             ->where('do.usage_id', 166); // Master
 
@@ -92,7 +92,7 @@ class DigitalObjectApiController extends Controller
             })
             // #1384/#1389 - withhold digital objects of ICIP/ODRL-restricted or
             // PII-redacted records (raw derivatives must never leak).
-            ->whereNotIn('do.object_id', app(\AhgCore\Services\DisclosureGate::class)->restrictedIds())
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'do.object_id'))
             ->whereNotIn('do.object_id', app(\AhgCore\Services\DisclosureGate::class)->redactedIds())
             ->where('do.id', $id)
             ->select(

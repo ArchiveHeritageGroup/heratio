@@ -90,7 +90,12 @@ class TenantIsolationTest extends TestCase
         $this->assertContains($this->t['a']->fonds, $outside);
         $this->assertContains($this->t['a']->child, $outside, 'a child inherits its fonds\'s repository');
         $this->assertNotContains($this->t['b']->child, $outside);
-        $this->assertContains($this->t['a']->child, app(DisclosureGate::class)->restrictedIds());
+        // Audit H-27: the gate scopes tenants by predicate; the full list stays for ES filters.
+        $gate = app(DisclosureGate::class);
+        $this->assertTrue($gate->isRestricted($this->t['a']->child));
+        $this->assertContains($this->t['a']->child, $gate->allRestrictedIds());
+        $gated = $gate->excludeRestricted(DB::table('information_object as io')->whereIn('io.id', [$this->t['a']->child, $this->t['b']->child]), 'io.id');
+        $this->assertSame([$this->t['b']->child], $gated->pluck('io.id')->map('intval')->all());
 
         $q = DB::table('information_object as io')->whereIn('io.id', [$this->t['a']->child, $this->t['b']->child]);
         TenantScope::apply($q, 'io.repository_id');

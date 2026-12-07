@@ -132,8 +132,8 @@ class ApiAuthenticate
      */
     protected function outsideTenant(Request $request): ?\Illuminate\Http\JsonResponse
     {
-        $outside = \AhgCore\Support\TenantScope::outsideIds();
-        if (empty($outside)) {
+        // Audit H-27: only the referenced ids are checked, not a list of every out-of-tenant record.
+        if (\AhgCore\Support\TenantScope::getActiveRepoId() === null) {
             return null;
         }
         $refs = array_filter([
@@ -141,12 +141,11 @@ class ApiAuthenticate
             $request->input('parent_id'), $request->input('parent_slug'), $request->input('parent'),
             $request->input('object_id'), $request->input('information_object_id'),
         ], fn ($v) => is_scalar($v) && $v !== '');
-        $outside = array_flip($outside);
         foreach ($refs as $ref) {
             $id = ctype_digit((string) $ref)
                 ? (int) $ref
                 : (int) \AhgCore\Models\Slug::idFor((string) $ref);
-            if ($id && isset($outside[$id])) {
+            if ($id && \AhgCore\Support\TenantScope::isOutside($id)) {
                 return response()->json(['success' => false, 'error' => 'Not Found', 'message' => 'Record not found.'], 404);
             }
         }

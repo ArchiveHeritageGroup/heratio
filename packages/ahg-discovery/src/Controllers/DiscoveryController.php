@@ -897,7 +897,8 @@ class DiscoveryController extends Controller
         if (! \AhgCore\Services\MediaProtection::isStaff()) {
             $filters[] = ['term' => ['publicationStatusId' => 160]];
             // Restricted records (ICIP, ODRL, embargo, classification) are left out for non-staff.
-            $restricted = app(\AhgCore\Services\DisclosureGate::class)->restrictedIds();
+            // Audit H-27: an ES ids filter needs the PHP list, tenant included.
+            $restricted = app(\AhgCore\Services\DisclosureGate::class)->allRestrictedIds();
             if ($restricted) {
                 $filters[] = ['bool' => ['must_not' => [['ids' => ['values' => array_map('strval', array_values($restricted))]]]]];
             }

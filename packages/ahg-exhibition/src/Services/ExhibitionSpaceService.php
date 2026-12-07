@@ -77,11 +77,12 @@ class ExhibitionSpaceService
         if (\AhgCore\Services\MediaProtection::isStaff()) {
             return $query;
         }
-        $restricted = $this->gate()->restrictedIds();
+        $gate = $this->gate();
 
-        return $query->where(function ($w) use ($col, $restricted) {
-            $w->whereNull($col)->orWhere($col, 0)->orWhere(function ($p) use ($col, $restricted) {
-                $p->whereNotIn($col, $restricted)->whereExists(function ($s) use ($col) {
+        return $query->where(function ($w) use ($col, $gate) {
+            $w->whereNull($col)->orWhere($col, 0)->orWhere(function ($p) use ($col, $gate) {
+                $gate->excludeRestricted($p, $col); // audit H-27: tenant as a predicate
+                $p->whereExists(function ($s) use ($col) {
                     $s->select(DB::raw(1))->from('status as ex_pub')
                         ->whereColumn('ex_pub.object_id', $col)
                         ->where('ex_pub.type_id', \AhgCore\Services\DisclosureGate::STATUS_TYPE_PUBLICATION)
