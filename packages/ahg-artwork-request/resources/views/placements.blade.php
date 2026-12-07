@@ -22,7 +22,7 @@
     <div class="table-responsive">
       <table class="table table-hover align-middle">
         <thead class="table-light">
-          <tr><th>{{ __('Work') }}</th><th>{{ __('Request') }}</th><th>{{ __('With') }}</th><th>{{ __('Placement') }}</th><th>{{ __('Due back') }}</th><th></th></tr>
+          <tr><th>{{ __('Work') }}</th><th>{{ __('Request') }}</th><th>{{ __('With') }}</th><th>{{ __('Placement') }}</th><th>{{ __('Due back') }}</th><th>{{ __('Status') }}</th></tr>
         </thead>
         <tbody>
           @foreach($placements as $p)
@@ -30,13 +30,29 @@
             <tr class="{{ $overdue ? 'table-danger' : '' }}">
               <td>{{ $p->object_title ?: '-' }}
                 @if($p->object_identifier)<span class="small text-muted d-block">{{ $p->object_identifier }}</span>@endif</td>
-              <td><a href="{{ route('artwork-request.view', ['id' => \Illuminate\Support\Facades\DB::table('artwork_request')->where('request_number', $p->request_number)->value('id')]) }}">{{ $p->request_number }}</a></td>
+              <td><a href="{{ route('artwork-request.view', ['id' => $p->request_id]) }}">{{ $p->request_number }}</a></td>
               <td class="small">{{ $p->placement_occupant ?: $p->requester_name }}
                 @if($p->department)<span class="text-muted d-block">{{ $p->department }}</span>@endif</td>
               <td class="small">{{ trim(($p->placement_building ?? '').' '.($p->placement_room ?? '')) ?: '-' }}</td>
               <td>{{ $p->requested_to ?: '-' }}
                 @if($overdue)<span class="badge bg-danger ms-1">{{ __('overdue') }}</span>@endif</td>
-              <td><span class="badge bg-secondary">{{ $p->status }}</span></td>
+              <td class="text-nowrap">
+                <span class="badge bg-{{ $p->status === 'issued' ? 'primary' : 'secondary' }}">{{ $p->status === 'issued' ? __('handed over') : __('approved, not yet handed over') }}</span>
+                @if($p->issued_at)<span class="small text-muted d-block">{{ substr($p->issued_at, 0, 10) }}</span>@endif
+                <div class="mt-1">
+                  @if($p->status === 'approved')
+                    <form method="post" action="{{ route('artwork-request.issue', ['id' => $p->request_id]) }}" class="d-inline">
+                      @csrf<input type="hidden" name="works[]" value="{{ $p->id }}">
+                      <button type="submit" class="btn btn-outline-primary btn-sm">{{ __('Mark handed over') }}</button>
+                    </form>
+                  @endif
+                  <form method="post" action="{{ route('artwork-request.return', ['id' => $p->request_id]) }}" class="d-inline"
+                        onsubmit="return confirm('Record that this work is back with the gallery?');">
+                    @csrf<input type="hidden" name="works[]" value="{{ $p->id }}">
+                    <button type="submit" class="btn btn-outline-success btn-sm">{{ __('Mark returned') }}</button>
+                  </form>
+                </div>
+              </td>
             </tr>
           @endforeach
         </tbody>

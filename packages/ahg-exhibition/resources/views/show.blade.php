@@ -211,6 +211,99 @@
       @endif
     </div>
 
+    {{-- Installation images --}}
+    @php $media = collect($exhibition->media ?? []); @endphp
+    <div class="card mb-4" id="installation-images">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-images me-2"></i>{{ __('Installation images') }} ({{ $media->count() }})</h5>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#addImageForm" aria-expanded="false" aria-controls="addImageForm">
+          <i class="fas fa-upload me-1"></i>{{ __('Add image') }}
+        </button>
+      </div>
+      <div class="collapse @if($errors->hasAny(['image', 'caption', 'credits', 'usage_type', 'title'])) show @endif" id="addImageForm">
+        <form method="post" action="{{ route('exhibition.media.store', ['id' => $exId]) }}" enctype="multipart/form-data" class="card-body border-bottom">
+          @csrf
+          @if($errors->hasAny(['image', 'caption', 'credits', 'usage_type', 'title']))
+            <div class="alert alert-danger py-2">
+              @foreach($errors->only(['image', 'caption', 'credits', 'usage_type', 'title']) as $msg)<div>{{ $msg }}</div>@endforeach
+            </div>
+          @endif
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label" for="mediaImage">{{ __('Image') }} <span class="text-danger">*</span></label>
+              <input type="file" name="image" id="mediaImage" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="mediaUsage">{{ __('Use') }}</label>
+              <select name="usage_type" id="mediaUsage" class="form-select">
+                @foreach($mediaUsages as $code => $label)
+                  <option value="{{ $code }}" @selected(old('usage_type', 'installation') === $code)>{{ $label }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="mediaTitle">{{ __('Title') }}</label>
+              <input type="text" name="title" id="mediaTitle" class="form-control" maxlength="255" value="{{ old('title') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="mediaCredits">{{ __('Photo credit') }}</label>
+              <input type="text" name="credits" id="mediaCredits" class="form-control" maxlength="500" value="{{ old('credits') }}" placeholder="{{ __('e.g., Photo: J. Smith') }}">
+            </div>
+            <div class="col-md-8">
+              <label class="form-label" for="mediaCaption">{{ __('Caption') }}</label>
+              <textarea name="caption" id="mediaCaption" class="form-control" rows="2">{{ old('caption') }}</textarea>
+            </div>
+            @if($sections->isNotEmpty())
+              <div class="col-md-4">
+                <label class="form-label" for="mediaSection">{{ __('Section') }}</label>
+                <select name="section_id" id="mediaSection" class="form-select">
+                  <option value="">{{ __('Whole exhibition') }}</option>
+                  @foreach($sections as $section)
+                    <option value="{{ $section->id }}">{{ $section->title }}</option>
+                  @endforeach
+                </select>
+              </div>
+            @endif
+          </div>
+          <div class="form-check mt-2">
+            <input type="checkbox" class="form-check-input" name="is_primary" id="mediaPrimary" value="1">
+            <label class="form-check-label" for="mediaPrimary">{{ __('Main image for this exhibition') }}</label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm mt-2">{{ __('Upload') }}</button>
+        </form>
+      </div>
+      @if($media->isEmpty())
+        <div class="card-body text-muted">{{ __('No images yet. Add photographs of the installed exhibition, posters or press images.') }}</div>
+      @else
+        <div class="card-body">
+          <div class="row g-3">
+            @foreach($media as $m)
+              @php $src = route('exhibition.media.file', ['id' => $exId, 'mediaId' => $m->id]); @endphp
+              <div class="col-sm-6 col-md-4">
+                <figure class="mb-0 border rounded p-2 h-100">
+                  <a href="{{ $src }}" target="_blank" rel="noopener">
+                    <img src="{{ $src }}" alt="{{ $m->title ?: ($m->caption ?: __('Installation image')) }}" class="img-fluid rounded" style="width:100%;height:160px;object-fit:cover;" loading="lazy">
+                  </a>
+                  <figcaption class="small mt-2">
+                    @if($m->title)<strong class="d-block">{{ $m->title }}</strong>@endif
+                    @if($m->caption)<span class="d-block">{{ $m->caption }}</span>@endif
+                    @if($m->credits)<span class="d-block text-muted">{{ $m->credits }}</span>@endif
+                    <span class="badge bg-light text-dark border">{{ $m->usage_label }}</span>
+                    @if($m->is_primary)<span class="badge bg-primary">{{ __('Main image') }}</span>@endif
+                  </figcaption>
+                  <form method="post" action="{{ route('exhibition.media.delete', ['id' => $exId, 'mediaId' => $m->id]) }}" class="mt-1"
+                        data-confirm="{{ __('Delete this image?') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-link text-danger p-0">{{ __('Delete') }}</button>
+                  </form>
+                </figure>
+              </div>
+            @endforeach
+          </div>
+        </div>
+      @endif
+    </div>
+
     {{-- Sections --}}
     @if($sections->isNotEmpty())
       <div class="card mb-4">
@@ -475,6 +568,11 @@
 
   @push('js')
   <script{!! \Illuminate\Support\Facades\Vite::useCspNonce() ? ' nonce="'.\Illuminate\Support\Facades\Vite::cspNonce().'"' : '' !!}>
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+      f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) { e.preventDefault(); } });
+    });
+  });
   document.addEventListener('DOMContentLoaded', function () {
     var modalEl = document.getElementById('exhibitionStatusModal');
     if (!modalEl || typeof bootstrap === 'undefined') { return; }

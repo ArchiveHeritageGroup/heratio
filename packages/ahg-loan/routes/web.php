@@ -28,4 +28,5 @@ Route::middleware(['auth', 'staff'])->group(function () { // loans: staff only (
     Route::post('/loan/{id}/extend', [LoanController::class, 'extend'])->name('loan.extend')->middleware('acl:update');
     Route::post('/loan/{id}/return', [LoanController::class, 'returnLoan'])->name('loan.return')->middleware('acl:update');
     Route::post('/loan/{id}/upload-document', [LoanController::class, 'uploadDocument'])->name('loan.upload-document')->middleware('acl:create');
+    Route::get('/loan/{id}/document/{documentId}', [LoanController::class, 'downloadDocument'])->where(['id' => '[0-9]+', 'documentId' => '[0-9]+'])->name('loan.document')->middleware('acl:read');
 });

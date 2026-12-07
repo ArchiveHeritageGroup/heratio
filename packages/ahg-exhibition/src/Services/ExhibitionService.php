@@ -76,7 +76,7 @@ class ExhibitionService
             $query->where('exhibition_type', $filters['exhibition_type']);
         }
         if (! empty($filters['year'])) {
-            $query->whereYear('start_date', $filters['year']);
+            $query->whereYear('opening_date', (int) $filters['year']);
         }
         if (! empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
@@ -289,7 +289,7 @@ class ExhibitionService
         $upcomingExhibitions = DB::table('exhibition')
             ->where('opening_date', '>', $today)
             ->count();
-        $totalObjectsOnDisplay = DB::table('exhibition_object as eo')
+        $totalObjectsOnDisplay = ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object as eo'), 'eo')
             ->join('exhibition as e', 'eo.exhibition_id', '=', 'e.id')
             ->whereIn('e.status', ['open', 'active', 'on_display'])
             ->count();
@@ -322,7 +322,7 @@ class ExhibitionService
         $today = now()->toDateString();
 
         $rows = DB::table('exhibition as e')
-            ->leftJoin('exhibition_object as eo', 'eo.exhibition_id', '=', 'e.id')
+            ->leftJoin('exhibition_object as eo', ExhibitionPlacements::joinCurrent('eo', 'e.id'))
             ->where('e.opening_date', '<=', $today)
             ->where(function ($q) use ($today) {
                 $q->whereNull('e.closing_date')->orWhere('e.closing_date', '>=', $today);
@@ -460,7 +460,7 @@ class ExhibitionService
     {
         $objectStatuses = $this->getObjectStatuses();
 
-        $rows = DB::table('exhibition_object as eo')
+        $rows = ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object as eo'), 'eo')
             ->leftJoin('information_object as io', 'io.id', '=', 'eo.information_object_id')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'eo.information_object_id', $this->culture))
             ->leftJoin('exhibition_section as es', 'es.id', '=', 'eo.section_id')
@@ -511,7 +511,7 @@ class ExhibitionService
         return DB::table('exhibition_section')
             ->where('exhibition_id', $exhibitionId)
             ->select('exhibition_section.*')
-            ->selectSub(DB::table('exhibition_object')
+            ->selectSub(ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object'))
                 ->whereColumn('exhibition_object.section_id', 'exhibition_section.id')
                 ->selectRaw('COUNT(*)'),
             'object_count'
@@ -570,7 +570,7 @@ class ExhibitionService
     /** Counts and totals for one exhibition's page. */
     public function getExhibitionStatistics(int $exhibitionId, ?\Illuminate\Support\Collection $checklists = null): array
     {
-        $byStatus = DB::table('exhibition_object')
+        $byStatus = ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object'))
             ->where('exhibition_id', $exhibitionId)
             ->select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')
@@ -586,7 +586,7 @@ class ExhibitionService
             'storyline_count' => DB::table('exhibition_storyline')->where('exhibition_id', $exhibitionId)->count(),
             'event_count' => DB::table('exhibition_event')->where('exhibition_id', $exhibitionId)
                 ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'canceled'))->count(),
-            'total_insurance_value' => (float) DB::table('exhibition_object')
+            'total_insurance_value' => (float) ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object'))
                 ->where('exhibition_id', $exhibitionId)->sum('insurance_value'),
             'checklist_progress' => $checklists->pluck('progress', 'checklist_type')->all(),
         ];
@@ -598,7 +598,7 @@ class ExhibitionService
      */
     public function generateObjectList(int $exhibitionId): \Illuminate\Support\Collection
     {
-        return DB::table('exhibition_object as eo')
+        return ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object as eo'), 'eo')
             ->leftJoin('exhibition_section as es', 'es.id', '=', 'eo.section_id')
             ->leftJoin('information_object as io', 'io.id', '=', 'eo.information_object_id')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $this->culture))
@@ -792,7 +792,7 @@ class ExhibitionService
      */
     public function searchObjects(int $exhibitionId, string $query, int $limit = 20): array
     {
-        $existing = DB::table('exhibition_object')
+        $existing = ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object'))
             ->where('exhibition_id', $exhibitionId)
             ->pluck('information_object_id')
             ->all();
@@ -823,7 +823,7 @@ class ExhibitionService
     public function addObject(int $exhibitionId, int $objectId, array $data): int
     {
         $sectionId = $data['section_id'] ?? null;
-        $order = ((int) DB::table('exhibition_object')
+        $order = ((int) ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object'))
             ->where('exhibition_id', $exhibitionId)
             ->where('section_id', $sectionId)
             ->max('sequence_order')) + 1;
@@ -847,9 +847,9 @@ class ExhibitionService
     public function updateObject(int $exhibitionId, int $exhibitionObjectId, array $data): void
     {
         $data['updated_at'] = now();
-        unset($data['id'], $data['exhibition_id'], $data['information_object_id'], $data['created_at'], $data['status']);
+        unset($data['id'], $data['exhibition_id'], $data['information_object_id'], $data['created_at'], $data['status'], $data['withdrawn_at'], $data['withdrawn_by']);
 
-        DB::table('exhibition_object')
+        ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object'))
             ->where('id', $exhibitionObjectId)
             ->where('exhibition_id', $exhibitionId)
             ->update($data);
@@ -862,7 +862,7 @@ class ExhibitionService
      */
     public function updateObjectStatus(int $exhibitionId, int $exhibitionObjectId, string $status, ?int $userId, ?string $notes = null): void
     {
-        $row = DB::table('exhibition_object')
+        $row = ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object'))
             ->where('id', $exhibitionObjectId)
             ->where('exhibition_id', $exhibitionId)
             ->first(['status', 'installation_notes']);
@@ -886,12 +886,10 @@ class ExhibitionService
         DB::table('exhibition_object')->where('id', $exhibitionObjectId)->update($update);
     }
 
-    public function removeObject(int $exhibitionId, int $exhibitionObjectId): bool
+    /** Take an object out of the exhibition; the row is kept as history (see ExhibitionPlacements). */
+    public function removeObject(int $exhibitionId, int $exhibitionObjectId, ?int $userId = null): bool
     {
-        return DB::table('exhibition_object')
-            ->where('id', $exhibitionObjectId)
-            ->where('exhibition_id', $exhibitionId)
-            ->delete() > 0;
+        return ExhibitionPlacements::withdraw($exhibitionId, $exhibitionObjectId, $userId);
     }
 
     /** @param array<int,array{id:int,sequence_order:int}> $order */

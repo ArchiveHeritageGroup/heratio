@@ -300,6 +300,17 @@ Track where the artwork has been displayed:
 
 ---
 
+### Exhibitions, Loans and Valuations on the Artwork Page
+
+The free-text *Exhibition history* field above is for shows recorded by hand, such as exhibitions before the artwork came into the collection. Exhibitions run in Heratio fill themselves in: when an artwork is added to an exhibition, its page shows an **Exhibited in** panel with the exhibition title, dates, venue and status. Taking the artwork out of an exhibition keeps that line, marked as removed, so the history is never lost.
+
+Staff also see two more panels on the artwork page:
+
+- **Loans** - every loan the artwork is part of, in or out, with the loan number (a link to the loan), the partner institution, the dates and the status.
+- **Valuations** - the current value with its date and appraiser, earlier valuations below it, and an **Add valuation** button that opens the valuation form for this artwork.
+
+Public visitors do not see loans or valuations, and they only see exhibitions that have opened.
+
 ## Prints and Editions
 
 For multiples (prints, photographs, sculptures):

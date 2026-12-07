@@ -77,12 +77,17 @@ export function writeNarration(name: string, displayName?: string): void {
     JSON.stringify({ name, displayName: displayName || name, cues: _cues }, null, 2));
 }
 
-export const HERATIO_URL = process.env.HERATIO_URL || 'https://heratio.theahg.co.za';
-export const EMAIL = process.env.TEST_ADMIN_EMAIL || 'johan@theahg.co.za';
-export const PASSWORD = process.env.TEST_ADMIN_PASSWORD || 'Skukuza@246';
+// No default target: a default pointed demos that create and delete records at production.
+export const HERATIO_URL = (process.env.HERATIO_URL || '').replace(/\/+$/, '');
+if (!HERATIO_URL) {
+  throw new Error('Set HERATIO_URL to a disposable instance for the demo walkthroughs.');
+}
+export const EMAIL = process.env.TEST_ADMIN_EMAIL || '';
+// No default login: credentials come from the environment only, never the repo.
+export const PASSWORD = process.env.TEST_ADMIN_PASSWORD || '';
 
 /** True when the target is the live production host (guard destructive demos). */
-export const isProd = /\/\/heratio\.theahg\.co\.za/i.test(HERATIO_URL);
+export const isProd = /\/\/(www\.)?heratio\.(org|theahg\.co\.za)/i.test(HERATIO_URL);
 
 /**
  * Log in as an administrator. The login page carries several forms (clipboard /
@@ -90,6 +95,9 @@ export const isProd = /\/\/heratio\.theahg\.co\.za/i.test(HERATIO_URL);
  * the login form by pressing Enter in the password field instead.
  */
 export async function login(page: Page): Promise<void> {
+  if (!EMAIL || !PASSWORD) {
+    throw new Error('Set TEST_ADMIN_EMAIL and TEST_ADMIN_PASSWORD for the demo login.');
+  }
   await page.goto(`${HERATIO_URL}/login`);
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);

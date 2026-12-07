@@ -22,11 +22,11 @@ To create a new condition report:
 |-------|------|-------------|
 | Date of Assessment | Date picker | When the assessment was performed |
 | Assessed By | Dropdown | Staff member performing the assessment |
-| Overall Condition | Dropdown | Excellent, Good, Fair, Poor, Unacceptable |
+| Overall Condition | Dropdown | From the Dropdown Manager list "Condition rating" (by default Excellent, Good, Fair, Poor, Critical) |
 | Completeness | Dropdown | Complete, Substantially Complete, Fragmentary |
 | Conservation Priority | Dropdown | Urgent, High, Medium, Low, None |
 | Description of Condition | Textarea | Detailed free-text description of current condition |
-| Damage Types | Multi-select | Tears, Foxing, Fading, Water Damage, Mould, Insect Damage, Abrasion, Corrosion, Staining, Brittleness, Warping, Cracking, Losses, Flaking, Discolouration |
+| Damage Types | Dropdown per damage row | From the Dropdown Manager list "Damage Type" (abrasion, crack, tear, stain, foxing, fading, flaking and others) |
 | Structural Integrity | Dropdown | Stable, Vulnerable, Fragile, Actively Deteriorating |
 | Storage Requirements | Textarea | Special storage or handling requirements |
 | Treatment Recommendations | Textarea | Recommended conservation treatments |
@@ -35,6 +35,37 @@ To create a new condition report:
 | Insurance Value | Decimal | Current insurance valuation |
 | Currency | Dropdown | ZAR, USD, GBP, EUR, etc. |
 | Notes | Textarea | Additional observations |
+
+### Ratings and damage types come from the Dropdown Manager
+
+The overall rating and the damage types on the report form are the lists
+"Condition rating" and "Damage Type" in **Admin → Dropdown Manager**, the same
+lists the condition checks and the risk dashboard use. Add or rename a value
+there and the form follows. The form saves the short code (for example
+`critical`), not the label.
+
+Reports saved before this change keep their values. A report that holds an older
+value, such as the rating "Unacceptable" or the damage type "Insect Damage",
+still shows it by name.
+
+---
+
+## Condition Checks pages
+
+Condition checks (the museum condition-check records, including those synced
+from ConAss) have their own pages. They are linked from **Admin → Condition**,
+the risk page and the reports dashboard.
+
+| Page | Address | What it shows |
+|------|---------|---------------|
+| Check | `/condition/{id}/view` | Everything recorded on the check: reference, date, reason, who checked it, overall condition, notes, recommendations, template answers and its photos |
+| Printable report | `/condition/export/{id}` | The same check laid out for printing, with its photos. Use **Print** (or save as PDF from the print dialogue) |
+| All checks | `/condition/list` | Every check, newest first, with a filter on overall condition. Administrators only |
+| Checks for a record | `/condition/check/{record}` | Every check on one record, with the latest one at the top |
+| Templates | `/condition/templates` | The assessment templates, with how many sections and fields each has |
+| One template | `/condition/template/{id}` | A template's sections and the fields an assessor fills in, with their choices |
+
+Checks that came from ConAss are shown to administrators and editors only.
 
 ---
 
@@ -48,6 +79,12 @@ Photos are a critical part of condition documentation. Upload photos directly in
 2. Select one or more image files (JPEG, PNG, TIFF supported)
 3. Photos are stored in `uploads/condition_photos/` under the Heratio storage path
 4. Each photo is associated with the specific condition report
+
+**Photos on a condition check.** The photo form on a condition check's page
+(`/condition/check/{id}/photos`) files the photo against that check. (Before
+December 2026 it could attach the photo to an unrelated condition report that
+happened to have the same number.) Checks that came from ConAss take no uploads
+here: their photos are added in ConAss and synced.
 
 **Who can see condition photos.** Condition photos can show damage, hazards and where objects are kept, so they are never public. A photo opens only for a signed-in user who may read the record its report or check is about. Staff see the photos of draft records; other users see only those of published, unrestricted records. A photo that is not linked to any record opens for staff only. Anyone else, including a visitor who has the photo's address, is refused.
 

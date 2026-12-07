@@ -110,7 +110,7 @@
           </button>
         @endif
 
-        @if($loan->status === 'return_requested')
+        @if(in_array($loan->status, \AhgLoan\Services\LoanService::RETURNABLE_STATUSES, true))
           <button type="button" class="btn btn-sm atom-btn-white" data-bs-toggle="modal" data-bs-target="#returnModal">
             <i class="fas fa-undo me-1"></i>{{ __('Record Return') }}
           </button>
@@ -439,7 +439,7 @@
                 <tr>
                   <td>
                     @if($doc->file_path)
-                      <a href="{{ url('/uploads/' . $doc->file_path) }}" target="_blank" title="Download {{ $doc->file_name }}">
+                      <a href="{{ route('loan.document', [$loan->id, $doc->id]) }}" title="{{ __('Download') }} {{ $doc->file_name }}">
                         <i class="fas fa-file me-1"></i>{{ $doc->file_name }}
                       </a>
                     @else

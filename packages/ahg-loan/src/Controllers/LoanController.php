@@ -64,7 +64,7 @@ class LoanController extends Controller
         $loans = $this->service->browse($params);
 
         // Statistics for sidebar
-        $activeStatuses = ['on_loan', 'dispatched', 'in_transit', 'received'];
+        $activeStatuses = LoanService::ACTIVE_STATUSES;
         $stats = [
             'total' => DB::table('ahg_loan')->count(),
             'active_out' => DB::table('ahg_loan')->where('loan_type', 'out')->whereIn('status', $activeStatuses)->count(),
@@ -424,15 +424,20 @@ class LoanController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $this->service->recordReturn(
+        $ok = $this->service->recordReturn(
             $id,
             $request->input('return_date'),
             $request->input('notes'),
             auth()->id()
         );
 
+        if (! $ok) {
+            return redirect()->route('loan.show', $id)
+                ->with('error', __('A return can only be recorded for a loan that has been dispatched, received or is on loan.'));
+        }
+
         return redirect()->route('loan.show', $id)
-            ->with('success', __('Loan return recorded.'));
+            ->with('success', __('Loan return recorded. Status is now: returned.'));
     }
 
     /**
@@ -471,8 +476,28 @@ class LoanController extends Controller
         return response()->json(['results' => $results]);
     }
 
-    public function dashboard()
+    public function dashboard(Request $request)
     {
-        return view('ahg-loan::loan-dashboard', ['activeCount' => 0, 'overdueCount' => 0, 'returningCount' => 0, 'completedCount' => 0]);
+        $sector = $request->input('sector') ?: null;
+
+        return view('ahg-loan::loan-dashboard', $this->service->dashboardCounts($sector) + ['sector' => $sector]);
+    }
+
+    /**
+     * Download a loan document through the loan's own access check (staff and
+     * acl:read on the route), never as a public uploads URL.
+     */
+    public function downloadDocument(int $id, int $documentId)
+    {
+        $file = $this->service->documentFile($id, $documentId);
+        if ($file === null) {
+            abort(404);
+        }
+
+        return response()->download($file['path'], $file['name'], [
+            'Content-Type' => $file['mime'],
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 }

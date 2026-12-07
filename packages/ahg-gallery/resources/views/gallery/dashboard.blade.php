@@ -63,6 +63,37 @@
       </div>
     </div></div>
   </div>
+  @isset($valueByCurrency)
+  <div class="col-md-6 mb-3">
+    <div class="card border-warning h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h6 class="card-title mb-1">{{ __('Total current valuation') }}</h6>
+          @forelse($valueByCurrency ?? [] as $cur => $amount)
+            <h3 class="mb-0" data-total-value="{{ $cur }}">{{ $cur }} {{ number_format((float) $amount, 2) }}</h3>
+          @empty
+            <h3 class="mb-0 text-muted">{{ __('No valuations yet') }}</h3>
+          @endforelse
+          <small class="text-muted">{{ __('Last valuation') }}: <span data-last-valuation>{{ $lastValuationDate ?? __('none') }}</span></small>
+        </div>
+        <i class="fas fa-coins fa-2x opacity-50"></i>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-md-6 mb-3">
+    <div class="card border-danger h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h6 class="card-title mb-1">{{ __('Valuation check') }}</h6>
+          <div><strong data-never-valued>{{ number_format($neverValued ?? 0) }}</strong> {{ __('artworks never valued') }}</div>
+          <div><strong data-stale-valuations>{{ number_format($staleValuations ?? 0) }}</strong> {{ __('valued more than :n years ago', ['n' => $revaluationYears ?? 5]) }}</div>
+          <a href="{{ route('gallery.valuations') }}" class="small">{{ __('View valuations') }}</a>
+        </div>
+        <i class="fas fa-exclamation-triangle fa-2x opacity-50"></i>
+      </div>
+    </div></div>
+  </div>
+  @endisset
 </div>
 
 <div class="row">
@@ -91,11 +122,13 @@
           <i class="fas fa-user me-2"></i>{{ __('Artists') }}
         </a>
         <a href="{{ route('gallery.loans') }}" class="btn btn-outline-info w-100 mb-2">
-          <i class="fas fa-exchange-alt me-2"></i>{{ __('Loans') }}
+          <i class="fas fa-exchange-alt me-2"></i>{{ __('Loans (loan module, gallery)') }}
         </a>
+        @isset($valueByCurrency)
         <a href="{{ route('gallery.valuations') }}" class="btn btn-outline-info w-100 mb-2">
           <i class="fas fa-coins me-2"></i>{{ __('Valuations') }}
         </a>
+        @endisset
         <a href="{{ route('gallery.venues') }}" class="btn btn-outline-info w-100">
           <i class="fas fa-building me-2"></i>{{ __('Venues') }}
         </a>
@@ -144,7 +177,7 @@
                     @endif
                   </td>
                   <td>{{ $item->creator_identity ?? '-' }}</td>
-                  <td>{{ $item->created_at ?? '' }}</td>
+                  <td>{{ $item->created_at ? \Carbon\Carbon::parse($item->created_at)->format('Y-m-d') : '' }}</td>
                   <td class="text-center">
                     @if(!empty($item->digital_object_id))
                       <i class="fas fa-check-circle text-success"></i>

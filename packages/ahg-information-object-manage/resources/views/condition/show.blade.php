@@ -3,7 +3,8 @@
 @section('body-class', 'condition show')
 
 @php
-  $photoTypes = [
+  // Photo types from the Dropdown Manager (condition_photo_type), passed in.
+  $photoTypes = $labels['photoTypes'] ?? [
       'overall' => 'Overall View',
       'detail'  => 'Detail',
       'damage'  => 'Damage',
@@ -11,6 +12,10 @@
       'after'   => 'After Treatment',
       'other'   => 'Other',
   ];
+  $reportService = $labels['service'] ?? null;
+  // Where the upload form posts: a report's own photo route, or the check's.
+  // Null when this page takes no uploads (a ConAss check).
+  $uploadUrl = $uploadUrl ?? null;
   $assessor = $report->assessor_user_id
       ? (\Illuminate\Support\Facades\DB::table('user')->where('id', $report->assessor_user_id)->value('username') ?? 'User #' . $report->assessor_user_id)
       : '-';
@@ -28,7 +33,7 @@
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ route('informationobject.show', $io->slug) }}">{{ $io->title ?? '' }}</a></li>
       <li class="breadcrumb-item"><a href="{{ route('io.condition', $io->slug) }}">{{ __('Condition') }}</a></li>
-      <li class="breadcrumb-item active">{{ __('Report #:id', ['id' => $report->id]) }}</li>
+      <li class="breadcrumb-item active">{{ ($report->source ?? null) === 'spectrum' ? __('Check #:id', ['id' => $report->id]) : __('Report #:id', ['id' => $report->id]) }}</li>
     </ol>
   </nav>
 
@@ -52,7 +57,7 @@
         </div>
         <div class="col-md-3">
           <strong>{{ __('Overall Rating') }}</strong>
-          <p class="mb-0"><span class="badge bg-{{ $ratingColor }} fs-6">{{ ucfirst($report->overall_rating ?? '-') }}</span></p>
+          <p class="mb-0"><span class="badge bg-{{ $ratingColor }} fs-6">{{ $reportService ? $reportService->ratingLabel($report->overall_rating ?? null) : ucfirst($report->overall_rating ?? '-') }}</span></p>
         </div>
         <div class="col-md-3">
           <strong>{{ __('Context') }}</strong>
@@ -124,7 +129,7 @@
             <tbody>
               @foreach($damages as $dmg)
                 <tr>
-                  <td>{{ $dmg->damage_type ?? '-' }}</td>
+                  <td>{{ $reportService ? $reportService->damageTypeLabel($dmg->damage_type ?? null) : ($dmg->damage_type ?? '-') }}</td>
                   <td>{{ $dmg->location ?? '-' }}</td>
                   <td>
                     @php $sevColor = ['minor'=>'info','moderate'=>'warning','severe'=>'danger','critical'=>'dark'][$dmg->severity ?? ''] ?? 'secondary'; @endphp
@@ -150,10 +155,10 @@
     <div class="card-body">
 
       {{-- Upload form --}}
-      @auth
+      @if(auth()->check() && $uploadUrl)
         <div class="border rounded p-3 mb-4 bg-light">
           <h6><i class="fas fa-upload me-1"></i>{{ __('Upload Photo') }}</h6>
-          <form method="POST" action="{{ route('io.condition.photo.upload', $report->id) }}" enctype="multipart/form-data">
+          <form method="POST" action="{{ $uploadUrl }}" enctype="multipart/form-data">
             @csrf
             <div class="row g-2 align-items-end">
               <div class="col-md-3">
@@ -180,7 +185,7 @@
             </div>
           </form>
         </div>
-      @endauth
+      @endif
 
       {{-- Photo grid --}}
       @if($photos->count())

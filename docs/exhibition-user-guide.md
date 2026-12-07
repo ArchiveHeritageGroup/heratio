@@ -303,6 +303,20 @@ Track objects through the exhibition process:
 
 ---
 
+### Removing an Object
+
+On the **Objects** page, the red cross next to an object takes it out of the exhibition. It disappears from the object list, the counts, the printed list and the CSV, and any storyline stops at that object are deleted.
+
+Heratio does not forget that the object was there, though. The placement is kept as history, so the object's own record page still shows the exhibition under **Exhibited in**, marked "Removed from this exhibition" with the date. If you change your mind, add the object again; it comes back as a new placement.
+
+This is different from setting the object's status to **Removed** or **Returned**. Those statuses describe what happened at the end of a show (taken down, sent back to the lender) and the object stays on the exhibition's list.
+
+### Where an Object's Exhibitions Show
+
+Every museum object and gallery artwork page has an **Exhibited in** panel listing the exhibitions it was placed in: the title (a link to the exhibition for signed-in users), the opening and closing dates, the venue and the exhibition status. Public visitors only see exhibitions that have opened (Open, Closing, Closed or Archived); staff also see planned exhibitions and placements that were removed.
+
+Editing a single field of a placement (for example only the status) no longer clears the other fields. Only the fields you send are changed.
+
 ## Exhibition Sections
 
 Organize your exhibition space into logical sections.
@@ -537,6 +551,17 @@ Checklists are organized by exhibition phase:
 +-------------------+-----------------------------------------------+
 ```
 
+### Starter Templates
+
+A checklist is always created from a template. Heratio ships four, so a new installation can start straight away:
+
+- **Standard Planning Checklist** - concept, audience, budget, timeline, object list, loans, venue and team.
+- **Standard Installation Checklist** - layout, mounts and cases, environment, lighting, objects, condition reports, labels, graphics, AV, security and a final walkthrough.
+- **Standard Opening Checklist** - opening event, invitations, front-of-house briefing, signage, security check and photographs.
+- **Standard Closing Checklist** - the deinstallation tasks: condition reports, packing, returning loans, removing labels and graphics, statistics, budget and a debrief.
+
+They are added automatically when Heratio is installed or updated, and only when a template with the same name is missing, so templates you already have are left alone.
+
 ### Using Checklists
 
 ```
@@ -560,6 +585,19 @@ Checklists are organized by exhibition phase:
 ```
 
 ---
+
+## Installation Images
+
+The exhibition page has an **Installation images** panel for photographs of the installed show, posters, press shots and similar.
+
+1. Open the exhibition and click **Add image** in the Installation images panel.
+2. Choose the image (JPG, PNG, GIF or WebP, up to 25 MB).
+3. Pick its **Use**: Installation view, Documentation, Promotional, Press, Catalogue or Internal only. The list comes from the Dropdown Manager (*Exhibition Media Usage*), so administrators can rename the labels.
+4. Optionally give it a title, a caption, a photo credit and the section it shows.
+5. Tick **Main image for this exhibition** to show it first.
+6. Click **Upload**.
+
+The images are stored in Heratio's own uploads folder and are only shown to signed-in users, like the rest of the exhibition pages. Use **Delete** under an image to remove it and its file.
 
 ## Object List Report
 
@@ -610,7 +648,7 @@ Generate a comprehensive list of all objects for installation planning.
 2. Use filters:
    - Status (Open, Planning, etc.)
    - Type (Temporary, Permanent, etc.)
-   - Year
+   - Year (the year the exhibition opens, for example `/exhibition?year=2027`)
    - Search by title/theme
 
 ### Extending an Exhibition

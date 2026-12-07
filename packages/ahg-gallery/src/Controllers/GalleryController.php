@@ -34,6 +34,9 @@ use AhgCore\Pagination\SimplePager;
 use AhgCore\Services\DigitalObjectService;
 use AhgCore\Services\SettingHelper;
 use AhgGallery\Services\GalleryService;
+use AhgGallery\Services\GalleryStatsService;
+use AhgGallery\Services\GalleryValuationService;
+use AhgGallery\Services\GalleryVenueService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -559,95 +562,202 @@ class GalleryController extends Controller
     }
 
     /** Gallery dashboard. */
-    public function dashboard()
+    public function dashboard(GalleryStatsService $stats)
     {
-        $totalItems = Schema::hasTable('gallery_artwork') ? DB::table('gallery_artwork')->count() : 0;
-        $itemsWithMedia = Schema::hasTable('gallery_artwork') ? DB::table('gallery_artwork')->whereNotNull('digital_object_id')->count() : 0;
-        $totalArtists = Schema::hasTable('gallery_artist') ? DB::table('gallery_artist')->count() : 0;
-        $activeLoans = Schema::hasTable('gallery_loan') ? DB::table('gallery_loan')->where('status', 'active')->count() : 0;
-        $recentItems = Schema::hasTable('gallery_artwork') ? DB::table('gallery_artwork')->orderBy('created_at', 'desc')->limit(10)->get() : collect();
-        return view('ahg-gallery::gallery.dashboard', compact('totalItems', 'itemsWithMedia', 'totalArtists', 'activeLoans', 'recentItems'));
+        return view('ahg-gallery::gallery.dashboard', $stats->dashboard(app()->getLocale(), \AhgCore\Services\MediaProtection::isStaff()));
     }
 
     /** Gallery index page. */
     public function galleryIndex() { return view('ahg-gallery::gallery.index'); }
 
-    /** Loans list. */
-    public function loans()
+    /*
+     * Gallery loans are kept in the main loan module (ahg_loan, sector
+     * "gallery"), which has incoming and outgoing loans, objects, documents
+     * and returns. The old gallery-only loan form wrote columns gallery_loan
+     * does not have and failed on every save; these addresses now lead to the
+     * loan module, filtered to the gallery.
+     */
+    public function loans(Request $request)
     {
-        $loans = Schema::hasTable('gallery_loan') ? DB::table('gallery_loan')->orderBy('created_at', 'desc')->get() : collect();
-        return view('ahg-gallery::gallery.loans', compact('loans'));
+        return redirect()->route('loan.index', ['sector' => 'gallery'] + array_filter($request->only(['type', 'status', 'search', 'overdue'])));
     }
 
     public function showLoan(int $id)
     {
-        $loan = DB::table('gallery_loan')->where('id', $id)->first();
-        if (!$loan) abort(404);
-        return view('ahg-gallery::gallery.view-loan', compact('loan'));
+        return redirect()->route('loan.show', $id);
     }
 
-    public function createLoan() { return view('ahg-gallery::gallery.create-loan'); }
-    public function storeLoan(Request $request)
+    public function createLoan(Request $request)
     {
-        $request->validate(['title' => 'required|string|max:1024']);
-        if (Schema::hasTable('gallery_loan')) {
-            $loanData = array_merge($request->only(['title','loan_type','borrower_name','start_date','end_date','insurance_value','loan_fee','conditions','notes']), ['status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
-            $newId = DB::table('gallery_loan')->insertGetId($loanData);
-            \AhgCore\Support\AuditLog::captureCreate((int) $newId, 'gallery_loan', $loanData);
+        $type = ['incoming' => 'in', 'outgoing' => 'out', 'in' => 'in', 'out' => 'out'][(string) $request->input('type')] ?? null;
+
+        return redirect()->route('loan.create', array_filter(['sector' => 'gallery', 'type' => $type, 'object_id' => $request->integer('object_id') ?: null]));
+    }
+
+    /** Valuations list, optionally for one artwork (?object_id=). */
+    public function valuations(Request $request, GalleryValuationService $valuations)
+    {
+        $objectId = $request->integer('object_id') ?: null;
+        $culture = app()->getLocale();
+
+        return view('ahg-gallery::gallery.valuations', [
+            'valuations' => $valuations->list($objectId, null, $culture),
+            'artwork' => $objectId ? $valuations->artwork($objectId, $culture) : null,
+            'typeLabels' => \AhgCore\Support\DropdownOptions::resolve('gallery_valuation_type', []),
+        ]);
+    }
+
+    public function showValuation(int $id, GalleryValuationService $valuations)
+    {
+        $rows = $valuations->list(null, $id, app()->getLocale());
+        if ($rows === []) {
+            abort(404);
         }
-        return redirect()->route('gallery.loans')->with('success', __('Loan created.'));
+
+        return view('ahg-gallery::gallery.valuations', [
+            'valuations' => $rows,
+            'artwork' => null,
+            'typeLabels' => \AhgCore\Support\DropdownOptions::resolve('gallery_valuation_type', []),
+        ]);
     }
 
-    /** Valuations list. */
-    public function valuations()
+    public function createValuation(Request $request, GalleryValuationService $valuations)
     {
-        $valuations = Schema::hasTable('gallery_valuation') ? DB::table('gallery_valuation')->orderBy('created_at', 'desc')->get() : collect();
-        return view('ahg-gallery::gallery.valuations', compact('valuations'));
+        $objectId = (int) $request->old('object_id', $request->integer('object_id'));
+
+        return $this->valuationForm($valuations, null, $objectId ?: null);
     }
 
-    public function showValuation(int $id)
+    public function editValuation(int $id, GalleryValuationService $valuations)
     {
-        $valuation = DB::table('gallery_valuation')->where('id', $id)->first();
-        if (!$valuation) abort(404);
-        return view('ahg-gallery::gallery.valuations', ['valuations' => collect([$valuation])]);
-    }
-
-    public function createValuation() { return view('ahg-gallery::gallery.create-valuation'); }
-    public function storeValuation(Request $request)
-    {
-        $request->validate(['value' => 'required|numeric']);
-        if (Schema::hasTable('gallery_valuation')) {
-            $valuationData = array_merge($request->only(['valuation_type','value','valuation_date','appraiser','notes']), ['created_at' => now(), 'updated_at' => now()]);
-            $newId = DB::table('gallery_valuation')->insertGetId($valuationData);
-            \AhgCore\Support\AuditLog::captureCreate((int) $newId, 'gallery_valuation', $valuationData);
+        $valuation = $valuations->find($id);
+        if (! $valuation) {
+            abort(404);
         }
-        return redirect()->route('gallery.valuations')->with('success', __('Valuation created.'));
+
+        return $this->valuationForm($valuations, $valuation, (int) request()->old('object_id', $valuation->object_id));
+    }
+
+    private function valuationForm(GalleryValuationService $valuations, ?object $valuation, ?int $objectId)
+    {
+        return view('ahg-gallery::gallery.create-valuation', [
+            'valuation' => $valuation,
+            'artwork' => $objectId ? $valuations->artwork($objectId, app()->getLocale()) : null,
+            'typeOptions' => \AhgCore\Support\DropdownOptions::resolve('gallery_valuation_type', []),
+            'currencyOptions' => \AhgCore\Support\DropdownOptions::resolve('gallery_valuation_currency', []),
+        ]);
+    }
+
+    public function storeValuation(Request $request, GalleryValuationService $valuations)
+    {
+        $data = $this->validateValuation($request, $valuations);
+        $valuations->save($data, $request->boolean('is_current'), null, auth()->id());
+
+        return redirect()->route('gallery.valuations', ['object_id' => $data['object_id']])->with('success', __('Valuation saved.'));
+    }
+
+    public function updateValuation(Request $request, int $id, GalleryValuationService $valuations)
+    {
+        if (! $valuations->find($id)) {
+            abort(404);
+        }
+        $data = $this->validateValuation($request, $valuations);
+        $valuations->save($data, $request->boolean('is_current'), $id, auth()->id());
+
+        return redirect()->route('gallery.valuations', ['object_id' => $data['object_id']])->with('success', __('Valuation updated.'));
+    }
+
+    public function destroyValuation(int $id, GalleryValuationService $valuations)
+    {
+        $objectId = $valuations->delete($id);
+        if ($objectId === null) {
+            abort(404);
+        }
+
+        return redirect()->route('gallery.valuations', ['object_id' => $objectId])->with('success', __('Valuation deleted.'));
+    }
+
+    /** JSON for the artwork picker on the valuation form. */
+    public function searchValuationArtworks(Request $request, GalleryValuationService $valuations)
+    {
+        $q = trim((string) $request->input('q', ''));
+
+        return response()->json(['results' => mb_strlen($q) < 2 ? [] : $valuations->searchArtworks($q, app()->getLocale())]);
+    }
+
+    private function validateValuation(Request $request, GalleryValuationService $valuations): array
+    {
+        $types = \AhgCore\Support\DropdownOptions::codes('gallery_valuation_type', []);
+        $currencies = \AhgCore\Support\DropdownOptions::codes('gallery_valuation_currency', []);
+        $data = $request->validate([
+            'object_id' => 'required|integer',
+            'valuation_type' => ['required', 'string', 'max:72', ...($types ? [\Illuminate\Validation\Rule::in($types)] : [])],
+            'value_amount' => 'required|numeric|min:0|max:999999999999.99',
+            'currency' => ['required', 'string', 'size:3', ...($currencies ? [\Illuminate\Validation\Rule::in($currencies)] : [])],
+            'valuation_date' => 'required|date',
+            'valid_until' => 'nullable|date|after_or_equal:valuation_date',
+            'appraiser_name' => 'nullable|string|max:255',
+            'appraiser_organization' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:65000',
+        ], [
+            'object_id.required' => __('Choose the artwork this valuation is for.'),
+        ]);
+        if (! $valuations->artwork((int) $data['object_id'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['object_id' => __('Choose a gallery artwork from the list.')]);
+        }
+
+        return $data;
     }
 
     /** Venues list. */
     public function venues()
     {
         $venues = Schema::hasTable('gallery_venue') ? DB::table('gallery_venue')->orderBy('name')->get() : collect();
-        return view('ahg-gallery::gallery.venues', compact('venues'));
+
+        return view('ahg-gallery::gallery.venues', ['venues' => $venues] + $this->venueOptions());
     }
 
     public function showVenue(int $id)
     {
         $venue = DB::table('gallery_venue')->where('id', $id)->first();
         if (!$venue) abort(404);
-        return view('ahg-gallery::gallery.view-venue', compact('venue'));
+
+        return view('ahg-gallery::gallery.view-venue', ['venue' => $venue] + $this->venueOptions());
     }
 
-    public function createVenue() { return view('ahg-gallery::gallery.create-venue', ['venueTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('gallery_venue_type', [])]); }
-    public function storeVenue(Request $request)
+    public function createVenue() { return view('ahg-gallery::gallery.create-venue', $this->venueOptions()); }
+
+    private function venueOptions(): array
     {
-        $request->validate(['name' => 'required|string|max:1024']);
-        if (Schema::hasTable('gallery_venue')) {
-            $venueData = array_merge($request->only(['name','venue_type','address','city','country','contact_person','email','notes']), ['created_at' => now(), 'updated_at' => now()]);
-            $newId = DB::table('gallery_venue')->insertGetId($venueData);
-            \AhgCore\Support\AuditLog::captureCreate((int) $newId, 'gallery_venue', $venueData);
-        }
-        return redirect()->route('gallery.venues')->with('success', __('Venue created.'));
+        return [
+            'venueTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('gallery_venue_type', []),
+            'securityLevelOptions' => \AhgCore\Support\DropdownOptions::resolve('gallery_venue_security_level', []),
+        ];
+    }
+
+    public function storeVenue(Request $request, GalleryVenueService $venues)
+    {
+        $types = \AhgCore\Support\DropdownOptions::codes('gallery_venue_type', []);
+        $levels = \AhgCore\Support\DropdownOptions::codes('gallery_venue_security_level', []);
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'venue_type' => ['nullable', 'string', 'max:50', ...($types ? [\Illuminate\Validation\Rule::in($types)] : [])],
+            'description' => 'nullable|string|max:65000',
+            'address' => 'nullable|string|max:65000',
+            'total_area_sqm' => 'nullable|numeric|min:0|max:99999999.99',
+            'max_capacity' => 'nullable|integer|min:0',
+            'climate_controlled' => 'nullable|boolean',
+            'security_level' => ['nullable', 'string', 'max:50', ...($levels ? [\Illuminate\Validation\Rule::in($levels)] : [])],
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:50',
+            'is_active' => 'nullable|boolean',
+        ]);
+        $data['climate_controlled'] = $request->boolean('climate_controlled');
+        $data['is_active'] = $request->boolean('is_active');
+        $id = $venues->create($data);
+
+        return redirect()->route('gallery.venues.show', $id)->with('success', __('Venue created.'));
     }
 
     /** Facility Report. */
@@ -659,55 +769,40 @@ class GalleryController extends Controller
     }
 
     /** Gallery Reports */
-    public function reportsIndex()
+    public function reportsIndex(GalleryStatsService $stats)
     {
-        $stats = [
-            'exhibitions' => ['total' => 0, 'open' => 0, 'planning' => 0, 'upcoming' => 0],
-            'artists' => ['total' => 0, 'represented' => 0, 'active' => 0],
-            'loans' => ['total' => 0, 'active' => 0, 'incoming' => 0, 'outgoing' => 0, 'pending' => 0],
-            'valuations' => ['total' => 0, 'current' => 0, 'totalValue' => 0, 'expiringSoon' => 0],
-        ];
-        try {
-            if (Schema::hasTable('gallery_exhibition')) {
-                $stats['exhibitions']['total'] = DB::table('gallery_exhibition')->count();
-                $stats['exhibitions']['open'] = DB::table('gallery_exhibition')->where('status', 'open')->count();
-                $stats['exhibitions']['planning'] = DB::table('gallery_exhibition')->where('status', 'planning')->count();
-                $stats['exhibitions']['upcoming'] = DB::table('gallery_exhibition')
-                    ->where('start_date', '>', now())->count();
-            }
-            if (Schema::hasTable('gallery_artist')) {
-                $stats['artists']['total'] = DB::table('gallery_artist')->count();
-                $stats['artists']['represented'] = DB::table('gallery_artist')->where('is_represented', 1)->count();
-                $stats['artists']['active'] = DB::table('gallery_artist')->where('is_active', 1)->count();
-            }
-            if (Schema::hasTable('gallery_loan')) {
-                $stats['loans']['total'] = DB::table('gallery_loan')->count();
-                $stats['loans']['active'] = DB::table('gallery_loan')->where('status', 'active')->count();
-                $stats['loans']['incoming'] = DB::table('gallery_loan')->where('direction', 'incoming')->count();
-                $stats['loans']['outgoing'] = DB::table('gallery_loan')->where('direction', 'outgoing')->count();
-                $stats['loans']['pending'] = DB::table('gallery_loan')->where('status', 'pending')->count();
-            }
-            if (Schema::hasTable('gallery_valuation')) {
-                $stats['valuations']['total'] = DB::table('gallery_valuation')->count();
-                $stats['valuations']['current'] = DB::table('gallery_valuation')->where('is_current', 1)->count();
-                $stats['valuations']['totalValue'] = (float) DB::table('gallery_valuation')->where('is_current', 1)->sum('value');
-                $stats['valuations']['expiringSoon'] = DB::table('gallery_valuation')
-                    ->where('is_current', 1)
-                    ->where('expiry_date', '<=', now()->addDays(90))
-                    ->where('expiry_date', '>', now())
-                    ->count();
-            }
-        } catch (\Throwable $e) {
-            // Tables may have different column names - keep defaults
-        }
-        return view('ahg-gallery::galleryReports.index', compact('stats'));
+        return view('ahg-gallery::galleryReports.index', ['stats' => $stats->reports(\AhgCore\Services\MediaProtection::isStaff())]);
     }
 
-    public function reportsExhibitions() { $items = Schema::hasTable('gallery_exhibition') ? DB::table('gallery_exhibition')->orderBy('created_at', 'desc')->get() : collect(); return view('ahg-gallery::galleryReports.exhibitions', compact('items')); }
+    public function reportsExhibitions(Request $request, GalleryStatsService $stats)
+    {
+        $status = (string) $request->input('status', '');
+
+        return view('ahg-gallery::galleryReports.exhibitions', [
+            'items' => $stats->exhibitions($status !== '' ? $status : null),
+            'statusOptions' => \AhgCore\Support\DropdownOptions::resolve('exhibition_status', []),
+        ]);
+    }
+
     public function reportsFacilityReports() { $items = Schema::hasTable('gallery_facility_report') ? DB::table('gallery_facility_report')->orderBy('created_at', 'desc')->get() : collect(); return view('ahg-gallery::galleryReports.facility-reports', compact('items')); }
-    public function reportsLoans() { $items = Schema::hasTable('gallery_loan') ? DB::table('gallery_loan')->orderBy('created_at', 'desc')->get() : collect(); return view('ahg-gallery::galleryReports.loans', compact('items')); }
+
+    public function reportsLoans(GalleryStatsService $stats)
+    {
+        return view('ahg-gallery::galleryReports.loans', ['items' => $stats->loans()]);
+    }
+
     public function reportsSpaces() { $items = Schema::hasTable('gallery_space') ? DB::table('gallery_space')->orderBy('name')->get() : collect(); return view('ahg-gallery::galleryReports.spaces', compact('items')); }
-    public function reportsValuations() { $items = Schema::hasTable('gallery_valuation') ? DB::table('gallery_valuation')->orderBy('created_at', 'desc')->get() : collect(); return view('ahg-gallery::galleryReports.valuations', compact('items')); }
+
+    public function reportsValuations(GalleryValuationService $valuations, GalleryStatsService $stats)
+    {
+        $items = array_values(array_filter($valuations->list(null, null, app()->getLocale()), fn ($v) => $v->artwork_slug !== null));
+
+        return view('ahg-gallery::galleryReports.valuations', [
+            'items' => $items,
+            'summary' => $stats->valuationSummary(),
+            'typeLabels' => \AhgCore\Support\DropdownOptions::resolve('gallery_valuation_type', []),
+        ]);
+    }
 
     /**
      * Store a new gallery artist.

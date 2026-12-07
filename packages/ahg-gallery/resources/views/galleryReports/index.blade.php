@@ -15,7 +15,7 @@
   <ul class="list-unstyled">
     <li><a href="{{ route('gallery-reports.exhibitions') }}"><i class="fas fa-images me-2"></i>{{ __('Exhibitions') }}</a></li>
     <li><a href="{{ route('gallery-reports.loans') }}"><i class="fas fa-exchange-alt me-2"></i>{{ __('Loans') }}</a></li>
-    <li><a href="{{ route('gallery-reports.valuations') }}"><i class="fas fa-coins me-2"></i>{{ __('Valuations') }}</a></li>
+    @if(isset($stats['valuations']))<li><a href="{{ route('gallery-reports.valuations') }}"><i class="fas fa-coins me-2"></i>{{ __('Valuations') }}</a></li>@endif
     <li><a href="{{ route('gallery-reports.facility-reports') }}"><i class="fas fa-building me-2"></i>{{ __('Facility Reports') }}</a></li>
     <li><a href="{{ route('gallery-reports.spaces') }}"><i class="fas fa-th-large me-2"></i>{{ __('Spaces') }}</a></li>
   </ul>
@@ -117,6 +117,7 @@
           </div>
           @endif
           <div class="text-end mt-3">
+            <a href="{{ route('loan.index', ['sector' => 'gallery']) }}" class="btn btn-sm btn-outline-secondary">{{ __('Open loans') }}</a>
             <a href="{{ route('gallery-reports.loans') }}" class="btn btn-sm btn-outline-info">{{ __('View Report') }}</a>
           </div>
         </div>
@@ -124,7 +125,8 @@
     </div>
   </div>
 
-  {{-- Valuations Row --}}
+  {{-- Valuations Row: staff only (the controller leaves the figures out for others) --}}
+  @if(isset($stats['valuations']))
   <div class="row mb-4">
     <div class="col-12">
       <div class="card">
@@ -142,12 +144,17 @@
               <small class="text-muted">{{ __('Current') }}</small>
             </div>
             <div class="col-md-3">
-              <h3>R {{ number_format($stats['valuations']['totalValue'] ?? $stats['valuations']['total_value'] ?? 0, 2) }}</h3>
-              <small class="text-muted">{{ __('Total Value') }}</small>
+              @forelse($stats['valuations']['valueByCurrency'] ?? [] as $cur => $amount)
+                <h3 data-total-value="{{ $cur }}">{{ $cur }} {{ number_format((float) $amount, 2) }}</h3>
+              @empty
+                <h3>0.00</h3>
+              @endforelse
+              <small class="text-muted">{{ __('Total Value') }} ({{ __('current valuations') }})</small>
+              @if(!empty($stats['valuations']['lastValuationDate']))<br><small class="text-muted">{{ __('Last valuation') }}: {{ $stats['valuations']['lastValuationDate'] }}</small>@endif
             </div>
             <div class="col-md-3">
-              @if(($stats['valuations']['expiringSoon'] ?? $stats['valuations']['expiring_soon'] ?? 0) > 0)
-              <h3 class="text-danger">{{ number_format($stats['valuations']['expiringSoon'] ?? $stats['valuations']['expiring_soon'] ?? 0) }}</h3>
+              @if(($stats['valuations']['expiringSoon'] ?? 0) > 0)
+              <h3 class="text-danger">{{ number_format($stats['valuations']['expiringSoon'] ?? 0) }}</h3>
               <small class="text-danger">{{ __('Expiring Soon') }}</small>
               @else
               <h3 class="text-success">0</h3>
@@ -162,5 +169,6 @@
       </div>
     </div>
   </div>
+  @endif
 </div>
 @endsection

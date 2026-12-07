@@ -131,19 +131,26 @@ class ConditionController extends Controller
             abort(404);
         }
 
+        // Codes from the lists the form offers (ratings and damage types from
+        // the Dropdown Manager), so a report stores the same codes as the rest
+        // of the system.
         $validated = $request->validate([
             'assessment_date'     => 'required|date',
-            'overall_rating'      => 'required|string|max:47',
-            'context'             => 'nullable|string|max:121',
+            'overall_rating'      => ['required', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getRatingOptions())))],
+            'context'             => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getContextOptions())))],
             'summary'             => 'nullable|string',
             'recommendations'     => 'nullable|string',
-            'priority'            => 'nullable|string|max:32',
+            'priority'            => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getPriorityOptions())))],
             'next_check_date'     => 'nullable|date',
             'environmental_notes' => 'nullable|string',
             'handling_notes'      => 'nullable|string',
             'display_notes'       => 'nullable|string',
             'storage_notes'       => 'nullable|string',
+            'damage_type'         => 'nullable|array',
+            'damage_type.*'       => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getDamageTypeOptions())))],
+            'damage_severity.*'   => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getSeverityOptions())))],
         ]);
+        unset($validated['damage_type'], $validated['damage_severity']);
 
         $validated['information_object_id'] = $io->id;
         $validated['assessor_user_id'] = auth()->id();
@@ -213,11 +220,26 @@ class ConditionController extends Controller
         $damages = $this->service->getDamages($id);
 
         return view('ahg-io-manage::condition.show', [
-            'io'      => $io,
-            'report'  => $report,
-            'photos'  => $photos,
-            'damages' => $damages,
+            'io'         => $io,
+            'report'     => $report,
+            'photos'     => $photos,
+            'damages'    => $damages,
+            'labels'     => $this->labels(),
+            'uploadUrl'  => route('io.condition.photo.upload', $id),
         ]);
+    }
+
+    /**
+     * Display labels for the shared report/check view: rating and damage type
+     * from the Dropdown Manager (stored older codes stay readable), photo types
+     * from condition_photo_type.
+     */
+    private function labels(): array
+    {
+        return [
+            'service'    => $this->service,
+            'photoTypes' => (new \AhgCondition\Services\ConditionService())->getPhotoTypes(),
+        ];
     }
 
     /**
@@ -284,12 +306,61 @@ class ConditionController extends Controller
 
         $damages = collect();
 
+        // Photos for a check are filed against the check, never a report
+        // (the two tables number their rows separately). ConAss checks get
+        // their photos from the condition sync, so no upload there.
+        $isConass = ($check->material_type ?? null) === 'conass';
+
         return view('ahg-io-manage::condition.show', [
             'io' => $io,
             'report' => $report,
             'photos' => $mappedPhotos,
             'damages' => $damages,
+            'labels' => $this->labels(),
+            'uploadUrl' => $isConass ? null : route('io.condition.check.photo.upload', $id),
         ]);
+    }
+
+    /**
+     * Upload a photo to a condition check (spectrum_condition_check), from the
+     * check page. Uses the condition module's photo store and processing
+     * (thumbnails, size, type checks), and files the photo against the check.
+     */
+    public function uploadCheckPhoto(Request $request, int $id)
+    {
+        $check = DB::table('spectrum_condition_check')->where('id', $id)->first();
+        if (!$check || (($check->material_type ?? null) === 'conass' && !\AhgCondition\Services\ConditionService::seesConass())) {
+            abort(404);
+        }
+        if (($check->material_type ?? null) === 'conass') {
+            return redirect()->route('io.condition.spectrum.show', $id)
+                ->with('error', __('This check came from ConAss. Its photos are added in ConAss and synced.'));
+        }
+        abort_unless(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'create', (int) $check->object_id), 403);
+
+        $request->validate([
+            'photo' => 'required|image|max:10240',
+            'image_type' => 'nullable|string|max:54',
+            'caption' => 'nullable|string|max:500',
+        ]);
+
+        $file = $request->file('photo');
+        $photoId = (new \AhgCondition\Services\ConditionService())->uploadPhoto(
+            $id,
+            ['name' => $file->getClientOriginalName(), 'tmp_name' => $file->getPathname(), 'size' => $file->getSize()],
+            (string) $request->input('image_type', 'detail'),
+            (string) $request->input('caption', ''),
+            (int) auth()->id()
+        );
+
+        if (!$photoId) {
+            return redirect()->route('io.condition.spectrum.show', $id)
+                ->with('error', __('The photo could not be saved. Check that it is an image and that the repository has space.'));
+        }
+
+        DB::table('spectrum_condition_photo')->where('id', $photoId)->update(['source_type' => 'check', 'source_id' => $id]);
+
+        return redirect()->route('io.condition.spectrum.show', $id)->with('success', __('Photo uploaded.'));
     }
 
     /**
@@ -360,22 +431,22 @@ class ConditionController extends Controller
      */
     public function annotation(Request $request, int $id)
     {
-        // Check both condition_image and spectrum_condition_photo tables
-        $photo = DB::table('condition_image')->where('id', $id)->first();
-        $table = 'condition_image';
+        // All condition photos (report and check) live in
+        // spectrum_condition_photo since #1452/#1453; the old condition_image
+        // rows were copied there. Looking in condition_image first handed a
+        // leftover row with the same number the annotations of another photo.
+        $photo = DB::table('spectrum_condition_photo')->where('id', $id)->first();
 
-        if (!$photo) {
-            $photo = DB::table('spectrum_condition_photo')->where('id', $id)->first();
-            $table = 'spectrum_condition_photo';
-        }
-
-        if (!$photo) {
+        if (!$photo || (($photo->source_type ?? null) === 'conass' && !\AhgCondition\Services\ConditionService::seesConass())) {
             return response()->json(['success' => false, 'error' => 'Photo not found'], 404);
         }
 
         if ($request->isMethod('post')) {
+            if (($photo->source_type ?? null) === 'conass') {
+                return response()->json(['success' => false, 'error' => 'This photo came from ConAss. Its marks are changed in ConAss and synced.'], 409);
+            }
             $annotations = $request->input('annotations', []);
-            DB::table($table)->where('id', $id)->update([
+            DB::table('spectrum_condition_photo')->where('id', $id)->update([
                 'annotations' => json_encode($annotations),
             ]);
             return response()->json(['success' => true]);

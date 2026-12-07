@@ -25,29 +25,37 @@
         <div class="card mb-3">
           <div class="card-header">{{ __('Works') }}</div>
           <div class="card-body">
-            <label class="form-label" for="object_ids_manual">{{ __('Record id(s)') }}</label>
-            <input type="text" class="form-control" id="object_ids_manual" name="object_ids_manual"
-                   value="{{ collect($works)->pluck('id')->implode(' ') }}"
-                   placeholder="{{ __('e.g. 12345 12346') }}" aria-describedby="idsHelp">
-            <div class="form-text" id="idsHelp">{{ __('The information-object id of each work, separated by spaces or commas.') }}</div>
+            <label class="form-label" for="workSearch">{{ __('Find a work') }}</label>
+            <input type="search" class="form-control" id="workSearch" autocomplete="off"
+                   placeholder="{{ __('Type part of a title or identifier') }}" aria-describedby="workSearchHelp"
+                   role="combobox" aria-expanded="false" aria-controls="workResults">
+            <div class="form-text" id="workSearchHelp">{{ __('Pick a work from the list to add it. Add as many as you need.') }}</div>
+            <div class="list-group mt-1" id="workResults" role="listbox"></div>
 
-            @foreach($works as $w)
-              <input type="hidden" name="object_ids[]" value="{{ $w->id }}">
-            @endforeach
+            <ul class="list-group mt-3" id="worksList">
+              @foreach($works as $w)
+                <li class="list-group-item d-flex justify-content-between align-items-start" data-object-id="{{ $w->id }}">
+                  <input type="hidden" name="object_ids[]" value="{{ $w->id }}">
+                  <div>
+                    <div>{{ $w->title ?: __('(untitled)') }} @if(!$w->exists)<span class="badge bg-danger">{{ __('no such record') }}</span>@endif</div>
+                    <div class="small text-muted">{{ $w->identifier ?: '#'.$w->id }}</div>
+                  </div>
+                  <div class="text-end">
+                    <span class="availability small text-muted d-block">&nbsp;</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 remove-work">{{ __('Remove') }}</button>
+                  </div>
+                </li>
+              @endforeach
+            </ul>
+            <p class="text-muted small mt-2 mb-0 {{ empty($works) ? '' : 'd-none' }}" id="noWorks">{{ __('No works chosen yet.') }}</p>
 
-            @if(!empty($works))
-              <ul class="list-group mt-3" id="worksList">
-                @foreach($works as $w)
-                  <li class="list-group-item d-flex justify-content-between align-items-start" data-object-id="{{ $w->id }}">
-                    <div>
-                      <div>{{ $w->title ?: '(untitled)' }} @if(!$w->exists)<span class="badge bg-danger">{{ __('no such record') }}</span>@endif</div>
-                      <div class="small text-muted">#{{ $w->id }} {{ $w->identifier ? '· '.$w->identifier : '' }}</div>
-                    </div>
-                    <span class="availability small text-muted">&nbsp;</span>
-                  </li>
-                @endforeach
-              </ul>
-            @endif
+            <details class="mt-3">
+              <summary class="small">{{ __('Add by record number instead') }}</summary>
+              <label class="form-label mt-2" for="object_ids_manual">{{ __('Record number(s)') }}</label>
+              <input type="text" class="form-control" id="object_ids_manual" name="object_ids_manual" value=""
+                     placeholder="{{ __('e.g. 12345 12346') }}" aria-describedby="idsHelp">
+              <div class="form-text" id="idsHelp">{{ __('Only needed if the search above does not work for you. Separate numbers with spaces or commas.') }}</div>
+            </details>
           </div>
         </div>
 
@@ -83,8 +91,9 @@
                 <input type="date" class="form-control" id="requested_to" name="requested_to" value="{{ $values['requested_to'] }}"></div>
               <div class="col-12"><label class="form-label" for="purpose">{{ __('Purpose') }}</label>
                 <select class="form-select" id="purpose" name="purpose">
-                  @foreach(['' => '- choose -', 'office' => 'Office', 'boardroom' => 'Boardroom', 'shared workspace' => 'Shared workspace', 'event' => 'Event', 'other' => 'Other'] as $k => $lbl)
-                    <option value="{{ $k }}" @selected($values['purpose'] === $k)>{{ $lbl }}</option>
+                  <option value="">{{ __('- choose -') }}</option>
+                  @foreach($purposes as $k => $lbl)
+                    <option value="{{ $k }}" @selected($values['purpose'] === (string) $k)>{{ $lbl }}</option>
                   @endforeach
                 </select></div>
               <div class="col-12"><label class="form-label" for="justification">{{ __('Justification') }}</label>
@@ -133,6 +142,81 @@
     var el = document.getElementById(idf);
     if (el) el.addEventListener('change', check);
   });
+
+  // Work picker: search by title or identifier, click to add.
+  var list = document.getElementById('worksList');
+  var none = document.getElementById('noWorks');
+  var search = document.getElementById('workSearch');
+  var results = document.getElementById('workResults');
+  var worksUrl = @json(route('artwork-request.works'));
+  var timer = null;
+
+  function refreshEmpty() {
+    none.classList.toggle('d-none', list.children.length > 0);
+  }
+
+  function addWork(w) {
+    if (list.querySelector('li[data-object-id="' + w.id + '"]')) return;
+    var li = document.createElement('li');
+    li.className = 'list-group-item d-flex justify-content-between align-items-start';
+    li.setAttribute('data-object-id', w.id);
+    var hidden = document.createElement('input');
+    hidden.type = 'hidden'; hidden.name = 'object_ids[]'; hidden.value = w.id;
+    var text = document.createElement('div');
+    var t = document.createElement('div'); t.textContent = w.title;
+    var i = document.createElement('div'); i.className = 'small text-muted'; i.textContent = w.identifier || ('#' + w.id);
+    text.appendChild(t); text.appendChild(i);
+    var right = document.createElement('div'); right.className = 'text-end';
+    var av = document.createElement('span'); av.className = 'availability small text-muted d-block'; av.innerHTML = '&nbsp;';
+    var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn btn-link btn-sm p-0 remove-work';
+    rm.textContent = @json(__('Remove'));
+    right.appendChild(av); right.appendChild(rm);
+    li.appendChild(hidden); li.appendChild(text); li.appendChild(right);
+    list.appendChild(li);
+    refreshEmpty();
+    check();
+  }
+
+  list.addEventListener('click', function (e) {
+    if (e.target.classList.contains('remove-work')) {
+      e.target.closest('li').remove();
+      refreshEmpty();
+    }
+  });
+
+  function showResults(rows) {
+    results.innerHTML = '';
+    rows.forEach(function (w) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'list-group-item list-group-item-action'; b.setAttribute('role', 'option');
+      b.textContent = w.title + (w.identifier ? ' - ' + w.identifier : '');
+      b.addEventListener('click', function () {
+        addWork(w); results.innerHTML = ''; search.value = ''; search.setAttribute('aria-expanded', 'false'); search.focus();
+      });
+      results.appendChild(b);
+    });
+    if (!rows.length && search.value.trim().length >= 2) {
+      var p = document.createElement('div'); p.className = 'list-group-item text-muted small';
+      p.textContent = @json(__('No works match that.'));
+      results.appendChild(p);
+    }
+    search.setAttribute('aria-expanded', results.children.length ? 'true' : 'false');
+  }
+
+  search.addEventListener('input', function () {
+    clearTimeout(timer);
+    var q = search.value.trim();
+    if (q.length < 2) { results.innerHTML = ''; return; }
+    timer = setTimeout(function () {
+      fetch(worksUrl + '?q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(showResults)
+        .catch(function () {});
+    }, 250);
+  });
+  // Enter in the search box must not submit the whole form.
+  search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+
   check();
 })();
 </script>

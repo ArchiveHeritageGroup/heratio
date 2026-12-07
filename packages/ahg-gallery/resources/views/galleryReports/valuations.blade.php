@@ -18,7 +18,13 @@
 @endsection
 
 @section('content')
-<div class="alert alert-info"><strong>{{ count($items) }}</strong> {{ __('valuations found') }}</div>
+<div class="alert alert-info">
+  <strong>{{ count($items) }}</strong> {{ __('valuations found') }}.
+  {{ __('Total of current valuations') }}:
+  @forelse($summary['valueByCurrency'] ?? [] as $cur => $amount)<strong data-total-value="{{ $cur }}">{{ $cur }} {{ number_format((float) $amount, 2) }}</strong>@if(!$loop->last); @endif @empty <strong>0.00</strong>@endforelse.
+  {{ __('Last valuation') }}: <strong>{{ $summary['lastValuationDate'] ?? __('none') }}</strong>.
+  {{ __(':never artworks never valued, :stale valued more than :n years ago.', ['never' => $summary['neverValued'] ?? 0, 'stale' => $summary['staleValuations'] ?? 0, 'n' => $summary['revaluationYears'] ?? 5]) }}
+</div>
 
 <div class="table-responsive">
   <table class="table table-striped table-hover">
@@ -36,14 +42,14 @@
     <tbody>
       @forelse($items as $v)
       <tr>
-        <td><strong>{{ e($v->object_name ?? $v->title ?? '-') }}</strong></td>
-        <td>{{ ucfirst($v->valuation_type ?? $v->type ?? '-') }}</td>
-        <td class="text-end">R {{ number_format($v->value ?? 0, 2) }}</td>
-        <td>{{ $v->valuation_date ? date('d M Y', strtotime($v->valuation_date)) : ($v->created_at ? date('d M Y', strtotime($v->created_at)) : '-') }}</td>
-        <td>{{ !empty($v->expiry_date) ? date('d M Y', strtotime($v->expiry_date)) : '-' }}</td>
-        <td>{{ e($v->appraiser ?? $v->appraiser_name ?? '-') }}</td>
+        <td><strong>@if($v->artwork_slug)<a href="{{ url('/gallery/' . $v->artwork_slug) }}">{{ $v->artwork_title ?: __('[Untitled]') }}</a>@else{{ $v->artwork_title ?: '-' }}@endif</strong>@if($v->artwork_identifier)<br><small class="text-muted">{{ $v->artwork_identifier }}</small>@endif</td>
+        <td>{{ __($typeLabels[$v->valuation_type] ?? ucfirst(str_replace('_', ' ', (string) $v->valuation_type))) }}</td>
+        <td class="text-end text-nowrap">{{ $v->currency }} {{ number_format((float) $v->value_amount, 2) }}</td>
+        <td class="text-nowrap">{{ !empty($v->valuation_date) ? date('d M Y', strtotime($v->valuation_date)) : '-' }}</td>
+        <td class="text-nowrap">{{ !empty($v->valid_until) ? date('d M Y', strtotime($v->valid_until)) : '-' }}</td>
+        <td>{{ $v->appraiser_name ?: '-' }}</td>
         <td class="text-center">
-          @if($v->is_current ?? false)
+          @if($v->is_current)
             <span class="badge bg-success">{{ __('Yes') }}</span>
           @else
             <span class="badge bg-secondary">{{ __('No') }}</span>

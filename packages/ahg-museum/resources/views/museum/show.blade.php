@@ -1430,6 +1430,9 @@
     </section>
   @endif
 
+  {{-- Exhibited in, loans and valuations (ahg-exhibition) --}}
+  @includeIf('ahg-exhibition::partials._object-history', ['objectId' => (int) $museum->id])
+
   {{-- ===== Record Info ===== --}}
   <section id="recordInfoArea" class="border-bottom">
     <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">

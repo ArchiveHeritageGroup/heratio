@@ -15,9 +15,7 @@
       <label class="form-label">{{ __('Status') }}</label>
       <select name="status" class="form-select form-select-sm">
         <option value="">{{ __('All') }}</option>
-        @foreach(['planning','confirmed','installing','open','closing','closed','cancelled'] as $s)
-          <option value="{{ $s }}" {{ request('status') === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
-        @endforeach
+        @include('ahg-core::components.dropdown-options', ['options' => $statusOptions ?? [], 'selected' => request('status')])
       </select>
     </div>
     <button type="submit" class="btn btn-primary btn-sm w-100">{{ __('Apply Filters') }}</button>
@@ -51,17 +49,17 @@
     <tbody>
       @forelse($items as $e)
       @php
-        $statusColors = ['planning' => 'warning', 'confirmed' => 'info', 'installing' => 'primary', 'open' => 'success', 'closing' => 'warning', 'closed' => 'secondary', 'cancelled' => 'danger'];
+        $statusColors = ['concept' => 'light', 'planning' => 'warning', 'preparation' => 'info', 'installation' => 'primary', 'open' => 'success', 'closing' => 'warning', 'closed' => 'secondary', 'archived' => 'dark', 'canceled' => 'danger'];
         $color = $statusColors[$e->status ?? ''] ?? 'secondary';
       @endphp
       <tr>
-        <td><strong>{{ e($e->title ?? $e->name ?? '') }}</strong>@if(!empty($e->subtitle))<br><small class="text-muted">{{ e($e->subtitle) }}</small>@endif</td>
-        <td><span class="badge bg-secondary">{{ ucfirst($e->exhibition_type ?? $e->type ?? '-') }}</span></td>
-        <td><span class="badge bg-{{ $color }}">{{ ucfirst($e->status ?? '-') }}</span></td>
-        <td>{{ e($e->venue_name ?? '-') }}</td>
-        <td>{{ $e->opening_date ? date('d M Y', strtotime($e->opening_date)) : ($e->start_date ? date('d M Y', strtotime($e->start_date)) : '-') }}@if(!empty($e->closing_date ?? $e->end_date)) - {{ date('d M Y', strtotime($e->closing_date ?? $e->end_date)) }}@endif</td>
+        <td><strong>@if(!empty($e->id) && \Illuminate\Support\Facades\Route::has('exhibition.show'))<a href="{{ route('exhibition.show', $e->id) }}">{{ $e->title }}</a>@else{{ $e->title }}@endif</strong>@if(!empty($e->subtitle))<br><small class="text-muted">{{ $e->subtitle }}</small>@endif</td>
+        <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $e->exhibition_type ?? '-')) }}</span></td>
+        <td><span class="badge bg-{{ $color }}">{{ __($statusOptions[$e->status ?? ''] ?? ucfirst($e->status ?? '-')) }}</span></td>
+        <td>{{ $e->venue_name ?? '-' }}</td>
+        <td>{{ !empty($e->opening_date) ? date('d M Y', strtotime($e->opening_date)) : '-' }}@if(!empty($e->closing_date)) - {{ date('d M Y', strtotime($e->closing_date)) }}@endif</td>
         <td class="text-center">{{ $e->object_count ?? 0 }}</td>
-        <td class="text-end">{{ number_format($e->actual_visitors ?? 0) }}</td>
+        <td class="text-end">{{ number_format((int) ($e->actual_visitors ?? 0)) }}</td>
       </tr>
       @empty
       <tr><td colspan="7" class="text-center text-muted py-4">{{ __('No exhibitions found.') }}</td></tr>

@@ -484,6 +484,9 @@
     </section>
   @endif
 
+  {{-- Exhibited in, loans and valuations (ahg-exhibition) --}}
+  @includeIf('ahg-exhibition::partials._object-history', ['objectId' => (int) $artwork->id])
+
   {{-- Access points --}}
   @if($subjects->isNotEmpty() || $places->isNotEmpty() || $genres->isNotEmpty())
     <section class="border-bottom">

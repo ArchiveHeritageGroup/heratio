@@ -21,6 +21,14 @@ class AhgExhibitionServiceProvider extends ServiceProvider
 
         // Dropdown Manager values this package ships, on first boot (once per release).
         \AhgCore\Services\PackageInstaller::seedDropdownsOnce(dirname(__DIR__, 2), 'exhibition');
+        $this->seedChecklistTemplatesOnce();
+
+        // "Exhibited in", loans and valuations panels on the museum and gallery
+        // record pages: the data is loaded here, not in Blade.
+        \Illuminate\Support\Facades\View::composer(
+            'ahg-exhibition::partials._object-history',
+            \AhgExhibition\Http\ObjectHistoryComposer::class
+        );
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -35,6 +43,30 @@ class AhgExhibitionServiceProvider extends ServiceProvider
         }
 
         $this->migrateSpatialColumns();
+    }
+
+    /**
+     * Starter checklist templates (planning, installation, opening, closing).
+     * There is no screen to create templates, so without these the Checklists
+     * page has nothing to start from. Each insert is skipped when a template of
+     * that name exists; checked once per release, so existing installs get any
+     * missing template on the next deploy.
+     */
+    private function seedChecklistTemplatesOnce(): void
+    {
+        try {
+            \AhgCore\Support\ReleaseOnce::run('exhibition-checklist-templates', function () {
+                if (! Schema::hasTable('exhibition_checklist_template')) {
+                    return false;
+                }
+
+                return \AhgCore\Services\PackageInstaller::autoInstall(
+                    dirname(__DIR__, 2), true, dirname(__DIR__, 2).'/database/seed_checklist_templates.sql'
+                );
+            });
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('exhibition: checklist template seed skipped: '.$e->getMessage());
+        }
     }
 
     /**

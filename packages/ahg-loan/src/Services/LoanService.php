@@ -54,6 +54,12 @@ class LoanService
         'cancelled' => [],
     ];
 
+    /** Statuses in which the objects are out of the building or with the borrower. */
+    public const ACTIVE_STATUSES = ['dispatched', 'in_transit', 'received', 'on_loan', 'return_requested'];
+
+    /** Statuses from which a return can be recorded in one step. */
+    public const RETURNABLE_STATUSES = ['dispatched', 'in_transit', 'received', 'on_loan', 'return_requested'];
+
     /**
      * Status badge colour map.
      */
@@ -416,15 +422,55 @@ class LoanService
      */
     public function recordReturn(int $loanId, string $returnDate, ?string $notes, int $userId): bool
     {
-        DB::table('ahg_loan')->where('id', $loanId)->update([
-            'return_date' => $returnDate,
-            'updated_at' => now(),
-            'updated_by' => $userId,
-        ]);
+        // A gallery often goes straight from "on loan" to "returned" without a
+        // separate "return requested" step. The old code wrote the return date,
+        // then tried the normal transition, which failed silently from any
+        // status but return_requested: the date was set, the status stayed
+        // "on loan" and the user was told the return was recorded.
+        $loan = DB::table('ahg_loan')->where('id', $loanId)->first();
+        if (! $loan || ! in_array($loan->status, self::RETURNABLE_STATUSES, true)) {
+            return false;
+        }
 
-        $this->transition($loanId, 'returned', $userId, $notes ?? 'Loan returned');
+        DB::transaction(function () use ($loan, $loanId, $returnDate, $notes, $userId) {
+            DB::table('ahg_loan')->where('id', $loanId)->update([
+                'return_date' => $returnDate,
+                'status' => 'returned',
+                'updated_at' => now(),
+                'updated_by' => $userId,
+            ]);
+            DB::table('ahg_loan_object')->where('loan_id', $loanId)->where('status', '!=', 'returned')->update([
+                'status' => 'returned',
+                'returned_date' => $returnDate,
+                'updated_at' => now(),
+            ]);
+            DB::table('ahg_loan_status_history')->insert([
+                'loan_id' => $loanId,
+                'from_status' => $loan->status,
+                'to_status' => 'returned',
+                'changed_by' => $userId,
+                'comment' => $notes ?: 'Loan returned',
+                'created_at' => now(),
+            ]);
+        });
 
         return true;
+    }
+
+    /** Counts for the loan dashboard, optionally for one sector (gallery, museum, ...). */
+    public function dashboardCounts(?string $sector = null): array
+    {
+        $q = fn () => DB::table('ahg_loan')->when($sector, fn ($w) => $w->where('sector', $sector));
+        $today = now()->toDateString();
+
+        return [
+            'activeCount' => $q()->whereIn('status', self::ACTIVE_STATUSES)->count(),
+            'overdueCount' => $q()->whereIn('status', self::ACTIVE_STATUSES)->where('end_date', '<', $today)->count(),
+            'returningCount' => $q()->whereIn('status', self::ACTIVE_STATUSES)
+                ->whereBetween('end_date', [$today, now()->addDays(30)->toDateString()])->count(),
+            'completedCount' => $q()->whereIn('status', ['returned', 'closed'])->count(),
+            'pendingCount' => $q()->whereIn('status', ['draft', 'submitted', 'under_review', 'approved', 'preparing'])->count(),
+        ];
     }
 
     /**
@@ -543,28 +589,67 @@ class LoanService
     public function uploadDocument(int $loanId, $file, string $type, int $userId): int
     {
         $loan = DB::table('ahg_loan')->where('id', $loanId)->first();
-        $dir = config('heratio.uploads_path').'/loans/'.$loan->loan_number;
+        // Agreements and insurance papers live outside the web-served uploads
+        // folder and are handed out only by the checked download route
+        // (loan.document). file_path holds the path relative to that folder.
+        $relDir = (string) $loan->id;
+        $dir = self::documentsRoot().'/'.$relDir;
 
         if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
+            mkdir($dir, 0770, true);
         }
 
         $originalName = $file->getClientOriginalName();
-        $extension = $file->getClientOriginalExtension();
-        $storedName = $type.'_'.time().'.'.$extension;
+        $extension = preg_replace('/[^A-Za-z0-9]/', '', (string) $file->getClientOriginalExtension());
+        $storedName = preg_replace('/[^A-Za-z0-9_-]/', '', $type).'_'.bin2hex(random_bytes(8)).($extension !== '' ? '.'.$extension : '');
 
         $file->move($dir, $storedName);
 
         return DB::table('ahg_loan_document')->insertGetId([
             'loan_id' => $loanId,
             'document_type' => $type,
-            'file_path' => $dir.'/'.$storedName,
+            'file_path' => $relDir.'/'.$storedName,
             'file_name' => $originalName,
             'mime_type' => $file->getClientMimeType() ?? mime_content_type($dir.'/'.$storedName),
             'file_size' => filesize($dir.'/'.$storedName),
             'uploaded_by' => $userId,
             'created_at' => now(),
         ]);
+    }
+
+    /** Private folder for loan documents (not below the served uploads folder). */
+    public static function documentsRoot(): string
+    {
+        return rtrim((string) config('heratio.loan_documents_path', storage_path('app/loan-documents')), '/');
+    }
+
+    /**
+     * Absolute path of a loan document on disk, or null when the file is
+     * missing or its stored path points anywhere but the loan document
+     * folders. Older uploads stored an absolute path below
+     * <uploads_path>/loans/; those are still found, nothing else is.
+     */
+    public function documentFile(int $loanId, int $documentId): ?array
+    {
+        $doc = DB::table('ahg_loan_document')->where('id', $documentId)->where('loan_id', $loanId)->first();
+        if (! $doc || ! $doc->file_path) {
+            return null;
+        }
+        $stored = (string) $doc->file_path;
+        $roots = [self::documentsRoot(), rtrim((string) config('heratio.uploads_path'), '/').'/loans'];
+        $candidate = str_starts_with($stored, '/') ? $stored : self::documentsRoot().'/'.$stored;
+        $real = realpath($candidate);
+        if ($real === false || ! is_file($real)) {
+            return null;
+        }
+        foreach ($roots as $root) {
+            $rootReal = realpath($root);
+            if ($rootReal !== false && str_starts_with($real, $rootReal.'/')) {
+                return ['path' => $real, 'name' => (string) ($doc->file_name ?: basename($real)), 'mime' => (string) ($doc->mime_type ?: 'application/octet-stream')];
+            }
+        }
+
+        return null;
     }
 
     /**

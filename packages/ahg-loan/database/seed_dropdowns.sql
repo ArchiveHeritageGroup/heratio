@@ -16,6 +16,11 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'education', 'Education', 50, 0, 1, NULL, NOW(), NOW()),
   ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'display', 'Display', 60, 0, 1, NULL, NOW(), NOW()),
   ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'other', 'Other', 70, 0, 1, NULL, NOW(), NOW()),
+  -- Purposes of loans created from artwork placement requests (ahg-artwork-request).
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'office', 'Office placement', 80, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'boardroom', 'Boardroom placement', 90, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'shared workspace', 'Shared workspace placement', 100, 0, 1, NULL, NOW(), NOW()),
+  ('loan_purpose', 'Loan purpose', 'exhibition_loan', 'event', 'Event placement', 110, 0, 1, NULL, NOW(), NOW()),
   ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'borrower', 'Borrower', 10, 0, 1, NULL, NOW(), NOW()),
   ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'lender', 'Lender', 20, 0, 1, NULL, NOW(), NOW()),
   ('loan_agreement_insurance_type', 'Loan insurance responsibility', 'exhibition_loan', 'shared', 'Shared', 30, 0, 1, NULL, NOW(), NOW()),

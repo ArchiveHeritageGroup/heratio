@@ -368,6 +368,8 @@
 
           <h6 class="text-muted mt-2"><i class="fas fa-handshake me-1"></i> {{ __('Loan Details') }}</h6>
           <div class="mb-3 form-check">
+            {{-- Sent when the box is unticked, so the update clears the loan flag. --}}
+            <input type="hidden" name="requires_loan" value="0">
             <input type="checkbox" class="form-check-input js-toggle-lender" name="requires_loan" id="editRequiresLoan" value="1" data-target="#editLenderFields">
             <label class="form-check-label" for="editRequiresLoan">{{ __('Requires loan from another institution') }}</label>
           </div>

@@ -20,93 +20,123 @@ use Illuminate\Support\Facades\Schema;
 
 class ArtworkRequestService
 {
+    // Kept here so existing callers keep working; the code lives in
+    // ArtworkClashService and ArtworkPlacementService.
+    public const FINISHED_LOAN_STATUSES = ArtworkClashService::FINISHED_LOAN_STATUSES;
+    public const RETURNED_LOAN_STATUSES = ArtworkPlacementService::RETURNED_LOAN_STATUSES;
+    public const REQUEST_CLASH_SAFE = ArtworkClashService::REQUEST_CLASH_SAFE;
+
+    public static function seesRequesterDetail(?int $userId): bool { return ArtworkClashService::seesRequesterDetail($userId); }
+    public static function redactConflicts(array $conflicts): array { return ArtworkClashService::redactConflicts($conflicts); }
+    public static function conflictNoteFor(?string $note, bool $full): ?string { return ArtworkClashService::conflictNoteFor($note, $full); }
+    public static function findConflicts(int $objectId, string $from, string $to, ?int $ignoreRequestId = null): array { return ArtworkClashService::findConflicts($objectId, $from, $to, $ignoreRequestId); }
+    public static function issueWorks(int $requestId, array $workIds = [], ?int $actorId = null): int { return ArtworkPlacementService::issueWorks($requestId, $workIds, $actorId); }
+    public static function returnWorks(int $requestId, array $workIds = [], ?int $actorId = null, ?string $detail = null): int { return ArtworkPlacementService::returnWorks($requestId, $workIds, $actorId, $detail); }
+    public static function syncReturnsFromLoans(): int { return ArtworkPlacementService::syncReturnsFromLoans(); }
+    public static function placements(bool $overdueOnly = false): array { return ArtworkPlacementService::placements($overdueOnly); }
+
+
+
     /**
-     * Availability for one work over a date range.
-     *
-     * Three sources have to agree before a work is free: other placement
-     * requests, institutional loans (ahg-loan), and exhibition commitments
-     * (ahg-exhibition). The last two are checked only when their tables exist,
-     * so a site without those packages still gets a useful answer. Returns a
-     * list of clashes, empty when the work is free. Never throws on a missing
-     * optional table.
+     * Purpose choices when the Dropdown Manager has no artwork_request_purpose
+     * rows yet. Same codes the form has always stored.
      */
-    public static function findConflicts(int $objectId, string $from, string $to, ?int $ignoreRequestId = null): array
+    public const PURPOSE_FALLBACK = [
+        'office' => 'Office',
+        'boardroom' => 'Boardroom',
+        'shared workspace' => 'Shared workspace',
+        'event' => 'Event',
+        'other' => 'Other',
+    ];
+
+    /**
+     * loan_purpose rows a request-created loan needs: code => [label, sort].
+     * 'other' is already in loan_purpose.
+     */
+    public const LOAN_PURPOSES = [
+        'office' => ['Office placement', 80],
+        'boardroom' => ['Boardroom placement', 90],
+        'shared workspace' => ['Shared workspace placement', 100],
+        'event' => ['Event placement', 110],
+    ];
+
+
+
+
+
+
+    /** Purpose options, code => label, from the Dropdown Manager. */
+    public static function purposeOptions(): array
     {
-        $conflicts = [];
+        return \AhgCore\Support\DropdownOptions::resolve('artwork_request_purpose', self::PURPOSE_FALLBACK);
+    }
 
-        // Other placement requests, live ones only.
-        $query = DB::table('artwork_request_object as aro')
-            ->join('artwork_request as ar', 'ar.id', '=', 'aro.request_id')
-            ->where('aro.information_object_id', $objectId)
-            ->whereIn('ar.status', ['submitted', 'approved', 'fulfilled'])
-            ->whereIn('aro.status', ['requested', 'approved', 'issued'])
-            ->where('ar.requested_from', '<=', $to)
-            ->where('ar.requested_to', '>=', $from);
-
-        if ($ignoreRequestId) {
-            $query->where('ar.id', '!=', $ignoreRequestId);
+    /**
+     * Who may open a request: the person who asked, an administrator, anyone
+     * who can review (the review queue needs the update permission), and an
+     * active approver. Everyone else is told it does not exist.
+     */
+    public static function canView(object $request, ?int $userId): bool
+    {
+        if (! $userId) {
+            return false;
         }
 
-        foreach ($query->select('ar.id', 'ar.request_number', 'ar.requester_name', 'ar.requested_from', 'ar.requested_to', 'ar.status')->get() as $row) {
-            $conflicts[] = [
-                'source' => 'request',
-                'reference' => $row->request_number,
-                'who' => $row->requester_name,
-                'from' => $row->requested_from,
-                'to' => $row->requested_to,
-                'detail' => sprintf('Requested by %s (%s)', $row->requester_name ?: 'unknown', $row->status),
-            ];
+        if ((int) $request->requester_user_id === $userId) {
+            return true;
         }
 
-        // Institutional loans, when ahg-loan is installed.
-        if (self::hasTable('ahg_loan_object') && self::hasTable('ahg_loan')) {
-            $loans = DB::table('ahg_loan_object as lo')
-                ->join('ahg_loan as l', 'l.id', '=', 'lo.loan_id')
-                ->where('lo.information_object_id', $objectId)
-                ->whereNotIn('l.status', ['cancelled', 'completed', 'returned'])
-                ->where('l.start_date', '<=', $to)
-                ->where('l.end_date', '>=', $from)
-                ->select('l.loan_number', 'l.partner_institution', 'l.start_date', 'l.end_date')
-                ->get();
+        return self::seesRequesterDetail($userId);
+    }
 
-            foreach ($loans as $row) {
-                $conflicts[] = [
-                    'source' => 'loan',
-                    'reference' => $row->loan_number,
-                    'who' => $row->partner_institution,
-                    'from' => $row->start_date,
-                    'to' => $row->end_date,
-                    'detail' => 'On loan to '.$row->partner_institution,
-                ];
-            }
+
+
+
+
+
+    /**
+     * Works for the request form's search box: title or identifier, published
+     * records only for people who may not see drafts.
+     *
+     * @return array<int, array{id:int, title:string, identifier:?string}>
+     */
+    public static function searchWorks(string $term, int $limit = 15): array
+    {
+        $term = trim($term);
+
+        if (mb_strlen($term) < 2) {
+            return [];
         }
 
-        // Exhibition commitments, when ahg-exhibition is installed. Heratio's
-        // exhibition table dates its run with opening_date / closing_date.
-        if (self::hasTable('exhibition_object') && self::hasTable('exhibition')) {
-            $shows = DB::table('exhibition_object as eo')
-                ->join('exhibition as e', 'e.id', '=', 'eo.exhibition_id')
-                ->where('eo.information_object_id', $objectId)
-                ->whereNotNull('e.opening_date')
-                ->whereNotNull('e.closing_date')
-                ->where('e.opening_date', '<=', $to)
-                ->where('e.closing_date', '>=', $from)
-                ->select('e.title', 'e.opening_date', 'e.closing_date')
-                ->get();
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $culture = app()->getLocale();
 
-            foreach ($shows as $row) {
-                $conflicts[] = [
-                    'source' => 'exhibition',
-                    'reference' => $row->title,
-                    'who' => $row->title,
-                    'from' => $row->opening_date,
-                    'to' => $row->closing_date,
-                    'detail' => 'Committed to exhibition: '.$row->title,
-                ];
-            }
+        $query = DB::table('information_object as io')
+            ->tap(fn ($q) => \AhgCore\Support\I18nFallback::join($q, 'information_object_i18n', 'io.id', $culture))
+            ->where('io.id', '!=', 1)
+            ->where(function ($q) use ($like) {
+                $q->where(\AhgCore\Support\I18nFallback::col('information_object_i18n', 'title'), 'LIKE', $like)
+                    ->orWhere('io.identifier', 'LIKE', $like);
+            });
+
+        // Published works only, unless the person can edit (and so sees drafts).
+        // Not AclService::addFilterDraftsCriteria: its contributor branch reads
+        // object.created_by, which the object table does not have.
+        if (! \AhgCore\Services\AclService::hasPermission(auth()->id(), 'update')) {
+            $query->whereExists(function ($sub) {
+                $sub->select(DB::raw(1))->from('status')
+                    ->whereColumn('status.object_id', 'io.id')
+                    ->where('status.type_id', 158)
+                    ->where('status.status_id', 160);
+            });
         }
 
-        return $conflicts;
+        return $query->select('io.id', 'io.identifier', \AhgCore\Support\I18nFallback::col('information_object_i18n', 'title', 'title'))
+            ->orderBy('io.identifier')
+            ->limit($limit)
+            ->get()
+            ->map(fn ($r) => ['id' => (int) $r->id, 'title' => (string) ($r->title ?: '(untitled)'), 'identifier' => $r->identifier])
+            ->all();
     }
 
     /**
@@ -213,27 +243,6 @@ class ArtworkRequestService
         return true;
     }
 
-    /**
-     * What is out, and what is late.
-     */
-    public static function placements(bool $overdueOnly = false): array
-    {
-        $query = DB::table('artwork_request_object as aro')
-            ->join('artwork_request as ar', 'ar.id', '=', 'aro.request_id')
-            ->whereIn('aro.status', ['approved', 'issued'])
-            ->whereIn('ar.status', ['approved', 'fulfilled']);
-
-        if ($overdueOnly) {
-            $query->where('ar.requested_to', '<', date('Y-m-d'));
-        }
-
-        return $query->select(
-            'aro.id', 'aro.object_title', 'aro.object_identifier', 'aro.status', 'aro.issued_at',
-            'ar.request_number', 'ar.requester_name', 'ar.department',
-            'ar.placement_building', 'ar.placement_room', 'ar.placement_occupant',
-            'ar.requested_from', 'ar.requested_to'
-        )->orderBy('ar.requested_to')->get()->all();
-    }
 
     /**
      * Create a loan record from an approved request. A button, never automatic:
@@ -324,6 +333,8 @@ class ArtworkRequestService
      */
     public static function overdueNeedingReminder(int $everyDays = 7): array
     {
+        self::syncReturnsFromLoans();
+
         $cutoff = date('Y-m-d H:i:s', strtotime("-{$everyDays} days"));
 
         return DB::table('artwork_request as ar')
@@ -541,7 +552,7 @@ class ArtworkRequestService
         return DB::table('information_object')->where('id', $objectId)->value('identifier');
     }
 
-    protected static function hasTable(string $table): bool
+    public static function hasTable(string $table): bool
     {
         try {
             return Schema::hasTable($table);
@@ -654,6 +665,8 @@ class ArtworkRequestService
      */
     public static function dueSoonNeedingReminder(int $withinDays = 7, int $everyDays = 7): array
     {
+        self::syncReturnsFromLoans();
+
         $cutoff = date('Y-m-d H:i:s', strtotime("-{$everyDays} days"));
         $horizon = date('Y-m-d', strtotime("+{$withinDays} days"));
 

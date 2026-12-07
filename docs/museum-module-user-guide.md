@@ -190,6 +190,10 @@ Go to **Manage** → **Exhibitions** or access the **Museum Dashboard** from the
 ![wireframe](./images/wireframes/wireframe_19bbec81.png)
 ```
 
+### Exhibitions, Loans and Valuations on the Object Page
+
+Each museum object page shows an **Exhibited in** panel listing every exhibition the object was placed in, with dates, venue and status. Removing the object from an exhibition keeps the line (marked as removed), so the object's exhibition history stays complete. Staff also see a **Loans** panel (loan number, in or out, partner, dates, status) and a **Valuations** panel (current value, earlier valuations and an **Add valuation** button). Public visitors see only exhibitions that have opened, and no loans or valuations.
+
 ### Exhibition Sections
 
 Organize your exhibition into logical sections:

@@ -14,26 +14,34 @@ A gallery artwork in Heratio is an information object with three companion recor
 
 Because artworks are real information objects, they inherit the standard description fields (title, scope and content, extent and medium, archival history, access conditions, and so on), the nested-set hierarchy (`lft`/`rgt`), digital objects and thumbnails, taxonomy access points (subjects, places, genres), and publication status. New artworks start as **Draft** and must be published before they appear to the public.
 
-Alongside artwork cataloguing, the module keeps dedicated tables for artists (`gallery_artist`), loans (`gallery_loan` and `gallery_loan_object`), valuations (`gallery_valuation`), insurance policies (`gallery_insurance_policy`), spaces (`gallery_space`), and facility reports (`gallery_facility_report`).
+Alongside artwork cataloguing, the module keeps its own tables for artists (`gallery_artist`), valuations (`gallery_valuation`), insurance policies (`gallery_insurance_policy`), spaces (`gallery_space`), and facility reports (`gallery_facility_report`). Gallery loans are kept in the main Loans module (`ahg_loan`, with the sector set to Gallery), and exhibitions in the Exhibitions module (`exhibition`). The older `gallery_loan` table is no longer used by any screen.
 
 ## Key features
 
 - **CCO artwork cataloguing** - capture art-specific descriptive metadata on top of standard archival fields, with automatic slug generation and draft publication status.
 - **Browse and search** - paginated browse with free-text search across title, identifier, creator, materials, techniques, classification and work type; filter by repository; sort by title, date modified, identifier or artist. Master images and thumbnails are shown where digital objects exist.
 - **Artist register** - maintain an artist directory with biography, dates, nationality, representation terms, contact details and social links. Each artist page lists the artworks linked to them (matched on creator identity) and any associated authority (actor) record.
-- **Loans** - track incoming and outgoing loans, the objects on each loan, condition in and out, insurance values, agreements and facility-report status.
-- **Valuations and insurance** - record valuations (insurance, market, replacement, auction estimate, probate, donation) with appraiser details, currency and validity dates, and hold insurance policy records.
+- **Loans** - gallery loans use the main Loans module: incoming and outgoing loans, the artworks on each loan, documents, insurance, status and returns. The gallery's Loans button opens that module with only gallery loans shown.
+- **Valuations** - record what each artwork is worth (insurance, market, replacement and the other types in the Valuation type list) with the amount, currency, date, appraiser, validity date and notes. Each artwork has one current valuation, which is the one counted in the gallery total.
 - **Venues and spaces** - record exhibition venues and the display spaces within them (area, wall length, height, lighting, climate control, weight limits).
 - **Facility reports** - capture the security, fire, climate, handling and insurance conditions of a borrowing or lending institution.
 - **Gallery reports** - a reporting dashboard summarising exhibitions, artists, loans, valuations, spaces and facility reports.
 - **CSV import** - bulk-import artworks from CSV with CCO column mapping and a validate-only mode.
-- **Audit logging** - artwork, loan, valuation and venue create/edit/delete actions are written to the security audit log.
+- **Audit logging** - artwork, valuation and venue create, edit and delete actions are written to the security audit log; loans are logged by the Loans module.
 
 ## How to use
 
 ### Open the Gallery dashboard
 
-Sign in, then go to **/gallery/dashboard**. The dashboard shows counts for total items, items with media, media coverage, artists and active loans, a Quick Actions panel, and a list of recent items.
+Sign in, then go to **/gallery/dashboard**. The dashboard shows:
+
+- **Total items** - every gallery artwork, drafts included (the same records the gallery browse finds), and how many have an image or other media.
+- **Artists** - the number of artists in the artist register.
+- **Active loans** - gallery loans in the Loans module that are out of the building or with the borrower (dispatched, in transit, received, on loan or return requested).
+- **Total current valuation** - the sum of each artwork's current valuation, shown per currency (amounts in different currencies are never added together), and the date of the most recent valuation.
+- **Valuation check** - how many artworks have never been valued, and how many were last valued more than five years ago.
+
+There is also a Quick Actions panel and a list of the ten most recently added artworks.
 
 ### Browse artworks
 
@@ -44,6 +52,13 @@ Sign in, then go to **/gallery/dashboard**. The dashboard shows counts for total
 ### View an artwork
 
 Open **/gallery/{slug}**. The detail page assembles the full record: descriptive fields, repository, digital objects, creation events and creators, notes, subject / place / genre access points, publication status, physical storage locations, parent breadcrumbs, any linked artist record, and a linked marketplace listing if the Marketplace module is installed.
+
+### Exhibitions, loans and valuations on the artwork page
+
+- **Exhibited in**: exhibitions run in Heratio list themselves on the artwork page (title, dates, venue, status). Removing the artwork from an exhibition keeps the line, marked as removed. The free-text Exhibition history field is still there for shows recorded by hand.
+- **Loans** (staff only): each loan in or out that includes the artwork, with the loan number, partner, dates and status.
+- **Valuations** (staff only): the current value with its date and appraiser, earlier valuations, and an **Add valuation** button that opens the valuation form for this artwork.
+- Public visitors see only exhibitions that have opened, and no loans or valuations.
 
 ### Add or edit an artwork
 
@@ -63,24 +78,52 @@ The **Display standard** list offers the description standards (Gallery, Museum 
 - View: **/gallery/artists/{id}** - shows the artist, their linked artworks and any associated authority record.
 - Add: **/gallery/artists/create**, submitted to **/gallery/artists/store** (requires sign-in). **Display name** is required.
 
-### Manage loans, valuations and venues
+### Gallery loans
+
+Gallery loans are recorded in the Loans module, so a loan entered there shows up everywhere loans are used (artwork pages, the touring scheduler, artwork requests). The old gallery-only loan form has been removed.
+
+- **/gallery/loans** opens the loan list with only gallery loans shown (`/loan?sector=gallery`).
+- **/gallery/loans/create** opens the new-loan form with the sector already set to Gallery. Add `?type=incoming` or `?type=outgoing` to preset the direction.
+- **/gallery/loans/{id}** opens that loan in the Loans module.
+
+For adding artworks to a loan, uploading the loan agreement, changing the status and recording the return, see the Loan Management User Guide. You need a staff account to open loans.
+
+### Record a valuation
+
+Valuations are for staff only (administrators, editors and contributors), the same as loans. Other signed-in users cannot open the valuation pages, and the dashboard and reports leave out every valuation figure for them.
+
+1. Go to **/gallery/valuations** and click **Create Valuation**. To value one artwork straight away, open **/gallery/valuations/create?object_id={id}**, where `{id}` is the artwork's record number; the artwork is then already chosen.
+2. Under **Artwork**, type part of the title or identifier and click the artwork in the list. Only gallery artworks are offered. Click **Change** to pick another.
+3. Fill in the **Valuation Type**, **Value**, **Currency** and **Valuation Date** (all required), and if you have them the **Valid Until** date, the **Appraiser** and their organisation, and **Notes**. The valuation types and currencies come from the Dropdown Manager lists *Gallery valuation type* and *Gallery valuation currency*, so an administrator can add or rename them at **/admin/dropdowns**.
+4. Leave **This is the current valuation of the artwork** ticked if this is the artwork's up-to-date value. Saving it un-ticks the artwork's older valuations. Untick it when you are entering an older valuation for the record. If an artwork has valuations but none is ticked, the newest one is treated as current.
+5. Click **Save**. You return to that artwork's valuations.
+
+To see one artwork's valuations, open **/gallery/valuations?object_id={id}**. Each row has **Edit** and **Delete** buttons. If you delete the current valuation, the newest remaining one becomes current. Editing needs edit rights and deleting needs delete rights.
+
+### Venues and facility reports
 
 All of the following require sign-in.
 
-- Loans list: **/gallery/loans**; view a loan at **/gallery/loans/{id}**; create at **/gallery/loans/create**, submitted to **/gallery/loans/store**.
-- Valuations list: **/gallery/valuations**; view at **/gallery/valuations/{id}**; create at **/gallery/valuations/create**, submitted to **/gallery/valuations/store**.
 - Venues list: **/gallery/venues**; view at **/gallery/venues/{id}**; create at **/gallery/venues/create**, submitted to **/gallery/venues/store**.
+- On the venue form only **Name** is required. You can also give the type, a description, the address, the total floor area in square metres, how many visitors it can hold at one time, its security level, a contact person with email and phone, and tick whether it is climate controlled and in use. Type and security level come from the Dropdown Manager lists *Gallery venue type* and *Gallery venue security level*. After saving you see the venue's page with everything you entered. Venues cannot be edited on screen yet.
 - Facility report: **/gallery/facility-report/{id}**.
 
 ### Gallery reports
 
-Go to **/gallery-reports** for the reporting dashboard. Individual reports:
+Go to **/gallery-reports** for the reporting dashboard. It counts:
 
-- **/gallery-reports/exhibitions**
+- **Exhibitions** from the Exhibitions module: the total, those open now, those in planning (concept, planning, preparation or installation) and those opening later.
+- **Artists**: total, represented by the gallery, and active.
+- **Loans**: gallery loans in the Loans module, with the number active, incoming, outgoing and still being arranged.
+- **Valuations**: the number of valuations, the number that are current, the **Total Value** of the current valuations per currency, and how many current valuations run out (Valid Until) in the next 90 days.
+
+Individual reports:
+
+- **/gallery-reports/exhibitions** - every exhibition in the Exhibitions module with type, status, venue, dates, number of objects and visitors. Filter by status (the list comes from the Dropdown Manager list *exhibition_status*).
 - **/gallery-reports/facility-reports**
-- **/gallery-reports/loans**
+- **/gallery-reports/loans** - gallery loans from the Loans module, each linked to its loan page.
 - **/gallery-reports/spaces**
-- **/gallery-reports/valuations**
+- **/gallery-reports/valuations** - every valuation with its artwork, amount and currency, dates, appraiser and whether it is current, plus the totals shown on the dashboard.
 
 The legacy path **/gallery/reports** redirects to **/gallery-reports**.
 
@@ -116,13 +159,14 @@ It loads a set of sample images shipped under `docs/` as published gallery items
 
 ## Configuration
 
-The Gallery module has no dedicated configuration file or settings keys. It relies on platform-wide settings and services:
+The Gallery module has no configuration file of its own and one setting key (valuation age, below). Otherwise it relies on platform-wide settings and services:
 
 - **Results per page** comes from the global Heratio search/display setting (`SettingHelper::hitsPerPage()`).
 - **Identifiers** are taken from the value you enter; if left blank, an identifier is generated only when the gallery-sector identifier mask is enabled in the central sector-identifier configuration.
 - **Storage and digital objects** use the standard Heratio storage paths and digital-object pipeline.
 - **Access and reproduction conditions** are encrypted at rest only when the access-restrictions encryption category is enabled; otherwise they round-trip as plain text.
-- **Choice lists** for work type, creator role and artist type are provided by the module; level of description, display standards and repositories come from the existing taxonomies and authority records.
+- **Choice lists** for work type, creator role and artist type are provided by the module; valuation type and valuation currency come from the Dropdown Manager; level of description, display standards and repositories come from the existing taxonomies and authority records.
+- **Valuation age** - the dashboard counts a current valuation as out of date after five years. An administrator can change the number of years with the system setting `gallery_revaluation_years` (there is no screen for it yet; it is a row in the settings table).
 
 Database tables are created idempotently from `database/install.sql`, and the module registers its routes, views and console commands on boot. No environment variables are specific to this module.
 

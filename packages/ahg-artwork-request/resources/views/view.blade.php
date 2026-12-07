@@ -10,12 +10,14 @@
 
   @php
     $anyApproved = collect($works)->contains(fn($w) => in_array($w->status, ['approved','issued']));
+    $canIssue = $canReview && in_array($requestRow->status, ['approved','fulfilled']);
+    $purposeLabel = \AhgArtworkRequest\Services\ArtworkRequestService::purposeOptions()[$requestRow->purpose ?? ''] ?? $requestRow->purpose;
   @endphp
 
   <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
     <div>
       <h1 class="h3 mb-1">{{ $requestRow->request_number }}</h1>
-      <span class="badge bg-{{ in_array($requestRow->status, ['approved','fulfilled']) ? 'success' : ($requestRow->status === 'declined' ? 'danger' : 'secondary') }}">{{ $requestRow->status }}</span>
+      <span class="badge bg-{{ in_array($requestRow->status, ['approved','fulfilled']) ? 'success' : ($requestRow->status === 'declined' ? 'danger' : ($requestRow->status === 'returned' ? 'info text-dark' : 'secondary')) }}">{{ $requestRow->status }}</span>
       @if($requestRow->decision_channel === 'offline')<span class="badge bg-info text-dark">{{ __('decided offline') }}</span>@endif
     </div>
     <div class="d-flex gap-2">
@@ -44,7 +46,24 @@
                 @if($w->object_identifier)<span class="small text-muted">· {{ $w->object_identifier }}</span>@endif
                 @if($w->conflict_note)<span class="small text-warning d-block">{{ $w->conflict_note }}</span>@endif
               </span>
-              <span class="badge bg-{{ in_array($w->status, ['approved','issued']) ? 'success' : ($w->status === 'declined' ? 'danger' : 'secondary') }}">{{ $w->status }}</span>
+              <span class="text-end">
+                <span class="badge bg-{{ in_array($w->status, ['approved','issued']) ? 'success' : ($w->status === 'declined' ? 'danger' : 'secondary') }}">{{ $w->status }}</span>
+                @if($w->issued_at)<span class="small text-muted d-block">{{ __('Handed over') }} {{ substr($w->issued_at, 0, 10) }}</span>@endif
+                @if($w->returned_at)<span class="small text-muted d-block">{{ __('Returned') }} {{ substr($w->returned_at, 0, 10) }}</span>@endif
+                @if($canIssue && $w->status === 'approved')
+                  <form method="post" action="{{ route('artwork-request.issue', ['id' => $requestRow->id]) }}" class="d-inline">
+                    @csrf<input type="hidden" name="works[]" value="{{ $w->id }}">
+                    <button type="submit" class="btn btn-outline-primary btn-sm mt-1">{{ __('Mark handed over') }}</button>
+                  </form>
+                @endif
+                @if($canReview && in_array($w->status, ['approved','issued']) && in_array($requestRow->status, ['approved','fulfilled']))
+                  <form method="post" action="{{ route('artwork-request.return', ['id' => $requestRow->id]) }}" class="d-inline"
+                        onsubmit="return confirm('Record that this work is back with the gallery?');">
+                    @csrf<input type="hidden" name="works[]" value="{{ $w->id }}">
+                    <button type="submit" class="btn btn-outline-success btn-sm mt-1">{{ __('Mark returned') }}</button>
+                  </form>
+                @endif
+              </span>
             </li>
           @endforeach
         </ul>
@@ -57,9 +76,10 @@
             <dt class="col-sm-3">{{ __('Requester') }}</dt><dd class="col-sm-9">{{ $requestRow->requester_name ?: '-' }} {{ $requestRow->requester_email ? '('.$requestRow->requester_email.')' : '' }}</dd>
             <dt class="col-sm-3">{{ __('Department') }}</dt><dd class="col-sm-9">{{ $requestRow->department ?: '-' }}</dd>
             <dt class="col-sm-3">{{ __('Period') }}</dt><dd class="col-sm-9">{{ $requestRow->requested_from }} to {{ $requestRow->requested_to }}</dd>
-            <dt class="col-sm-3">{{ __('Purpose') }}</dt><dd class="col-sm-9">{{ $requestRow->purpose ?: '-' }}</dd>
+            <dt class="col-sm-3">{{ __('Purpose') }}</dt><dd class="col-sm-9">{{ $purposeLabel ?: '-' }}</dd>
             <dt class="col-sm-3">{{ __('Placement') }}</dt><dd class="col-sm-9">{{ trim(($requestRow->placement_building ?? '').' '.($requestRow->placement_floor ?? '').' '.($requestRow->placement_room ?? '')) ?: '-' }}
               @if($requestRow->placement_occupant)<span class="text-muted">({{ $requestRow->placement_occupant }})</span>@endif</dd>
+            @if($requestRow->placement_notes)<dt class="col-sm-3">{{ __('Placement notes') }}</dt><dd class="col-sm-9">{{ $requestRow->placement_notes }}</dd>@endif
             @if($requestRow->justification)<dt class="col-sm-3">{{ __('Justification') }}</dt><dd class="col-sm-9">{{ $requestRow->justification }}</dd>@endif
             @if($requestRow->review_notes)<dt class="col-sm-3">{{ __('Review notes') }}</dt><dd class="col-sm-9">{{ $requestRow->review_notes }}</dd>@endif
           </dl>

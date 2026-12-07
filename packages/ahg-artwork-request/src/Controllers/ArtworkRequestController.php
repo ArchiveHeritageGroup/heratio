@@ -60,6 +60,16 @@ class ArtworkRequestController extends Controller
         ];
         $values = array_fill_keys($fields, '');
         $works = [];
+        $purposes = Requests::purposeOptions();
+
+        // Started from an artwork (?object_id=123, or several comma-separated):
+        // the work is already on the list.
+        if ($request->isMethod('get') && $request->filled('object_id')) {
+            $works = array_values(array_filter(
+                Requests::worksByIds(Requests::objectIdsFromRequest([], (string) $request->query('object_id'))),
+                static fn ($w) => $w->exists
+            ));
+        }
 
         if ($request->isMethod('post')) {
             foreach ($fields as $field) {
@@ -84,6 +94,10 @@ class ArtworkRequestController extends Controller
                 if (! $w->exists) {
                     $errors[] = sprintf('There is no record with id %d.', $w->id);
                 }
+            }
+
+            if ('' !== $values['purpose'] && ! array_key_exists($values['purpose'], $purposes)) {
+                $errors[] = 'Choose a purpose from the list.';
             }
 
             if (! $from || ! $to) {
@@ -123,7 +137,46 @@ class ArtworkRequestController extends Controller
             'formErrors' => $errors,
             'values' => $values,
             'works' => $works,
+            'purposes' => $purposes,
         ]);
+    }
+
+    /**
+     * Works matching a search term, as JSON, for the request form's picker.
+     */
+    public function searchWorks(Request $request)
+    {
+        return response()->json(Requests::searchWorks((string) $request->query('q', '')));
+    }
+
+    /**
+     * Hand approved works over to the borrower (issue), from the request page
+     * or the placements list. works[] picks some; none means all approved.
+     */
+    public function issue(Request $request, int $id)
+    {
+        abort_unless(Requests::get($id), 404, 'No such request');
+
+        $n = Requests::issueWorks($id, (array) $request->input('works', []), auth()->id());
+
+        return redirect()->back()->with($n ? 'success' : 'error', $n
+            ? trans_choice('{1} One work marked as handed over.|[2,*] :count works marked as handed over.', $n, ['count' => $n])
+            : __('Nothing to hand over: only approved works on an approved request can be issued.'));
+    }
+
+    /**
+     * Record that works are back with the gallery. Ends the placement: the work
+     * leaves the placements list, stops getting reminders and is free to ask for.
+     */
+    public function returnWorks(Request $request, int $id)
+    {
+        abort_unless(Requests::get($id), 404, 'No such request');
+
+        $n = Requests::returnWorks($id, (array) $request->input('works', []), auth()->id());
+
+        return redirect()->back()->with($n ? 'success' : 'error', $n
+            ? trans_choice('{1} One work marked as returned.|[2,*] :count works marked as returned.', $n, ['count' => $n])
+            : __('Nothing to return: no work on this request is out.'));
     }
 
     /**
@@ -139,6 +192,13 @@ class ArtworkRequestController extends Controller
         $conflicts = ($objectId && $from && $to)
             ? Requests::findConflicts($objectId, $from, $to)
             : [];
+
+        // Any signed-in user can ask about any work, so other people's
+        // requests are reported without saying who made them. Reviewers and
+        // approvers see the name, as on the review queue.
+        if (! Requests::seesRequesterDetail(auth()->id())) {
+            $conflicts = Requests::redactConflicts($conflicts);
+        }
 
         return response()->json([
             'object_id' => $objectId,
@@ -220,13 +280,27 @@ class ArtworkRequestController extends Controller
     {
         $requestRow = Requests::get($id);
 
-        if (! $requestRow) {
+        // Requester, reviewers, approvers and administrators only. Anyone else
+        // gets the same answer as for a request that does not exist, so the
+        // ids cannot be walked to find out who asked for what.
+        if (! $requestRow || ! Requests::canView($requestRow, auth()->id())) {
             abort(404, 'No such request');
+        }
+
+        if ($requestRow->loan_id && Requests::syncReturnsFromLoans()) {
+            $requestRow = Requests::get($id);
         }
 
         $works = Requests::objects($id);
         $log = Requests::logEntries($id);
         $canReview = AclService::hasPermission(auth()->id(), 'update');
+
+        // Clash notes name other requesters: in full for reviewers and
+        // approvers only.
+        $fullNotes = Requests::seesRequesterDetail(auth()->id());
+        foreach ($works as $w) {
+            $w->conflict_note = Requests::conflictNoteFor($w->conflict_note, $fullNotes);
+        }
 
         return view('ahg-artwork-request::view', compact('requestRow', 'works', 'log', 'canReview'));
     }

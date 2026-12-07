@@ -66,6 +66,9 @@ Route::middleware('auth')->prefix('exhibition')->group(function () {
     Route::post('/{id}/checklists/{checklistId}/items', [ExhibitionController::class, 'storeChecklistItem'])->name('exhibition.checklists.items.store')->middleware('acl:create')->whereNumber(['id', 'checklistId']);
     Route::post('/{id}/checklists/items/{itemId}/complete', [ExhibitionController::class, 'completeChecklistItem'])->name('exhibition.checklists.items.complete')->middleware('acl:update')->whereNumber(['id', 'itemId']);
     Route::post('/{id}/transition', [ExhibitionController::class, 'transition'])->name('exhibition.transition')->middleware('acl:update')->whereNumber('id');
+    Route::post('/{id}/media', [ExhibitionController::class, 'storeMedia'])->name('exhibition.media.store')->middleware('acl:create')->whereNumber('id');
+    Route::post('/{id}/media/{mediaId}/delete', [ExhibitionController::class, 'deleteMedia'])->name('exhibition.media.delete')->middleware('acl:delete')->whereNumber(['id', 'mediaId']);
+    Route::get('/{id}/media/{mediaId}/file', [ExhibitionController::class, 'mediaFile'])->name('exhibition.media.file')->whereNumber(['id', 'mediaId']);
     Route::get('/{id}', [ExhibitionController::class, 'show'])->name('exhibition.show');
 });
 

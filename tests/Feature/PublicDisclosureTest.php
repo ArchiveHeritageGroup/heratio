@@ -161,6 +161,7 @@ class PublicDisclosureTest extends TestCase
 
     public function test_an_unknown_folder_is_for_staff_and_public_folders_stay_open(): void
     {
+        $this->gate('/uploads/unlisted/L-1/agreement.pdf')->assertForbidden();
         $this->gate('/uploads/loans/L-1/agreement.pdf')->assertForbidden();
         $this->gate('/uploads/notes.sql')->assertForbidden();
         $this->gate('/uploads/research/notes/note_1.jpg')->assertForbidden();
@@ -171,7 +172,9 @@ class PublicDisclosureTest extends TestCase
         $this->gate('/uploads/our-banners/a.png')->assertNoContent();
 
         $this->actingAs($this->staff());
-        $this->gate('/uploads/loans/L-1/agreement.pdf')->assertNoContent();
+        $this->gate('/uploads/unlisted/L-1/agreement.pdf')->assertNoContent();
+        // Loan documents are served only by the checked loan.document route (Dec 2026).
+        $this->gate('/uploads/loans/L-1/agreement.pdf')->assertForbidden();
         $this->gate('/uploads/research/notes/note_1.jpg')->assertNoContent();
         $this->gate('/uploads/research/workspace/1/a.pdf')->assertForbidden();
     }

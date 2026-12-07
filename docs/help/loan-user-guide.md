@@ -35,7 +35,7 @@ A loan groups together several kinds of related records, all linked back to the 
 - **Objects on the loan** - add archival descriptions (information objects) by searching title or identifier, with per-object insurance value and special / display requirements.
 - **Documents** - upload files such as loan agreements, insurance certificates, condition reports, facility reports, correspondence, invoices, receipts, and customs documents.
 - **Extensions** - push out the end date with a recorded reason; the previous and new end dates are kept.
-- **Returns** - record a return date, which moves the loan to the returned status.
+- **Returns** - record a return date, which moves the loan and its objects to the returned status.
 - **Condition and facility reports** - view environmental, security, and condition assessments captured against the loan.
 - **Shipments and couriers** - track outbound and return shipments with tracking numbers and event timelines.
 - **Costs** - record itemised costs with vendor, invoice, paid status, and who bears the cost.
@@ -83,7 +83,9 @@ On the loan detail page, search for an archival description by title or identifi
 
 ### Upload documents
 
-On the loan detail page, choose a file and a document type, then upload. Supported types include loan agreement, insurance certificate, condition report, facility report, correspondence, invoice, receipt, customs document, and other. Files are stored under the loan number inside the configured uploads path. The maximum upload size is 20 MB per file.
+On the loan detail page, choose a file and a document type, then upload. Supported types include loan agreement, insurance certificate, condition report, facility report, correspondence, invoice, receipt, customs document, and other. The maximum upload size is 20 MB per file.
+
+Click a document's name to download it. Loan documents are kept in a private folder, not in the public uploads folder, and are handed out only to staff who can open the loan. A link to a loan document cannot be passed to someone outside.
 
 ### Change status
 
@@ -111,7 +113,11 @@ When a loan is active (dispatched, in transit, received, or on loan), use **Exte
 
 ### Record a return
 
-When a loan is in the **return requested** status, use **Record Return** to enter the return date and optional notes. This sets the return date and moves the loan to the **returned** status.
+When the objects come back, use **Record Return** on the loan page and enter the return date and optional notes. The button is there while the loan is dispatched, in transit, received, on loan or return requested, so you do not have to request the return first. Recording the return sets the return date, moves the loan to **returned**, marks every object on the loan as returned and adds a line to the status history. You can then move the loan to **closed**. A return cannot be recorded for a loan that has not gone out yet (for example a draft); you get an error message and nothing changes.
+
+### Loan dashboard
+
+**/loan/dashboard** shows how many loans are active (dispatched, in transit, received, on loan or return requested), how many of those are overdue, how many are due back in the next 30 days, how many are still being arranged, and how many are returned or closed. Add `?sector=gallery` (or museum, library, archive) to count one sector only. Click a card to open the matching loans.
 
 ### Delete a loan
 
@@ -133,7 +139,7 @@ Date windows are inclusive on both ends; two windows conflict when one starts on
 
 The loan module has no dedicated configuration keys of its own. The behaviour worth knowing about:
 
-- **Uploads location** - loan documents are written under the central `heratio.uploads_path` setting, inside a `loans/{loan_number}` folder. There are no loan-specific path settings.
+- **Documents location** - loan documents are written to a private folder, `storage/app/loan-documents/{loan id}` by default. Set `HERATIO_LOAN_DOCUMENTS_PATH` in `.env` to keep them elsewhere (the Docker stack keeps them on its private volume). Never point it at the uploads folder or anywhere a web server serves. Documents uploaded before December 2026 under `uploads/loans/` can still be downloaded from the loan page, but no longer by a direct /uploads/ address.
 - **Database tables** - the core schema is installed from `packages/ahg-loan/database/install.sql`. The touring-exhibition table `ahg_loan_tour_booking` is created automatically on first boot (from `database/install_tour.sql`) if it does not already exist.
 - **Default seed data** - the install ships default notification templates (due-date reminders at 30, 14, and 7 days, an overdue notice, and an approval notice) and a starter list of couriers.
 - **Currency defaults** - several currency fields default to `ZAR` at the database level, but each loan, fee, cost, and shipment stores its own currency, so any currency can be used per record.

@@ -12229,6 +12229,7 @@ DROP TABLE IF EXISTS `gallery_venue`;
 CREATE TABLE IF NOT EXISTS `gallery_venue` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
+  `venue_type` varchar(50) DEFAULT NULL,
   `description` text,
   `address` text,
   `total_area_sqm` decimal(10,2) DEFAULT NULL,

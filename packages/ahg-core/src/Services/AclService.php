@@ -455,7 +455,12 @@ class AclService
                     ->where('status.type_id', TermId::STATUS_TYPE_PUBLICATION)
                     ->where('status.status_id', 160);
             });
-            if ($user->id ?? null) {
+            // object has no created_by column in Heratio's schema; without this
+            // guard every non-editor query failed with an SQL error. Own drafts
+            // then stay hidden (fails closed) until a creator column exists.
+            static $hasCreatedBy = null;
+            $hasCreatedBy ??= \Illuminate\Support\Facades\Schema::hasColumn('object', 'created_by');
+            if (($user->id ?? null) && $hasCreatedBy) {
                 $q->orWhereExists(function ($sub) use ($user, $idColumn) {
                     $sub->select(DB::raw(1))
                         ->from('object')

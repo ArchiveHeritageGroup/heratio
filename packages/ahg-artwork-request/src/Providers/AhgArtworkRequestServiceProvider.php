@@ -40,6 +40,10 @@ class AhgArtworkRequestServiceProvider extends ServiceProvider
                 $router->get('/availability', [ArtworkRequestController::class, 'availability'])
                     ->name('artwork-request.availability');
 
+                // Work picker for the request form (JSON).
+                $router->get('/works', [ArtworkRequestController::class, 'searchWorks'])
+                    ->name('artwork-request.works');
+
                 // Staff screens - editors and administrators.
                 $router->match(['get', 'post'], '/review', [ArtworkRequestController::class, 'review'])
                     ->middleware('acl:update')->name('artwork-request.review');
@@ -53,6 +57,12 @@ class AhgArtworkRequestServiceProvider extends ServiceProvider
                 // Loan hand-off for an approved request.
                 $router->post('/{id}/create-loan', [ArtworkRequestController::class, 'createLoan'])
                     ->whereNumber('id')->middleware('acl:update')->name('artwork-request.create-loan');
+
+                // A placement starts (work handed over) and ends (work back).
+                $router->post('/{id}/issue', [ArtworkRequestController::class, 'issue'])
+                    ->whereNumber('id')->middleware('acl:update')->name('artwork-request.issue');
+                $router->post('/{id}/return', [ArtworkRequestController::class, 'returnWorks'])
+                    ->whereNumber('id')->middleware('acl:update')->name('artwork-request.return');
 
                 // One request. Numeric-only, and declared last, so none of the
                 // word routes above are ever captured as an id.

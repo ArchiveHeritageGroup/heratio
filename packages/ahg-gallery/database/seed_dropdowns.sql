@@ -30,3 +30,26 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'university', 'University', 30, 0, 1, NULL, NOW(), NOW()),
   ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'private', 'Private', 40, 0, 1, NULL, NOW(), NOW()),
   ('gallery_venue_type', 'Gallery venue type', 'forms_metadata', 'other', 'Other', 50, 0, 1, NULL, NOW(), NOW());
+
+-- Gallery valuations (Dec 2026): valuation type and currency. Codes match gallery_valuation.valuation_type / currency.
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('gallery_valuation_type', 'Gallery valuation type', 'forms_metadata', 'insurance', 'Insurance', 10, 1, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_type', 'Gallery valuation type', 'forms_metadata', 'market', 'Market', 20, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_type', 'Gallery valuation type', 'forms_metadata', 'replacement', 'Replacement', 30, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_type', 'Gallery valuation type', 'forms_metadata', 'fair_market', 'Fair market', 40, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_type', 'Gallery valuation type', 'forms_metadata', 'auction_estimate', 'Auction estimate', 50, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_type', 'Gallery valuation type', 'forms_metadata', 'probate', 'Probate', 60, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_type', 'Gallery valuation type', 'forms_metadata', 'donation', 'Donation', 70, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_currency', 'Gallery valuation currency', 'forms_metadata', 'ZAR', 'ZAR', 10, 1, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_currency', 'Gallery valuation currency', 'forms_metadata', 'USD', 'USD', 20, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_currency', 'Gallery valuation currency', 'forms_metadata', 'EUR', 'EUR', 30, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_valuation_currency', 'Gallery valuation currency', 'forms_metadata', 'GBP', 'GBP', 40, 0, 1, NULL, NOW(), NOW());
+
+-- Gallery venue security level (Dec 2026). Codes are stored in gallery_venue.security_level.
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('gallery_venue_security_level', 'Gallery venue security level', 'forms_metadata', 'basic', 'Basic', 10, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_venue_security_level', 'Gallery venue security level', 'forms_metadata', 'standard', 'Standard', 20, 1, 1, NULL, NOW(), NOW()),
+  ('gallery_venue_security_level', 'Gallery venue security level', 'forms_metadata', 'high', 'High', 30, 0, 1, NULL, NOW(), NOW()),
+  ('gallery_venue_security_level', 'Gallery venue security level', 'forms_metadata', 'maximum', 'Maximum', 40, 0, 1, NULL, NOW(), NOW());

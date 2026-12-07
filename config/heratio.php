@@ -86,6 +86,11 @@ return [
     // under the uploads path or any folder a web server serves.
     'condition_sync_path' => env('HERATIO_CONDITION_SYNC_PATH', storage_path('app/condition-sync')),
 
+    // Loan agreements, insurance papers and other loan documents. Staff only,
+    // served by the checked /loan/{id}/document/{doc} route, so never under the
+    // uploads path or any folder a web server serves.
+    'loan_documents_path' => env('HERATIO_LOAN_DOCUMENTS_PATH', storage_path('app/loan-documents')),
+
     // AI gateway base URL (e.g. https://gateway.example/ai/v1). Empty = AI
     // features that have no URL in AI Services settings report "not
     // configured" instead of calling a host.

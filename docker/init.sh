@@ -121,10 +121,10 @@ mkdir -p "${HERATIO_STORAGE_PATH:-storage/uploads}" \
          storage/logs storage/app/public \
          bootstrap/cache
 own_writable
-# Staff-only folders (ConAss photos and reports, finding aids, signing key). On Docker they
+# Staff-only folders (ConAss photos and reports, finding aids, loan documents, signing key). On Docker they
 # sit on their own volume, which own_writable does not enter (-xdev), so hand
 # them to www-data here.
-for d in "${HERATIO_CONDITION_SYNC_PATH:-storage/app/condition-sync}" "${HERATIO_FINDING_AIDS_PATH:-storage/app/finding-aids}" "${HERATIO_KEYS_PATH:-storage/keys}"; do
+for d in "${HERATIO_CONDITION_SYNC_PATH:-storage/app/condition-sync}" "${HERATIO_FINDING_AIDS_PATH:-storage/app/finding-aids}" "${HERATIO_LOAN_DOCUMENTS_PATH:-storage/app/loan-documents}" "${HERATIO_KEYS_PATH:-storage/keys}"; do
     mkdir -p "$d" && chown www-data:www-data "$d" "$(dirname "$d")"
 done
 # A key pair left in storage/keys by a build from before 1.172.7 moves to the

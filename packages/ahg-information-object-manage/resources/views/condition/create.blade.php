@@ -39,8 +39,8 @@
             <label for="context" class="form-label">{{ __('Context') }}</label>
             <select class="form-select" id="context" name="context">
               <option value="">{{ __('-- Select --') }}</option>
-              @foreach($contextOptions as $opt)
-                <option value="{{ $opt }}" @selected(old('context') === $opt)>{{ ucfirst($opt) }}</option>
+              @foreach($contextOptions as $code => $label)
+                <option value="{{ $code }}" @selected(old('context') === (string) $code)>{{ $label }}</option>
               @endforeach
             </select>
           </div>
@@ -62,8 +62,8 @@
             <label for="overall_rating" class="form-label">{{ __('Overall Rating *') }}</label>
             <select class="form-select @error('overall_rating') is-invalid @enderror" id="overall_rating" name="overall_rating" required>
               <option value="">{{ __('-- Select --') }}</option>
-              @foreach($ratingOptions as $opt)
-                <option value="{{ $opt }}" @selected(old('overall_rating') === $opt)>{{ ucfirst($opt) }}</option>
+              @foreach($ratingOptions as $code => $label)
+                <option value="{{ $code }}" @selected(old('overall_rating') === (string) $code)>{{ $label }}</option>
               @endforeach
             </select>
             @error('overall_rating')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -72,8 +72,8 @@
             <label for="priority" class="form-label">{{ __('Treatment Priority') }}</label>
             <select class="form-select" id="priority" name="priority">
               <option value="">{{ __('-- Select --') }}</option>
-              @foreach($priorityOptions as $opt)
-                <option value="{{ $opt }}" @selected(old('priority') === $opt)>{{ ucfirst($opt) }}</option>
+              @foreach($priorityOptions as $code => $label)
+                <option value="{{ $code }}" @selected(old('priority') === (string) $code)>{{ $label }}</option>
               @endforeach
             </select>
           </div>
@@ -91,8 +91,8 @@
             <div class="col-md-3">
               <select class="form-select form-select-sm" name="damage_type[]">
                 <option value="">{{ __('-- Damage type --') }}</option>
-                @foreach($damageTypes as $dt)
-                  <option value="{{ $dt }}">{{ $dt }}</option>
+                @foreach($damageTypes as $code => $label)
+                  <option value="{{ $code }}">{{ $label }}</option>
                 @endforeach
               </select>
             </div>
@@ -101,8 +101,8 @@
             </div>
             <div class="col-md-2">
               <select class="form-select form-select-sm" name="damage_severity[]">
-                @foreach($severityOptions as $opt)
-                  <option value="{{ $opt }}">{{ ucfirst($opt) }}</option>
+                @foreach($severityOptions as $code => $label)
+                  <option value="{{ $code }}" @selected($code === 'minor')>{{ $label }}</option>
                 @endforeach
               </select>
             </div>

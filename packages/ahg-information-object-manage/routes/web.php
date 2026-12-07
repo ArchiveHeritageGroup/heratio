@@ -238,6 +238,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/condition/photo/{id}', [ConditionController::class, 'deletePhoto'])->name('io.condition.photo.delete')->middleware('acl:delete')->where('id', '[0-9]+');
     Route::match(['get', 'post'], '/condition/api/annotation/{id}', [ConditionController::class, 'annotation'])->name('io.condition.annotation')->middleware('acl:update')->where('id', '[0-9]+'); // match(get,post) gated wholesale
     Route::get('/condition/check/{id}/photos', [ConditionController::class, 'spectrumShow'])->name('io.condition.spectrum.show')->where('id', '[0-9]+');
+    Route::post('/condition/check/{id}/photos', [ConditionController::class, 'uploadCheckPhoto'])->name('io.condition.check.photo.upload')->middleware('acl:create')->where('id', '[0-9]+');
     Route::post('/condition/ai-assess', [ConditionController::class, 'aiAssess'])->name('io.condition.ai-assess')->middleware('acl:update');
     Route::post('/ai/describe/{id}', [InformationObjectController::class, 'aiDescribe'])->name('io.ai.describe')->middleware('acl:update')->where('id', '[0-9]+');
     Route::get('/spectrum/{slug}', [SpectrumController::class, 'index'])->name('io.spectrum');

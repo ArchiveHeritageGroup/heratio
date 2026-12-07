@@ -46,6 +46,13 @@ All routes are under the `/museum` prefix. Browse is public; create, edit, delet
 
 - Open `/museum/{slug}`. The show page renders the full CCO record together with digital objects, repository, level of description, subject and place access points, publication status, and the parent breadcrumb chain.
 
+### Exhibitions, loans and valuations
+
+- **Exhibited in**: every exhibition the object was placed in, with the title, dates, venue and status. Taking the object out of an exhibition keeps the line, marked as removed with the date, so the history stays complete.
+- **Loans** (staff only): each loan in or out that includes the object, with the loan number, partner, dates and status.
+- **Valuations** (staff only): the current value, date and appraiser, earlier valuations, and an **Add valuation** button for this object.
+- Public visitors see only exhibitions that have opened, and no loans or valuations.
+
 ### Create, edit, and delete
 
 - Create: `/museum/add`. Title is required; work type, identifier, and the date fields are validated when present. The chosen object template adds its own required fields (see Object templates below). If you leave the identifier blank and a museum sector identifier mask is enabled, one is generated automatically.

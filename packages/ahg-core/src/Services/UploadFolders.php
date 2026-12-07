@@ -39,6 +39,7 @@ class UploadFolders
         'backups', 'versions', 'dsar-exports', 'rm', 'research', 'research-inbox', 'research-export', 'research-studio', 'research-offline',
         'sharepoint-inbox', 'redaction-cache', 'portable-export-staging', 'portable-releases', 'pdf-combine-trash',
         'pii_redacted', 'preservation', 'archivematica-work', 'tmp', 'cache',
+        'loans', // loan agreements and insurance papers: checked route loan.document only
     ];
 
     /** @param string $plain the decoded path nginx will serve, without a leading slash */

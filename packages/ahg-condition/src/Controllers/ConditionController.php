@@ -82,11 +82,22 @@ class ConditionController extends Controller
 
     public function list(Request $request)
     {
+        $current = (string) $request->get('condition', '');
         $conditions = $this->service->getConditionChecks([
-            'condition' => $request->get('condition'),
+            'condition' => $current,
         ]);
 
-        return view('ahg-condition::list', compact('conditions'));
+        // Filter choices: the Dropdown Manager ratings plus any other value
+        // that checks actually hold, so every stored check can be found.
+        $ratings = ConditionService::ratingOptions();
+        $inUse = \Illuminate\Support\Facades\DB::table('spectrum_condition_check')
+            ->whereNotNull('overall_condition')->distinct()->pluck('overall_condition');
+        $filter = array_intersect_key($ratings, array_flip(array_keys(\AhgCore\Support\DropdownOptions::resolve('condition_rating', []))));
+        foreach ($inUse as $code) {
+            $filter[(string) $code] ??= ConditionService::ratingLabel((string) $code);
+        }
+
+        return view('ahg-condition::list', compact('conditions', 'filter', 'current'));
     }
 
     /**
@@ -266,7 +277,7 @@ class ConditionController extends Controller
 
     public function templateList()
     {
-        $templates = $this->service->getTemplates();
+        $templates = $this->service->getTemplatesWithCounts();
 
         return view('ahg-condition::template-list', compact('templates'));
     }

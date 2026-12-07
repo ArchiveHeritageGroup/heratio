@@ -470,10 +470,8 @@ class ConditionService
             ->where('culture', $this->culture)
             ->first();
 
-        $conditions = DB::table('spectrum_condition_check')
-            ->where('object_id', $resource->id)
-            ->orderByDesc('check_date')
-            ->get();
+        // Same visibility as the record page: ConAss checks for staff only.
+        $conditions = $this->getConditionChecksForObject((int) $resource->id);
 
         return [
             'resource' => $resource,
@@ -502,8 +500,76 @@ class ConditionService
         return DB::table('spectrum_condition_template')->orderBy('name')->get();
     }
 
+    /**
+     * One template with its sections, each with its fields in order, so the
+     * template page can show what an assessor will be asked.
+     */
     public function getTemplateView(int $id): ?object
     {
-        return DB::table('spectrum_condition_template')->where('id', $id)->first();
+        $template = DB::table('spectrum_condition_template')->where('id', $id)->first();
+
+        if (!$template) {
+            return null;
+        }
+
+        $sections = DB::table('spectrum_condition_template_section')
+            ->where('template_id', $id)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $fields = $sections->isEmpty() ? collect() : DB::table('spectrum_condition_template_field')
+            ->whereIn('section_id', $sections->pluck('id'))
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('section_id');
+
+        foreach ($sections as $section) {
+            $section->fields = $fields->get($section->id, collect())->map(function ($f) {
+                $opts = is_string($f->options) ? json_decode($f->options, true) : $f->options;
+                $f->option_list = is_array($opts) ? $opts : [];
+
+                return $f;
+            });
+        }
+
+        $template->sections = $sections;
+
+        return $template;
+    }
+
+    /** Templates in use, with how many sections and fields each has. */
+    public function getTemplatesWithCounts(): \Illuminate\Support\Collection
+    {
+        return DB::table('spectrum_condition_template as t')
+            ->leftJoin('spectrum_condition_template_section as s', 's.template_id', '=', 't.id')
+            ->leftJoin('spectrum_condition_template_field as f', 'f.section_id', '=', 's.id')
+            ->groupBy('t.id', 't.name', 't.code', 't.material_type', 't.description', 't.is_active', 't.is_default', 't.sort_order')
+            ->select('t.id', 't.name', 't.code', 't.material_type', 't.description', 't.is_active', 't.is_default', 't.sort_order')
+            ->selectRaw('COUNT(DISTINCT s.id) as section_count, COUNT(f.id) as field_count')
+            ->orderBy('t.sort_order')
+            ->orderBy('t.name')
+            ->get();
+    }
+
+    private static ?array $ratingOptions = null;
+
+    /**
+     * Condition rating labels, code => label, from the Dropdown Manager
+     * (condition_rating). Codes stored before the list moved there, and the
+     * 'pending' a new check starts with, keep a label.
+     */
+    public static function ratingOptions(): array
+    {
+        return self::$ratingOptions ??= \AhgCore\Support\DropdownOptions::resolve('condition_rating', [
+            'excellent' => 'Excellent', 'good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor', 'critical' => 'Critical',
+        ]) + ConditionReportService::LEGACY_RATINGS + ['pending' => 'Pending', 'unfit' => 'Unfit'];
+    }
+
+    /** Label for a stored rating, whatever era it is from. */
+    public static function ratingLabel(?string $value): string
+    {
+        return ConditionReportService::labelFor(self::ratingOptions(), $value);
     }
 }

@@ -25,6 +25,7 @@
 
 namespace AhgExhibition\Controllers;
 
+use AhgExhibition\Services\ExhibitionMediaService;
 use AhgExhibition\Services\ExhibitionService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -93,8 +94,10 @@ class ExhibitionController extends Controller
 
         $validTransitions = $this->service->getValidTransitions($exhibition->status);
         $statuses = $this->service->getStatusesWithColors();
+        $mediaUsages = $this->media()->getMediaUsages();
+        $exhibition->media = $this->media()->getMedia((int) $exhibition->id);
 
-        return view('ahg-exhibition::show', compact('exhibition', 'validTransitions', 'statuses'));
+        return view('ahg-exhibition::show', compact('exhibition', 'validTransitions', 'statuses', 'mediaUsages'));
     }
 
     /**
@@ -389,7 +392,9 @@ class ExhibitionController extends Controller
             'information_object_id' => [
                 'required', 'integer', 'not_in:1',
                 Rule::exists('information_object', 'id'),
-                Rule::unique('exhibition_object', 'information_object_id')->where('exhibition_id', $id),
+                // Objects removed earlier stay as history rows and may be added again.
+                Rule::unique('exhibition_object', 'information_object_id')->where('exhibition_id', $id)
+                    ->where(fn ($q) => \AhgExhibition\Services\ExhibitionPlacements::onlyCurrent($q)),
             ],
         ] + $this->objectPlacementRules($id), [
             'information_object_id.required' => __('Choose an object from the search results.'),
@@ -411,17 +416,26 @@ class ExhibitionController extends Controller
             'status' => ['nullable', 'string', Rule::in(array_keys($this->service->getObjectStatuses()))],
             'status_notes' => 'nullable|string|max:65535',
         ]);
-        $requiresLoan = $request->boolean('requires_loan');
-
-        $this->service->updateObject($id, $objectId, [
-            'section_id' => $data['section_id'] ?? null,
-            'display_position' => $data['display_position'] ?? null,
-            'sequence_order' => (int) ($data['sequence_order'] ?? 0),
-            'installation_notes' => $data['installation_notes'] ?? null,
-            'insurance_value' => $data['insurance_value'] ?? null,
-            'requires_loan' => $requiresLoan ? 1 : 0,
-            'lender_institution' => $requiresLoan ? ($data['lender_institution'] ?? null) : null,
-        ]);
+        // Only the fields that were posted are written, so a caller that sends
+        // just a status (or one field) does not blank the rest of the placement.
+        $update = [];
+        foreach (['section_id', 'display_position', 'installation_notes', 'insurance_value', 'lender_institution'] as $field) {
+            if ($request->exists($field)) {
+                $update[$field] = $data[$field] ?? null;
+            }
+        }
+        if ($request->exists('sequence_order')) {
+            $update['sequence_order'] = (int) ($data['sequence_order'] ?? 0);
+        }
+        if ($request->exists('requires_loan')) {
+            $update['requires_loan'] = $request->boolean('requires_loan') ? 1 : 0;
+            if (! $update['requires_loan']) {
+                $update['lender_institution'] = null;
+            }
+        }
+        if ($update !== []) {
+            $this->service->updateObject($id, $objectId, $update);
+        }
 
         if (! empty($data['status'])) {
             $this->service->updateObjectStatus($id, $objectId, $data['status'], auth()->id(), $data['status_notes'] ?? null);
@@ -433,9 +447,62 @@ class ExhibitionController extends Controller
     public function removeObject(int $id, int $objectId)
     {
         $this->requireExhibition($id);
-        $this->service->removeObject($id, $objectId);
+        $this->service->removeObject($id, $objectId, auth()->id());
 
         return $this->backTo('exhibition.objects', $id, __('Object removed from exhibition'));
+    }
+
+    // Installation images
+
+    private function media(): ExhibitionMediaService
+    {
+        return app(ExhibitionMediaService::class);
+    }
+
+    public function storeMedia(Request $request, int $id)
+    {
+        $this->requireExhibition($id);
+
+        $data = $request->validate([
+            'image' => 'required|file|image|mimes:'.implode(',', ExhibitionMediaService::MEDIA_EXTS).'|max:25600',
+            'title' => 'nullable|string|max:255',
+            'caption' => 'nullable|string|max:65535',
+            'credits' => 'nullable|string|max:500',
+            'usage_type' => ['required', 'string', Rule::in(array_keys($this->media()->getMediaUsages()))],
+            'section_id' => $this->sectionRule($id),
+            'is_primary' => 'nullable|boolean',
+        ], [
+            'image.required' => __('Choose an image to upload.'),
+        ]);
+
+        $this->media()->addMedia($id, $request->file('image'), $data);
+
+        return redirect()->route('exhibition.show', ['id' => $id])->withFragment('installation-images')
+            ->with('notice', __('Image added'));
+    }
+
+    public function deleteMedia(int $id, int $mediaId)
+    {
+        $this->requireExhibition($id);
+        $this->media()->deleteMedia($id, $mediaId);
+
+        return redirect()->route('exhibition.show', ['id' => $id])->withFragment('installation-images')
+            ->with('notice', __('Image deleted'));
+    }
+
+    /** Stream one installation image (signed-in users only, like the exhibition pages). */
+    public function mediaFile(int $id, int $mediaId)
+    {
+        $row = $this->media()->getMediaItem($id, $mediaId);
+        $path = $row ? $this->media()->mediaAbsolutePath($row) : null;
+        abort_if($path === null, 404);
+
+        $response = new \Symfony\Component\HttpFoundation\BinaryFileResponse($path);
+        $response->headers->set('Content-Type', $row->mime_type ?: 'image/jpeg');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Cache-Control', 'private, max-age=3600');
+
+        return $response;
     }
 
     /** Drag-and-drop order from the objects table (JSON). */
@@ -563,7 +630,8 @@ class ExhibitionController extends Controller
         $this->requireStoryline($exhibitionId, $storylineId);
 
         $data = $request->validate([
-            'exhibition_object_id' => ['required', 'integer', Rule::exists('exhibition_object', 'id')->where('exhibition_id', $exhibitionId)],
+            'exhibition_object_id' => ['required', 'integer', Rule::exists('exhibition_object', 'id')->where('exhibition_id', $exhibitionId)
+                ->where(fn ($q) => \AhgExhibition\Services\ExhibitionPlacements::onlyCurrent($q))],
             'title' => 'required|string|max:255',
             'narrative_text' => 'nullable|string|max:65535',
             'audio_duration_seconds' => 'nullable|integer|min:0',

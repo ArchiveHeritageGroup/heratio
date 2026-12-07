@@ -27,6 +27,7 @@
 
 namespace AhgCondition\Services;
 
+use AhgCore\Support\DropdownOptions;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -204,17 +205,65 @@ class ConditionReportService
     }
 
     /**
-     * Overall rating options.
+     * Ratings used before the list moved to the Dropdown Manager. Only a
+     * fallback (no ahg_dropdown rows yet) and a label source for reports that
+     * already hold one of these codes, such as 'unacceptable'.
+     */
+    public const LEGACY_RATINGS = [
+        'excellent' => 'Excellent',
+        'good'      => 'Good',
+        'fair'      => 'Fair',
+        'poor'      => 'Poor',
+        'unacceptable' => 'Unacceptable',
+    ];
+
+    /**
+     * Overall rating options, code => label, from the Dropdown Manager
+     * (taxonomy condition_rating) - the same list the condition checks and the
+     * risk dashboard use.
      */
     public function getRatingOptions(): array
     {
-        return [
-            'excellent' => 'Excellent',
-            'good'      => 'Good',
-            'fair'      => 'Fair',
-            'poor'      => 'Poor',
-            'unacceptable' => 'Unacceptable',
-        ];
+        return DropdownOptions::resolve('condition_rating', self::LEGACY_RATINGS);
+    }
+
+    /**
+     * The label to show for a stored value. Values stored before the lists
+     * moved to the Dropdown Manager stay readable: an old code keeps its old
+     * label, a label stored as the value (the form once did that) is shown as
+     * it is, and anything else is shown tidied up rather than hidden.
+     */
+    public static function labelFor(array $options, ?string $value): string
+    {
+        $value = (string) $value;
+
+        if ('' === $value) {
+            return '-';
+        }
+
+        if (isset($options[$value])) {
+            return $options[$value];
+        }
+
+        foreach ($options as $code => $label) {
+            if (strcasecmp((string) $code, $value) === 0 || strcasecmp($label, $value) === 0) {
+                return $label;
+            }
+        }
+
+        return ucfirst(str_replace('_', ' ', $value));
+    }
+
+    /** Rating label for display, including retired codes. */
+    public function ratingLabel(?string $value): string
+    {
+        return self::labelFor($this->getRatingOptions() + self::LEGACY_RATINGS, $value);
+    }
+
+    /** Damage type label for display, including retired codes. */
+    public function damageTypeLabel(?string $value): string
+    {
+        return self::labelFor($this->getDamageTypeOptions() + self::LEGACY_DAMAGE_TYPES, $value);
     }
 
     /**
@@ -253,28 +302,35 @@ class ConditionReportService
     }
 
     /**
-     * Damage type options.
+     * Damage types used before the list moved to the Dropdown Manager: the
+     * fallback, and labels for reports that already hold these codes.
+     */
+    public const LEGACY_DAMAGE_TYPES = [
+        'tear'          => 'Tear',
+        'crack'         => 'Crack',
+        'scratch'       => 'Scratch',
+        'stain'         => 'Stain',
+        'foxing'        => 'Foxing',
+        'mould'         => 'Mould',
+        'insect_damage' => 'Insect Damage',
+        'water_damage'  => 'Water Damage',
+        'fire_damage'   => 'Fire Damage',
+        'fading'        => 'Fading',
+        'discolouration' => 'Discolouration',
+        'deformation'   => 'Deformation',
+        'loss'          => 'Loss',
+        'abrasion'      => 'Abrasion',
+        'corrosion'     => 'Corrosion',
+        'other'         => 'Other',
+    ];
+
+    /**
+     * Damage type options, code => label, from the Dropdown Manager
+     * (taxonomy damage_type).
      */
     public function getDamageTypeOptions(): array
     {
-        return [
-            'tear'          => 'Tear',
-            'crack'         => 'Crack',
-            'scratch'       => 'Scratch',
-            'stain'         => 'Stain',
-            'foxing'        => 'Foxing',
-            'mould'         => 'Mould',
-            'insect_damage' => 'Insect Damage',
-            'water_damage'  => 'Water Damage',
-            'fire_damage'   => 'Fire Damage',
-            'fading'        => 'Fading',
-            'discolouration' => 'Discolouration',
-            'deformation'   => 'Deformation',
-            'loss'          => 'Loss',
-            'abrasion'      => 'Abrasion',
-            'corrosion'     => 'Corrosion',
-            'other'         => 'Other',
-        ];
+        return DropdownOptions::resolve('damage_type', self::LEGACY_DAMAGE_TYPES);
     }
 
     /**
