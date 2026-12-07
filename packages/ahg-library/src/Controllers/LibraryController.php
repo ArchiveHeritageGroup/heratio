@@ -1019,7 +1019,8 @@ class LibraryController extends Controller
 
         try {
             $url = 'https://openlibrary.org/api/books?bibkeys=ISBN:' . urlencode($cleanIsbn) . '&format=json&jscmd=data';
-            $response = @file_get_contents($url);
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->get($url, [], fn ($q) => $q->timeout(10)); // H-16: pinned, each redirect re-checked
+            $response = $resp->successful() ? $resp->body() : false;
 
             if ($response === false) {
                 return response()->json(['success' => false, 'error' => 'Could not reach Open Library API']);
@@ -1431,9 +1432,7 @@ class LibraryController extends Controller
         // CDN so we map other providers to the same /b/isbn/ pattern.
         $url = "https://covers.openlibrary.org/b/isbn/{$isbn}-{$size}.jpg";
         try {
-            $resp = \Illuminate\Support\Facades\Http::timeout(10)
-                ->withHeaders(['User-Agent' => 'Heratio/LibraryPlugin'])
-                ->get($url);
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->get($url, [], fn ($q) => $q->timeout(10)->withHeaders(['User-Agent' => 'Heratio/LibraryPlugin'])); // H-16: the cover CDN redirects; each hop re-checked
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('[library] cover proxy fetch failed: ' . $e->getMessage());
             abort(404);

@@ -354,7 +354,14 @@ class PiiScanServiceTest extends TestCase
      */
     public function test_engine_failure_and_no_match_are_indistinguishable_as_booleans(): void
     {
-        $failed = @preg_match_all('/[unterminated/', 'anything', $m1);
+        // The compile warning is the point of the test, so swallow it here
+        // rather than with @, which some runners still report as a warning.
+        set_error_handler(static fn (): bool => true);
+        try {
+            $failed = preg_match_all('/[unterminated/', 'anything', $m1);
+        } finally {
+            restore_error_handler();
+        }
         $noMatch = preg_match_all('/\bzzzz\b/', 'nothing here', $m2);
 
         $this->assertFalse($failed, 'an unusable pattern returns false');

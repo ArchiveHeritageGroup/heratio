@@ -89,7 +89,11 @@ class DescriptionSuggestionService
         }
         $done = ['reviewed_by' => $reviewerId, 'reviewed_at' => now(), 'review_notes' => $notes !== null ? mb_substr($notes, 0, 2000) : null];
         if ($decision === 'reject') {
-            DB::table('ahg_description_suggestion')->where('id', $id)->update($done + ['status' => 'rejected']);
+            // Audit H-15: decision and signed audit row commit together.
+            DB::transaction(function () use ($id, $done, $s) {
+                DB::table('ahg_description_suggestion')->where('id', $id)->update($done + ['status' => 'rejected']);
+                $this->auditDecision('ai_reject', $id, $s);
+            });
 
             return __('Suggestion rejected. The record is unchanged.');
         }
@@ -102,7 +106,7 @@ class DescriptionSuggestionService
         $text = $edited ? trim($editedText) : (string) $s->suggested_text;
         $objectId = (int) $s->object_id;
 
-        DB::transaction(function () use ($meta, $text, $objectId, $id, $done, $edited) {
+        DB::transaction(function () use ($meta, $text, $objectId, $id, $done, $edited, $s) {
             $before = \AhgInformationObjectManage\Services\InformationObjectService::contentFingerprint($objectId);
             if (($meta['kind'] ?? 'field') === 'transcript') {
                 $this->writeTranscript((int) ($meta['digital_object_id'] ?? 0), $objectId, $text);
@@ -122,9 +126,21 @@ class DescriptionSuggestionService
                 'edited_text' => $edited ? $text : null,
             ]);
             \AhgInformationObjectManage\Services\InformationObjectService::touchIfChanged($objectId, $before);
+            $this->auditDecision($edited ? 'ai_override' : 'ai_approve', $id, $s);
         });
 
         return __('Approved and written to the record.');
+    }
+
+    /** Signed audit row for a reviewer decision (high-stakes action name, audit H-15). */
+    private function auditDecision(string $action, int $id, object $s): void
+    {
+        $meta = json_decode((string) $s->source_data, true) ?: [];
+        app(\AhgAuditTrail\Services\AuditLogger::class)->logAction($action, 'ahg_description_suggestion', $id, [
+            'information_object_id' => (int) $s->object_id,
+            'kind' => $meta['kind'] ?? 'field',
+            'field' => $meta['field'] ?? null,
+        ]);
     }
 
     /** The file's text, as the "transcript" property (one per file, in the record's language). */

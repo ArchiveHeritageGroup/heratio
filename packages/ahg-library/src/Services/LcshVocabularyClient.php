@@ -39,7 +39,7 @@ class LcshVocabularyClient
 
         try {
             $response = Http::timeout(15)->connectTimeout(5)->acceptJson()
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions(self::BASE.$id.'.skos.json')) // H-16: pinned, redirects off
                 ->get(self::BASE.$id.'.skos.json');
         } catch (ConnectionException) {
             throw new RuntimeException('The vocabulary service could not be reached.');

@@ -56,7 +56,7 @@ class HttpSmsGateway implements SmsGatewayInterface
         ];
 
         try {
-            $request = Http::timeout(10);
+            $request = app(\AhgCore\Services\SsrfGuard::class)->http($endpoint)->timeout(10); // H-16: admin-entered endpoint - pinned, redirects off
             if ($token !== '') {
                 $request = $request->withToken($token);
             }

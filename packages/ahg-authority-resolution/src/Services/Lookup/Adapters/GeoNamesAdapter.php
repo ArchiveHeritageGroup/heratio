@@ -43,7 +43,7 @@ class GeoNamesAdapter extends AbstractLookupAdapter
     {
         $username = (string) ($this->settingValue('lookup.geonames.username', 'demo') ?: 'demo');
 
-        $response = Http::timeout($this->httpTimeout())
+        $response = app(\AhgCore\Services\SsrfGuard::class)->http(self::URL)->timeout($this->httpTimeout()) // H-16: pinned
             ->withHeaders([
                 'Accept' => 'application/json',
                 'User-Agent' => 'Heratio Authority Resolution (https://heratio.theahg.co.za)',

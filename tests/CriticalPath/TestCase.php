@@ -2,13 +2,13 @@
 
 namespace Tests\CriticalPath;
 
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase as BaseTestCase;
 
 /**
  * Base test case for critical path tests.
- *
- * @group critical
  */
+#[Group('critical')]
 abstract class TestCase extends BaseTestCase
 {
     /**

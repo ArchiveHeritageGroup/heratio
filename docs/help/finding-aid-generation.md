@@ -50,7 +50,7 @@ You reach these controls from the archival description's context menu, in the **
 
 ### Download a finding aid
 
-- Choose **Download finding aid**. Whether anonymous visitors can download depends on the public finding aid setting; staff can always download when a file exists.
+- Choose **Download finding aid**. You need to be signed in. Staff can always download when a file exists; other signed-in users get a finding aid only for a description they may see (published and not restricted or embargoed). Finding aid files are kept in a private folder, so there is no direct file link to share: share the description instead.
 
 ### Delete a finding aid
 

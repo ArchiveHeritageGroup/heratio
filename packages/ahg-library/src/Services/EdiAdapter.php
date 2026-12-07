@@ -79,7 +79,7 @@ class EdiAdapter
         }
 
         try {
-            $client = new \GuzzleHttp\Client(['timeout' => 15, 'verify' => true, 'allow_redirects' => false]);
+            $client = new \GuzzleHttp\Client(['timeout' => 15, 'verify' => true] + app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($url)); // H-16: partner URL - pinned, redirects off
             $resp = $client->request('HEAD', $url);
             return ['ok' => $resp->getStatusCode() < 500, 'message' => "AS2 endpoint HTTP {$resp->getStatusCode()}", 'details' => ['url' => $url]];
         } catch (\Throwable $e) {
@@ -97,7 +97,7 @@ class EdiAdapter
         }
 
         try {
-            $client = new \GuzzleHttp\Client(['timeout' => 15, 'verify' => true]);
+            $client = new \GuzzleHttp\Client(['timeout' => 15, 'verify' => true] + app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($url)); // H-16: partner URL - pinned, redirects off
             $resp = $client->request('GET', $url);
             return ['ok' => $resp->getStatusCode() < 500, 'message' => "HTTP {$resp->getStatusCode()}", 'details' => ['url' => $url]];
         } catch (\Throwable $e) {
@@ -273,7 +273,7 @@ class EdiAdapter
             return ['ok' => false, 'message' => 'AS2 URL not configured.', 'edi_message_id' => null];
         }
         try {
-            $client = new \GuzzleHttp\Client(['timeout' => 60, 'verify' => true]);
+            $client = new \GuzzleHttp\Client(['timeout' => 60, 'verify' => true] + app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($url)); // H-16: partner URL - pinned, redirects off
             $client->request('POST', $url, [
                 'headers' => [
                     'Content-Type'   => 'application/edifact',
@@ -303,7 +303,7 @@ class EdiAdapter
             return ['ok' => false, 'message' => 'HTTP/HTTPS URL not configured.', 'edi_message_id' => null];
         }
         try {
-            $client = new \GuzzleHttp\Client(['timeout' => 60, 'verify' => true]);
+            $client = new \GuzzleHttp\Client(['timeout' => 60, 'verify' => true] + app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($url)); // H-16: partner URL - pinned, redirects off
             $resp = $client->request('POST', $url, [
                 'headers' => ['Content-Type' => 'application/edifact'],
                 'body'    => $msg['raw'],

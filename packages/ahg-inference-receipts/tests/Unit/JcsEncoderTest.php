@@ -7,6 +7,7 @@ namespace AhgInferenceReceipts\Tests\Unit;
 use AhgInferenceReceipts\JcsEncoder;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class JcsEncoderTest extends TestCase
 {
@@ -164,9 +165,7 @@ final class JcsEncoderTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider rfc8785Examples
-     */
+    #[DataProvider('rfc8785Examples')]
     public function testRfc8785Examples(mixed $input, string $expected): void
     {
         $this->assertSame($expected, JcsEncoder::encode($input));

@@ -143,7 +143,7 @@ class IntegrityNotifier
                     'Content-Type: application/json',
                     'User-Agent: Heratio-Integrity/1.0',
                 ],
-            ]);
+            ] + app(\AhgCore\Services\SsrfGuard::class)->curlOptions($url)); // H-16: admin-entered webhook - pinned, redirects off
             $resp = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $err = curl_error($ch);

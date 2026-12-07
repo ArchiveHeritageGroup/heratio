@@ -144,7 +144,7 @@ class AuthorityReconciliationService
 
     private function searchWikidata(string $name): array
     {
-        $response = Http::timeout(10)->get('https://www.wikidata.org/w/api.php', [
+        $response = app(\AhgCore\Services\SsrfGuard::class)->http('https://www.wikidata.org/w/api.php')->timeout(10)->get('https://www.wikidata.org/w/api.php', [
             'action' => 'wbsearchentities',
             'search' => $name,
             'language' => 'en',
@@ -173,7 +173,7 @@ class AuthorityReconciliationService
 
     private function searchViaf(string $name): array
     {
-        $response = Http::timeout(10)->get('https://viaf.org/viaf/AutoSuggest', [
+        $response = app(\AhgCore\Services\SsrfGuard::class)->http('https://viaf.org/viaf/AutoSuggest')->timeout(10)->get('https://viaf.org/viaf/AutoSuggest', [
             'query' => $name,
         ]);
 
@@ -203,7 +203,7 @@ class AuthorityReconciliationService
     {
         $sparql = 'SELECT ?s ?name WHERE { ?s a gvp:PersonConcept; gvp:prefLabelGVP/xl:literalForm ?name. FILTER(CONTAINS(LCASE(?name), LCASE("'.addslashes($name).'"))) } LIMIT 10';
 
-        $response = Http::timeout(15)->get('https://vocab.getty.edu/sparql.json', [
+        $response = app(\AhgCore\Services\SsrfGuard::class)->http('https://vocab.getty.edu/sparql.json')->timeout(15)->get('https://vocab.getty.edu/sparql.json', [
             'query' => $sparql,
         ]);
 
@@ -229,7 +229,7 @@ class AuthorityReconciliationService
 
     private function searchLcnaf(string $name): array
     {
-        $response = Http::timeout(10)->get('https://id.loc.gov/authorities/names/suggest2', [
+        $response = app(\AhgCore\Services\SsrfGuard::class)->http('https://id.loc.gov/authorities/names/suggest2')->timeout(10)->get('https://id.loc.gov/authorities/names/suggest2', [
             'q' => $name,
         ]);
 
@@ -257,7 +257,7 @@ class AuthorityReconciliationService
     {
         // ISNI doesn't have a free public JSON API - use the SRU endpoint
         $query = 'pica.nw="'.addslashes($name).'"';
-        $response = Http::timeout(10)->get('https://isni.org/sru/', [
+        $response = app(\AhgCore\Services\SsrfGuard::class)->http('https://isni.org/sru/')->timeout(10)->get('https://isni.org/sru/', [
             'query' => $query,
             'operation' => 'searchRetrieve',
             'recordSchema' => 'isni-b',

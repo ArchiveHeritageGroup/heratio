@@ -120,7 +120,7 @@ class FindingAidController extends Controller
         $filename = 'finding-aid-' . $io->id . '.' . $file->getClientOriginalExtension();
 
         // Store in downloads directory (matches AtoM convention)
-        $downloadsDir = storage_path('app/public/downloads');
+        $downloadsDir = \AhgCore\Support\FindingAidStore::dir();
         if (!is_dir($downloadsDir)) {
             mkdir($downloadsDir, 0755, true);
         }
@@ -152,6 +152,15 @@ class FindingAidController extends Controller
             abort(403);
         }
 
+        // A finding aid discloses the record: visitors get it only where they
+        // may see the record itself. Staff see all.
+        $u = auth()->user();
+        $staff = $u !== null && (\AhgCore\Services\AclService::isAdministrator($u)
+            || \AhgCore\Services\AclService::isEditor($u) || \AhgCore\Services\AclService::isContributor($u));
+        if (! $staff && ! app(\AhgCore\Services\DisclosureGate::class)->allows((int) $io->id)) {
+            abort(404);
+        }
+
         $path = $this->getFindingAidPath($io->id);
         if (!$path || !file_exists($path)) {
             return redirect()->route('informationobject.show', $slug)
@@ -179,7 +188,7 @@ class FindingAidController extends Controller
             abort(404);
         }
 
-        $downloadsDir = storage_path('app/public/downloads');
+        $downloadsDir = \AhgCore\Support\FindingAidStore::dir();
         $deleted = false;
         foreach (['pdf', 'xml', 'html', 'rtf'] as $ext) {
             $path = $downloadsDir . '/finding-aid-' . $io->id . '.' . $ext;
@@ -241,7 +250,7 @@ class FindingAidController extends Controller
 
     private function getFindingAidPath(int $objectId): ?string
     {
-        $downloadsDir = storage_path('app/public/downloads');
+        $downloadsDir = \AhgCore\Support\FindingAidStore::dir();
         foreach (['pdf', 'rtf'] as $ext) {
             $path = $downloadsDir . '/finding-aid-' . $objectId . '.' . $ext;
             if (file_exists($path)) {

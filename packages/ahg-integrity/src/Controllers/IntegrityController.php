@@ -550,10 +550,14 @@ return redirect()->route('integrity.schedules')->with('success', __('Schedule up
         ]);
 
         $userId = auth()->id() ?? 0;
-        $result = $this->declarationService->declareRecord(
-            (int) $request->input('information_object_id'),
-            $userId
-        );
+        try {
+            $result = $this->declarationService->declareRecord(
+                (int) $request->input('information_object_id'),
+                $userId
+            );
+        } catch (\AhgAuditTrail\Services\SignedAuditRequiredException $e) {
+            return redirect()->route('integrity.declarations')->with('error', $e->getMessage());
+        }
 
         if ($result) {
             return redirect()->route('integrity.declarations')
@@ -567,7 +571,11 @@ return redirect()->route('integrity.schedules')->with('success', __('Schedule up
     public function approveDeclaration(Request $request, int $ioId)
     {
         $userId = auth()->id() ?? 0;
-        $approved = $this->declarationService->approveDeclaration($ioId, $userId);
+        try {
+            $approved = $this->declarationService->approveDeclaration($ioId, $userId);
+        } catch (\AhgAuditTrail\Services\SignedAuditRequiredException $e) {
+            return redirect()->route('integrity.declarations')->with('error', $e->getMessage());
+        }
 
         if ($approved) {
             return redirect()->route('integrity.declarations')

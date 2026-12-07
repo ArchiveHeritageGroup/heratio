@@ -101,7 +101,8 @@ class OaiHarvestCommand extends Command
         while (true) {
             $page++;
             try {
-                $resp = Http::timeout(30)->get($url, $resumption ? ['verb' => 'ListRecords', 'resumptionToken' => $resumption] : $params);
+                // H-16: the endpoint is an admin-entered repository URL - pinned, each redirect re-checked.
+                $resp = app(\AhgCore\Services\SsrfGuard::class)->get($url, $resumption ? ['verb' => 'ListRecords', 'resumptionToken' => $resumption] : $params, fn ($q) => $q->timeout(30));
                 if (! $resp->ok()) {
                     $errors++;
                     break;

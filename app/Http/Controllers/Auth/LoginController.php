@@ -527,6 +527,9 @@ class LoginController extends Controller
             }
         }
 
+        // Audit H-06: groups or active may have changed; no stale ACL cache.
+        \AhgCore\Services\AclService::forgetUserCaches((int) $user->id);
+
         return redirect()->route('user.profile')
             ->with('success', 'Profile updated successfully.');
     }

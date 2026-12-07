@@ -131,6 +131,35 @@ class ContentLeakGatesTest extends TestCase
         $this->assertSame(hash('sha256', 'user:424201'), $resolve->invoke($controller, $request));
     }
 
+    public function test_finding_aids_are_private_files_served_only_for_visible_records(): void
+    {
+        $draft = $this->record('Draft with finding aid', false);
+        $public = $this->record('Public with finding aid', true);
+        $dir = \AhgCore\Support\FindingAidStore::dir();
+        $this->assertStringNotContainsString('/public', $dir, 'finding aids are not on the public disk');
+        try {
+            foreach ([$draft, $public] as $id) {
+                file_put_contents($dir.'/finding-aid-'.$id.'.pdf', '%PDF-1.4 test');
+            }
+            // Guests: the route needs sign-in, and the files are no longer on the public disk.
+            $this->get('/informationobject/leak-gate-'.$draft.'/findingaid/download')->assertRedirect();
+            $this->assertFileDoesNotExist(storage_path('app/public/downloads/finding-aid-'.$draft.'.pdf'));
+
+            // A signed-in reader who is not staff gets only the visible record's finding aid.
+            $uid = (int) DB::table('object')->insertGetId(['class_name' => 'QubitUser', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('actor')->insert(['id' => $uid, 'source_culture' => 'en']);
+            DB::table('user')->insert(['id' => $uid, 'username' => 'fa-'.$uid, 'email' => uniqid('fa-', true).'@example.test', 'password_hash' => \Illuminate\Support\Facades\Hash::make('x'), 'active' => 1]);
+            DB::table('acl_user_group')->insert(['user_id' => $uid, 'group_id' => 99]);
+            \Illuminate\Support\Facades\Cache::forget("acl_groups_{$uid}");
+            $this->actingAs(\AhgCore\Models\User::query()->findOrFail($uid));
+            $this->get('/informationobject/leak-gate-'.$draft.'/findingaid/download')->assertNotFound();
+            $this->get('/informationobject/leak-gate-'.$public.'/findingaid/download')->assertOk();
+        } finally {
+            @unlink($dir.'/finding-aid-'.$draft.'.pdf');
+            @unlink($dir.'/finding-aid-'.$public.'.pdf');
+        }
+    }
+
     public function test_captions_splats_and_verify_downloads_follow_the_record(): void
     {
         foreach ([false, true] as $published) {

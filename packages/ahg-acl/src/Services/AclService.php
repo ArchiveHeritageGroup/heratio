@@ -637,11 +637,14 @@ class AclService
             return $existing->id;
         }
 
-        return DB::table('acl_user_group')->insertGetId([
+        $id = DB::table('acl_user_group')->insertGetId([
             'user_id' => $userId,
             'group_id' => $groupId,
             'serial_number' => 0,
         ]);
+        \AhgCore\Services\AclService::forgetUserCaches($userId); // audit H-06
+
+        return $id;
     }
 
     /**
@@ -649,10 +652,14 @@ class AclService
      */
     public function removeUserFromGroup(int $userId, int $groupId): bool
     {
-        return DB::table('acl_user_group')
+        $removed = DB::table('acl_user_group')
             ->where('user_id', $userId)
             ->where('group_id', $groupId)
             ->delete() > 0;
+        // Audit H-06: the downgrade reaches sessions and API keys at once.
+        \AhgCore\Services\AclService::forgetUserCaches($userId);
+
+        return $removed;
     }
 
     /**

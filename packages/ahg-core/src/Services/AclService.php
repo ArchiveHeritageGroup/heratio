@@ -85,6 +85,22 @@ class AclService
         self::$repoSlugOf = [];
     }
 
+    /**
+     * Audit H-06: drop every cached permission fact about one user. Call it
+     * wherever their group membership or active flag changes, so a downgrade
+     * reaches their session and API keys on the next request instead of up to
+     * five minutes later.
+     */
+    public static function forgetUserCaches(int $userId): void
+    {
+        Cache::forget("acl_groups_{$userId}");
+        Cache::forget("acl_repo_rules_{$userId}");
+        unset(self::$repoRules[$userId]);
+        if (self::$user !== null && (int) (self::$user->id ?? 0) === $userId) {
+            self::$userGroups = null;
+        }
+    }
+
     // ---------------------------------------------------------------------
     //  Per-repository permissions (heratio#1776)
     //

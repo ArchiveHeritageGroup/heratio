@@ -251,19 +251,15 @@ class AuthorityLookupService
      */
     protected function httpGet(string $url): ?string
     {
-        $ctx = stream_context_create([
-            'http' => [
-                'method' => 'GET',
-                'timeout' => $this->timeout,
-                'header' => "Accept: application/json\r\nUser-Agent: Heratio/1.0\r\n",
-            ],
-            'ssl' => [
-                'verify_peer' => true,
-            ],
-        ]);
+        // H-16: fixed public hosts, still checked and pinned, redirects off.
+        try {
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->http($url)->timeout($this->timeout)
+                ->withHeaders(['Accept' => 'application/json', 'User-Agent' => 'Heratio/1.0'])
+                ->get($url);
+        } catch (\Throwable $e) {
+            return null;
+        }
 
-        $result = @file_get_contents($url, false, $ctx);
-
-        return $result !== false ? $result : null;
+        return $resp->successful() ? $resp->body() : null;
     }
 }

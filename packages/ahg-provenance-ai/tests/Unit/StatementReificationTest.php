@@ -43,6 +43,22 @@ class StatementReificationTest extends TestCase
 
     private const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 
+    /**
+     * easyrdf 1.1.1 (its latest release) declares ArrayAccess methods without
+     * return types, which PHP 8.1+ reports as a deprecation when the class is
+     * first loaded. That is vendor code, not ours: load it here with the
+     * deprecation swallowed so it does not show against the tests.
+     */
+    public static function setUpBeforeClass(): void
+    {
+        set_error_handler(static fn (): bool => true, E_DEPRECATED);
+        try {
+            class_exists(\EasyRdf\Resource::class);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     private const PROV = 'http://www.w3.org/ns/prov#';
 
     private const TARGET = '<urn:ahg:entity:information_object:913849:access_points>';

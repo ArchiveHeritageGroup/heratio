@@ -17,6 +17,14 @@ use Tests\TestCase;
 
 class AlmaConnectorTest extends TestCase
 {
+    use \Tests\Concerns\FakesPublicDns;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fakePublicDns(); // H-16: keep the test off real DNS
+    }
+
     private function peer(array $config = [], string $baseUrl = 'https://bc.alma.exlibrisgroup.com/view/sru/01BC_INST'): object
     {
         return (object) [

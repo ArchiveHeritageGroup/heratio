@@ -200,13 +200,21 @@ class AiNerService
     public function approveEntity(int $entityId, ?int $reviewedBy = null): bool
     {
         try {
-            return DB::table('ahg_ner_entity')
-                ->where('id', $entityId)
-                ->update([
-                    'status'      => 'approved',
-                    'reviewed_by' => $reviewedBy,
-                    'reviewed_at' => now(),
-                ]) > 0;
+            // Audit H-15: decision and signed audit row commit together.
+            return DB::transaction(function () use ($entityId, $reviewedBy) {
+                $done = DB::table('ahg_ner_entity')
+                    ->where('id', $entityId)
+                    ->update([
+                        'status'      => 'approved',
+                        'reviewed_by' => $reviewedBy,
+                        'reviewed_at' => now(),
+                    ]) > 0;
+                if ($done) {
+                    app(\AhgAuditTrail\Services\AuditLogger::class)->logAction('ai_approve', 'ahg_ner_entity', $entityId, ['reviewed_by' => $reviewedBy]);
+                }
+
+                return $done;
+            });
         } catch (\Illuminate\Database\QueryException $e) {
             return false;
         }
@@ -218,13 +226,21 @@ class AiNerService
     public function rejectEntity(int $entityId, ?int $reviewedBy = null): bool
     {
         try {
-            return DB::table('ahg_ner_entity')
-                ->where('id', $entityId)
-                ->update([
-                    'status'      => 'rejected',
-                    'reviewed_by' => $reviewedBy,
-                    'reviewed_at' => now(),
-                ]) > 0;
+            // Audit H-15: decision and signed audit row commit together.
+            return DB::transaction(function () use ($entityId, $reviewedBy) {
+                $done = DB::table('ahg_ner_entity')
+                    ->where('id', $entityId)
+                    ->update([
+                        'status'      => 'rejected',
+                        'reviewed_by' => $reviewedBy,
+                        'reviewed_at' => now(),
+                    ]) > 0;
+                if ($done) {
+                    app(\AhgAuditTrail\Services\AuditLogger::class)->logAction('ai_reject', 'ahg_ner_entity', $entityId, ['reviewed_by' => $reviewedBy]);
+                }
+
+                return $done;
+            });
         } catch (\Illuminate\Database\QueryException $e) {
             return false;
         }

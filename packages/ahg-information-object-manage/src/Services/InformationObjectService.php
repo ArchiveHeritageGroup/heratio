@@ -764,9 +764,12 @@ class InformationObjectService
         // any record inside it - is deleted. Throws RecordUnderLegalHoldException.
         \AhgCore\Services\LegalHoldGate::assertDeletable($id, true);
 
-        \AhgCore\Support\AuditLog::captureDelete($id, 'information_object', self::auditSnapshot($id, app()->getLocale()));
+        // The snapshot must be taken before the rows go; the audit capture itself
+        // runs only once the delete has committed (audit H-11), so a rolled-back
+        // or no-op delete leaves no "deleted" audit entry.
+        $snapshot = self::auditSnapshot($id, app()->getLocale());
 
-        DB::transaction(function () use ($id) {
+        DB::transaction(function () use ($id, $snapshot) {
             $record = DB::table('information_object')
                 ->where('id', $id)
                 ->select('lft', 'rgt')
@@ -897,6 +900,9 @@ class InformationObjectService
                     ->where('rgt', '>', $record->rgt)
                     ->decrement('rgt', $width);
             }
+
+            // Runs after the outermost commit; discarded on rollback.
+            DB::afterCommit(fn () => \AhgCore\Support\AuditLog::captureDelete($id, 'information_object', $snapshot));
         });
     }
 

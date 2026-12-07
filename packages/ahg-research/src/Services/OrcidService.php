@@ -140,7 +140,7 @@ class OrcidService
             throw new RuntimeException('ORCID client not configured for this researcher');
         }
 
-        $resp = Http::asForm()->post($this->baseUrl() . '/oauth/token', [
+        $resp = app(\AhgCore\Services\SsrfGuard::class)->http($this->baseUrl())->asForm()->post($this->baseUrl() . '/oauth/token', [
             'client_id'     => $c['client_id'],
             'client_secret' => $c['client_secret'],
             'grant_type'    => 'authorization_code',
@@ -211,7 +211,7 @@ class OrcidService
         if (!$link) throw new RuntimeException('No ORCID link');
 
         $token = $this->decrypt($link->access_token_encrypted ?? '');
-        $resp = Http::withToken($token)
+        $resp = app(\AhgCore\Services\SsrfGuard::class)->http($this->apiBase())->withToken($token) // H-16: pinned
             ->withHeaders(['Accept' => 'application/json'])
             ->get($this->apiBase() . '/v3.0/' . $link->orcid_id . '/works');
 
@@ -255,7 +255,7 @@ class OrcidService
         $token = $this->decrypt($link->access_token_encrypted ?? '');
         $xml = $this->buildWorkXml($citation);
 
-        $resp = Http::withToken($token)
+        $resp = app(\AhgCore\Services\SsrfGuard::class)->http($this->apiBase())->withToken($token) // H-16: pinned
             ->withHeaders([
                 'Accept'       => 'application/vnd.orcid+xml',
                 'Content-Type' => 'application/vnd.orcid+xml',
@@ -321,7 +321,7 @@ class OrcidService
         }
         return \Illuminate\Support\Facades\Cache::remember('orcid_public_read_token', now()->addDays(19), function () {
             try {
-                $resp = Http::asForm()
+                $resp = app(\AhgCore\Services\SsrfGuard::class)->http($this->baseUrl())->asForm()
                     ->withHeaders(['Accept' => 'application/json'])
                     ->post($this->baseUrl() . '/oauth/token', [
                         'client_id'     => $this->clientId(),
@@ -372,7 +372,7 @@ class OrcidService
         $token = $this->publicReadToken(); // null when no client configured
 
         try {
-            $req = Http::withHeaders(['Accept' => 'application/json'])
+            $req = app(\AhgCore\Services\SsrfGuard::class)->http($this->apiBase())->withHeaders(['Accept' => 'application/json'])
                 ->timeout(12)        // hard cap so a slow ORCID can't hang the request
                 ->connectTimeout(5);
             if ($token) {

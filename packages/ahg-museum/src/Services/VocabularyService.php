@@ -117,22 +117,11 @@ SPARQL;
 
         $url = self::GETTY_SPARQL_ENDPOINT . '?query=' . urlencode($sparql);
 
-        $context = stream_context_create([
-            'http' => [
-                'method'        => 'GET',
-                'header'        => "Accept: application/sparql-results+json\r\n"
-                    . "User-Agent: Heratio-Museum/1.0 (issue-739)\r\n",
-                'timeout'       => 10,
-                'ignore_errors' => true,
-            ],
-            'ssl' => [
-                'verify_peer'      => true,
-                'verify_peer_name' => true,
-            ],
-        ]);
-
         try {
-            $raw = @file_get_contents($url, false, $context);
+            // H-16: fixed public host, still checked and pinned, redirects off.
+            $raw = (string) app(\AhgCore\Services\SsrfGuard::class)->http($url)->timeout(10)
+                ->withHeaders(['Accept' => 'application/sparql-results+json', 'User-Agent' => 'Heratio-Museum/1.0 (issue-739)'])
+                ->get($url)->body();
             if ($raw === false || $raw === '') {
                 return [];
             }

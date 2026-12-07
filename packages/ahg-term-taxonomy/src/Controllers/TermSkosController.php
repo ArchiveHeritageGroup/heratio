@@ -770,10 +770,14 @@ class TermSkosController extends TermControllerBase
                 if (! \AhgCore\Support\UrlGuard::isAllowed($url)) {
                     return back()->with('error', __('URL not allowed.'));
                 }
-                // #1395(C) - never follow redirects: UrlGuard already vetted $url, but a
-                // 30x to an internal host would otherwise re-open the SSRF hole.
-                $ctx = stream_context_create(['http' => ['timeout' => 30, 'follow_location' => 0, 'max_redirects' => 0, 'header' => 'Accept: application/rdf+xml,text/xml,*/*']]);
-                $xmlContent = @file_get_contents($url, false, $ctx);
+                // H-16: fetch through SsrfGuard - connection pinned to the IPs it
+                // checked (no DNS rebinding) and every redirect hop re-checked.
+                try {
+                    $resp = app(\AhgCore\Services\SsrfGuard::class)->get($url, [], fn ($r) => $r->timeout(30)->withHeaders(['Accept' => 'application/rdf+xml,text/xml,*/*']));
+                    $xmlContent = $resp->successful() ? $resp->body() : false;
+                } catch (\Throwable $e) {
+                    $xmlContent = false;
+                }
                 if ($xmlContent === false) {
                     return back()->with('error', __('Failed to fetch SKOS file from URL: :url', ['url' => $url]));
                 }

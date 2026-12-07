@@ -8,8 +8,8 @@
          requireCoverageMetadata="false"
          beStrictAboutCoverageMetadata="false"
          beStrictAboutOutputDuringTests="true"
-         failOnRisky="false"
-         failOnWarning="false"
+         failOnRisky="true"
+         failOnWarning="true"
 >
     <testsuites>
         <!-- Primary application tests -->
@@ -74,7 +74,11 @@
     </testsuites>
 
     <!-- Source coverage configuration -->
-    <source>
+    <!-- ignoreIndirectDeprecations: a deprecation raised inside vendor code
+         (e.g. easyrdf 1.1.1, the latest release, missing #[ReturnTypeWillChange])
+         is not ours to fix and must not show as a test issue. Deprecations
+         triggered by our own code are still reported. -->
+    <source ignoreIndirectDeprecations="true">
         <include>
             <directory>app</directory>
             <!-- Audit H-19: package source counts towards coverage too. -->

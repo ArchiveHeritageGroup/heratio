@@ -46,7 +46,10 @@ class InferenceSignerTest extends TestCase
         foreach (glob($this->tmpDir.'/*') ?: [] as $f) {
             @unlink($f);
         }
-        @rmdir($this->tmpDir);
+        // Tests that never generate a key never create the directory.
+        if (is_dir($this->tmpDir)) {
+            rmdir($this->tmpDir);
+        }
     }
 
     public function test_signing_is_opt_in_and_returns_null_before_keygen(): void

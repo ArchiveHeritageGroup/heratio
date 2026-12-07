@@ -67,7 +67,7 @@ class FindingAidActionsController extends Controller
         $file = $request->file('file');
         $filename = 'finding-aid-' . $io->id . '.' . $file->getClientOriginalExtension();
 
-        $downloadsDir = storage_path('app/public/downloads');
+        $downloadsDir = \AhgCore\Support\FindingAidStore::dir();
         if (!is_dir($downloadsDir)) {
             mkdir($downloadsDir, 0755, true);
         }
@@ -81,7 +81,8 @@ class FindingAidActionsController extends Controller
         return response()->json([
             'ok' => true,
             'filename' => $filename,
-            'url' => url('/storage/downloads/' . $filename),
+            'url' => ($slug = DB::table('slug')->where('object_id', $io->id)->value('slug'))
+                ? route('informationobject.findingaid.download', $slug) : null,
         ]);
     }
 
@@ -98,7 +99,7 @@ class FindingAidActionsController extends Controller
             return response()->json(['ok' => false, 'error' => 'Information object not found'], 404);
         }
 
-        $downloadsDir = storage_path('app/public/downloads');
+        $downloadsDir = \AhgCore\Support\FindingAidStore::dir();
         $deletedFiles = [];
         foreach (['pdf', 'xml', 'html', 'rtf'] as $ext) {
             $path = $downloadsDir . '/finding-aid-' . $io->id . '.' . $ext;

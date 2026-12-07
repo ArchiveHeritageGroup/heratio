@@ -81,7 +81,7 @@ class LinkedDataSyncCommand extends Command
         $synced = 0;
         foreach ($rows as $r) {
             try {
-                $resp = Http::timeout(10)->get($r->getty_uri.'.jsonld');
+                $resp = app(\AhgCore\Services\SsrfGuard::class)->get($r->getty_uri.'.jsonld', [], fn ($q) => $q->timeout(10)); // H-16: URI comes from records
                 if ($resp->ok()) {
                     $body = $resp->json();
                     $label = $this->pickLabel($body);
@@ -110,8 +110,7 @@ class LinkedDataSyncCommand extends Command
         $synced = 0;
         foreach ($rows as $r) {
             try {
-                $resp = Http::timeout(10)->withHeaders(['Accept' => 'application/json'])
-                    ->get('https://viaf.org/viaf/'.$r->viaf_id.'/');
+                $resp = app(\AhgCore\Services\SsrfGuard::class)->get('https://viaf.org/viaf/'.rawurlencode((string) $r->viaf_id).'/', [], fn ($q) => $q->timeout(10)->withHeaders(['Accept' => 'application/json']));
                 if ($resp->ok()) {
                     $synced++;
                 }
@@ -132,7 +131,7 @@ class LinkedDataSyncCommand extends Command
         $synced = 0;
         foreach ($rows as $r) {
             try {
-                $resp = Http::timeout(10)->get('https://www.wikidata.org/wiki/Special:EntityData/'.$r->wikidata_id.'.json');
+                $resp = app(\AhgCore\Services\SsrfGuard::class)->get('https://www.wikidata.org/wiki/Special:EntityData/'.rawurlencode((string) $r->wikidata_id).'.json', [], fn ($q) => $q->timeout(10));
                 if ($resp->ok()) {
                     $synced++;
                 }

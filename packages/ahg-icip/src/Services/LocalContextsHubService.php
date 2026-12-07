@@ -223,7 +223,7 @@ class LocalContextsHubService
                 $version = $apiKey ? 'v2' : 'v1';
 
                 $url = $this->hubBaseUrl().'/api/'.$version.'/projects/'.rawurlencode($projectId).'/';
-                $resp = $req->get($url);
+                $resp = $req->withOptions(app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($url))->get($url); // H-16: admin-entered hub URL - pinned
                 $this->lastStatus = $resp->status();
 
                 if (! $resp->successful()) {

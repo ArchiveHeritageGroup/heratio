@@ -41,6 +41,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class RicRoundTripTest extends TestCase
 {
@@ -137,9 +138,8 @@ class RicRoundTripTest extends TestCase
     /**
      * Full round-trip: export -> import (commit) -> re-export reproduces the
      * same title / identifier / description. Both JSON-LD and Turtle.
-     *
-     * @dataProvider formats
      */
+    #[DataProvider('formats')]
     public function test_full_round_trip_preserves_core_fields(string $format): void
     {
         [$id, $fields] = $this->makeRecord();

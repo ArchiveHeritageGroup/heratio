@@ -51,25 +51,29 @@ class StorySourceService
 
             return $out;
         }
-        if (! $this->hostIsPublic($parts['host'])) {
+        $guard = app(\AhgCore\Services\SsrfGuard::class);
+        if (! $guard->isSafeUrl($url)) {
             $out['error'] = 'That address is not allowed.';
 
             return $out;
         }
 
         try {
-            $ctx = stream_context_create(['http' => [
-                'method' => 'GET', 'timeout' => 8, 'follow_location' => 0,
-                'header' => "User-Agent: HeratioStoryBot/1.0\r\nAccept: text/html,text/plain\r\n",
-            ]]);
-            $fh = @fopen($url, 'rb', false, $ctx);
-            if (! $fh) {
+            // H-16: pinned to the IPs the guard checked, redirects off, streamed so
+            // only MAX_FETCH_BYTES are ever read.
+            $resp = $guard->http($url)->timeout(8)->withOptions(['stream' => true])
+                ->withHeaders(['User-Agent' => 'HeratioStoryBot/1.0', 'Accept' => 'text/html,text/plain'])
+                ->get($url);
+            if (! $resp->successful()) {
                 $out['error'] = 'Could not reach that URL.';
 
                 return $out;
             }
-            $raw = (string) stream_get_contents($fh, self::MAX_FETCH_BYTES);
-            fclose($fh);
+            $body = $resp->toPsrResponse()->getBody();
+            $raw = '';
+            while (! $body->eof() && strlen($raw) < self::MAX_FETCH_BYTES) {
+                $raw .= $body->read(self::MAX_FETCH_BYTES - strlen($raw));
+            }
         } catch (\Throwable $e) {
             Log::info('[ahg-core] story url fetch failed: '.$e->getMessage());
             $out['error'] = 'Could not read that URL.';
@@ -151,31 +155,6 @@ class StorySourceService
         $joined = trim(implode("\n\n", array_filter(array_map('trim', $pieces))));
 
         return mb_substr($joined, 0, self::MAX_CONTEXT);
-    }
-
-    /** Resolve a host to one or more IPs and reject anything not globally routable. */
-    private function hostIsPublic(string $host): bool
-    {
-        // Literal IPs are checked directly; names are resolved (all records).
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : array_filter(array_map(
-            fn ($r) => $r['ip'] ?? ($r['ipv6'] ?? null),
-            @dns_get_record($host, DNS_A | DNS_AAAA) ?: []
-        ));
-        if (! $ips) {
-            // Fall back to gethostbyname (IPv4); if even that fails, refuse.
-            $resolved = gethostbyname($host);
-            $ips = ($resolved && $resolved !== $host) ? [$resolved] : [];
-        }
-        if (! $ips) {
-            return false;
-        }
-        foreach ($ips as $ip) {
-            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                return false;   // private / reserved / loopback / link-local
-            }
-        }
-
-        return true;
     }
 
     /** Strip a HTML document to readable text (drops script/style/nav noise). */

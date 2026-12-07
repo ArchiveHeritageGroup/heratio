@@ -70,7 +70,8 @@ final class AlmaConnector implements PeerConnector
         $cql = 'alma.all_for_ui="'.str_replace('"', ' ', $query).'"';
 
         try {
-            $response = Http::withHeaders(['User-Agent' => 'AHG-Federation-Alma-Connector/1.0'])
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http($endpoint) // H-16: pinned, redirects off
+                ->withHeaders(['User-Agent' => 'AHG-Federation-Alma-Connector/1.0'])
                 ->timeout((int) ceil(((int) ($this->peer->timeout_ms ?? 5000)) / 1000))
                 ->connectTimeout(2)
                 ->accept('application/xml')

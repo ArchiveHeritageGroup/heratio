@@ -90,7 +90,10 @@ breakdown, a failure-type breakdown, a 30-day trend, and the most recent runs.
 - **Legal holds:** **`/integrity/holds`** - place a hold (giving the record and a
   reason), release a hold (with a reason), and view each record's hold history.
 - **Record declarations:** **`/integrity/declarations`** - declare a record, then
-  approve the declaration.
+  approve the declaration. Submitting and approving a declaration each write a
+  signed entry in the audit trail. If that entry cannot be signed (for example
+  the audit signing key is missing), nothing is declared and the page says so;
+  ask an administrator to check the audit signing key.
 - **Vital records:** **`/integrity/vital-records`** - flag a record as vital with
   a review cycle, review it on schedule, and unflag it; overdue reviews are listed
   at **`/integrity/vital-records/overdue`**.

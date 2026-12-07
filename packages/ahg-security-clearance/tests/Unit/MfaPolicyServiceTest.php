@@ -29,6 +29,7 @@ use AhgSecurityClearance\Services\MfaPolicyService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class MfaPolicyServiceTest extends TestCase
 {
@@ -68,7 +69,7 @@ class MfaPolicyServiceTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function policy_for_resolves_tenant_then_global_then_synthetic(): void
     {
         // 1. Synthetic when no rows at all match.
@@ -89,7 +90,7 @@ class MfaPolicyServiceTest extends TestCase
         $this->assertFalse($tenantPolicy->is_synthetic);
     }
 
-    /** @test */
+    #[Test]
     public function requires_mfa_off_and_optional_return_false_even_without_factor(): void
     {
         $this->svc->setPolicy(self::TENANT_ID, 'off', 7);
@@ -100,7 +101,7 @@ class MfaPolicyServiceTest extends TestCase
         $this->assertFalse($this->callRequiresMfaWithTenant($user, self::TENANT_ID));
     }
 
-    /** @test */
+    #[Test]
     public function requires_mfa_required_returns_true_until_factor_enrolled(): void
     {
         $this->svc->setPolicy(self::TENANT_ID, 'required', 7);
@@ -122,7 +123,7 @@ class MfaPolicyServiceTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function in_grace_respects_period_and_clamps_at_zero(): void
     {
         $this->svc->setPolicy(self::TENANT_ID, 'required', 7);
@@ -136,7 +137,7 @@ class MfaPolicyServiceTest extends TestCase
         $this->assertFalse($this->callInGraceWithTenant($user, self::TENANT_ID));
     }
 
-    /** @test */
+    #[Test]
     public function set_policy_is_idempotent_and_reset_falls_back_to_global(): void
     {
         $this->svc->setPolicy(self::TENANT_ID, 'required', 14);

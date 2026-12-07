@@ -42,7 +42,9 @@ in the regulator export (JSON / CSV / Markdown).
      consultation date.
 4. **Sign off** marks the DPIA *completed* and writes a tamper-evident row in the
    audit trail. When the DPIA is linked to a processing activity, the ROPA entry
-   is automatically marked `dpia_completed` with the sign-off date.
+   is automatically marked `dpia_completed` with the sign-off date. If the signed
+   audit row cannot be written, the sign-off is refused and the DPIA stays as it
+   was; ask an administrator to check the audit signing key.
 
 ## Audit trail
 

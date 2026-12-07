@@ -6,8 +6,9 @@
  * Sign-off writes a chained row through ahg-audit-trail's ChainedAuditWriter
  * (#676 Phase 5) so the assessment is tamper-evident. We resolve the writer
  * defensively because Phase 5 is shipped in audit-trail but may not have
- * provisioned its Ed25519 keypair on every install yet - in that case the
- * writer falls back to an unsigned-row insert and the sign-off still records.
+ * provisioned its Ed25519 keypair on every install yet. Archive still falls
+ * back to an unsigned row; sign-off is high-stakes (audit H-15) and is refused
+ * when no signed row can be written.
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -75,24 +76,34 @@ class DpiaService
     }
 
     /**
-     * Sign the DPIA off as completed. Writes a tamper-evident chain row via
-     * ChainedAuditWriter on best effort - the DPIA row still updates even if
-     * the chain writer is unavailable.
+     * Sign the DPIA off as completed. Audit H-15: sign-off is high-stakes, so
+     * the DPIA update, its log, the linked ROPA update and the signed chain row
+     * commit together. If the chain row cannot be signed nothing is signed off
+     * (SignedAuditRequiredException propagates).
      */
     public function signOff(Dpia $dpia, int $userId, ?string $note = null): Dpia
     {
         $from = $dpia->status;
-        $dpia->status = Dpia::STATUS_COMPLETED;
-        $dpia->signed_off_by_user_id = $userId;
-        $dpia->signed_off_at = now();
-        if ($dpia->completed_at === null) {
-            $dpia->completed_at = now()->toDateString();
-        }
-        $dpia->save();
 
-        $this->writeLog('dpia.signoff', $dpia, $userId, $note, $from, Dpia::STATUS_COMPLETED);
-        $this->completeLinkedRopa($dpia, $userId);
-        $this->writeChainEvent('dpia.signoff', $dpia, $userId, $note);
+        try {
+            DB::transaction(function () use ($dpia, $userId, $note, $from) {
+                $dpia->status = Dpia::STATUS_COMPLETED;
+                $dpia->signed_off_by_user_id = $userId;
+                $dpia->signed_off_at = now();
+                if ($dpia->completed_at === null) {
+                    $dpia->completed_at = now()->toDateString();
+                }
+                $dpia->save();
+
+                $this->writeLog('dpia.signoff', $dpia, $userId, $note, $from, Dpia::STATUS_COMPLETED);
+                $this->completeLinkedRopa($dpia, $userId);
+                $this->writeChainEvent('dpia.signoff', $dpia, $userId, $note);
+            });
+        } catch (Throwable $e) {
+            $dpia->refresh();
+            throw $e;
+        }
+
         return $dpia;
     }
 
@@ -224,6 +235,7 @@ class DpiaService
         }
         try {
             $row = [
+                'uuid'        => (string) \Illuminate\Support\Str::uuid(),
                 'user_id'     => $userId,
                 'action'      => $action,
                 'entity_type' => 'ahg_dpia',
@@ -246,6 +258,9 @@ class DpiaService
                 return;
             }
             DB::table('ahg_audit_log')->insert($row);
+        } catch (\AhgAuditTrail\Services\SignedAuditRequiredException $e) {
+            // Audit H-15: sign-off fails closed - never swallowed here.
+            throw $e;
         } catch (Throwable $e) {
             Log::warning('privacy: dpia chain write failed', [
                 'dpia_id' => $dpia->id,

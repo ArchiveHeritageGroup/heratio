@@ -152,12 +152,23 @@ class ConditionAiController extends AiControllerBase
     /** One place that records a decision, so is_confirmed and review_status never disagree. */
     private function decideCondition(int $id, string $decision): void
     {
-        DB::table('ahg_ai_condition_assessment')->where('id', $id)->update(array_merge([
-            'is_confirmed' => $decision === 'confirmed' ? 1 : 0,
-            'confirmed_by' => auth()->id(),
-            'confirmed_at' => now(),
-            'updated_at'   => now(),
-        ], \Illuminate\Support\Facades\Schema::hasColumn('ahg_ai_condition_assessment', 'review_status') ? ['review_status' => $decision] : []));
+        // Audit H-15: an AI approval decision and its signed audit row commit
+        // together; if the row cannot be signed the decision is not recorded.
+        DB::transaction(function () use ($id, $decision) {
+            DB::table('ahg_ai_condition_assessment')->where('id', $id)->update(array_merge([
+                'is_confirmed' => $decision === 'confirmed' ? 1 : 0,
+                'confirmed_by' => auth()->id(),
+                'confirmed_at' => now(),
+                'updated_at'   => now(),
+            ], \Illuminate\Support\Facades\Schema::hasColumn('ahg_ai_condition_assessment', 'review_status') ? ['review_status' => $decision] : []));
+
+            app(\AhgAuditTrail\Services\AuditLogger::class)->logAction(
+                $decision === 'confirmed' ? 'ai_approve' : 'ai_reject',
+                'ahg_ai_condition_assessment',
+                $id,
+                ['decision' => $decision, 'module' => 'condition-ai'],
+            );
+        });
     }
 
     public function conditionBrowse(Request $request)

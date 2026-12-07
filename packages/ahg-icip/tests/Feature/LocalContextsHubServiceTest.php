@@ -33,6 +33,7 @@ use Tests\TestCase;
 class LocalContextsHubServiceTest extends TestCase
 {
     use DatabaseTransactions;
+    use \Tests\Concerns\FakesPublicDns;
 
     private const HUB = 'https://hub.example.test';
 
@@ -43,6 +44,7 @@ class LocalContextsHubServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fakePublicDns();
         foreach (['icip_config', 'icip_hub_project', 'icip_tk_label_type'] as $t) {
             if (! Schema::hasTable($t)) {
                 $this->markTestSkipped("$t not present in this install.");

@@ -381,12 +381,14 @@ class FederatedSearchService
 
         $url = $peer->search_url . '?' . http_build_query($params);
 
-        // SSRF-block obvious metadata endpoints. Peer URLs are operator-supplied
-        // but this catches a misconfigured peer pointing at the cloud-metadata IP.
-        $parsedHost = strtolower(parse_url($peer->base_url, PHP_URL_HOST) ?? '');
-        if (in_array($parsedHost, ['169.254.169.254', 'metadata.google.internal', 'metadata.internal'], true)) {
-            // Force a fast-failing handle so the peer is reported as error.
+        // H-16: peer URLs are operator-supplied - check every resolved IP with the
+        // shared guard and pin the connection to them, redirects off. A refused
+        // peer gets a fast-failing handle so it is reported as an error.
+        try {
+            $pinned = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($url);
+        } catch (\RuntimeException $e) {
             $url = 'http://0.0.0.0:1';
+            $pinned = [CURLOPT_FOLLOWLOCATION => false];
         }
 
         $headers = [
@@ -404,12 +406,10 @@ class FederatedSearchService
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT_MS => (int) $peer->timeout_ms,
             CURLOPT_CONNECTTIMEOUT_MS => (int) min(2000, $peer->timeout_ms),
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 3,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => $headers,
-        ]);
+        ] + $pinned);
 
         return $handle;
     }

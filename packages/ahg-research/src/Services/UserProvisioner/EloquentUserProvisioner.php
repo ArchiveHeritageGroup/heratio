@@ -53,20 +53,27 @@ class EloquentUserProvisioner implements UserProvisionerInterface
     {
         // NB: the AtoM `user` table has no `updated_at` column (timestamps live
         // on `object`), so we must not inject one - doing so 1054-errors.
-        return DB::table('user')->where('id', $userId)->update($data) > 0;
+        $changed = DB::table('user')->where('id', $userId)->update($data) > 0;
+        \AhgCore\Services\AclService::forgetUserCaches($userId); // audit H-06: active may have changed
+
+        return $changed;
     }
 
     public function addToGroup(int $userId, int $groupId): bool
     {
         if (!DB::table('acl_user_group')->where('user_id', $userId)->where('group_id', $groupId)->exists()) {
             DB::table('acl_user_group')->insert(['user_id' => $userId, 'group_id' => $groupId]);
+            \AhgCore\Services\AclService::forgetUserCaches($userId); // audit H-06
         }
         return true;
     }
 
     public function deactivateUser(int $userId): bool
     {
-        return DB::table('user')->where('id', $userId)->update(['active' => 0]) > 0;
+        $changed = DB::table('user')->where('id', $userId)->update(['active' => 0]) > 0;
+        \AhgCore\Services\AclService::forgetUserCaches($userId); // audit H-06
+
+        return $changed;
     }
 
     public function findByEmail(string $email): ?object

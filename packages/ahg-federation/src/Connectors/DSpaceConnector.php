@@ -78,7 +78,8 @@ final class DSpaceConnector implements PeerConnector
         }
 
         try {
-            $response = Http::withHeaders($this->headers())
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http($endpoint) // H-16: pinned, redirects off
+                ->withHeaders($this->headers())
                 ->timeout((int) ceil(((int) ($this->peer->timeout_ms ?? 5000)) / 1000))
                 ->connectTimeout(2)
                 ->acceptJson()

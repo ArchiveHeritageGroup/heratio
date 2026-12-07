@@ -547,7 +547,8 @@ class ImpactTrackingService
     private function fetchOpenAlex(string $doi): array
     {
         try {
-            $resp = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->http(self::OPENALEX_BASE) // H-16: pinned, redirects off
+                ->withHeaders(['User-Agent' => self::USER_AGENT])
                 ->acceptJson()
                 ->timeout(self::HTTP_TIMEOUT)
                 ->get(self::OPENALEX_BASE . '/works/doi:' . rawurlencode($doi));
@@ -583,7 +584,8 @@ class ImpactTrackingService
             // OpenAlex ids are full URLs; the filter wants the short id.
             $shortId = preg_replace('#^https?://openalex\.org/#i', '', $id) ?? $id;
 
-            $resp = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->http(self::OPENALEX_BASE) // H-16
+                ->withHeaders(['User-Agent' => self::USER_AGENT])
                 ->acceptJson()
                 ->timeout(self::HTTP_TIMEOUT)
                 ->get(self::OPENALEX_BASE . '/works', [
@@ -641,7 +643,8 @@ class ImpactTrackingService
     private function fetchCrossrefEvents(string $doi): array
     {
         try {
-            $resp = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->http(self::CROSSREF_EVENTS_BASE) // H-16
+                ->withHeaders(['User-Agent' => self::USER_AGENT])
                 ->acceptJson()
                 ->timeout(self::HTTP_TIMEOUT)
                 ->get(self::CROSSREF_EVENTS_BASE . '/events', [

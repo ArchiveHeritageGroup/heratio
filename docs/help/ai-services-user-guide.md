@@ -64,7 +64,7 @@ The Quick Test is non-destructive - nothing is saved to a record.
 1. Open the suggestion form for a record at `/admin/ai/suggest/{id}`.
 2. The system builds a prompt from the record's title, identifier, level of description, dates, creator, repository, and any OCR text, using one of the supplied prompt templates (Standard Archival Description, Item-Level with OCR, or Photograph Description).
 3. Preview the draft at `/admin/ai/suggest/{id}/preview`.
-4. Review pending suggestions at `/admin/ai/suggest-review`, then approve, edit, or reject. Approved text is written to the record's scope and content.
+4. Review pending suggestions at `/admin/ai/suggest-review`, then approve, edit, or reject. Approved text is written to the record's scope and content. Every approve, edit (override) or reject decision here, on named entities and on condition assessments writes a signed audit entry; if it cannot be signed the decision is not saved and you see a message asking you to contact an administrator.
 
 ### HTR - read handwritten documents
 

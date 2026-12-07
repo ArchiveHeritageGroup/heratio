@@ -44,7 +44,7 @@ class WikidataAdapter extends AbstractLookupAdapter
 
     protected function fetchFromSource(string $query, string $entityType, int $limit): array
     {
-        $response = Http::timeout($this->httpTimeout())
+        $response = app(\AhgCore\Services\SsrfGuard::class)->http(self::URL)->timeout($this->httpTimeout()) // H-16: pinned
             ->withHeaders([
                 'Accept' => 'application/json',
                 'User-Agent' => 'Heratio Authority Resolution (https://heratio.theahg.co.za)',

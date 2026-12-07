@@ -12,4 +12,17 @@ namespace AhgAuditTrail\Services;
  */
 final class SignedAuditRequiredException extends \RuntimeException
 {
+    /**
+     * Laravel calls this for an uncaught instance: the user sees why nothing
+     * changed (JSON 503, or back to the form with the message) instead of a
+     * bare 500 page.
+     */
+    public function render($request)
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['success' => false, 'error' => $this->getMessage()], 503);
+        }
+
+        return back()->withInput()->with('error', $this->getMessage());
+    }
 }

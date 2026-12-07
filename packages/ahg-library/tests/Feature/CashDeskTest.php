@@ -16,6 +16,7 @@ use AhgLibrary\Services\LibraryFineService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class CashDeskTest extends LibraryFeatureTestCase
 {
@@ -118,7 +119,7 @@ class CashDeskTest extends LibraryFeatureTestCase
         $this->assertSame(1, DB::table('library_fine_receipt')->count());
     }
 
-    /** @dataProvider refusedPayments */
+    #[DataProvider('refusedPayments')]
     public function test_refused_payments_change_nothing(float $amount, string $method, ?string $ref, ?float $tendered): void
     {
         $f = $this->fine(10);
@@ -356,7 +357,7 @@ class CashDeskTest extends LibraryFeatureTestCase
         $this->fines->pay($this->patron, [$f], 5, 'voucher', 'V1', null, 7, 'v');
     }
 
-    /** @dataProvider references */
+    #[DataProvider('references')]
     public function test_card_number_guard(string $reference, bool $refused): void
     {
         $this->assertSame($refused, LibraryFineService::looksLikeCardNumber($reference));

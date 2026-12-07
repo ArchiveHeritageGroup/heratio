@@ -25,6 +25,10 @@
 
 namespace AhgCore\Services;
 
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
 /**
  * #1395(C) - one shared SSRF guard for every outbound fetch. Mirrors the
  * already-correct HarvestClient logic and closes the systemic gaps: hosts are
@@ -144,6 +148,56 @@ class SsrfGuard
         }
 
         return $opts;
+    }
+
+    /**
+     * Audit H-16: a Laravel Http request for $url - validated, pinned to the
+     * checked IPs, redirects off. Throws \RuntimeException when $url is not
+     * safe, before anything is sent.
+     */
+    public function http(string $url): PendingRequest
+    {
+        return Http::withOptions($this->safeHttpOptions($url));
+    }
+
+    /**
+     * Audit H-16: GET $url and follow at most $maxRedirects redirects, each
+     * hop validated and pinned again, so a 30x can never lead to a private
+     * address. $build adds timeouts / headers to every hop's request.
+     */
+    public function get(string $url, array $query = [], ?\Closure $build = null, int $maxRedirects = 3): Response
+    {
+        for ($hop = 0; ; $hop++) {
+            $req = $this->http($url);
+            if ($build !== null) {
+                $req = $build($req);
+            }
+            $resp = $req->get($url, $hop === 0 && $query !== [] ? $query : null);
+            $location = trim((string) $resp->header('Location'));
+            if (! $resp->redirect() || $location === '' || $hop >= $maxRedirects) {
+                return $resp;
+            }
+            $url = $this->absoluteLocation($url, $location);
+        }
+    }
+
+    /** Resolve a Location header against the URL that returned it. */
+    private function absoluteLocation(string $base, string $location): string
+    {
+        if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $location)) {
+            return $location; // absolute (any scheme: the next hop's check rejects non-http)
+        }
+        $p = parse_url($base);
+        if (str_starts_with($location, '//')) {
+            return $p['scheme'].':'.$location;
+        }
+        $origin = $p['scheme'].'://'.$p['host'].(isset($p['port']) ? ':'.$p['port'] : '');
+        if (str_starts_with($location, '/')) {
+            return $origin.$location;
+        }
+        $dir = preg_replace('#/[^/]*$#', '/', $p['path'] ?? '/') ?: '/';
+
+        return $origin.$dir.$location;
     }
 
     /**

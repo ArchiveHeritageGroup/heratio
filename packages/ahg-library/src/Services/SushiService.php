@@ -197,7 +197,7 @@ class SushiService
         $body = $this->buildSushiRequestBody($partnerCode, $fromDate, $toDate, $reportType);
 
         try {
-            $response = Http::timeout(30)
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http($endpoint)->timeout(30) // H-16: admin-entered partner URL - pinned, redirects off
                 ->retry(2, 200)
                 ->withHeaders([
                     'Accept'       => 'application/json',
@@ -440,7 +440,7 @@ class SushiService
         $root = rtrim($creds['base_url'], '/') . '/sushi/' . self::SUSHI_VERSION;
 
         try {
-            $response = Http::timeout(10)
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http($root)->timeout(10) // H-16
                 ->when(
                     ! empty($creds['api_key']),
                     fn ($req) => $req->withToken($creds['api_key'])

@@ -77,7 +77,14 @@ class BoundedFsCheckTest extends TestCase
 
     public function test_a_missing_binary_is_unknown_rather_than_false(): void
     {
-        $exit = BoundedFsCheck::run(['ahg-no-such-binary-' . bin2hex(random_bytes(4))], 5);
+        // proc_open warns when posix_spawn cannot find the binary; that warning
+        // is the expected path here, so keep it out of the test report.
+        set_error_handler(static fn (): bool => true);
+        try {
+            $exit = BoundedFsCheck::run(['ahg-no-such-binary-' . bin2hex(random_bytes(4))], 5);
+        } finally {
+            restore_error_handler();
+        }
 
         // Whatever the platform reports, it must not be mistaken for a real
         // "no" about the mount: 0 and 1 are the only meaningful answers.

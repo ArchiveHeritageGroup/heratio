@@ -565,38 +565,95 @@ class SystemSettingsController extends SettingsControllerBase
         $menu = $this->buildMenu('webhooks');
 
         $webhooks = collect();
+        $service = app(\AhgApi\Services\WebhookService::class);
+        $validEvents = $service->getValidEvents();
+        $validEntityTypes = $service->getValidEntityTypes();
         if (Schema::hasTable('ahg_webhook')) {
             if ($request->isMethod('post')) {
-                DB::table('ahg_webhook')->insert([
-                    'name' => $request->input('name', ''),
-                    'url' => $request->input('url', ''),
-                    'events' => json_encode($request->input('events', [])),
-                    'is_active' => 1,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                return redirect()->route('settings.webhooks')->with('success', __('Webhook created.'));
+                return $this->saveWebhook($request, $validEvents, $validEntityTypes);
             }
             // delivery_count is rendered on this list and was never computed,
             // so every webhook showed 0 deliveries however many it had (#1478).
-            $webhookQuery = DB::table('ahg_webhook');
+            $webhookQuery = DB::table('ahg_webhook')->select('ahg_webhook.*');
             if (Schema::hasTable('ahg_webhook_delivery')) {
-                $webhookQuery->select('ahg_webhook.*')->selectSub(
+                $webhookQuery->selectSub(
                     DB::table('ahg_webhook_delivery')
                         ->whereColumn('ahg_webhook_delivery.webhook_id', 'ahg_webhook.id')
                         ->selectRaw('COUNT(*)'),
                     'delivery_count'
                 );
             }
+            $webhookQuery->leftJoin('user as owner', 'owner.id', '=', 'ahg_webhook.user_id')
+                ->addSelect('owner.username as user_name', 'owner.active as owner_active');
             $webhooks = $webhookQuery->orderBy('name')->get()->map(function ($w) {
-                $w->events = json_decode($w->events, true) ?: [];
+                $w->events = json_decode((string) $w->events, true) ?: [];
+                $w->entity_types = json_decode((string) $w->entity_types, true) ?: [];
+                // Audit H-09: delivery needs an active owner and at least one
+                // entity type. Rows made before the form asked for them have
+                // neither and never deliver; they are flagged, not guessed at.
+                $w->no_owner = $w->user_name === null;
+                $w->no_entity_types = $w->entity_types === [];
 
                 return $w;
             });
         }
 
-        return view('ahg-settings::webhooks', compact('menu', 'webhooks'));
+        return view('ahg-settings::webhooks', compact('menu', 'webhooks', 'validEvents', 'validEntityTypes'));
+    }
+
+    /**
+     * Create, edit or delete a webhook from the admin page. Audit H-09: the
+     * saving admin becomes the owner (user_id), whose access is re-checked at
+     * every delivery, and entity types are required, since a subscription
+     * without either never delivers.
+     */
+    private function saveWebhook(Request $request, array $validEvents, array $validEntityTypes)
+    {
+        $id = (int) $request->input('webhook_id', 0);
+
+        if ($request->input('op') === 'delete' && $id > 0) {
+            DB::table('ahg_webhook')->where('id', $id)->delete();
+
+            return redirect()->route('settings.webhooks')->with('success', __('Webhook deleted.'));
+        }
+
+        $input = $request->validate([
+            'name' => 'required|string|max:100',
+            'url' => 'required|url|max:500',
+            'events' => 'required|array|min:1',
+            'events.*' => 'in:'.implode(',', $validEvents),
+            'entity_types' => 'required|array|min:1',
+            'entity_types.*' => 'in:'.implode(',', $validEntityTypes),
+        ]);
+
+        $row = [
+            'user_id' => (int) auth()->id(),
+            'name' => $input['name'],
+            'url' => $input['url'],
+            'events' => json_encode(array_values($input['events'])),
+            'entity_types' => json_encode(array_values($input['entity_types'])),
+            'is_active' => $request->boolean('is_active', true) ? 1 : 0,
+            'updated_at' => now(),
+        ];
+
+        if ($id > 0) {
+            abort_unless(DB::table('ahg_webhook')->where('id', $id)->exists(), 404);
+            // A re-enabled webhook starts again from a clean failure count.
+            DB::table('ahg_webhook')->where('id', $id)->update($row + ($row['is_active'] ? ['failure_count' => 0] : []));
+
+            return redirect()->route('settings.webhooks')->with('success', __('Webhook saved. You are now its owner.'));
+        }
+
+        $secret = \Illuminate\Support\Str::random(64);
+        DB::table('ahg_webhook')->insert($row + [
+            'secret' => $secret,
+            'failure_count' => 0,
+            'created_at' => now(),
+        ]);
+
+        return redirect()->route('settings.webhooks')
+            ->with('success', __('Webhook created.'))
+            ->with('webhook_secret', $secret);
     }
 
     // ─── AHG Import Settings ───────────────────────────────────────────

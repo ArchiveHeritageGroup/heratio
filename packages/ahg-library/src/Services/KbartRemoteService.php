@@ -485,7 +485,7 @@ class KbartRemoteService
     private function downloadFeed(string $url): ?string
     {
         try {
-            $response = Http::timeout(60)
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http($url)->timeout(60) // H-16: admin-entered feed URL - pinned, redirects off
                 ->retry(2, 500)
                 ->withHeaders([
                     'User-Agent' => 'Heratio-' . config('app.version', '1.0') . ' (KBART-Feed-Fetcher)',

@@ -89,7 +89,7 @@ class IsbnLookupService
     private function lookupOpenLibrary(string $isbn): ?array
     {
         try {
-            $response = Http::timeout(10)->get(self::OPEN_LIBRARY_API, [
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http(self::OPEN_LIBRARY_API)->timeout(10)->get(self::OPEN_LIBRARY_API, [
                 'bibkeys' => 'ISBN:'.$isbn,
                 'format' => 'json',
                 'jscmd' => 'data',
@@ -149,7 +149,7 @@ class IsbnLookupService
                 $params['key'] = $this->googleApiKey;
             }
 
-            $response = Http::timeout(10)->get(self::GOOGLE_BOOKS_API, $params);
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http(self::GOOGLE_BOOKS_API)->timeout(10)->get(self::GOOGLE_BOOKS_API, $params);
 
             if (! $response->successful()) {
                 return null;
@@ -197,7 +197,7 @@ class IsbnLookupService
         }
 
         try {
-            $response = Http::timeout(10)->get('https://openlibrary.org/search.json', [
+            $response = app(\AhgCore\Services\SsrfGuard::class)->http('https://openlibrary.org/search.json')->timeout(10)->get('https://openlibrary.org/search.json', [
                 'q' => 'issn:'.$validation['normalized'],
             ]);
 

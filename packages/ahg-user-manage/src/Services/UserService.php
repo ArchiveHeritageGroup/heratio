@@ -299,6 +299,9 @@ class UserService
             // Save translate languages
             $this->saveTranslateLanguages($id, $data['translate'] ?? []);
 
+            // Audit H-06: a reused id must not inherit a cached group list.
+            \AhgCore\Services\AclService::forgetUserCaches($id);
+
             return $id;
         });
     }
@@ -418,6 +421,9 @@ class UserService
                 'serial_number' => DB::raw('serial_number + 1'),
             ]);
         });
+
+        // Audit H-06: groups or active may have changed; no stale ACL cache.
+        \AhgCore\Services\AclService::forgetUserCaches($id);
 
         // #676: record the field-level diff so the audit log can show before vs
         // after. User edits were previously logged with a path only, which told a
@@ -554,6 +560,7 @@ class UserService
             DB::table('slug')->where('object_id', $id)->delete();
             DB::table('object')->where('id', $id)->delete();
         });
+        \AhgCore\Services\AclService::forgetUserCaches($id);
     }
 
     /**

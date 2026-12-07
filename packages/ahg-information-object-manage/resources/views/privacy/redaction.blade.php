@@ -602,7 +602,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const pdfCanvas = document.getElementById('pdf-canvas');
     const fabricOverlay = document.getElementById('fabric-overlay');
 
-    pdfjsLib.getDocument(CONFIG.documentUrl).promise.then(function(pdf) {
+    pdfjsLib.getDocument({ url: CONFIG.documentUrl, isEvalSupported: false }).promise.then(function(pdf) {
       pdfDoc = pdf;
       document.getElementById('total-pages').textContent = pdf.numPages;
       CONFIG.totalPages = pdf.numPages;

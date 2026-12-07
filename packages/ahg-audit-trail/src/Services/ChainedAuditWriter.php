@@ -72,6 +72,7 @@ final class ChainedAuditWriter
         'disposal_execute', 'destroy', 'purge',
         'embargo_lift', 'restricted_release', 'access_release',
         'ai_approve', 'ai_reject', 'ai_override',
+        'dpia.signoff',
     ];
 
     /** One cache key, so a missing key alerts admins once an hour, not per row. */

@@ -1202,7 +1202,8 @@ class DoiService
     {
         $url = rtrim($config->datacite_url, '/').$path;
         try {
-            $req = Http::withBasicAuth($config->datacite_repo_id, (string) $config->datacite_password)
+            $req = Http::withOptions(app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($url)) // H-16: admin-entered DataCite URL - pinned, redirects off
+                ->withBasicAuth($config->datacite_repo_id, (string) $config->datacite_password)
                 ->acceptJson()
                 ->timeout(30);
             if ($method === 'GET') {

@@ -521,7 +521,8 @@ class FieldAlertService
     private function fetchCrossref(string $doi): array
     {
         try {
-            $resp = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->http(self::CROSSREF_BASE) // H-16: pinned, redirects off
+                ->withHeaders(['User-Agent' => self::USER_AGENT])
                 ->acceptJson()
                 ->timeout(self::HTTP_TIMEOUT)
                 ->get(self::CROSSREF_BASE . '/works/' . rawurlencode($doi));
@@ -543,7 +544,8 @@ class FieldAlertService
     private function fetchOpenAlex(string $doi): array
     {
         try {
-            $resp = Http::withHeaders(['User-Agent' => self::USER_AGENT])
+            $resp = app(\AhgCore\Services\SsrfGuard::class)->http(self::OPENALEX_BASE) // H-16: pinned, redirects off
+                ->withHeaders(['User-Agent' => self::USER_AGENT])
                 ->acceptJson()
                 ->timeout(self::HTTP_TIMEOUT)
                 ->get(self::OPENALEX_BASE . '/works/doi:' . rawurlencode($doi));

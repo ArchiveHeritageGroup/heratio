@@ -56,6 +56,14 @@ final class OaiPmhConnector implements PeerConnector
             return [];
         }
 
+        // H-16: operator-supplied peer URL - every resolved IP checked, connection
+        // pinned to them, redirects off.
+        try {
+            $pinned = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($url);
+        } catch (\RuntimeException $e) {
+            return [];
+        }
+
         $handle = curl_init($url);
         if ($handle === false) {
             return [];
@@ -64,12 +72,10 @@ final class OaiPmhConnector implements PeerConnector
             CURLOPT_RETURNTRANSFER     => true,
             CURLOPT_TIMEOUT_MS         => (int) ($this->peer->timeout_ms ?? 5000),
             CURLOPT_CONNECTTIMEOUT_MS  => (int) min(2000, $this->peer->timeout_ms ?? 5000),
-            CURLOPT_FOLLOWLOCATION     => true,
-            CURLOPT_MAXREDIRS          => 3,
             CURLOPT_SSL_VERIFYPEER     => true,
             CURLOPT_SSL_VERIFYHOST     => 2,
             CURLOPT_HTTPHEADER         => $this->buildHeaders(),
-        ]);
+        ] + $pinned);
 
         $response = curl_exec($handle);
         $httpCode = curl_getinfo($handle, CURLINFO_HTTP_CODE);

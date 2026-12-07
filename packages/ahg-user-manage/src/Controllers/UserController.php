@@ -380,6 +380,7 @@ class UserController extends Controller
                 'updated_at' => now(),
             ]);
         });
+        \AhgCore\Services\AclService::forgetUserCaches((int) $regRequest->user_id); // audit H-06
 
         return $this->registrationResult($request, true, __('Registration approved. The account can now log in.'));
     }
@@ -410,6 +411,7 @@ class UserController extends Controller
                 'updated_at' => now(),
             ]);
         });
+        \AhgCore\Services\AclService::forgetUserCaches((int) $regRequest->user_id); // audit H-06
 
         return $this->registrationResult($request, true, __('Registration rejected. The account stays inactive.'));
     }

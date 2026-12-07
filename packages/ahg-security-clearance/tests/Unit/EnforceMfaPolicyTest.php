@@ -29,10 +29,11 @@ use AhgSecurityClearance\Services\MfaPolicyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class EnforceMfaPolicyTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function anonymous_requests_pass_through(): void
     {
         Auth::shouldReceive('check')->andReturn(false);
@@ -44,7 +45,7 @@ class EnforceMfaPolicyTest extends TestCase
         $this->assertSame('ok', $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function allowed_paths_pass_through_even_when_policy_demands_mfa(): void
     {
         $user = $this->fakeUser();
@@ -59,7 +60,7 @@ class EnforceMfaPolicyTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function policy_not_requiring_mfa_passes_through(): void
     {
         $user = $this->fakeUser();
@@ -72,7 +73,7 @@ class EnforceMfaPolicyTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
     }
 
-    /** @test */
+    #[Test]
     public function in_grace_passes_through_and_flashes_banner(): void
     {
         $user = $this->fakeUser();
@@ -90,7 +91,7 @@ class EnforceMfaPolicyTest extends TestCase
         $this->assertNotEmpty($request->session()->get('mfa_policy_grace'));
     }
 
-    /** @test */
+    #[Test]
     public function out_of_grace_redirects_to_setup(): void
     {
         $user = $this->fakeUser();

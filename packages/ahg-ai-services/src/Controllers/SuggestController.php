@@ -274,26 +274,42 @@ class SuggestController extends AiControllerBase
             $culture = app()->getLocale();
             $text    = $editedText ?: $suggestion->suggested_value;
 
-            DB::table('information_object_i18n')
-                ->where('id', $suggestion->object_id)
-                ->where('culture', $culture)
-                ->update(['scope_and_content' => $text]);
+            // Audit H-15: the applied text, the decision and its signed audit
+            // row commit together, or not at all.
+            DB::transaction(function () use ($suggestion, $culture, $text, $id, $userId, $notes, $editedText) {
+                DB::table('information_object_i18n')
+                    ->where('id', $suggestion->object_id)
+                    ->where('culture', $culture)
+                    ->update(['scope_and_content' => $text]);
 
-            DB::table('ahg_ai_suggestion')->where('id', $id)->update([
-                'status'      => 'approved',
-                'reviewed_by' => $userId,
-                'reviewed_at' => now(),
-                'notes'       => $notes,
-            ]);
+                DB::table('ahg_ai_suggestion')->where('id', $id)->update([
+                    'status'      => 'approved',
+                    'reviewed_by' => $userId,
+                    'reviewed_at' => now(),
+                    'notes'       => $notes,
+                ]);
+
+                app(\AhgAuditTrail\Services\AuditLogger::class)->logAction(
+                    $editedText ? 'ai_override' : 'ai_approve', 'ahg_ai_suggestion', $id,
+                    ['information_object_id' => (int) $suggestion->object_id, 'field' => 'scope_and_content'],
+                );
+            });
 
             return response()->json(['success' => true, 'message' => 'Suggestion approved and applied']);
         } elseif ($decision === 'reject') {
-            DB::table('ahg_ai_suggestion')->where('id', $id)->update([
-                'status'      => 'rejected',
-                'reviewed_by' => $userId,
-                'reviewed_at' => now(),
-                'notes'       => $notes,
-            ]);
+            DB::transaction(function () use ($suggestion, $id, $userId, $notes) {
+                DB::table('ahg_ai_suggestion')->where('id', $id)->update([
+                    'status'      => 'rejected',
+                    'reviewed_by' => $userId,
+                    'reviewed_at' => now(),
+                    'notes'       => $notes,
+                ]);
+
+                app(\AhgAuditTrail\Services\AuditLogger::class)->logAction(
+                    'ai_reject', 'ahg_ai_suggestion', $id,
+                    ['information_object_id' => (int) $suggestion->object_id],
+                );
+            });
 
             return response()->json(['success' => true, 'message' => 'Suggestion rejected']);
         }

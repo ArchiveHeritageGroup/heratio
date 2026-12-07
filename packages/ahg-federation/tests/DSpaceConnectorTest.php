@@ -17,6 +17,14 @@ use Tests\TestCase;
 
 class DSpaceConnectorTest extends TestCase
 {
+    use \Tests\Concerns\FakesPublicDns;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fakePublicDns(); // H-16: example hosts must "resolve" for the guard
+    }
+
     private function peer(string $baseUrl = 'https://repo.example.org'): object
     {
         return (object) [

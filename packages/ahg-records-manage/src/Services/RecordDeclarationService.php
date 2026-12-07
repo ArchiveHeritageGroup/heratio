@@ -30,6 +30,13 @@ class RecordDeclarationService
             return (int) $existing->id;
         }
 
+        // Audit H-15: the declaration and its signed audit row commit together;
+        // if the row cannot be signed, nothing is declared.
+        return DB::transaction(fn () => $this->submitDeclaration($ioId, $userId, $existing));
+    }
+
+    private function submitDeclaration(int $ioId, int $userId, ?object $existing): ?int
+    {
         $now = Carbon::now();
 
         if ($existing) {
@@ -50,6 +57,8 @@ class RecordDeclarationService
                 'updated_at' => $now,
             ]);
         }
+
+        $this->audit('record_declare', $declarationId, $ioId, $userId, 'pending_approval', $existing->status ?? null);
 
         // Check if a "Record Declaration" workflow exists and start it
         if (Schema::hasTable('ahg_workflow')) {
@@ -98,17 +107,43 @@ class RecordDeclarationService
 
         $now = Carbon::now();
 
-        $affected = DB::table('record_declaration')
-            ->where('information_object_id', $ioId)
-            ->where('status', 'pending_approval')
-            ->update([
+        // Audit H-15: approval and its signed audit row commit together.
+        return DB::transaction(function () use ($ioId, $userId, $now) {
+            $row = DB::table('record_declaration')
+                ->where('information_object_id', $ioId)
+                ->where('status', 'pending_approval')
+                ->lockForUpdate()
+                ->first(['id']);
+            if (! $row) {
+                return false;
+            }
+
+            DB::table('record_declaration')->where('id', $row->id)->update([
                 'status' => 'declared',
                 'declared_by' => $userId,
                 'declared_at' => $now,
                 'updated_at' => $now,
             ]);
 
-        return $affected > 0;
+            $this->audit('record_declare', (int) $row->id, $ioId, $userId, 'declared', 'pending_approval');
+
+            return true;
+        });
+    }
+
+    /**
+     * Signed audit row for a declaration change. entity_type record_declaration
+     * is high-stakes, so an unsignable row throws SignedAuditRequiredException
+     * and the caller's transaction rolls the change back.
+     */
+    private function audit(string $action, int $declarationId, int $ioId, int $userId, string $newStatus, ?string $oldStatus): void
+    {
+        app(\AhgAuditTrail\Services\AuditLogger::class)->logAction($action, 'record_declaration', $declarationId, [
+            'information_object_id' => $ioId,
+            'acting_user_id' => $userId,
+            'old_status' => $oldStatus,
+            'new_status' => $newStatus,
+        ]);
     }
 
     /**

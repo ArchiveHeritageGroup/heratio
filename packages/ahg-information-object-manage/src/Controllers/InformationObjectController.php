@@ -923,7 +923,7 @@ class InformationObjectController extends Controller
         }
         // Fallback: check if finding aid file exists on disk
         if (!$findingAid) {
-            $downloadsDir = storage_path('app/public/downloads');
+            $downloadsDir = \AhgCore\Support\FindingAidStore::dir();
             foreach (['pdf', 'xml', 'rtf'] as $ext) {
                 if (file_exists($downloadsDir . '/finding-aid-' . $collectionRootId . '.' . $ext)) {
                     $findingAid = (object) [
@@ -3956,7 +3956,7 @@ class InformationObjectController extends Controller
         $record = DB::table('slug')
             ->join('information_object', 'slug.object_id', '=', 'information_object.id')
             ->where('slug.slug', $slug)
-            ->select('information_object.id', 'information_object.lft', 'information_object.rgt')
+            ->select('information_object.id')
             ->first();
 
         if (!$record) {
@@ -3964,7 +3964,6 @@ class InformationObjectController extends Controller
         }
 
         $ioId = $record->id;
-        $width = $record->rgt - $record->lft + 1;
 
         // heratio#1740: refuse while the record, a file or series above it, or
         // any record inside it is under legal hold.
@@ -3973,44 +3972,9 @@ class InformationObjectController extends Controller
                 ->with('error', (new \AhgCore\Services\RecordUnderLegalHoldException($hold, (int) $ioId))->getMessage());
         }
 
-        // Snapshot before delete - controller-direct delete bypasses
-        // InformationObjectService::delete (which v1.52.24 wrapped).
-        \AhgCore\Support\AuditLog::captureDelete((int) $ioId, 'information_object', \AhgInformationObjectManage\Services\InformationObjectService::auditSnapshot((int) $ioId, app()->getLocale()));
-
-        // Collect all descendant IDs (incl. self). Closure when built (also
-        // catches null-lft orphans the nested-set range misses), else lft/rgt.
-        // heratio#1333 read-swap; the gap-close below stays nested-set.
-        $descendantIds = app(\AhgCore\Services\HierarchyQueryService::class)
-            ->descendantIds('information_object', (int) $ioId, true);
-
-        // Delete i18n rows for all descendants
-        DB::table('information_object_i18n')
-            ->whereIn('id', $descendantIds)
-            ->delete();
-
-        // Delete information_object rows for all descendants
-        DB::table('information_object')
-            ->whereIn('id', $descendantIds)
-            ->delete();
-
-        // Delete slug rows for all descendants
-        DB::table('slug')
-            ->whereIn('object_id', $descendantIds)
-            ->delete();
-
-        // Delete object rows for all descendants
-        DB::table('object')
-            ->whereIn('id', $descendantIds)
-            ->delete();
-
-        // Close the gap in the nested set
-        DB::table('information_object')
-            ->where('lft', '>', $record->rgt)
-            ->decrement('lft', $width);
-
-        DB::table('information_object')
-            ->where('rgt', '>', $record->rgt)
-            ->decrement('rgt', $width);
+        // One transactional delete (subtree, events, notes, relations, closure,
+        // nested-set gap) with the audit entry written only if it commits.
+        \AhgInformationObjectManage\Services\InformationObjectService::delete((int) $ioId);
 
         return redirect()
             ->to('/glam/browse')

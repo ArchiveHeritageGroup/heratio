@@ -221,26 +221,16 @@ class HarvestClient
     {
         $url = $baseUrl.'?'.http_build_query($params);
 
-        // SSRF protection: block cloud metadata endpoints + private/reserved IPs.
-        $parsed = parse_url($baseUrl);
-        $host = $parsed['host'] ?? '';
-
-        $blockedHosts = ['169.254.169.254', 'metadata.google.internal', 'metadata.internal'];
-        if (in_array(strtolower($host), $blockedHosts, true)) {
-            throw new HarvestException('Blocked host (metadata endpoint): '.$host);
-        }
-
-        $resolvedIps = @gethostbynamel($host);
-        if ($resolvedIps !== false) {
-            foreach ($resolvedIps as $ip) {
-                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                    throw new HarvestException('OAI endpoint resolves to private/reserved IP: '.$ip);
-                }
-            }
+        // SSRF protection (H-16): the shared guard checks every A + AAAA answer,
+        // fails closed when the host does not resolve, and pins the connection
+        // to the checked IPs (the old inline check failed open and pinned one IP).
+        try {
+            $pinned = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($url);
+        } catch (\RuntimeException $e) {
+            throw new HarvestException('OAI endpoint not allowed: '.$e->getMessage());
         }
 
         $ch = curl_init();
-        $port = $parsed['port'] ?? (($parsed['scheme'] ?? 'https') === 'https' ? 443 : 80);
 
         $curlOpts = [
             CURLOPT_URL => $url,
@@ -255,9 +245,7 @@ class HarvestClient
         ];
 
         // Pin resolved IP to defeat DNS rebinding attacks.
-        if ($resolvedIps !== false && ! empty($resolvedIps)) {
-            $curlOpts[CURLOPT_RESOLVE] = [$host.':'.$port.':'.$resolvedIps[0]];
-        }
+        $curlOpts = $pinned + $curlOpts;
 
         curl_setopt_array($ch, $curlOpts);
 

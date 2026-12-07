@@ -81,7 +81,7 @@ class FindingAidJob implements ShouldQueue
             $this->log('Finding aid model: '.$model);
 
             // Ensure downloads directory exists
-            $downloadsDir = storage_path('app/public/downloads');
+            $downloadsDir = \AhgCore\Support\FindingAidStore::dir();
             if (! is_dir($downloadsDir)) {
                 mkdir($downloadsDir, 0755, true);
             }
@@ -94,7 +94,7 @@ class FindingAidJob implements ShouldQueue
             // Update job download_path
             if ($this->jobRecordId) {
                 DB::table('job')->where('id', $this->jobRecordId)->update([
-                    'download_path' => '/storage/downloads/finding-aid-'.$io->id.'.xml',
+                    'download_path' => '/informationobject/'.$io->slug.'/findingaid/download',
                 ]);
             }
 
@@ -163,7 +163,7 @@ class FindingAidJob implements ShouldQueue
             // Update download_path to point to PDF
             if ($this->jobRecordId) {
                 DB::table('job')->where('id', $this->jobRecordId)->update([
-                    'download_path' => '/storage/downloads/finding-aid-'.$io->id.'.pdf',
+                    'download_path' => '/informationobject/'.$io->slug.'/findingaid/download',
                 ]);
             }
         } else {

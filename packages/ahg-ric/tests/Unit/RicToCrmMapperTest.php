@@ -32,6 +32,7 @@ namespace Tests\Unit;
 
 use AhgRic\Crm\RicToCrmMapper;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class RicToCrmMapperTest extends TestCase
 {
@@ -39,9 +40,8 @@ class RicToCrmMapperTest extends TestCase
      * Every class-level mapping line is asserted by name. New rows
      * need a matching entry here - keeps the docs/reference doc and
      * the source of truth in lockstep.
-     *
-     * @dataProvider classMappingProvider
      */
+    #[DataProvider('classMappingProvider')]
     public function test_class_mapping(string $ricClass, string $expectedCrm): void
     {
         $this->assertSame(
@@ -76,9 +76,8 @@ class RicToCrmMapperTest extends TestCase
 
     /**
      * Every property-level mapping line is asserted by name.
-     *
-     * @dataProvider propertyMappingProvider
      */
+    #[DataProvider('propertyMappingProvider')]
     public function test_property_mapping(string $ricProp, string $expectedCrm): void
     {
         $this->assertSame(

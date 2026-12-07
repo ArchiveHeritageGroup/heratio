@@ -245,17 +245,23 @@ class NerController extends AiControllerBase
             $update['linked_actor_id'] = $targetId;
         }
 
-        DB::table('ahg_ner_entity')->where('id', $entityId)->update($update);
+        // Audit H-15: the review decision, any link it makes and its signed
+        // audit row commit together.
+        DB::transaction(function () use ($entityId, $update, $action, $targetId, $entity) {
+            DB::table('ahg_ner_entity')->where('id', $entityId)->update($update);
 
-        if ($action === 'link' && $targetId) {
-            if (in_array($entity->entity_type, ['PERSON', 'ORG'])) {
-                $this->linkActorToObject($entity->object_id, $targetId);
-            } elseif ($entity->entity_type === 'GPE') {
-                $this->linkPlaceToObject($entity->object_id, $targetId);
-            } elseif ($entity->entity_type === 'DATE') {
-                $this->linkSubjectToObject($entity->object_id, $targetId);
+            if ($action === 'link' && $targetId) {
+                if (in_array($entity->entity_type, ['PERSON', 'ORG'])) {
+                    $this->linkActorToObject($entity->object_id, $targetId);
+                } elseif ($entity->entity_type === 'GPE') {
+                    $this->linkPlaceToObject($entity->object_id, $targetId);
+                } elseif ($entity->entity_type === 'DATE') {
+                    $this->linkSubjectToObject($entity->object_id, $targetId);
+                }
             }
-        }
+
+            $this->auditNerDecision((string) $action, false, $entity);
+        });
 
         return response()->json(['success' => true]);
     }
@@ -492,59 +498,64 @@ class NerController extends AiControllerBase
 
         foreach ($data['decisions'] as $decision) {
             try {
-                $entityId = $decision['entity_id'];
-                $action   = $decision['action'];
+                // Audit H-15: each decision commits with its signed audit row, or not at all.
+                DB::transaction(function () use ($decision, $culture, &$results) {
+                    $entityId = $decision['entity_id'];
+                    $action   = $decision['action'];
 
-                $entity = DB::table('ahg_ner_entity')->where('id', $entityId)->first();
-                if (!$entity) {
-                    $results['failed']++;
-                    $results['errors'][] = "Entity {$entityId} not found";
-                    continue;
-                }
+                    $entity = DB::table('ahg_ner_entity')->where('id', $entityId)->first();
+                    if (!$entity) {
+                        $results['failed']++;
+                        $results['errors'][] = "Entity {$entityId} not found";
+                        return;
+                    }
 
-                // Apply edits if any
-                $hasValueEdit = isset($decision['edited_value']) && !empty($decision['edited_value']) && $decision['edited_value'] !== $entity->entity_value;
-                $hasTypeEdit  = isset($decision['edited_type']) && !empty($decision['edited_type']) && $decision['edited_type'] !== $entity->entity_type;
+                    // Apply edits if any
+                    $hasValueEdit = isset($decision['edited_value']) && !empty($decision['edited_value']) && $decision['edited_value'] !== $entity->entity_value;
+                    $hasTypeEdit  = isset($decision['edited_type']) && !empty($decision['edited_type']) && $decision['edited_type'] !== $entity->entity_type;
 
-                $updateData = [];
-                if ($hasValueEdit) {
-                    $updateData['original_value'] = $entity->entity_value;
-                    $updateData['entity_value']   = $decision['edited_value'];
-                    $entity->entity_value = $decision['edited_value'];
-                }
-                if ($hasTypeEdit) {
-                    $updateData['original_type'] = $entity->entity_type;
-                    $updateData['entity_type']   = $decision['edited_type'];
-                    $entity->entity_type = $decision['edited_type'];
-                }
-                if ($hasValueEdit && $hasTypeEdit) {
-                    $updateData['correction_type'] = 'both';
-                } elseif ($hasValueEdit) {
-                    $updateData['correction_type'] = 'value_edit';
-                } elseif ($hasTypeEdit) {
-                    $updateData['correction_type'] = 'type_change';
-                }
+                    $updateData = [];
+                    if ($hasValueEdit) {
+                        $updateData['original_value'] = $entity->entity_value;
+                        $updateData['entity_value']   = $decision['edited_value'];
+                        $entity->entity_value = $decision['edited_value'];
+                    }
+                    if ($hasTypeEdit) {
+                        $updateData['original_type'] = $entity->entity_type;
+                        $updateData['entity_type']   = $decision['edited_type'];
+                        $entity->entity_type = $decision['edited_type'];
+                    }
+                    if ($hasValueEdit && $hasTypeEdit) {
+                        $updateData['correction_type'] = 'both';
+                    } elseif ($hasValueEdit) {
+                        $updateData['correction_type'] = 'value_edit';
+                    } elseif ($hasTypeEdit) {
+                        $updateData['correction_type'] = 'type_change';
+                    }
 
-                if (!empty($updateData)) {
-                    DB::table('ahg_ner_entity')->where('id', $entityId)->update($updateData);
-                }
+                    if (!empty($updateData)) {
+                        DB::table('ahg_ner_entity')->where('id', $entityId)->update($updateData);
+                    }
 
-                if ($action === 'create') {
-                    $createType = $decision['create_type'] ?? 'create_subject';
-                    $this->processNerCreate($entity, $createType, $culture);
-                } elseif ($action === 'create_date') {
-                    $this->processDateCreate($entity);
-                } elseif ($action === 'link') {
-                    $this->processNerLink($entity, $decision['target_id']);
-                } elseif (in_array($action, ['reject', 'approved'])) {
-                    DB::table('ahg_ner_entity')->where('id', $entityId)->update([
-                        'status'          => $action,
-                        'correction_type' => $action === 'reject' ? 'rejected' : 'approved',
-                        'reviewed_at'     => now(),
-                    ]);
-                }
+                    if ($action === 'create') {
+                        $createType = $decision['create_type'] ?? 'create_subject';
+                        $this->processNerCreate($entity, $createType, $culture);
+                    } elseif ($action === 'create_date') {
+                        $this->processDateCreate($entity);
+                    } elseif ($action === 'link') {
+                        $this->processNerLink($entity, $decision['target_id']);
+                    } elseif (in_array($action, ['reject', 'approved'])) {
+                        DB::table('ahg_ner_entity')->where('id', $entityId)->update([
+                            'status'          => $action,
+                            'correction_type' => $action === 'reject' ? 'rejected' : 'approved',
+                            'reviewed_at'     => now(),
+                        ]);
+                    }
 
-                $results['success']++;
+                    $this->auditNerDecision((string) $action, $hasValueEdit || $hasTypeEdit, $entity);
+
+                    $results['success']++;
+                });
             } catch (\Exception $e) {
                 $results['failed']++;
                 $results['errors'][] = $e->getMessage();
@@ -552,6 +563,21 @@ class NerController extends AiControllerBase
         }
 
         return response()->json(['success' => true, 'results' => $results]);
+    }
+
+    /**
+     * Signed audit row for an NER review decision (audit H-15): reject is
+     * ai_reject, an accepted entity whose value or type the reviewer changed
+     * is ai_override, any other acceptance (approve, link, create) is ai_approve.
+     */
+    private function auditNerDecision(string $action, bool $edited, object $entity): void
+    {
+        $name = in_array($action, ['reject', 'rejected'], true) ? 'ai_reject' : ($edited ? 'ai_override' : 'ai_approve');
+        app(\AhgAuditTrail\Services\AuditLogger::class)->logAction($name, 'ahg_ner_entity', (int) $entity->id, [
+            'decision' => $action,
+            'information_object_id' => (int) ($entity->object_id ?? 0),
+            'entity_type' => $entity->entity_type ?? null,
+        ]);
     }
 
     /**

@@ -16,6 +16,7 @@ use AhgAiCompliance\Models\AiOversightPolicy;
 use AhgAiCompliance\Models\AiReviewDecision;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 final class OversightService
@@ -254,13 +255,25 @@ final class OversightService
         ?string $note,
     ): AiReviewDecision {
         $userId = (int) Auth::id();
-        $row = AiReviewDecision::create([
-            'service'           => $service,
-            'decision'          => $decision,
-            'inference_log_id'  => $inferenceLogId,
-            'reviewer_user_id'  => $userId,
-            'note'              => $note,
-        ]);
+        // Audit H-15: the decision and its signed ahg_audit_log row commit
+        // together; if the row cannot be signed no decision is recorded.
+        $row = DB::transaction(function () use ($service, $decision, $inferenceLogId, $userId, $note) {
+            $row = AiReviewDecision::create([
+                'service'           => $service,
+                'decision'          => $decision,
+                'inference_log_id'  => $inferenceLogId,
+                'reviewer_user_id'  => $userId,
+                'note'              => $note,
+            ]);
+            app(\AhgAuditTrail\Services\AuditLogger::class)->logAction(
+                match ($decision) { 'reject', 'rejected' => 'ai_reject', 'override', 'overridden' => 'ai_override', default => 'ai_approve' },
+                'ai_review_decision',
+                (int) $row->id,
+                ['service' => $service, 'decision' => $decision, 'inference_log_id' => $inferenceLogId],
+            );
+
+            return $row;
+        });
 
         try {
             $receipt = $this->logger->log(
