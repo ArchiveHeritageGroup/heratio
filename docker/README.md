@@ -61,9 +61,12 @@ docker compose -f docker/docker-compose.yml --env-file docker/.env.docker up -d 
 rm ./heratio.env
 ```
 
-**Staff-only files** (photos and reports from the ConAss condition sync, and
-generated finding aids) live on their own `heratio-private` volume at
-`storage/private`, so a rebuild keeps them. It is not the uploads volume, which
+**Staff-only files** (photos and reports from the ConAss condition sync,
+generated finding aids, and the install's signing key in `storage/private/keys`)
+live on their own `heratio-private` volume at `storage/private`, so a rebuild
+keeps them. Before 1.172.7 the signing key sat inside the container, so each
+rebuild made a new one; the first start on 1.172.7 makes one more, and from then
+on it stays. Old public keys stay in the database, so older receipts still check. It is not the uploads volume, which
 the web server serves. A stack made before this volume existed kept those files
 inside the container, and recreating it loses them. Copy them out first, then
 back in once the new container is up:

@@ -35,7 +35,7 @@ class FindingAidStore
 {
     public static function dir(): string
     {
-        $dir = storage_path('app/finding-aids');
+        $dir = rtrim((string) config('heratio.finding_aids_path', storage_path('app/finding-aids')), '/');
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }

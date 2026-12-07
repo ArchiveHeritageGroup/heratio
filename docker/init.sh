@@ -77,10 +77,10 @@ mkdir -p "${HERATIO_STORAGE_PATH:-storage/uploads}" \
          storage/logs storage/app/public \
          bootstrap/cache
 own_writable
-# Staff-only folders (ConAss photos and reports, finding aids). On Docker they
+# Staff-only folders (ConAss photos and reports, finding aids, signing key). On Docker they
 # sit on their own volume, which own_writable does not enter (-xdev), so hand
 # them to www-data here.
-for d in "${HERATIO_CONDITION_SYNC_PATH:-storage/app/condition-sync}" "${HERATIO_FINDING_AIDS_PATH:-storage/app/finding-aids}"; do
+for d in "${HERATIO_CONDITION_SYNC_PATH:-storage/app/condition-sync}" "${HERATIO_FINDING_AIDS_PATH:-storage/app/finding-aids}" "${HERATIO_KEYS_PATH:-storage/keys}"; do
     mkdir -p "$d" && chown www-data:www-data "$d" "$(dirname "$d")"
 done
 

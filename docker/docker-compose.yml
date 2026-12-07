@@ -54,6 +54,7 @@ services:
       # on their own volume, never under uploads, which is served to the web.
       HERATIO_CONDITION_SYNC_PATH: /var/www/heratio/storage/private/condition-sync
       HERATIO_FINDING_AIDS_PATH:   /var/www/heratio/storage/private/finding-aids
+      HERATIO_KEYS_PATH:           /var/www/heratio/storage/private/keys
       HERATIO_PUBLIC_UPLOAD_FOLDERS: ${HERATIO_PUBLIC_UPLOAD_FOLDERS:-}
       HERATIO_HOMEPAGE_MODE:   ${HERATIO_HOMEPAGE_MODE:-}
       ADMIN_EMAIL:             ${ADMIN_EMAIL:-admin@heratio.test}

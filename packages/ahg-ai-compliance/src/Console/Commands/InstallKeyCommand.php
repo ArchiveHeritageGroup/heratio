@@ -25,8 +25,8 @@ final class InstallKeyCommand extends Command
 
     public function handle(KeyResolver $resolver): int
     {
-        $secretPath = storage_path('keys/inference-signing.sk');
-        $publicPath = storage_path('keys/inference-signing.pk');
+        $secretPath = \AhgCore\Support\SigningKeyPath::secret();
+        $publicPath = \AhgCore\Support\SigningKeyPath::public();
 
         if (is_readable($secretPath) && !$this->option('rotate')) {
             $this->info('Keypair already exists at ' . $secretPath);

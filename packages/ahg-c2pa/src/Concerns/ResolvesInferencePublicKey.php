@@ -51,7 +51,7 @@ trait ResolvesInferencePublicKey
         if (!function_exists('storage_path')) {
             return null;
         }
-        $pkPath = storage_path('keys/inference-signing.pk');
+        $pkPath = \AhgCore\Support\SigningKeyPath::public();
         if (!is_readable($pkPath)) {
             return null;
         }

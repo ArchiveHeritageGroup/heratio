@@ -110,6 +110,15 @@ class SigningKeyCompromiseTest extends TestCase
         $this->assertTrue(app(KeyResolver::class)->isCompromised('127596d1e0e37e7f'));
     }
 
+    public function test_key_and_finding_aid_folders_follow_their_settings(): void
+    {
+        config(['heratio.keys_path' => '/srv/x/keys/', 'heratio.finding_aids_path' => sys_get_temp_dir().'/fa-'.getmypid()]);
+        $this->assertSame('/srv/x/keys/inference-signing.sk', \AhgCore\Support\SigningKeyPath::secret());
+        $this->assertSame('/srv/x/keys/inference-signing.pk', \AhgCore\Support\SigningKeyPath::public());
+        $this->assertSame(sys_get_temp_dir().'/fa-'.getmypid(), \AhgCore\Support\FindingAidStore::dir());
+        @rmdir(sys_get_temp_dir().'/fa-'.getmypid());
+    }
+
     public function test_the_published_key_is_marked_compromised_by_the_migration(): void
     {
         DB::table('ai_inference_key')->updateOrInsert(['kid' => '127596d1e0e37e7f'], [

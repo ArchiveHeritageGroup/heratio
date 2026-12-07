@@ -44,7 +44,7 @@ final class AhgAiComplianceServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(Signer::class, function ($app) {
-            [$kp, $created] = KeyPair::loadOrCreate(storage_path('keys/inference-signing.sk'), storage_path('keys/inference-signing.pk'));
+            [$kp, $created] = KeyPair::loadOrCreate(\AhgCore\Support\SigningKeyPath::secret(), \AhgCore\Support\SigningKeyPath::public());
             if ($created) {
                 $app->make(KeyResolver::class)->register($kp->kid(), $kp->publicKey(), active: true);
             }
@@ -83,8 +83,8 @@ final class AhgAiComplianceServiceProvider extends ServiceProvider
     public static function replaceCompromisedKey($app, ?string $secretPath = null, ?string $publicPath = null): bool
     {
         try {
-            $secretPath ??= storage_path('keys/inference-signing.sk');
-            $publicPath ??= storage_path('keys/inference-signing.pk');
+            $secretPath ??= \AhgCore\Support\SigningKeyPath::secret();
+            $publicPath ??= \AhgCore\Support\SigningKeyPath::public();
             if (! file_exists($secretPath) || ! \Illuminate\Support\Facades\Schema::hasTable('ai_inference_key')) {
                 return true;
             }

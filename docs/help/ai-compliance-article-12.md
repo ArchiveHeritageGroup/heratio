@@ -29,7 +29,7 @@ Each row's `entry_hash` includes the previous row's hash, so altering any field 
 php artisan ai-compliance:install-key
 ```
 
-This writes `storage/keys/inference-signing.sk` (0600) + `storage/keys/inference-signing.pk` (0644). The public key is also registered in the `ai_inference_key` table so the public-key endpoint can serve it.
+This writes `inference-signing.sk` (0640) and `inference-signing.pk` (0644) to the key folder: `storage/keys` by default, or the folder named by `HERATIO_KEYS_PATH` (Docker uses `storage/private/keys`, on the private volume). A key file that exists but cannot be read is never overwritten. The public key is also registered in the `ai_inference_key` table so the public-key endpoint can serve it.
 
 ## Verifying the chain
 

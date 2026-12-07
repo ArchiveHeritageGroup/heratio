@@ -76,6 +76,11 @@ return [
     // Finding aids made by ahg:finding-aid-generate. Heratio's own, never under the
     // uploads path: that is shared with another system that serves it to the web.
     'finding_aids_path' => env('HERATIO_FINDING_AIDS_PATH', storage_path('app/finding-aids')),
+    // Folder holding the install's Ed25519 signing key (inference log, audit
+    // chain, C2PA, federation). Must survive rebuilds: Docker points it at the
+    // private volume. Changing it on a running install moves nothing; move the
+    // two files yourself or a fresh key is made on first use.
+    'keys_path' => env('HERATIO_KEYS_PATH', storage_path('keys')),
 
     // Condition sync (ConAss): photos and final reports. Staff only, so never
     // under the uploads path or any folder a web server serves.

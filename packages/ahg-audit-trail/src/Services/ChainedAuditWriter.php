@@ -319,7 +319,7 @@ final class ChainedAuditWriter
                 throw new \RuntimeException('libsodium not available');
             }
             $secretPath = $this->secretPath ?? (function_exists('storage_path')
-                ? storage_path('keys/inference-signing.sk')
+                ? \AhgCore\Support\SigningKeyPath::secret()
                 : null);
 
             if ($secretPath === null || !is_readable($secretPath)) {

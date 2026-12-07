@@ -142,11 +142,11 @@ final class AhgC2paServiceProvider extends ServiceProvider
         // KeyResolver. We want to share that one binding, not stomp it.
         $this->app->singletonIf(ReceiptSigner::class, function ($app) {
             $secretPath = function_exists('storage_path')
-                ? storage_path('keys/inference-signing.sk')
+                ? \AhgCore\Support\SigningKeyPath::secret()
                 : sys_get_temp_dir() . '/c2pa-signing.sk';
 
             $publicPath = function_exists('storage_path')
-                ? storage_path('keys/inference-signing.pk')
+                ? \AhgCore\Support\SigningKeyPath::public()
                 : sys_get_temp_dir() . '/c2pa-signing.pk';
             [$kp] = KeyPair::loadOrCreate($secretPath, $publicPath);
             return new ReceiptSigner($kp);
