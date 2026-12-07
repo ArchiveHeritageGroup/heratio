@@ -660,6 +660,11 @@ class GalleryService
             // Delete museum_metadata for all descendants
             DB::table('museum_metadata')->whereIn('object_id', $descendantIds)->delete();
 
+            // Valuations go with the artwork; exhibition placements are kept
+            // as history, marked withdrawn. Condition reports stay on purpose.
+            DB::table('gallery_valuation')->whereIn('object_id', $descendantIds)->delete();
+            \AhgExhibition\Services\ExhibitionPlacements::withdrawRecords($descendantIds, auth()->id());
+
             // Delete display_object_config for all descendants
             DB::table('display_object_config')->whereIn('object_id', $descendantIds)->delete();
 

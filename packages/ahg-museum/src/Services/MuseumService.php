@@ -748,6 +748,9 @@ class MuseumService
             $descendantIds = app(\AhgCore\Services\HierarchyQueryService::class)
                 ->descendantIds('information_object', (int) $ioId, true);
 
+            // Exhibition placements are kept as history, marked withdrawn.
+            \AhgExhibition\Services\ExhibitionPlacements::withdrawRecords($descendantIds, auth()->id());
+
             // Delete museum_metadata for this object
             DB::table('museum_metadata')
                 ->where('object_id', $ioId)

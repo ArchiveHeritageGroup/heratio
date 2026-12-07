@@ -11,7 +11,7 @@
             <nav aria-label="{{ __('breadcrumb') }}">
                 <ol class="breadcrumb">
                     <li class="breadcrumb-item"><a href="{{ route('reports.dashboard') }}">{{ __('Reports') }}</a></li>
-                    <li class="breadcrumb-item active">{{ __('Checksums &amp; Integrity') }}</li>
+                    <li class="breadcrumb-item active">{{ html_entity_decode(__('Checksums &amp; Integrity')) }}</li>
                 </ol>
             </nav>
             <h1><i class="fas fa-fingerprint me-2"></i>{{ __(__('Checksums & Integrity')) }}</h1>

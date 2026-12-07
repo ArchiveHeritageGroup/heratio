@@ -19,7 +19,7 @@
 </head>
 <body>
   <h1>{{ $title }}</h1>
-  <div class="meta">{{ __('Generated') }} {{ now()->format('Y-m-d H:i') }} &middot; {{ __(':count rows', ['count' => number_format($total)]) }}</div>
+  <div class="meta">{{ __('Generated') }} {{ now(ahg_display_timezone())->format('Y-m-d H:i T') }} &middot; {{ __(':count rows', ['count' => number_format($total)]) }}</div>
   <table>
     <thead><tr>@foreach($labels as $label)<th>{{ $label }}</th>@endforeach</tr></thead>
     <tbody>

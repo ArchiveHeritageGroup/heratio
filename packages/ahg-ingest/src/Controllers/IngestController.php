@@ -525,11 +525,7 @@ class IngestController extends Controller
         $targetFields = IngestService::targetFieldsForSession($session);
         $sector = \AhgIngest\Services\SectorImportFields::sectorOf($session);
         $targetLabels = $sector ? \AhgIngest\Services\SectorImportFields::labels($sector) : [];
-        $sampleRows   = \Illuminate\Support\Facades\DB::table('ingest_row')
-            ->where('session_id', $id)
-            ->orderBy('row_number')
-            ->limit(5)
-            ->get();
+        $sampleRows   = $this->service->previewRows($id);
 
         return view('ahg-ingest::map', compact('session', 'mappings', 'targetFields', 'targetLabels', 'sampleRows'));
     }

@@ -274,24 +274,48 @@ class ExhibitionService
         });
     }
 
-    public function getStatistics(): array
+    /** Statuses in which an exhibition is open to visitors. */
+    private const OPEN_STATUSES = ['open', 'closing'];
+
+    /** Statuses of an exhibition still being prepared. */
+    private const PLANNED_STATUSES = ['concept', 'planning', 'preparation', 'installation'];
+
+    /**
+     * Exhibitions open today: an open status and today within the dates. The
+     * dashboard counter and the Currently Open list both use this query.
+     */
+    private function currentQuery()
     {
         $today = now()->toDateString();
 
+        return DB::table('exhibition as e')
+            ->whereIn('e.status', self::OPEN_STATUSES)
+            ->where('e.opening_date', '<=', $today)
+            ->where(fn ($q) => $q->whereNull('e.closing_date')->orWhere('e.closing_date', '>=', $today));
+    }
+
+    /** Exhibitions still in preparation that open after today. */
+    private function upcomingQuery()
+    {
+        return DB::table('exhibition as e')
+            ->whereIn('e.status', self::PLANNED_STATUSES)
+            ->where('e.opening_date', '>', now()->toDateString());
+    }
+
+    /** Current placements whose record still exists. */
+    private function liveObjects(string $alias = 'eo')
+    {
+        return ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object as '.$alias), $alias)
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('information_object as lio')->whereColumn('lio.id', $alias.'.information_object_id'));
+    }
+
+    public function getStatistics(): array
+    {
         $totalExhibitions = DB::table('exhibition')->count();
-        $currentExhibitions = DB::table('exhibition')
-            ->where('opening_date', '<=', $today)
-            ->where(function ($q) use ($today) {
-                $q->whereNull('closing_date')->orWhere('closing_date', '>=', $today);
-            })
-            ->whereIn('status', ['open', 'active', 'on_display'])
-            ->count();
-        $upcomingExhibitions = DB::table('exhibition')
-            ->where('opening_date', '>', $today)
-            ->count();
-        $totalObjectsOnDisplay = ExhibitionPlacements::onlyCurrent(DB::table('exhibition_object as eo'), 'eo')
-            ->join('exhibition as e', 'eo.exhibition_id', '=', 'e.id')
-            ->whereIn('e.status', ['open', 'active', 'on_display'])
+        $currentExhibitions = $this->currentQuery()->count();
+        $upcomingExhibitions = $this->upcomingQuery()->count();
+        $totalObjectsOnDisplay = $this->liveObjects()
+            ->whereIn('eo.exhibition_id', $this->currentQuery()->select('e.id'))
             ->count();
 
         $byStatus = DB::table('exhibition')
@@ -315,40 +339,31 @@ class ExhibitionService
     }
 
     /**
-     * Exhibitions currently open (opening_date <= today <= closing_date).
+     * Exhibitions currently open (open or closing, opening_date <= today <=
+     * closing_date), with the number of current objects that still exist.
      */
     public function getCurrentExhibitions(int $limit = 5): array
     {
-        $today = now()->toDateString();
+        $objectCount = $this->liveObjects('eo')->whereColumn('eo.exhibition_id', 'e.id')->selectRaw('COUNT(*)');
 
-        $rows = DB::table('exhibition as e')
-            ->leftJoin('exhibition_object as eo', ExhibitionPlacements::joinCurrent('eo', 'e.id'))
-            ->where('e.opening_date', '<=', $today)
-            ->where(function ($q) use ($today) {
-                $q->whereNull('e.closing_date')->orWhere('e.closing_date', '>=', $today);
-            })
-            ->select('e.id', 'e.title', 'e.venue_name', 'e.closing_date', 'e.status', DB::raw('COUNT(eo.id) as object_count'))
-            ->groupBy('e.id', 'e.title', 'e.venue_name', 'e.closing_date', 'e.status')
+        return $this->currentQuery()
+            ->select('e.id', 'e.title', 'e.venue_name', 'e.closing_date', 'e.status')
+            ->selectSub($objectCount, 'object_count')
             ->orderBy('e.closing_date')
             ->limit($limit)
             ->get()
             ->map(fn ($r) => (array) $r)
             ->toArray();
-
-        return $rows;
     }
 
     /**
-     * Upcoming exhibitions (opening_date in the future).
+     * Upcoming exhibitions (a planning status and opening_date in the future).
      */
     public function getUpcomingExhibitions(int $limit = 5): array
     {
-        $today = now()->toDateString();
-
-        return DB::table('exhibition')
-            ->where('opening_date', '>', $today)
-            ->select('id', 'title', 'venue_name', 'opening_date', 'status')
-            ->orderBy('opening_date')
+        return $this->upcomingQuery()
+            ->select('e.id', 'e.title', 'e.venue_name', 'e.opening_date', 'e.status')
+            ->orderBy('e.opening_date')
             ->limit($limit)
             ->get()
             ->map(fn ($r) => (array) $r)
@@ -417,10 +432,12 @@ class ExhibitionService
         $events = [];
 
         if (DB::getSchemaBuilder()->hasTable('exhibition_event')) {
-            $rows = DB::table('exhibition_event')
-                ->whereBetween('event_date', [$today, $horizon])
-                ->select('title', 'event_date', 'event_type')
-                ->orderBy('event_date')
+            $rows = DB::table('exhibition_event as ev')
+                ->join('exhibition as x', 'x.id', '=', 'ev.exhibition_id')
+                ->whereNotIn('x.status', ['canceled', 'archived'])
+                ->whereBetween('ev.event_date', [$today, $horizon])
+                ->select('ev.title', 'ev.event_date', 'ev.event_type')
+                ->orderBy('ev.event_date')
                 ->limit($limit)
                 ->get();
 
@@ -430,12 +447,15 @@ class ExhibitionService
         }
 
         // Fold in upcoming openings and closings
+        // Cancelled and archived exhibitions do not open or close.
         $openings = DB::table('exhibition')
+            ->whereNotIn('status', ['canceled', 'archived'])
             ->whereBetween('opening_date', [$today, $horizon])
             ->select(DB::raw("CONCAT('Opening: ', title) as title"), 'opening_date as event_date', DB::raw("'opening' as event_type"))
             ->get();
 
         $closings = DB::table('exhibition')
+            ->whereNotIn('status', ['canceled', 'archived'])
             ->whereBetween('closing_date', [$today, $horizon])
             ->select(DB::raw("CONCAT('Closing: ', title) as title"), 'closing_date as event_date', DB::raw("'closing' as event_type"))
             ->get();

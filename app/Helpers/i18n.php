@@ -99,6 +99,25 @@ if (! function_exists('ahg_to_datetime')) {
     }
 }
 
+if (! function_exists('ahg_display_timezone')) {
+    /**
+     * The timezone times are shown to people in. The application clock may
+     * be UTC; people read the install's local time: heratio.display_timezone,
+     * else the host's timezone (as MySQL NOW() and cron use), else the app
+     * timezone.
+     */
+    function ahg_display_timezone(): string
+    {
+        foreach ([config('heratio.display_timezone'), getenv('TZ'), trim((string) @file_get_contents('/etc/timezone')), config('app.timezone')] as $candidate) {
+            if (is_string($candidate) && $candidate !== '' && in_array($candidate, \DateTimeZone::listIdentifiers(), true)) {
+                return $candidate;
+            }
+        }
+
+        return 'UTC';
+    }
+}
+
 if (! function_exists('ahg_locale')) {
     /**
      * The active locale to format against. Wraps app()->getLocale() so unit

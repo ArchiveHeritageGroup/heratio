@@ -24,7 +24,8 @@
     @php
       $__rawTitle = trim(\Illuminate\Support\Facades\View::yieldContent('title') ?: '');
       $__siteTitle = $themeData['siteTitle'] ?? 'Heratio';
-      $__docTitle = $__rawTitle !== '' ? trim(preg_replace('/\s+/', ' ', strip_tags($__rawTitle))) : $__siteTitle;
+      // @section('title', '...') is already escaped; decode so <title> escapes once ("Map &amp; Enrich" bug).
+      $__docTitle = $__rawTitle !== '' ? trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($__rawTitle), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) : $__siteTitle;
     @endphp
     <title>{{ $__docTitle }}</title>
     @hasSection('meta-description')

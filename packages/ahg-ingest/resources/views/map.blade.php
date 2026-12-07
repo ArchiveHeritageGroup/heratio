@@ -35,7 +35,7 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('ingest.index') }}">{{ __('Ingestion Manager') }}</a></li>
         <li class="breadcrumb-item">{{ $session->title ?? ('Session #' . ($session->id ?? '')) }}</li>
-        <li class="breadcrumb-item active" aria-current="page">{{ __('Map &amp; Enrich') }}</li>
+        <li class="breadcrumb-item active" aria-current="page">{{ __('Map & Enrich') }}</li>
     </ol>
 </nav>
 
@@ -185,7 +185,7 @@
             <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
         </a>
         <button type="submit" class="btn btn-primary">
-            {{ __('Apply Metadata &amp; Validate') }} <i class="fas fa-arrow-right ms-1"></i>
+            {{ html_entity_decode(__('Apply Metadata &amp; Validate')) }} <i class="fas fa-arrow-right ms-1"></i>
         </button>
     </div>
 </form>
@@ -297,6 +297,10 @@
                                 @if(!empty($sr->level_of_description))
                                     <small class="badge bg-secondary">{{ $sr->level_of_description }}</small>
                                 @endif
+                                @foreach(array_slice($sr->mapped ?? [], 0, 6, true) as $field => $value)
+                                    @continue($field === 'title')
+                                    <div class="small text-truncate"><span class="text-muted">{{ $targetLabels[$field] ?? $field }}:</span> {{ \Illuminate\Support\Str::limit((string) $value, 60) }}</div>
+                                @endforeach
                             </div>
                         @endforeach
                     @else
@@ -362,7 +366,7 @@
             <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
         </a>
         <button type="submit" class="btn btn-primary">
-            {{ __('Save Mappings &amp; Validate') }} <i class="fas fa-arrow-right ms-1"></i>
+            {{ html_entity_decode(__('Save Mappings &amp; Validate')) }} <i class="fas fa-arrow-right ms-1"></i>
         </button>
     </div>
 </form>

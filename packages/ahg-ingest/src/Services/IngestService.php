@@ -677,24 +677,7 @@ class IngestService
 
         $updated = 0;
         foreach ($rows as $row) {
-            $data = $row->data ? json_decode((string) $row->data, true) : [];
-            if (!is_array($data)) {
-                $data = [];
-            }
-            $enriched = [];
-            foreach ($mappings as $m) {
-                if (empty($m->target_field)) {
-                    continue;
-                }
-                $raw = $data[$m->source_column] ?? null;
-                $value = ($raw === null || $raw === '')
-                    ? ($m->default_value ?? null)
-                    : $raw;
-                if ($value !== null && !empty($m->transform)) {
-                    $value = $this->applyMappingTransform((string) $value, (string) $m->transform);
-                }
-                $enriched[$m->target_field] = $value;
-            }
+            $enriched = $this->mapRowData($row, $mappings);
             DB::table('ingest_row')->where('id', $row->id)->update([
                 'enriched_data'        => json_encode($enriched, JSON_UNESCAPED_UNICODE),
                 'title'                => $enriched['title']               ?? $row->title,
@@ -704,6 +687,49 @@ class IngestService
             $updated++;
         }
         return $updated;
+    }
+
+    /**
+     * One ingest_row's source data through the session's mappings: target
+     * field => value (default value when the cell is empty, transform applied).
+     */
+    public function mapRowData(object $row, iterable $mappings): array
+    {
+        $data = $row->data ? json_decode((string) $row->data, true) : [];
+        $data = is_array($data) ? $data : [];
+        $mapped = [];
+        foreach ($mappings as $m) {
+            if (empty($m->target_field) || ! empty($m->is_ignored)) {
+                continue;
+            }
+            $raw = $data[$m->source_column] ?? null;
+            $value = ($raw === null || $raw === '') ? ($m->default_value ?? null) : $raw;
+            if ($value !== null && ! empty($m->transform)) {
+                $value = $this->applyMappingTransform((string) $value, (string) $m->transform);
+            }
+            $mapped[$m->target_field] = $value;
+        }
+
+        return $mapped;
+    }
+
+    /**
+     * The first rows of a session for the Map step preview, each with
+     * ->mapped (non-empty mapped values) and ->title from the title mapping.
+     */
+    public function previewRows(int $sessionId, int $limit = 5): \Illuminate\Support\Collection
+    {
+        $mappings = $this->getMappings($sessionId);
+
+        return DB::table('ingest_row')
+            ->where('session_id', $sessionId)
+            ->orderBy('row_number')
+            ->limit($limit)
+            ->get()
+            ->each(function ($row) use ($mappings) {
+                $row->mapped = array_filter($this->mapRowData($row, $mappings), fn ($v) => $v !== null && $v !== '');
+                $row->title = $row->mapped['title'] ?? $row->title;
+            });
     }
 
     // ------------------------------------------------------------------

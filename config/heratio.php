@@ -363,4 +363,8 @@ return [
         'ttl' => (int) env('HERATIO_BOT_CHECK_TTL', 86400),          // seconds a solved check lasts
         'ip_header' => env('HERATIO_BOT_CHECK_IP_HEADER', ''),       // e.g. X-Real-IP behind a front proxy
     ],
+
+    // Timezone times are shown to people in (ahg_display_timezone()). Empty =
+    // the host's timezone, then app.timezone. The app clock stays as it is.
+    'display_timezone' => env('HERATIO_DISPLAY_TIMEZONE'),
 ];

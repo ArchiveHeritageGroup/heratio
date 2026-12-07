@@ -128,7 +128,7 @@
                             <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
                         </a>
                         <button type="submit" class="btn btn-primary" id="btn-upload">
-                            {{ __('Upload &amp; Continue') }} <i class="fas fa-arrow-right ms-1"></i>
+                            {{ html_entity_decode(__('Upload &amp; Continue')) }} <i class="fas fa-arrow-right ms-1"></i>
                         </button>
                     </div>
                 </form>

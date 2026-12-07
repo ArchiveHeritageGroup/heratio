@@ -76,7 +76,7 @@ The **Display standard** list offers the description standards (Gallery, Museum 
 
 Everything the add and edit form saves is shown on the artwork page in the matching section: Creator (display) under Creator, Dimensions (display), height, width, depth, weight and dimension notes under Measurements, Medium (display) and Support under Materials / Techniques, culture and school under Creation, subject display, subjects depicted, iconography and named subjects under Subject, edition number, size, state and impression quality under State / Edition, related works in their own section, and the rights statement and location within the repository under Provenance. Signed-in staff also get **Print label** (opens the label page in a new tab) and **Condition reports** in the Actions bar, and **Condition assessment** in the Actions card.
 
-If an artwork is deleted, its condition reports are kept. Opening one shows a note that the record has been deleted.
+If an artwork is deleted, its condition reports are kept. Opening one shows a note that the record has been deleted. Its valuations are deleted with it, and it is taken out of any exhibition it was in: the exhibition keeps a record that the artwork was there, but no longer lists or counts it. Deleting a museum object takes it out of exhibitions in the same way.
 
 ### Your own fields on the artwork form
 

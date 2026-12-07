@@ -74,4 +74,27 @@ class ExhibitionPlacements
             return $done;
         });
     }
+
+    /**
+     * A record was deleted: take it out of every exhibition it is still in.
+     * Rows are kept, stamped withdrawn, as exhibition history (deleted before
+     * the withdrawn_at migration, as removal then did). Call inside the
+     * delete's transaction. Returns the number of placements touched.
+     */
+    public static function withdrawRecords(array $objectIds, ?int $userId = null): int
+    {
+        if ($objectIds === [] || ! Schema::hasTable('exhibition_object')) {
+            return 0;
+        }
+        $rows = self::onlyCurrent(DB::table('exhibition_object'))->whereIn('information_object_id', $objectIds);
+        $ids = (clone $rows)->pluck('id')->all();
+        if ($ids === []) {
+            return 0;
+        }
+        DB::table('exhibition_storyline_stop')->whereIn('exhibition_object_id', $ids)->delete();
+
+        return self::tracksWithdrawn()
+            ? DB::table('exhibition_object')->whereIn('id', $ids)->update(['withdrawn_at' => now(), 'withdrawn_by' => $userId, 'updated_at' => now()])
+            : DB::table('exhibition_object')->whereIn('id', $ids)->delete();
+    }
 }

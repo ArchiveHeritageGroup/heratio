@@ -40,6 +40,8 @@ The dashboard provides a quick overview of all exhibition activity:
 
 ---
 
+**What the dashboard counts.** Currently Open lists exhibitions with the status Open or Closing whose dates include today; the counter above it uses the same rule, so the two always agree. Upcoming lists exhibitions still being prepared (Concept, Planning, Preparation or Installation) that open after today. Cancelled and archived exhibitions never appear in either panel, and their openings, closings and events are left out of the calendar. The object count on each exhibition counts only objects still in it: an object taken out of the exhibition, or whose record has been deleted, is not counted.
+
 ## Creating an Exhibition
 
 ### Step 1: Basic Information

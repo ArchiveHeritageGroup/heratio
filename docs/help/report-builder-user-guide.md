@@ -75,7 +75,7 @@ Open a report from the builder list with **View**. The page shows:
 | --- | --- | --- |
 | CSV | `.csv` | Every matching row. Opens in Excel, LibreOffice or any spreadsheet. |
 | Excel | `.xlsx` | Every matching row. Headings are frozen and filterable; values and costs are real numbers you can add up. |
-| PDF | `.pdf` | Ready to print or send. Holds up to 2,000 rows; a larger report says so at the bottom and the CSV or Excel file holds the rest. |
+| PDF | `.pdf` | Ready to print or send. Holds up to 2,000 rows; a larger report says so at the bottom and the CSV or Excel file holds the rest. The Generated time at the top is local time (the server's timezone, or `HERATIO_DISPLAY_TIMEZONE` when it is set), with the zone shown, for example SAST. |
 
 : Download formats
 

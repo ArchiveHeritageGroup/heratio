@@ -243,7 +243,7 @@
             <input type="hidden" name="form_action" value="approve">
             <button type="submit" class="btn btn-success"
                     onclick="return confirm('This will create records in Heratio. Proceed?')">
-                <i class="fas fa-check me-1"></i>{{ __('Approve &amp; Commit') }}
+                <i class="fas fa-check me-1"></i>{{ html_entity_decode(__('Approve &amp; Commit')) }}
                 ({{ __(':count records', ['count' => $rowCount]) }})
             </button>
         </form>
