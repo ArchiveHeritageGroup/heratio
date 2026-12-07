@@ -490,11 +490,9 @@ class MuseumService
         $newSlug = DB::transaction(function () use ($data) {
             $parentId = $data['parent_id'] ?? 1;
 
-            // Determine lft/rgt position: place as last child of parent
-            $parent = DB::table('information_object')
-                ->where('id', $parentId)
-                ->select('lft', 'rgt')
-                ->first();
+            // Determine lft/rgt position: place as last child of parent,
+            // under the shared nested-set lock (audit H-12)
+            $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId);
 
             if (!$parent) {
                 throw new \RuntimeException('Invalid parent information object.');
@@ -926,6 +924,8 @@ class MuseumService
                 throw new \RuntimeException('Museum object not found.');
             }
 
+            // Audit H-12: bounds re-read under the shared nested-set lock.
+            $record = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $record->id) ?? $record;
             $ioId = $record->id;
             $width = $record->rgt - $record->lft + 1;
 

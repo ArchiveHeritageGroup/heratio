@@ -416,11 +416,8 @@ abstract class SectorCsvImporter
             $levelId = $this->resolveLevelId($data);
             $identifier = $this->resolveIdentifier($data);
 
-            // Nested set positioning
-            $parent = DB::table('information_object')
-                ->where('id', $parentId)
-                ->select('rgt')
-                ->first();
+            // Nested set positioning, under the shared nested-set lock (audit H-12)
+            $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId);
 
             if (! $parent) {
                 throw new \RuntimeException("Parent ID {$parentId} not found");

@@ -390,11 +390,9 @@ class DescriptionController extends BaseApiController
         }
 
         $created = DB::transaction(function () use ($input, $parentId) {
-            // Audit H-12: serialise nested-set writers. Every shift touches the
-            // root row, so locking it first (then the parent) gives one lock
-            // order, and rgt is read under the lock instead of before it.
-            DB::table('information_object')->where('id', 1)->lockForUpdate()->value('id');
-            $parent = DB::table('information_object')->where('id', $parentId)->lockForUpdate()->first();
+            // Audit H-12: serialise nested-set writers - the shared helper
+            // locks root then parent, and rgt is read under the lock.
+            $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId);
             if (! $parent) {
                 return null;
             }

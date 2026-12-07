@@ -668,72 +668,76 @@ class DataMigrationService
             return $existingId;
         }
 
-        // Create new record
-        $objectId = DB::table('object')->insertGetId([
-            'class_name' => 'QubitInformationObject',
-            'created_at' => now(),
-            'updated_at' => now(),
-            'serial_number' => 0,
-        ]);
+        // Audit H-12: the create is one transaction.
+        return DB::transaction(function () use ($mapped, $culture, $ioFields, $i18nFields) {
+            // Create new record
+            $objectId = DB::table('object')->insertGetId([
+                'class_name' => 'QubitInformationObject',
+                'created_at' => now(),
+                'updated_at' => now(),
+                'serial_number' => 0,
+            ]);
 
-        $ioData = ['id' => $objectId, 'source_culture' => $culture];
-        foreach ($ioFields as $f) {
-            if (array_key_exists($f, $mapped) && $mapped[$f] !== '') {
-                $ioData[$f] = $mapped[$f];
+            $ioData = ['id' => $objectId, 'source_culture' => $culture];
+            foreach ($ioFields as $f) {
+                if (array_key_exists($f, $mapped) && $mapped[$f] !== '') {
+                    $ioData[$f] = $mapped[$f];
+                }
             }
-        }
-        // Set default parent if not specified (root IO = 1)
-        if (empty($ioData['parent_id'])) {
-            $ioData['parent_id'] = 1;
-        }
-        // Calculate lft/rgt based on parent
-        $parentRgt = DB::table('information_object')->where('id', $ioData['parent_id'])->value('rgt') ?? 2;
-        DB::table('information_object')
-            ->where('lft', '>=', $parentRgt)
-            ->increment('lft', 2);
-        DB::table('information_object')
-            ->where('rgt', '>=', $parentRgt)
-            ->increment('rgt', 2);
-        $ioData['lft'] = $parentRgt;
-        $ioData['rgt'] = $parentRgt + 1;
-
-        DB::table('information_object')->insert($ioData);
-
-        // #1333 dual-write: maintain the closure tree alongside lft/rgt. No-op
-        // until the closure tables exist; lft/rgt stay authoritative for now.
-        app(\AhgCore\Services\ClosureMaintenanceService::class)
-            ->addNode('information_object', (int) $objectId, (int) $ioData['parent_id']);
-
-        // Insert i18n
-        $i18nData = ['id' => $objectId, 'culture' => $culture];
-        foreach ($i18nFields as $f) {
-            if (array_key_exists($f, $mapped)) {
-                $i18nData[$f] = $mapped[$f];
+            // Set default parent if not specified (root IO = 1)
+            if (empty($ioData['parent_id'])) {
+                $ioData['parent_id'] = 1;
             }
-        }
-        DB::table('information_object_i18n')->insert($i18nData);
+            // Calculate lft/rgt based on parent
+            // under the shared nested-set lock (audit H-12)
+            $parentRgt = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $ioData['parent_id'])?->rgt ?? 2;
+            DB::table('information_object')
+                ->where('lft', '>=', $parentRgt)
+                ->increment('lft', 2);
+            DB::table('information_object')
+                ->where('rgt', '>=', $parentRgt)
+                ->increment('rgt', 2);
+            $ioData['lft'] = $parentRgt;
+            $ioData['rgt'] = $parentRgt + 1;
 
-        // Create slug
-        $slugBase = Str::slug($mapped['title'] ?? $mapped['identifier'] ?? 'untitled');
-        $slug = $this->generateUniqueSlug($slugBase);
-        DB::table('slug')->insert([
-            'object_id' => $objectId,
-            'slug' => $slug,
-            'serial_number' => 0,
-        ]);
+            DB::table('information_object')->insert($ioData);
 
-        // Create default publication status (draft)
-        DB::table('status')->insert([
-            // #1470: status.id must be an object id, not one from status's
-            // own AUTO_INCREMENT counter.
-            'id' => \AhgCore\Support\StatusRow::allocateId(),
-            'object_id' => $objectId,
-            'type_id' => TermId::STATUS_TYPE_PUBLICATION,
-            'status_id' => TermId::PUBLICATION_STATUS_DRAFT,
-            'serial_number' => 0,
-        ]);
+            // #1333 dual-write: maintain the closure tree alongside lft/rgt. No-op
+            // until the closure tables exist; lft/rgt stay authoritative for now.
+            app(\AhgCore\Services\ClosureMaintenanceService::class)
+                ->addNode('information_object', (int) $objectId, (int) $ioData['parent_id']);
 
-        return $objectId;
+            // Insert i18n
+            $i18nData = ['id' => $objectId, 'culture' => $culture];
+            foreach ($i18nFields as $f) {
+                if (array_key_exists($f, $mapped)) {
+                    $i18nData[$f] = $mapped[$f];
+                }
+            }
+            DB::table('information_object_i18n')->insert($i18nData);
+
+            // Create slug
+            $slugBase = Str::slug($mapped['title'] ?? $mapped['identifier'] ?? 'untitled');
+            $slug = $this->generateUniqueSlug($slugBase);
+            DB::table('slug')->insert([
+                'object_id' => $objectId,
+                'slug' => $slug,
+                'serial_number' => 0,
+            ]);
+
+            // Create default publication status (draft)
+            DB::table('status')->insert([
+                // #1470: status.id must be an object id, not one from status's
+                // own AUTO_INCREMENT counter.
+                'id' => \AhgCore\Support\StatusRow::allocateId(),
+                'object_id' => $objectId,
+                'type_id' => TermId::STATUS_TYPE_PUBLICATION,
+                'status_id' => TermId::PUBLICATION_STATUS_DRAFT,
+                'serial_number' => 0,
+            ]);
+
+            return $objectId;
+        });
     }
 
     /**

@@ -284,7 +284,8 @@ class ArchaeologySeedVocabulariesCommand extends Command
         $count = count($ids);
 
         DB::transaction(function () use ($ids, $count) {
-            $root = DB::table('term')->where('id', self::TERM_ROOT_ID)->first(['lft', 'rgt']);
+            // Read under the shared nested-set lock (audit H-12).
+            $root = \AhgCore\Support\NestedSetLock::forParent('term', self::TERM_ROOT_ID);
             if (! $root || $root->rgt === null) {
                 // No usable root nested set; leave lft/rgt alone rather than
                 // invent values that would corrupt the tree.

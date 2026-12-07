@@ -345,11 +345,8 @@ class GalleryService
         $newSlug = DB::transaction(function () use ($data, $culture) {
             $parentId = $data['parent_id'] ?? 1;
 
-            // Determine lft/rgt position
-            $parent = DB::table('information_object')
-                ->where('id', $parentId)
-                ->select('lft', 'rgt')
-                ->first();
+            // Determine lft/rgt position under the shared nested-set lock (audit H-12)
+            $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId);
 
             if (!$parent) {
                 abort(422, 'Invalid parent information object.');
@@ -682,6 +679,8 @@ class GalleryService
                 abort(404);
             }
 
+            // Audit H-12: bounds re-read under the shared nested-set lock.
+            $record = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $record->id) ?? $record;
             $ioId = $record->id;
             $width = $record->rgt - $record->lft + 1;
 

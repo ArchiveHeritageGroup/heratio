@@ -539,10 +539,10 @@ class UserController extends Controller
         if ($request->has('permissions')) {
             foreach ($request->input('permissions') as $id => $value) {
                 if ($value === 'inherit') {
-                    \Illuminate\Support\Facades\DB::table('acl_permission')->where('id', $id)->delete();
+                    \Illuminate\Support\Facades\DB::table('acl_permission')->where('id', $id)->where('user_id', $user->id)->delete();
                 } else {
                     \Illuminate\Support\Facades\DB::table('acl_permission')
-                        ->where('id', $id)
+                        ->where('id', $id)->where('user_id', $user->id)
                         ->update(['grant_deny' => ($value === 'grant') ? 1 : 0]);
                 }
             }
@@ -565,6 +565,7 @@ class UserController extends Controller
                 ]);
             }
         }
+        \AhgCore\Services\AclService::forgetUserCaches((int) $user->id); // audit H-06
     }
 
     // ── Researcher ACL ──

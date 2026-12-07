@@ -509,11 +509,9 @@ class ImportJob implements ShouldQueue
             $newId = DB::transaction(function () use ($data, $culture, $startDate, $endDate, $dateDisplay) {
                 $parentId = $data['parent_id'] ?? 1;
 
-                // Get parent's rgt for nested set positioning
-                $parent = DB::table('information_object')
-                    ->where('id', $parentId)
-                    ->select('rgt')
-                    ->first();
+                // Get parent's rgt for nested set positioning, under the
+                // shared nested-set lock (audit H-12)
+                $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId);
 
                 if (! $parent) {
                     $this->logError("Parent ID {$parentId} not found.");

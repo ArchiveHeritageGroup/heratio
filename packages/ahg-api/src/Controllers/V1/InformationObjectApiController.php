@@ -549,6 +549,8 @@ class InformationObjectApiController extends Controller
 
         try {
             return DB::transaction(function () use ($input, $parent, $parentId) {
+                // Audit H-12: parent re-read under the shared nested-set lock.
+                $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId) ?? $parent;
                 // Shift nested set only if lft/rgt values exist
                 $rgt = $parent->rgt ?? 1;
                 if ($parent->lft !== null && $parent->rgt !== null) {

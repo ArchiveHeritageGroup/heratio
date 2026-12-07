@@ -101,6 +101,17 @@ class AclService
         }
     }
 
+    /**
+     * Audit H-06: a change to a group's permissions (its acl_permission rows,
+     * repository-scope rules included) clears the cached rules of every
+     * member, so it applies on their next request.
+     */
+    public static function forgetGroupMemberCaches(int $groupId): void
+    {
+        DB::table('acl_user_group')->where('group_id', $groupId)->pluck('user_id')
+            ->each(fn ($userId) => self::forgetUserCaches((int) $userId));
+    }
+
     // ---------------------------------------------------------------------
     //  Per-repository permissions (heratio#1776)
     //

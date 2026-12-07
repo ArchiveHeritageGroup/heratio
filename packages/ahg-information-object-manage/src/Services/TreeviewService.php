@@ -419,32 +419,30 @@ class TreeviewService
             return false;
         }
 
-        $node = DB::table('information_object')
-            ->where('id', $id)
-            ->select('id', 'lft', 'rgt', 'parent_id')
-            ->first();
-
-        $after = DB::table('information_object')
-            ->where('id', $targetId)
-            ->select('id', 'lft', 'rgt', 'parent_id')
-            ->first();
-
-        if (!$node || !$after || $node->parent_id !== $after->parent_id) {
-            return false;
-        }
-        // Without nested-set bounds the shifts below would move unrelated
-        // records (a null width is 1); TreeMoveService orders those by
-        // sibling order instead.
-        if (!($node->lft > 0 && $node->rgt > 0 && $after->lft > 0 && $after->rgt > 0)) {
-            return false;
-        }
-
-        $width = $node->rgt - $node->lft + 1;
-        $newPos = $before ? $after->lft : $after->rgt + 1;
-
         DB::beginTransaction();
 
         try {
+            // Audit H-12: both rows read under the shared nested-set lock.
+            $node = \AhgCore\Support\NestedSetLock::forParent('information_object', $id);
+            $after = \AhgCore\Support\NestedSetLock::forParent('information_object', $targetId);
+
+            if (!$node || !$after || $node->parent_id !== $after->parent_id) {
+                DB::rollBack();
+
+                return false;
+            }
+            // Without nested-set bounds the shifts below would move unrelated
+            // records (a null width is 1); TreeMoveService orders those by
+            // sibling order instead.
+            if (!($node->lft > 0 && $node->rgt > 0 && $after->lft > 0 && $after->rgt > 0)) {
+                DB::rollBack();
+
+                return false;
+            }
+
+            $width = $node->rgt - $node->lft + 1;
+            $newPos = $before ? $after->lft : $after->rgt + 1;
+
             // Step 1: Temporarily set node values to negative (to avoid conflicts)
             DB::table('information_object')
                 ->where('lft', '>=', $node->lft)

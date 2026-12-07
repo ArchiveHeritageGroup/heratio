@@ -21,6 +21,11 @@ class GraphClientService
 
     private const DOWNLOAD_TIMEOUT_SECONDS = 60;
 
+    private const DOWNLOAD_MAX_REDIRECTS = 3;
+
+    /** Audit H-16: the only hosts a Graph download may redirect to. */
+    private const DOWNLOAD_HOST_SUFFIXES = ['.sharepoint.com', '.svc.ms', '.microsoft.com'];
+
     public function __construct(
         private GraphTokenCache $cache,
         private ?SharePointTenantRepository $tenants = null,
@@ -162,10 +167,7 @@ class GraphClientService
         }
 
         // Stream via Guzzle's sink option for large files (no in-memory cap)
-        $resp = Http::withToken($token)
-            ->timeout(self::DOWNLOAD_TIMEOUT_SECONDS)
-            ->withOptions(['sink' => $destinationPath, 'allow_redirects' => true])
-            ->get($url);
+        $resp = $this->guardedDownload($url, $token, $destinationPath);
 
         if (! $resp->successful()) {
             throw new \RuntimeException(
@@ -189,16 +191,65 @@ class GraphClientService
             mkdir($dir, 0775, true);
         }
 
-        $resp = Http::withToken($token)
-            ->timeout(self::DOWNLOAD_TIMEOUT_SECONDS)
-            ->withOptions(['sink' => $destinationPath, 'allow_redirects' => true])
-            ->get($url);
+        $resp = $this->guardedDownload($url, $token, $destinationPath);
 
         if (! $resp->successful()) {
             throw new \RuntimeException(
                 "downloadDriveItemByDriveId failed: HTTP {$resp->status()} for {$url}",
             );
         }
+    }
+
+    /**
+     * Audit H-16: Graph answers /content with a 302 to a pre-authenticated
+     * download URL. Redirects are followed here by hand: every hop goes
+     * through SsrfGuard (validated and pinned), a redirect may only lead to a
+     * Microsoft download host over https, and the Graph token is sent to the
+     * first hop only.
+     */
+    private function guardedDownload(string $url, string $token, string $destinationPath): \Illuminate\Http\Client\Response
+    {
+        $guard = app(\AhgCore\Services\SsrfGuard::class);
+        for ($hop = 0; ; $hop++) {
+            $req = $guard->http($url)
+                ->timeout(self::DOWNLOAD_TIMEOUT_SECONDS)
+                ->withOptions(['sink' => $destinationPath]);
+            if ($hop === 0) {
+                $req = $req->withToken($token);
+            }
+            $resp = $req->get($url);
+            $location = trim((string) $resp->header('Location'));
+            if (! $resp->redirect() || $location === '') {
+                return $resp;
+            }
+            if ($hop >= self::DOWNLOAD_MAX_REDIRECTS) {
+                throw new \RuntimeException('SharePoint download: too many redirects');
+            }
+            $url = $location;
+            if (! self::isMicrosoftDownloadHost($url)) {
+                throw new \RuntimeException('SharePoint download: redirect to a host that is not a Microsoft download host refused');
+            }
+        }
+    }
+
+    /** An absolute https URL on a Microsoft download host. */
+    public static function isMicrosoftDownloadHost(string $url): bool
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' || empty($parts['host']) || isset($parts['user'])) {
+            return false;
+        }
+        $host = strtolower(rtrim($parts['host'], '.'));
+        if ($host === 'graph.microsoft.com') {
+            return true;
+        }
+        foreach (self::DOWNLOAD_HOST_SUFFIXES as $suffix) {
+            if (str_ends_with($host, $suffix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getListItemFields(int $tenantId, string $siteId, string $driveId, string $itemId): array

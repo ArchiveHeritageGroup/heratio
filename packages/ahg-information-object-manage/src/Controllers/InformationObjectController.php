@@ -2329,91 +2329,95 @@ class InformationObjectController extends Controller
             if ($source) {
                 // Choose the parent: explicit ?parent_id wins; else copy from source's parent.
                 $newParent = $parentId ? (int) $parentId : (int) ($source->parent_id ?: 1);
-                $parentRow = DB::table('information_object')
-                    ->where('id', $newParent)
-                    ->select('lft', 'rgt')->first();
-                if (!$parentRow) {
-                    $newParent = 1;
-                    $parentRow = DB::table('information_object')->where('id', 1)->select('lft', 'rgt')->first();
-                }
-                $newLft = $parentRow->rgt;
-                $newRgt = $parentRow->rgt + 1;
-                DB::table('information_object')->where('rgt', '>=', $parentRow->rgt)->increment('rgt', 2);
-                DB::table('information_object')->where('lft', '>',  $parentRow->rgt)->increment('lft', 2);
+                // Audit H-12: the copy is one transaction, its parent read under
+                // the shared nested-set lock.
+                $slug = DB::transaction(function () use ($source, $newParent, $culture, $copyFromId) {
+                    $parentRow = \AhgCore\Support\NestedSetLock::forParent('information_object', $newParent);
+                    if (!$parentRow) {
+                        $newParent = 1;
+                        $parentRow = \AhgCore\Support\NestedSetLock::forParent('information_object', 1);
+                    }
+                    $newLft = $parentRow->rgt;
+                    $newRgt = $parentRow->rgt + 1;
+                    DB::table('information_object')->where('rgt', '>=', $parentRow->rgt)->increment('rgt', 2);
+                    DB::table('information_object')->where('lft', '>',  $parentRow->rgt)->increment('lft', 2);
 
-                // CTI: object row + information_object row.
-                $newObjId = DB::table('object')->insertGetId([
-                    'class_name' => 'QubitInformationObject',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                DB::table('information_object')->insert([
-                    'id'                      => $newObjId,
-                    'identifier'              => null, // user mints a new one
-                    'level_of_description_id' => $source->level_of_description_id,
-                    'collection_type_id'      => $source->collection_type_id,
-                    'repository_id'           => $source->repository_id,
-                    'parent_id'               => $newParent,
-                    'description_status_id'   => $source->description_status_id,
-                    'description_detail_id'   => $source->description_detail_id,
-                    'description_identifier'  => $source->description_identifier,
-                    'source_standard'         => $source->source_standard,
-                    'display_standard_id'     => $source->display_standard_id,
-                    'icip_sensitivity'        => $source->icip_sensitivity,
-                    'lft'                     => $newLft,
-                    'rgt'                     => $newRgt,
-                    'source_culture'          => $culture,
-                ]);
+                    // CTI: object row + information_object row.
+                    $newObjId = DB::table('object')->insertGetId([
+                        'class_name' => 'QubitInformationObject',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('information_object')->insert([
+                        'id'                      => $newObjId,
+                        'identifier'              => null, // user mints a new one
+                        'level_of_description_id' => $source->level_of_description_id,
+                        'collection_type_id'      => $source->collection_type_id,
+                        'repository_id'           => $source->repository_id,
+                        'parent_id'               => $newParent,
+                        'description_status_id'   => $source->description_status_id,
+                        'description_detail_id'   => $source->description_detail_id,
+                        'description_identifier'  => $source->description_identifier,
+                        'source_standard'         => $source->source_standard,
+                        'display_standard_id'     => $source->display_standard_id,
+                        'icip_sensitivity'        => $source->icip_sensitivity,
+                        'lft'                     => $newLft,
+                        'rgt'                     => $newRgt,
+                        'source_culture'          => $culture,
+                    ]);
 
-                // #1333 dual-write: maintain the closure tree alongside lft/rgt.
-                app(\AhgCore\Services\ClosureMaintenanceService::class)
-                    ->addNode('information_object', (int) $newObjId, (int) $newParent);
+                    // #1333 dual-write: maintain the closure tree alongside lft/rgt.
+                    app(\AhgCore\Services\ClosureMaintenanceService::class)
+                        ->addNode('information_object', (int) $newObjId, (int) $newParent);
 
-                // Copy all i18n fields verbatim - title gets " (copy)" appended
-                // so the cataloguer can spot the duplicate at a glance.
-                $i18nFields = [
-                    'title', 'alternate_title', 'edition', 'extent_and_medium',
-                    'archival_history', 'acquisition', 'scope_and_content',
-                    'appraisal', 'accruals', 'arrangement', 'access_conditions',
-                    'reproduction_conditions', 'physical_characteristics',
-                    'finding_aids', 'location_of_originals', 'location_of_copies',
-                    'related_units_of_description', 'institution_responsible_identifier',
-                    'rules', 'sources', 'revision_history',
-                ];
-                $i18nInsert = ['id' => $newObjId, 'culture' => $culture];
-                foreach ($i18nFields as $f) {
-                    $i18nInsert[$f] = $source->$f ?? null;
-                }
-                $i18nInsert['title'] = trim(($source->title ?? '(untitled)') . ' (copy)');
-                DB::table('information_object_i18n')->insert($i18nInsert);
+                    // Copy all i18n fields verbatim - title gets " (copy)" appended
+                    // so the cataloguer can spot the duplicate at a glance.
+                    $i18nFields = [
+                        'title', 'alternate_title', 'edition', 'extent_and_medium',
+                        'archival_history', 'acquisition', 'scope_and_content',
+                        'appraisal', 'accruals', 'arrangement', 'access_conditions',
+                        'reproduction_conditions', 'physical_characteristics',
+                        'finding_aids', 'location_of_originals', 'location_of_copies',
+                        'related_units_of_description', 'institution_responsible_identifier',
+                        'rules', 'sources', 'revision_history',
+                    ];
+                    $i18nInsert = ['id' => $newObjId, 'culture' => $culture];
+                    foreach ($i18nFields as $f) {
+                        $i18nInsert[$f] = $source->$f ?? null;
+                    }
+                    $i18nInsert['title'] = trim(($source->title ?? '(untitled)') . ' (copy)');
+                    DB::table('information_object_i18n')->insert($i18nInsert);
 
-                // Slug - uniquify based on the new title.
-                $base = \Illuminate\Support\Str::slug($i18nInsert['title']) ?: ('record-' . $newObjId);
-                $slug = $base; $n = 1;
-                while (DB::table('slug')->where('slug', $slug)->exists()) {
-                    $slug = $base . '-' . $n++;
-                }
-                DB::table('slug')->insert(['object_id' => $newObjId, 'slug' => $slug]);
+                    // Slug - uniquify based on the new title.
+                    $base = \Illuminate\Support\Str::slug($i18nInsert['title']) ?: ('record-' . $newObjId);
+                    $slug = $base; $n = 1;
+                    while (DB::table('slug')->where('slug', $slug)->exists()) {
+                        $slug = $base . '-' . $n++;
+                    }
+                    DB::table('slug')->insert(['object_id' => $newObjId, 'slug' => $slug]);
 
-                // Mark the duplicate as Draft so it's hidden from the public
-                // browse until the cataloguer reviews and publishes.
-                $statusObjId = DB::table('object')->insertGetId([
-                    'class_name' => 'QubitStatus',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                DB::table('status')->insert([
-                    'id'        => $statusObjId,
-                    'object_id' => $newObjId,
-                    'type_id'   => 158,
-                    'status_id' => 159, // Draft
-                ]);
+                    // Mark the duplicate as Draft so it's hidden from the public
+                    // browse until the cataloguer reviews and publishes.
+                    $statusObjId = DB::table('object')->insertGetId([
+                        'class_name' => 'QubitStatus',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('status')->insert([
+                        'id'        => $statusObjId,
+                        'object_id' => $newObjId,
+                        'type_id'   => 158,
+                        'status_id' => 159, // Draft
+                    ]);
 
-                // All the multi-row sections (events, altIds, notes, languages,
-                // scripts, lang/script of description, languageNote, access
-                // points 35/42/78, name access points type-161, related
-                // descriptions type-176, watermark, security) come along here.
-                self::duplicateMultiRowFromSource($copyFromId, $newObjId, $culture);
+                    // All the multi-row sections (events, altIds, notes, languages,
+                    // scripts, lang/script of description, languageNote, access
+                    // points 35/42/78, name access points type-161, related
+                    // descriptions type-176, watermark, security) come along here.
+                    self::duplicateMultiRowFromSource($copyFromId, $newObjId, $culture);
+
+                    return $slug;
+                });
 
                 return redirect()
                     ->route('informationobject.edit', $slug)
@@ -3069,63 +3073,66 @@ class InformationObjectController extends Controller
                 if ($title === '') continue; // title is required by store() validation
 
                 // Place as last child of $ioId. Re-read parent each iteration
-                // because the previous insert shifted the tree.
-                $parent = DB::table('information_object')
-                    ->where('id', $ioId)
-                    ->select('lft', 'rgt')
-                    ->first();
-                if (!$parent) break;
+                // because the previous insert shifted the tree; each child is
+                // one transaction under the shared nested-set lock (audit H-12).
+                $created = DB::transaction(function () use ($ioId, $culture, $request, $identifier, $levelId, $title) {
+                    $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $ioId);
+                    if (!$parent) return false;
 
-                $newLft = $parent->rgt;
-                $newRgt = $parent->rgt + 1;
+                    $newLft = $parent->rgt;
+                    $newRgt = $parent->rgt + 1;
 
-                DB::table('information_object')->where('rgt', '>=', $parent->rgt)->increment('rgt', 2);
-                DB::table('information_object')->where('lft', '>',  $parent->rgt)->increment('lft', 2);
+                    DB::table('information_object')->where('rgt', '>=', $parent->rgt)->increment('rgt', 2);
+                    DB::table('information_object')->where('lft', '>',  $parent->rgt)->increment('lft', 2);
 
-                $childId = DB::table('object')->insertGetId([
-                    'class_name' => 'QubitInformationObject',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                DB::table('information_object')->insert([
-                    'id'                      => $childId,
-                    'identifier'              => $identifier !== '' ? $identifier : null,
-                    'level_of_description_id' => $levelId > 0 ? $levelId : null,
-                    'repository_id'           => $request->input('repository_id') ?: null,
-                    'parent_id'               => $ioId,
-                    'lft'                     => $newLft,
-                    'rgt'                     => $newRgt,
-                    'source_culture'          => $culture,
-                ]);
+                    $childId = DB::table('object')->insertGetId([
+                        'class_name' => 'QubitInformationObject',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('information_object')->insert([
+                        'id'                      => $childId,
+                        'identifier'              => $identifier !== '' ? $identifier : null,
+                        'level_of_description_id' => $levelId > 0 ? $levelId : null,
+                        'repository_id'           => $request->input('repository_id') ?: null,
+                        'parent_id'               => $ioId,
+                        'lft'                     => $newLft,
+                        'rgt'                     => $newRgt,
+                        'source_culture'          => $culture,
+                    ]);
 
-                // #1333 dual-write: maintain the closure tree alongside lft/rgt.
-                app(\AhgCore\Services\ClosureMaintenanceService::class)
-                    ->addNode('information_object', (int) $childId, (int) $ioId);
+                    // #1333 dual-write: maintain the closure tree alongside lft/rgt.
+                    app(\AhgCore\Services\ClosureMaintenanceService::class)
+                        ->addNode('information_object', (int) $childId, (int) $ioId);
 
-                // #1461 - the add-child path wrote no publication status, so
-                // children created here were invisible to guests and matched by
-                // no publication-status filter.
-                \AhgCore\Services\RecordCreationService::ensurePublicationStatus(
-                    (int) $childId,
-                    $request->filled('publication_status_id') ? (int) $request->input('publication_status_id') : null
-                );
+                    // #1461 - the add-child path wrote no publication status, so
+                    // children created here were invisible to guests and matched by
+                    // no publication-status filter.
+                    \AhgCore\Services\RecordCreationService::ensurePublicationStatus(
+                        (int) $childId,
+                        $request->filled('publication_status_id') ? (int) $request->input('publication_status_id') : null
+                    );
 
-                DB::table('information_object_i18n')->insert([
-                    'id'      => $childId,
-                    'culture' => $culture,
-                    'title'   => $title,
-                ]);
+                    DB::table('information_object_i18n')->insert([
+                        'id'      => $childId,
+                        'culture' => $culture,
+                        'title'   => $title,
+                    ]);
 
-                // Generate a unique slug for the new child.
-                $base = \Illuminate\Support\Str::slug($title) ?: ('record-' . $childId);
-                $slugCandidate = $base; $n = 1;
-                while (DB::table('slug')->where('slug', $slugCandidate)->exists()) {
-                    $slugCandidate = $base . '-' . $n++;
-                }
-                DB::table('slug')->insert([
-                    'object_id' => $childId,
-                    'slug'      => $slugCandidate,
-                ]);
+                    // Generate a unique slug for the new child.
+                    $base = \Illuminate\Support\Str::slug($title) ?: ('record-' . $childId);
+                    $slugCandidate = $base; $n = 1;
+                    while (DB::table('slug')->where('slug', $slugCandidate)->exists()) {
+                        $slugCandidate = $base . '-' . $n++;
+                    }
+                    DB::table('slug')->insert([
+                        'object_id' => $childId,
+                        'slug'      => $slugCandidate,
+                    ]);
+
+                    return true;
+                });
+                if (!$created) break;
             }
         }
 
@@ -3283,6 +3290,12 @@ class InformationObjectController extends Controller
         DB::beginTransaction();
 
         try {
+
+        // Audit H-12: re-read the parent under the shared nested-set lock; the
+        // read above only validated it.
+        $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId) ?? $parent;
+        $newLft = $parent->rgt;
+        $newRgt = $parent->rgt + 1;
 
         // Shift existing nested set values to make room
         DB::table('information_object')

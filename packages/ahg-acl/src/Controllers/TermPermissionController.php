@@ -114,6 +114,7 @@ class TermPermissionController extends Controller
                 DB::table('acl_permission')->where('id', $existing->id)->delete();
             }
         }
+        \AhgCore\Services\AclService::forgetGroupMemberCaches((int) $data['group_id']); // audit H-06
 
         return response()->json([
             'ok' => true,

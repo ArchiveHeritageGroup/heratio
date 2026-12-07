@@ -143,11 +143,12 @@ class AclService
                     'constants' => $data['constants'] ?? null,
                     'updated_at' => $now,
                 ]);
+            $this->forgetPermissionHolders($existing);
 
             return $existing->id;
         }
 
-        return DB::table('acl_permission')->insertGetId([
+        $id = DB::table('acl_permission')->insertGetId([
             'user_id' => $data['user_id'] ?? null,
             'group_id' => $data['group_id'] ?? null,
             'object_id' => $data['object_id'] ?? null,
@@ -159,6 +160,9 @@ class AclService
             'updated_at' => $now,
             'serial_number' => 0,
         ]);
+        $this->forgetPermissionHolders((object) $data);
+
+        return $id;
     }
 
     /**
@@ -166,7 +170,27 @@ class AclService
      */
     public function deletePermission(int $id): bool
     {
-        return DB::table('acl_permission')->where('id', $id)->delete() > 0;
+        $row = DB::table('acl_permission')->where('id', $id)->first();
+        $deleted = DB::table('acl_permission')->where('id', $id)->delete() > 0;
+        if ($row) {
+            $this->forgetPermissionHolders($row);
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Audit H-06: clear the cached rules of whoever a permission row applies
+     * to - its user, or every member of its group.
+     */
+    private function forgetPermissionHolders(object $row): void
+    {
+        if (! empty($row->user_id)) {
+            \AhgCore\Services\AclService::forgetUserCaches((int) $row->user_id);
+        }
+        if (! empty($row->group_id)) {
+            \AhgCore\Services\AclService::forgetGroupMemberCaches((int) $row->group_id);
+        }
     }
 
     // ─── Per-entity ACL editor support (issue #50) ──────────────────────────
@@ -269,6 +293,7 @@ class AclService
         } elseif (! $translate && $translateRow) {
             DB::table('acl_permission')->where('id', $translateRow->id)->delete();
         }
+        \AhgCore\Services\AclService::forgetGroupMemberCaches($groupId); // audit H-06
     }
 
     /**
@@ -355,6 +380,12 @@ class AclService
      * - new key + inherit           → noop
      */
     public function applyAclForm(int $groupId, array $form, array $allowedActions, string $className): void
+    {
+        $this->writeGroupAclForm($groupId, $form, $allowedActions, $className);
+        \AhgCore\Services\AclService::forgetGroupMemberCaches($groupId); // audit H-06
+    }
+
+    private function writeGroupAclForm(int $groupId, array $form, array $allowedActions, string $className): void
     {
         $now = now()->toDateTimeString();
 
@@ -453,6 +484,12 @@ class AclService
      * blade UI can serve both editors with just a different action URL.
      */
     public function applyUserAclForm(int $userId, array $form, array $allowedActions, string $className): void
+    {
+        $this->writeUserAclForm($userId, $form, $allowedActions, $className);
+        \AhgCore\Services\AclService::forgetUserCaches($userId); // audit H-06
+    }
+
+    private function writeUserAclForm(int $userId, array $form, array $allowedActions, string $className): void
     {
         $now = now()->toDateTimeString();
 

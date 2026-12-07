@@ -208,11 +208,9 @@ class InformationObjectService
         $newId = DB::transaction(function () use ($data, $culture) {
             $parentId = (int) ($data['parent_id'] ?? self::ROOT_ID);
 
-            // 1. Determine nested set position (last child of parent)
-            $parent = DB::table('information_object')
-                ->where('id', $parentId)
-                ->select('lft', 'rgt')
-                ->first();
+            // 1. Determine nested set position (last child of parent), read
+            // under the shared nested-set lock (audit H-12).
+            $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', $parentId);
 
             if (!$parent) {
                 throw new \RuntimeException("Parent information object ID {$parentId} not found.");
@@ -713,6 +711,10 @@ class InformationObjectService
         $oldAncestors = $hierarchy->ancestorIds('information_object', $id);
 
         DB::transaction(function () use ($node, $id, $newParentId) {
+            // Audit H-12: root lock first, then re-read the node's bounds and
+            // lock the target under it so no other writer shifts in between.
+            $node = \AhgCore\Support\NestedSetLock::forParent('information_object', $id) ?? $node;
+            \AhgCore\Support\NestedSetLock::forParent('information_object', $newParentId);
             if ($node->lft !== null && $node->rgt !== null && $node->lft > 0 && $node->rgt > 0) {
                 $width = $node->rgt - $node->lft + 1;
                 // 1) Mark the moving subtree by negating it, 2) close its gap,
@@ -770,10 +772,8 @@ class InformationObjectService
         $snapshot = self::auditSnapshot($id, app()->getLocale());
 
         DB::transaction(function () use ($id, $snapshot) {
-            $record = DB::table('information_object')
-                ->where('id', $id)
-                ->select('lft', 'rgt')
-                ->first();
+            // Audit H-12: bounds read under the shared nested-set lock.
+            $record = \AhgCore\Support\NestedSetLock::forParent('information_object', $id);
 
             if (!$record) {
                 return;

@@ -322,7 +322,8 @@ class TermService
                 ?? self::ROOT_TERM_ID;
 
             // Append as the parent's last child in the global nested set.
-            $parentRgt = (int) DB::table('term')->where('id', $parentId)->value('rgt');
+            // Read under the shared nested-set lock (audit H-12).
+            $parentRgt = (int) \AhgCore\Support\NestedSetLock::forParent('term', (int) $parentId)?->rgt;
             if ($parentRgt > 0) {
                 DB::table('term')->where('rgt', '>=', $parentRgt)->increment('rgt', 2);
                 DB::table('term')->where('lft', '>', $parentRgt)->increment('lft', 2);
@@ -722,15 +723,14 @@ class TermService
                         }
 
                         // Get parent's rgt to place new child
-                        $parentRgt = DB::table('term')->where('id', $termId)->value('rgt');
+                        // under the shared nested-set lock (audit H-12)
+                        $parentRgt = \AhgCore\Support\NestedSetLock::forParent('term', (int) $termId)?->rgt;
 
                         // Shift nested set to make room
                         DB::table('term')
-                            ->where('taxonomy_id', $taxonomyId)
                             ->where('rgt', '>=', $parentRgt)
                             ->increment('rgt', 2);
                         DB::table('term')
-                            ->where('taxonomy_id', $taxonomyId)
                             ->where('lft', '>', $parentRgt)
                             ->increment('lft', 2);
 
@@ -799,9 +799,12 @@ class TermService
     public function delete(int $termId): void
     {
         DB::transaction(function () use ($termId) {
-            // Get the term's nested set values
+            // Get the term's nested set values, under the shared nested-set
+            // lock (audit H-12)
+            \AhgCore\Support\NestedSetLock::forParent('term', $termId);
             $term = DB::table('term')
                 ->where('id', $termId)
+                ->lockForUpdate()
                 ->select('id', 'taxonomy_id', 'lft', 'rgt')
                 ->first();
 

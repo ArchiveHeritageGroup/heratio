@@ -200,7 +200,8 @@ class EmailCaptureService
                 ]);
 
                 // Determine lft/rgt - append as last child of root (id=1).
-                $root = DB::table('information_object')->where('id', 1)->select('rgt')->first();
+                // Read under the shared nested-set lock (audit H-12).
+                $root = \AhgCore\Support\NestedSetLock::forParent('information_object', 1);
                 $newLft = $root ? (int) $root->rgt : 0;
                 $newRgt = $newLft + 1;
                 if ($root) {

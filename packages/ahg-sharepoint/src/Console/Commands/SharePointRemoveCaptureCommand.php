@@ -151,15 +151,19 @@ class SharePointRemoveCaptureCommand extends Command
         } catch (\Throwable) {
         }
         // The record itself, as the record page's delete does.
-        $width = $io->rgt - $io->lft + 1;
-        DB::table('information_object_i18n')->where('id', $ioId)->delete();
-        DB::table('information_object')->where('id', $ioId)->delete();
-        DB::table('slug')->where('object_id', $ioId)->delete();
-        DB::table('object')->where('id', $ioId)->delete();
-        if ($io->rgt) {
-            DB::table('information_object')->where('lft', '>', $io->rgt)->decrement('lft', $width);
-            DB::table('information_object')->where('rgt', '>', $io->rgt)->decrement('rgt', $width);
-        }
+        // Audit H-12: one transaction, bounds re-read under the shared lock.
+        DB::transaction(function () use ($io, $ioId) {
+            $io = \AhgCore\Support\NestedSetLock::forParent('information_object', $ioId) ?? $io;
+            $width = $io->rgt - $io->lft + 1;
+            DB::table('information_object_i18n')->where('id', $ioId)->delete();
+            DB::table('information_object')->where('id', $ioId)->delete();
+            DB::table('slug')->where('object_id', $ioId)->delete();
+            DB::table('object')->where('id', $ioId)->delete();
+            if ($io->rgt) {
+                DB::table('information_object')->where('lft', '>', $io->rgt)->decrement('lft', $width);
+                DB::table('information_object')->where('rgt', '>', $io->rgt)->decrement('rgt', $width);
+            }
+        });
         $this->line("  deleted on Heratio: record {$ioId}");
     }
 }
