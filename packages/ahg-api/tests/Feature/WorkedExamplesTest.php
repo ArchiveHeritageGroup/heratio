@@ -36,7 +36,8 @@ class WorkedExamplesTest extends TestCase
 
     public function test_the_rest_examples_work_as_documented(): void
     {
-        $key = $this->key(['read', 'write', 'delete'], \AhgCore\Models\AclGroup::ADMINISTRATOR_ID);
+        // publish:write: the example creates a published record (audit H-04).
+        $key = $this->key(['read', 'write', 'delete', 'publish:write'], \AhgCore\Models\AclGroup::ADMINISTRATOR_ID);
         $h = ['X-API-Key' => $key];
 
         // 1. Discovery needs no key.

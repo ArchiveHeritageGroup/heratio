@@ -42,7 +42,7 @@
                 <select name="settings[storage_service_type]" class="form-select">
                   <option value="">{{ __('-- Select --') }}</option>
                   <option value="archivematica" {{ ($settings['storage_service_type'] ?? '') == 'archivematica' ? 'selected' : '' }}>{{ __('Archivematica') }}</option>
-                  <option value="preservica" {{ ($settings['storage_service_type'] ?? '') == 'preservica' ? 'selected' : '' }}>{{ __('Preservica') }}</option>
+                  <option value="preservica" {{ ($settings['storage_service_type'] ?? '') == 'preservica' ? 'selected' : '' }}>{{ __('Preservica') }} ({{ __('not available') }})</option>
                   <option value="dspace" {{ ($settings['storage_service_type'] ?? '') == 'dspace' ? 'selected' : '' }}>{{ __('DSpace') }}</option>
                   <option value="custom" {{ ($settings['storage_service_type'] ?? '') == 'custom' ? 'selected' : '' }}>{{ __('Custom') }}</option>
                 </select>

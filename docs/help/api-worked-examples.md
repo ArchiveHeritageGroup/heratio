@@ -85,7 +85,7 @@ curl -X POST -H "X-API-Key: ahg_live_XXX" -H "Content-Type: application/json" \
 { "success": true, "data": { "id": 1275401, "slug": "harbour-works-correspondence", "title": "Harbour works correspondence" } }
 ```
 
-The status is `201`. Keep the `slug`: it is how every later call names the record. Leave out `parent_slug` to create a top-level description. New records are drafts unless you send `"publication_status": "published"`, and a draft is invisible to public keys.
+The status is `201`. Keep the `slug`: it is how every later call names the record. Leave out `parent_slug` to create a top-level description. New records are drafts unless you send `"publication_status": "published"`, and a draft is invisible to public keys. Setting `publication_status` (on create or update) needs a key with the `publish:write` scope; without it the request is refused with `422` and nothing is written. You can also leave it out and publish later with `POST /api/v2/publish/execute/{slug}`, which needs `publish:write` too.
 
 ## 4. Read it back
 
@@ -184,7 +184,7 @@ More in [Open Data: ResourceSync](/help/article/open-data-resourcesync-user-guid
 
 ## GraphQL
 
-Heratio's GraphQL endpoint is for signed-in staff, from the playground at **Admin > GraphQL** (`/admin/graphql/playground`). It does not accept API keys, so integrations and AI agents should use REST v2. Query examples are in the [GraphQL API User Guide](/help/article/graphql-user-guide).
+Heratio's GraphQL-style endpoint is a limited query interface, not full GraphQL (a fixed list of queries with fixed fields). It is for signed-in staff, from the playground at **Admin > GraphQL** (`/admin/graphql/playground`). It does not accept API keys, so integrations and AI agents should use REST v2. Query examples are in the [GraphQL API User Guide](/help/article/graphql-user-guide).
 
 ## Rate limits
 

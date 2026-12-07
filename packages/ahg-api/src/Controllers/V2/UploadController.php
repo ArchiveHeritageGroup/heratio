@@ -54,7 +54,24 @@ class UploadController extends BaseApiController
             $path = sprintf('uploads/%s/%s/%s', $type, now()->format('Y'), now()->format('m'));
             $filename = $file->hashName();
 
-            $file->storeAs($path, $filename, 'public');
+            // Audit H-14: a generic upload is not tied to a record, so there is
+            // no access rule nginx could apply to it. It goes on the private
+            // 'local' disk (storage/app/private), never the web-visible public
+            // disk, and a failed write is reported as an error, not a success.
+            try {
+                $stored = $file->storeAs($path, $filename, 'local');
+            } catch (\Throwable $e) {
+                report($e);
+                $stored = false;
+            }
+            if ($stored === false) {
+                $errors[] = [
+                    'filename' => $file->getClientOriginalName(),
+                    'error' => 'The file could not be stored.',
+                ];
+
+                continue;
+            }
 
             $uploaded[] = [
                 'filename' => $filename,
@@ -80,6 +97,11 @@ class UploadController extends BaseApiController
         $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (! $objectId) {
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
+        }
+
+        // Audit H-05: tenant, update permission and the declared-record lock.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::files($request, (int) $objectId)) {
+            return $deny;
         }
 
         $request->validate([

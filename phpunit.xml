@@ -77,12 +77,15 @@
     <source>
         <include>
             <directory>app</directory>
+            <!-- Audit H-19: package source counts towards coverage too. -->
+            <directory>packages/*/src</directory>
         </include>
         <exclude>
             <directory>app/Console</directory>
             <directory>app/Exceptions</directory>
             <directory>app/Http/Middleware</directory>
             <directory>app/Providers</directory>
+            <directory>packages/ahg-mva-claims</directory>
         </exclude>
     </source>
 

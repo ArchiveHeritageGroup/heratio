@@ -20,6 +20,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+# Signing keys are generated per install; never commit them (the shipped key was published).
+/storage/keys/
 /storage/pail
 /vendor
 Homestead.json
@@ -30,6 +32,8 @@ FamilySearch/
 /public/downloads/*.xml
 /public/downloads/*.pdf
 /public/downloads/*.html
+# Built apps are distributed by their own project, not this repository.
+/public/downloads/*.apk
 CLAUDE.md
 
 # Python tooling (RiC Explorer, ingest scripts, ad-hoc tools)

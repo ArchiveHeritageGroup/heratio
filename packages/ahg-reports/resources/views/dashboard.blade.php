@@ -456,7 +456,7 @@
           <li class="list-group-item"><a href="{{ url('/admin/ai/condition/dashboard') }}"><i class="fas fa-tachometer-alt me-2 text-success"></i>{{ __('Dashboard') }}</a></li>
           <li class="list-group-item"><a href="{{ url('/admin/ai/condition/assess') }}"><i class="fas fa-camera me-2 text-success"></i>{{ __('New AI Assessment') }}</a></li>
           <li class="list-group-item"><a href="{{ url('/admin/ai/condition/manual') }}"><i class="fas fa-clipboard-check me-2 text-primary"></i>{{ __('Manual Assessment') }}</a></li>
-          <li class="list-group-item"><a href="{{ url('/admin/ai/condition/bulk') }}"><i class="fas fa-layer-group me-2 text-info"></i>{{ __('Bulk Scan') }}</a></li>
+          <li class="list-group-item"><a href="{{ url('/admin/ai/condition/bulk') }}"><i class="fas fa-layer-group me-2 text-info"></i>{{ __('Bulk Scan') }} <span class="badge bg-secondary">{{ __('not available') }}</span></a></li>
           <li class="list-group-item"><a href="{{ url('/admin/ai/condition/browse') }}"><i class="fas fa-list me-2 text-muted"></i>{{ __('Browse Assessments') }}</a></li>
           <li class="list-group-item"><a href="{{ url('/admin/ai/condition/training') }}"><i class="fas fa-brain me-2 text-warning"></i>{{ __('Model Training') }}</a></li>
           <li class="list-group-item"><a href="{{ route('settings.ai-condition') }}"><i class="fas fa-cog me-2 text-secondary"></i>{{ __('Settings & API Clients') }}</a></li>

@@ -79,6 +79,18 @@ class ApiAuthenticate
 
         $scopes = json_decode($apiKey->scopes, true) ?: [];
 
+        // Audit H-06: a key is never worth more than its owner today. A
+        // disabled or deleted owner's keys stop working; every other scope is
+        // cut to what the owner currently holds (re-read on each request).
+        $active = DB::table('user')->where('id', (int) $apiKey->user_id)->value('active');
+        if ($active === null || ! (int) $active) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Unauthorized',
+                'message' => 'The account this API key belongs to is disabled.',
+            ], 401);
+        }
+
         // #1558 - a key whose owner has no read capability (a user with no
         // groups, e.g. the MCP's public service key) reads the public catalogue
         // only: the visibility-gated v2 catalogue routes, never v1 donor,
@@ -98,12 +110,8 @@ class ApiAuthenticate
                 ], 403);
             }
             $scopes = array_values(array_intersect($scopes, ['read']));
-        }
-
-        // Condition data is staff-only: the key loses condition-sync the day
-        // its owner is no longer an administrator or editor.
-        if (! in_array('condition-sync', $owner, true)) {
-            $scopes = array_values(array_diff($scopes, ['condition-sync']));
+        } else {
+            $scopes = array_values(array_intersect($scopes, self::keyCeiling((int) $apiKey->user_id, $owner)));
         }
 
         $request->attributes->set('api_key_id', $apiKey->id);
@@ -118,7 +126,9 @@ class ApiAuthenticate
      * API route - read or write - that names it by slug or id in the path, or
      * as the parent or object of a new record. List and search endpoints are
      * scoped by DisclosureGate; this covers the staff paths that bypass it.
-     * ponytail: batch and sync payloads (nested records) are not inspected.
+     * Batch and sync payloads (nested records), repository_id destinations and
+     * file uploads are checked by AhgApi\Services\ApiWriteGuard in the
+     * controllers (audit H-03), since middleware sees only the outer request.
      */
     protected function outsideTenant(Request $request): ?\Illuminate\Http\JsonResponse
     {
@@ -192,6 +202,26 @@ class ApiAuthenticate
         }
 
         return $scopes;
+    }
+
+    /**
+     * Audit H-06: the scopes a key of this owner may exercise now - the
+     * owner's session scopes plus OAI harvesting (public metadata), and the
+     * narrower legacy names: create needs the create permission, scan:write
+     * needs write. Condition-sync is in the session scopes for staff only.
+     */
+    public static function keyCeiling(int $userId, ?array $owner = null): array
+    {
+        $owner ??= self::sessionScopes($userId);
+        $ceiling = array_merge($owner, ['oai']);
+        if (\AhgCore\Services\AclService::check(null, 'create', (object) ['id' => $userId])) {
+            $ceiling[] = 'create';
+        }
+        if (in_array('write', $owner, true)) {
+            $ceiling[] = 'scan:write';
+        }
+
+        return array_values(array_unique($ceiling));
     }
 
     /**

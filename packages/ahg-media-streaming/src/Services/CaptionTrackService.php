@@ -64,10 +64,9 @@ class CaptionTrackService
             // #1395(C) - SSRF guard on the DB-controlled source URL before fetching
             // (fetched body is stored and later served publicly); redirects off so a
             // 30x cannot rebind to a private IP after the check.
-            app(\AhgCore\Services\SsrfGuard::class)->assertSafeUrl($track->source_url);
-
+            // H-16: safeHttpOptions($url) validates and pins the checked IPs.
             $content = Http::timeout(15)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($track->source_url))
                 ->get($track->source_url)
                 ->body();
 

@@ -666,9 +666,10 @@ class SystemSettingsController extends SettingsControllerBase
                         // #1395(C) - SSRF guard on the request-controlled Central URL
                         // before pinging; redirects off so a 30x cannot rebind to a
                         // private IP after the check.
-                        app(\AhgCore\Services\SsrfGuard::class)->assertSafeUrl($url.'/ping');
+                        // H-16: curlOptions() validates and pins the checked IPs.
+                        $pinned = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($url.'/ping');
                         $ch = curl_init($url.'/ping');
-                        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5, CURLOPT_FOLLOWLOCATION => false]);
+                        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5, CURLOPT_FOLLOWLOCATION => false] + $pinned);
                         $resp = curl_exec($ch);
                         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                         curl_close($ch);

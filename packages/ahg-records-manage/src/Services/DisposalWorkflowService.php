@@ -36,52 +36,55 @@ class DisposalWorkflowService
             throw new \RuntimeException(__('A reason is required to initiate destruction.'));
         }
 
-        $actionId = DB::table('rm_disposal_action')->insertGetId([
-            'information_object_id' => $ioId,
-            'disposal_class_id' => $disposalClassId ?: null,
-            'action_type' => $actionType,
-            'status' => 'pending',
-            'reason' => $reason,
-            'initiated_by' => $userId,
-            'initiated_at' => Carbon::now(),
-            'created_at' => Carbon::now(),
-            'updated_at' => Carbon::now(),
-        ]);
+        // Audit H-15: the change and its signed audit row commit together.
+        return DB::transaction(function () use ($ioId, $disposalClassId, $actionType, $userId, $reason) {
+            $actionId = DB::table('rm_disposal_action')->insertGetId([
+                'information_object_id' => $ioId,
+                'disposal_class_id' => $disposalClassId ?: null,
+                'action_type' => $actionType,
+                'status' => 'pending',
+                'reason' => $reason,
+                'initiated_by' => $userId,
+                'initiated_at' => Carbon::now(),
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ]);
 
-        // Try to start a workflow if one is configured for disposal
-        if (Schema::hasTable('ahg_workflow')) {
-            $workflow = DB::table('ahg_workflow')
-                ->where('is_active', 1)
-                ->where(function ($q) {
-                    $q->where('name', 'LIKE', '%disposal%')
-                        ->orWhere('trigger_event', 'disposal');
-                })
-                ->first();
+            // Try to start a workflow if one is configured for disposal
+            if (Schema::hasTable('ahg_workflow')) {
+                $workflow = DB::table('ahg_workflow')
+                    ->where('is_active', 1)
+                    ->where(function ($q) {
+                        $q->where('name', 'LIKE', '%disposal%')
+                            ->orWhere('trigger_event', 'disposal');
+                    })
+                    ->first();
 
-            if ($workflow) {
-                try {
-                    $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
-                    $taskId = $workflowService->startWorkflow($workflow->id, $ioId, 'disposal_action', $userId);
+                if ($workflow) {
+                    try {
+                        $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
+                        $taskId = $workflowService->startWorkflow($workflow->id, $ioId, 'disposal_action', $userId);
 
-                    if ($taskId) {
-                        DB::table('rm_disposal_action')
-                            ->where('id', $actionId)
-                            ->update(['workflow_task_id' => $taskId, 'updated_at' => Carbon::now()]);
+                        if ($taskId) {
+                            DB::table('rm_disposal_action')
+                                ->where('id', $actionId)
+                                ->update(['workflow_task_id' => $taskId, 'updated_at' => Carbon::now()]);
+                        }
+                    } catch (\Throwable $e) {
+                        // Workflow integration is optional; log but don't block
+                        \Log::warning('Disposal workflow start failed: '.$e->getMessage());
                     }
-                } catch (\Throwable $e) {
-                    // Workflow integration is optional; log but don't block
-                    \Log::warning('Disposal workflow start failed: '.$e->getMessage());
                 }
             }
-        }
 
-        // Log to audit
-        $this->auditLog($userId, 'create', 'rm_disposal_action', $actionId, 'Disposal initiated', [
-            'action_type' => $actionType,
-            'information_object_id' => $ioId,
-        ]);
+            // Log to audit
+            $this->auditLog($userId, 'create', 'rm_disposal_action', $actionId, 'Disposal initiated', [
+                'action_type' => $actionType,
+                'information_object_id' => $ioId,
+            ]);
 
-        return $actionId;
+            return $actionId;
+        });
     }
 
     /**
@@ -151,19 +154,22 @@ class DisposalWorkflowService
             return false;
         }
 
-        DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
-            'recommended_by' => $userId,
-            'recommended_at' => Carbon::now(),
-            'status' => 'recommended',
-            'notes' => $comment ? ($action->notes ? $action->notes."\n".$comment : $comment) : $action->notes,
-            'updated_at' => Carbon::now(),
-        ]);
+        // Audit H-15: the change and its signed audit row commit together.
+        return DB::transaction(function () use ($disposalActionId, $userId, $comment, $action) {
+            DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
+                'recommended_by' => $userId,
+                'recommended_at' => Carbon::now(),
+                'status' => 'recommended',
+                'notes' => $comment ? ($action->notes ? $action->notes."\n".$comment : $comment) : $action->notes,
+                'updated_at' => Carbon::now(),
+            ]);
 
-        $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal recommended', [
-            'comment' => $comment,
-        ]);
+            $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal recommended', [
+                'comment' => $comment,
+            ]);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -182,29 +188,32 @@ class DisposalWorkflowService
             return false;
         }
 
-        DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
-            'approved_by' => $userId,
-            'approved_at' => Carbon::now(),
-            'status' => 'approved',
-            'notes' => $comment ? ($action->notes ? $action->notes."\n".$comment : $comment) : $action->notes,
-            'updated_at' => Carbon::now(),
-        ]);
+        // Audit H-15: the change and its signed audit row commit together.
+        return DB::transaction(function () use ($disposalActionId, $userId, $comment, $action) {
+            DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
+                'approved_by' => $userId,
+                'approved_at' => Carbon::now(),
+                'status' => 'approved',
+                'notes' => $comment ? ($action->notes ? $action->notes."\n".$comment : $comment) : $action->notes,
+                'updated_at' => Carbon::now(),
+            ]);
 
-        // If workflow task is linked, approve it
-        if ($action->workflow_task_id && Schema::hasTable('ahg_workflow_task')) {
-            try {
-                $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
-                $workflowService->approveTask($action->workflow_task_id, $userId, $comment);
-            } catch (\Throwable $e) {
-                \Log::warning('Disposal workflow approve failed: '.$e->getMessage());
+            // If workflow task is linked, approve it
+            if ($action->workflow_task_id && Schema::hasTable('ahg_workflow_task')) {
+                try {
+                    $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
+                    $workflowService->approveTask($action->workflow_task_id, $userId, $comment);
+                } catch (\Throwable $e) {
+                    \Log::warning('Disposal workflow approve failed: '.$e->getMessage());
+                }
             }
-        }
 
-        $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal approved', [
-            'comment' => $comment,
-        ]);
+            $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal approved', [
+                'comment' => $comment,
+            ]);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -227,17 +236,20 @@ class DisposalWorkflowService
             return false;
         }
 
-        DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
-            'legal_cleared' => 1,
-            'legal_cleared_by' => $userId,
-            'legal_cleared_at' => Carbon::now(),
-            'status' => 'cleared',
-            'updated_at' => Carbon::now(),
-        ]);
+        // Audit H-15: the change and its signed audit row commit together.
+        return DB::transaction(function () use ($disposalActionId, $userId) {
+            DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
+                'legal_cleared' => 1,
+                'legal_cleared_by' => $userId,
+                'legal_cleared_at' => Carbon::now(),
+                'status' => 'cleared',
+                'updated_at' => Carbon::now(),
+            ]);
 
-        $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal legal cleared');
+            $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal legal cleared');
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -250,27 +262,30 @@ class DisposalWorkflowService
             return false;
         }
 
-        DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
-            'status' => 'rejected',
-            'notes' => $action->notes ? $action->notes."\nRejected: ".$reason : 'Rejected: '.$reason,
-            'updated_at' => Carbon::now(),
-        ]);
+        // Audit H-15: the change and its signed audit row commit together.
+        return DB::transaction(function () use ($disposalActionId, $userId, $reason, $action) {
+            DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
+                'status' => 'rejected',
+                'notes' => $action->notes ? $action->notes."\nRejected: ".$reason : 'Rejected: '.$reason,
+                'updated_at' => Carbon::now(),
+            ]);
 
-        // If workflow task is linked, reject it
-        if ($action->workflow_task_id && Schema::hasTable('ahg_workflow_task')) {
-            try {
-                $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
-                $workflowService->rejectTask($action->workflow_task_id, $userId, $reason);
-            } catch (\Throwable $e) {
-                \Log::warning('Disposal workflow reject failed: '.$e->getMessage());
+            // If workflow task is linked, reject it
+            if ($action->workflow_task_id && Schema::hasTable('ahg_workflow_task')) {
+                try {
+                    $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
+                    $workflowService->rejectTask($action->workflow_task_id, $userId, $reason);
+                } catch (\Throwable $e) {
+                    \Log::warning('Disposal workflow reject failed: '.$e->getMessage());
+                }
             }
-        }
 
-        $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal rejected', [
-            'reason' => $reason,
-        ]);
+            $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal rejected', [
+                'reason' => $reason,
+            ]);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -283,17 +298,20 @@ class DisposalWorkflowService
             return false;
         }
 
-        DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
-            'status' => 'cancelled',
-            'notes' => $action->notes ? $action->notes."\nCancelled: ".$reason : 'Cancelled: '.$reason,
-            'updated_at' => Carbon::now(),
-        ]);
+        // Audit H-15: the change and its signed audit row commit together.
+        return DB::transaction(function () use ($disposalActionId, $userId, $reason, $action) {
+            DB::table('rm_disposal_action')->where('id', $disposalActionId)->update([
+                'status' => 'cancelled',
+                'notes' => $action->notes ? $action->notes."\nCancelled: ".$reason : 'Cancelled: '.$reason,
+                'updated_at' => Carbon::now(),
+            ]);
 
-        $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal cancelled', [
-            'reason' => $reason,
-        ]);
+            $this->auditLog($userId, 'update', 'rm_disposal_action', $disposalActionId, 'Disposal cancelled', [
+                'reason' => $reason,
+            ]);
 
-        return true;
+            return true;
+        });
     }
 
     /**

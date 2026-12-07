@@ -467,10 +467,11 @@ class VocabSyncService
 
         // #1395(C) - SSRF guard: peers are persisted with only url validation, so
         // verify the resolved host is public before fetching (throws on violation).
-        app(\AhgCore\Services\SsrfGuard::class)->assertSafeUrl($url);
+        // H-16: curlOptions() also pins the connection to the checked IPs.
+        $pinned = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($url);
 
         $ch = curl_init($url);
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, $pinned + [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 60,
             CURLOPT_FOLLOWLOCATION => false,

@@ -52,6 +52,8 @@ final class VerifyInferenceLogCommand extends Command
         $result = $chain->verify($fromSeq ?? 0, $toSeq);
         $elapsed = number_format((microtime(true) - $started) * 1000, 1);
 
+        $this->reportCompromisedKeys();
+
         if ($result->ok) {
             $this->info("PASS - {$result->checkedCount} receipts verified in {$elapsed} ms");
             return self::SUCCESS;
@@ -64,6 +66,24 @@ final class VerifyInferenceLogCommand extends Command
         $this->line('  - the failure point is the FIRST broken receipt; tampering further down is masked until this is resolved');
         $this->line('  - if the kid is unknown, check the ai_inference_key table');
         return self::FAILURE;
+    }
+
+    /**
+     * A signature can verify and still be untrustworthy: if its key was
+     * compromised, anyone holding that key could have made it. Say so.
+     */
+    private function reportCompromisedKeys(): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('ai_inference_key', 'compromised_at')) {
+            return;
+        }
+        foreach (\Illuminate\Support\Facades\DB::table('ai_inference_key')->whereNotNull('compromised_at')->get(['kid', 'compromised_at', 'compromise_note']) as $key) {
+            $signed = AiInferenceLog::query()->where('kid', $key->kid)->count();
+            $this->warn("Key {$key->kid} is COMPROMISED (marked {$key->compromised_at}). {$signed} receipt(s) carry it; a valid signature from this key does not prove who made it.");
+            if ($key->compromise_note) {
+                $this->line('  '.$key->compromise_note);
+            }
+        }
     }
 
     private function resolveSeq(mixed $iso, string $bound): ?int

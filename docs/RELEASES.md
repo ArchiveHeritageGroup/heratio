@@ -2,6 +2,8 @@
 
 All releases pushed via `./bin/release`. Current version: **0.32.105** (2026-03-22).
 
+Version source: `version.json` is the only Heratio version (bin/release bumps and tags it); the `"version"` in `package.json` is the private npm package field, never published or bumped, and does not track releases.
+
 ---
 
 ## v0.32.x - CSS/Theme Parity & Clone Completion

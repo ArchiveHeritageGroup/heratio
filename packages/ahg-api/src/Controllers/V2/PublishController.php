@@ -69,6 +69,34 @@ class PublishController extends BaseApiController
 
         $force = $request->boolean('force', false);
 
+        // Audit H-04: publish:write, the publish permission on this record, its
+        // tenant and the declared lock. Forcing past readiness and workflow is
+        // for administrators only, with a reason that is logged.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::publish($request, (int) $id, $force)) {
+            return $deny;
+        }
+        if ($force) {
+            $userId = (int) $this->apiUserId($request);
+            if (! \AhgCore\Services\AclService::isAdministrator((object) ['id' => $userId])) {
+                return $this->error('Forbidden', 'Only an administrator may force publication.', 403);
+            }
+            $reason = trim((string) $request->input('reason', ''));
+            if (mb_strlen($reason) < 5) {
+                return $this->error('Unprocessable Entity', 'A forced publication needs a reason (at least 5 characters).', 422);
+            }
+            \Illuminate\Support\Facades\Log::warning('api.publish.forced', ['object_id' => (int) $id, 'user_id' => $userId, 'api_key_id' => $this->apiKeyId($request), 'reason' => $reason]);
+            try {
+                if (class_exists(\AhgAuditTrail\Services\AuditService::class)) {
+                    app(\AhgAuditTrail\Services\AuditService::class)->log('publish', (int) $id, $userId, [
+                        'object_type' => 'information_object',
+                        'details' => ['forced' => true, 'reason' => $reason, 'api_key_id' => $this->apiKeyId($request)],
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         // Check readiness (unless forced)
         if (! $force) {
             $io = DB::table('information_object as io')
@@ -78,23 +106,11 @@ class PublishController extends BaseApiController
                 ->first();
 
             if (empty($io->title) || empty($io->level_of_description_id)) {
-                return $this->error('Precondition Failed', 'Description not ready for publication. Use force=true to override.', 412);
+                return $this->error('Precondition Failed', 'Description not ready for publication. An administrator may force it with force=true and a reason.', 412);
             }
         }
-
-        // Block publish if workflow approval is required but not completed
-        if (! $force) {
-            try {
-                $workflowService = app(\AhgWorkflow\Services\WorkflowService::class);
-                if ($workflowService->isWorkflowRequiredForPublish()
-                    && ! $workflowService->isWorkflowApprovedForPublish($id)) {
-                    return $this->error('Precondition Failed',
-                        'Workflow approval required before publishing. Start or complete a workflow first.', 412);
-                }
-            } catch (\Exception $e) {
-                // Workflow package not available - allow publish
-            }
-        }
+        // Workflow approval (required, not completed, or unreadable) is
+        // checked in ApiWriteGuard::publish above and blocks publication.
 
         // Set publication status to published
         DB::table('status')

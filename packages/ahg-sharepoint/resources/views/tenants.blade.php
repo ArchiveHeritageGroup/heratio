@@ -3,6 +3,9 @@
 @section('content')
 <h1>{{ __('SharePoint tenants') }}</h1>
 <p class="lead text-muted">{{ __('Azure AD app registrations Heratio uses to reach Microsoft Graph.') }}</p>
+<div class="alert alert-secondary small">
+    {{ __('Adding, editing and testing tenants is not available in the browser. On the server use: php artisan sharepoint:tenant-add, and php artisan sharepoint:test-connection --tenant=ID.') }}
+</div>
 
 @if ($tenants->isEmpty())
     <div class="alert alert-info">
@@ -30,7 +33,8 @@
                 <td><span class="badge bg-{{ $cls }}">{{ ucfirst($t->status) }}</span></td>
                 <td class="small text-muted">{{ $t->last_token_at ?? '-' }}</td>
                 <td class="text-end">
-                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('sharepoint.tenant.edit', ['id' => $t->id]) }}">{{ __('Edit') }}</a>
+                    {{-- Audit H-20: no browser editor exists; tenants are managed from the CLI. --}}
+                    <span class="small text-muted" title="php artisan sharepoint:test-connection --tenant={{ (int) $t->id }}">{{ __('Edit: not available here (CLI only)') }}</span>
                 </td>
             </tr>
         @endforeach

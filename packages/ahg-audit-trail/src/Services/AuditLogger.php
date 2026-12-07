@@ -318,6 +318,10 @@ class AuditLogger
             // historical "never break the call path" contract still holds.
             $writer = $this->resolveWriter();
             return $writer->append($row);
+        } catch (SignedAuditRequiredException $e) {
+            // Audit H-15: a high-stakes action without signed evidence must
+            // fail, so this one is not swallowed.
+            throw $e;
         } catch (\Throwable $e) {
             // Never let audit break the calling code path - but never fail
             // silently either. This used to return null with no trace at all,

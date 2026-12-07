@@ -19,7 +19,7 @@
                 <i class="fas fa-camera me-1"></i>{{ __('New Assessment') }}
             </a>
             <a href="{{ route('admin.ai.condition.bulk') }}" class="btn btn-outline-primary btn-sm w-100 mb-2">
-                <i class="fas fa-layer-group me-1"></i>{{ __('Bulk Scan') }}
+                <i class="fas fa-layer-group me-1"></i>{{ __('Bulk Scan') }} <span class="badge bg-secondary">{{ __('not available') }}</span>
             </a>
             <a href="{{ route('admin.ai.index') }}" class="btn btn-outline-secondary btn-sm w-100">
                 <i class="fas fa-cog me-1"></i>{{ __('Settings') }}

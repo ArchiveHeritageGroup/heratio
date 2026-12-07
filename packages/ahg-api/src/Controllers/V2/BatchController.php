@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\App;
 
 class BatchController extends BaseApiController
 {
+    use \AhgApi\Concerns\BuildsOperationResults;
+
     /**
      * POST /api/v2/batch
      *
@@ -23,39 +25,34 @@ class BatchController extends BaseApiController
             'operations.*.data' => 'nullable|array',
         ]);
 
+        // Audit H-02/H-03: every operation is authorised (its own scope, the
+        // record's tenant, ACL and lock) before any runs; one refusal writes nothing.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::preflight($request, array_map(fn ($op) => ['action' => $op['operation'], 'slug' => $op['slug'] ?? null, 'data' => $op['data'] ?? []], $input['operations']))) {
+            return $deny;
+        }
+
         $results = [];
-        $success = 0;
-        $failed = 0;
 
         $descController = App::make(DescriptionController::class);
 
         foreach ($input['operations'] as $index => $op) {
             try {
                 $result = $this->executeOp($descController, $op, $request);
-                $results[] = array_merge(['index' => $index], $result);
-                if ($result['success']) {
-                    $success++;
-                } else {
-                    $failed++;
-                }
             } catch (\Throwable $e) {
-                $failed++;
-                $results[] = [
-                    'index' => $index,
+                $failure = $this->operationFailure($e);
+                $result = [
                     'success' => false,
                     'operation' => $op['operation'],
                     'entity' => $op['entity'],
-                    'error' => $e->getMessage(),
+                    'id' => null,
+                    'slug' => $op['slug'] ?? null,
+                    'error' => $failure['error'],
                 ];
             }
+            $results[] = array_merge(['index' => $index], $result);
         }
 
-        return $this->success([
-            'total' => count($input['operations']),
-            'success' => $success,
-            'failed' => $failed,
-            'operations' => $results,
-        ]);
+        return $this->success($this->operationEnvelope($results, 'operations'));
     }
 
     protected function executeOp(DescriptionController $ctrl, array $op, Request $parentRequest): array
@@ -70,19 +67,20 @@ class BatchController extends BaseApiController
 
         $response = match ($operation) {
             'create' => $ctrl->store($subRequest),
-            'update' => $slug ? $ctrl->update($slug, $subRequest) : throw new \Exception('Slug required for update'),
-            'delete' => $slug ? $ctrl->destroy($slug) : throw new \Exception('Slug required for delete'),
+            'update' => $slug ? $ctrl->update($slug, $subRequest) : throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Slug required for update'),
+            'delete' => $slug ? $ctrl->destroy($slug) : throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Slug required for delete'),
         };
 
-        $body = json_decode($response->getContent(), true);
+        // H-13: status AND body decide, through the helper sync shares.
+        $outcome = $this->operationOutcome($response);
 
         return [
-            'success' => $body['success'] ?? ($response->getStatusCode() < 400),
+            'success' => $outcome['success'],
             'operation' => $operation,
             'entity' => $op['entity'],
-            'id' => $body['data']['id'] ?? null,
-            'slug' => $body['data']['slug'] ?? $slug,
-            'error' => $body['message'] ?? null,
+            'id' => $outcome['body']['data']['id'] ?? null,
+            'slug' => $outcome['body']['data']['slug'] ?? $slug,
+            'error' => $outcome['error'],
         ];
     }
 }

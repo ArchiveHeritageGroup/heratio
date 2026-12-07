@@ -204,7 +204,7 @@ bin/install [--domain=<host>] [--admin-email=<email>] [--admin-password=<pw>]
 
 Stages, in order:
 
-1. **Preflight** - check PHP 8.3, MySQL 8, Elasticsearch 7+, Redis, Node 18+, Composer, `git`. Abort with a checklist on miss.
+1. **Preflight** - check PHP 8.3, MySQL 8, Elasticsearch 7+, Redis, Node 20.19+ (Vite 7 minimum), Composer, `git`. Abort with a checklist on miss.
 2. **Composer install** - `composer install --no-dev` in project root.
 3. **NPM build** - `npm ci && npm run build` for bundled assets.
 4. **.env bootstrap** - copy `.env.example` → `.env`, fill `APP_URL`, `DB_*`, `ELASTICSEARCH_*`, `HERATIO_*` from flags/prompts, run `php artisan key:generate`.

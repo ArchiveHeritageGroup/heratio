@@ -232,17 +232,9 @@ class ConditionAiController extends AiControllerBase
 
     public function conditionBulk(Request $request)
     {
-        $repositories = DB::table('repository as r')
-            ->leftJoin('actor_i18n as ai', function ($j) {
-                $j->on('ai.id', '=', 'r.id')->where('ai.culture', '=', 'en');
-            })
-            ->select('r.id', DB::raw("COALESCE(NULLIF(ai.authorized_form_of_name, ''), CONCAT('Repository #', r.id)) as name"))
-            ->orderBy('name')
-            ->get();
-
-        return view('ahg-ai-services::condition-bulk', [
-            'repositories' => $repositories,
-        ]);
+        // Audit H-22: bulk scanning is not available (no gateway route, #1268);
+        // the page says so instead of configuring a scan that cannot run.
+        return view('ahg-ai-services::condition-bulk');
     }
 
     public function conditionClients(Request $request) { return view('ahg-ai-services::condition-clients', ['rows' => collect()]); }

@@ -9,6 +9,8 @@ use AhgCore\Support\I18nFallback;
 
 class SyncController extends BaseApiController
 {
+    use \AhgApi\Concerns\BuildsOperationResults;
+
     /**
      * GET /api/v2/sync/changes - Get changes since a given timestamp.
      */
@@ -35,6 +37,7 @@ class SyncController extends BaseApiController
                 ->join('slug', 'io.id', '=', 'slug.object_id')
                 ->where('io.id', '!=', 1)
                 ->where('object.updated_at', '>=', $since)
+                ->tap(fn ($q) => $this->onlyReadable($q, $request))
                 ->select('io.id', 'slug.slug', I18nFallback::col('ioi', 'title', 'title'), 'io.identifier',
                     'object.created_at', 'object.updated_at')
                 ->orderBy('object.updated_at')
@@ -61,6 +64,7 @@ class SyncController extends BaseApiController
                 ->where('object.class_name', 'QubitActor')
                 ->where('actor.parent_id', '!=', 0)
                 ->where('object.updated_at', '>=', $since)
+                ->tap(fn ($q) => $this->onlyReadableActors($q, $request))
                 ->select('actor.id', 'slug.slug', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'),
                     'object.created_at', 'object.updated_at')
                 ->orderBy('object.updated_at')
@@ -89,6 +93,47 @@ class SyncController extends BaseApiController
     }
 
     /**
+     * Audit H-07: the change feed lists only what this caller may read. Every
+     * caller: their tenant and their per-record read permission. Staff
+     * (administrators, editors) also see drafts and restricted records, like
+     * the catalogue; everyone else only published records that no ICIP, ODRL,
+     * embargo or classification rule withholds (DisclosureGate).
+     */
+    protected function onlyReadable($query, Request $request): void
+    {
+        $userId = (int) $this->apiUserId($request);
+        \AhgCore\Support\TenantScope::apply($query, 'io.repository_id');
+        if (! $this->isStaff($request)) {
+            $gate = app(\AhgCore\Services\DisclosureGate::class);
+            $gate->wherePublished($query, 'io');
+            $gate->excludeRestricted($query, 'io.id');
+        }
+        \AhgCore\Services\AclService::excludeUnreadable($query, 'io.id', $userId ?: null);
+    }
+
+    /**
+     * Authorities in the change feed: published and not embargoed for
+     * non-staff; for a tenant-scoped caller only those linked by an event to
+     * a record in their tenant (authorities carry no repository of their own).
+     */
+    protected function onlyReadableActors($query, Request $request): void
+    {
+        if (! $this->isStaff($request)) {
+            // No signed-in web user on a key request, so this applies the
+            // public rule (published, not embargoed).
+            \AhgCore\Services\AclService::addActorVisibilityCriteria($query, 'actor.id');
+        }
+        if (\AhgCore\Support\TenantScope::getActiveRepoId() !== null) {
+            $query->whereExists(function ($q) {
+                $q->select(DB::raw(1))->from('event as te')
+                    ->join('information_object as tio', 'tio.id', '=', 'te.object_id')
+                    ->whereColumn('te.actor_id', 'actor.id');
+                \AhgCore\Support\TenantScope::apply($q, 'tio.repository_id');
+            });
+        }
+    }
+
+    /**
      * POST /api/v2/sync/batch - Batch sync operations from mobile.
      */
     public function batch(Request $request): JsonResponse
@@ -102,65 +147,50 @@ class SyncController extends BaseApiController
             'operations.*.client_id' => 'nullable|string',
         ]);
 
-        $results = [];
-        $success = 0;
-        $failed = 0;
-
-        foreach ($input['operations'] as $idx => $op) {
-            try {
-                // For now, only informationobject sync is supported
-                if ($op['entity_type'] !== 'informationobject') {
-                    throw new \Exception("Sync not yet supported for entity type: {$op['entity_type']}");
-                }
-
-                if ($op['action'] === 'create') {
-                    $subRequest = Request::create('/', 'POST', $op['data']);
-                    $subRequest->attributes = $request->attributes;
-                    $ctrl = app(DescriptionController::class);
-                    $response = $ctrl->store($subRequest);
-                    $body = json_decode($response->getContent(), true);
-
-                    $results[] = [
-                        'index' => $idx,
-                        'success' => $body['success'] ?? false,
-                        'client_id' => $op['client_id'] ?? null,
-                        'server_id' => $body['data']['id'] ?? null,
-                        'slug' => $body['data']['slug'] ?? null,
-                    ];
-                    $success++;
-                } elseif ($op['action'] === 'update' && ! empty($op['slug'])) {
-                    $subRequest = Request::create('/', 'PUT', $op['data']);
-                    $subRequest->attributes = $request->attributes;
-                    $ctrl = app(DescriptionController::class);
-                    $response = $ctrl->update($op['slug'], $subRequest);
-                    $body = json_decode($response->getContent(), true);
-
-                    $results[] = [
-                        'index' => $idx,
-                        'success' => $body['success'] ?? false,
-                        'client_id' => $op['client_id'] ?? null,
-                        'slug' => $op['slug'],
-                    ];
-                    $success++;
-                } else {
-                    throw new \Exception('Invalid action or missing slug for update.');
-                }
-            } catch (\Throwable $e) {
-                $failed++;
-                $results[] = [
-                    'index' => $idx,
-                    'success' => false,
-                    'client_id' => $op['client_id'] ?? null,
-                    'error' => $e->getMessage(),
-                ];
-            }
+        // Audit H-03: every operation is authorised (scope, tenant, ACL, lock)
+        // before any runs; one refusal writes nothing.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::preflight($request, array_map(fn ($op) => ['action' => $op['action'], 'slug' => $op['slug'] ?? null, 'data' => $op['data']], $input['operations']))) {
+            return $deny;
         }
 
-        return $this->success([
-            'total' => count($input['operations']),
-            'success' => $success,
-            'failed' => $failed,
-            'results' => $results,
-        ]);
+        $results = [];
+
+        foreach ($input['operations'] as $idx => $op) {
+            $isCreate = $op['action'] === 'create';
+            // For now, only informationobject sync is supported
+            if ($op['entity_type'] !== 'informationobject') {
+                $outcome = ['success' => false, 'body' => [], 'error' => "Sync not yet supported for entity type: {$op['entity_type']}"];
+            } elseif (! $isCreate && empty($op['slug'])) {
+                $outcome = ['success' => false, 'body' => [], 'error' => 'Invalid action or missing slug for update.'];
+            } else {
+                try {
+                    $subRequest = Request::create('/', $isCreate ? 'POST' : 'PUT', $op['data']);
+                    $subRequest->attributes = $request->attributes;
+                    $ctrl = app(DescriptionController::class);
+                    // H-13: counted by status AND body, not by "no exception".
+                    $outcome = $this->operationOutcome($isCreate ? $ctrl->store($subRequest) : $ctrl->update($op['slug'], $subRequest));
+                } catch (\Throwable $e) {
+                    $outcome = $this->operationFailure($e);
+                }
+            }
+
+            $row = [
+                'index' => $idx,
+                'success' => $outcome['success'],
+                'client_id' => $op['client_id'] ?? null,
+            ];
+            if ($isCreate) {
+                $row['server_id'] = $outcome['success'] ? ($outcome['body']['data']['id'] ?? null) : null;
+                $row['slug'] = $outcome['success'] ? ($outcome['body']['data']['slug'] ?? null) : null;
+            } else {
+                $row['slug'] = $op['slug'] ?? null;
+            }
+            if (! $outcome['success']) {
+                $row['error'] = $outcome['error'];
+            }
+            $results[] = $row;
+        }
+
+        return $this->success($this->operationEnvelope($results, 'results'));
     }
 }

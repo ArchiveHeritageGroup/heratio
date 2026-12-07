@@ -731,7 +731,7 @@ class WarcCaptureService
 
         for ($hop = 0; ; $hop++) {
             try {
-                $guard->assertSafeUrl($current);
+                $pinned = $guard->curlOptions($current); // H-16: validated + pinned
             } catch (\Throwable $e) {
                 return $fail(__('Refused: the URL or a redirect target resolves to a non-public address.'));
             }
@@ -764,7 +764,7 @@ class WarcCaptureService
             $oversize = false;
 
             $ch = curl_init();
-            curl_setopt_array($ch, [
+            curl_setopt_array($ch, $pinned + [
                 CURLOPT_URL => $current,
                 CURLOPT_HTTPGET => true,
                 CURLOPT_FOLLOWLOCATION => false, // #1395(C) - we follow manually, re-guarding each hop
@@ -874,7 +874,7 @@ class WarcCaptureService
         // #1395(C) - full SSRF guard (DNS-resolve + per-IP + decimal-host) on the
         // subresource URL, on top of the same-host check the caller already did.
         try {
-            app(\AhgCore\Services\SsrfGuard::class)->assertSafeUrl($url);
+            $pinned = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($url); // H-16: validated + pinned
         } catch (\Throwable $e) {
             return $fail('subresource blocked (non-public address)');
         }
@@ -904,7 +904,7 @@ class WarcCaptureService
         $oversize = false;
 
         $ch = curl_init();
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, $pinned + [
             CURLOPT_URL => $url,
             CURLOPT_HTTPGET => true,
             // #1395(C) - do NOT auto-follow: a subresource that 30x-redirects

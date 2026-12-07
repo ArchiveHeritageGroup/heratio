@@ -79,11 +79,52 @@ final class AhgAiComplianceServiceProvider extends ServiceProvider
         });
     }
 
+    /**
+     * Returns true when the key on disk is safe to sign with (absent, or not
+     * compromised), after replacing it if it was compromised.
+     */
+    public static function replaceCompromisedKey($app, ?string $secretPath = null, ?string $publicPath = null): bool
+    {
+        try {
+            $secretPath ??= storage_path('keys/inference-signing.sk');
+            $publicPath ??= storage_path('keys/inference-signing.pk');
+            if (! is_readable($secretPath) || ! \Illuminate\Support\Facades\Schema::hasTable('ai_inference_key')) {
+                return true;
+            }
+            // Before the compromise migration has run we cannot tell: check again next request.
+            if (! \Illuminate\Support\Facades\Schema::hasColumn('ai_inference_key', 'compromised_at')) {
+                return false;
+            }
+            $resolver = $app->make(KeyResolver::class);
+            $current = KeyPair::loadFrom($secretPath);
+            if (! $resolver->isCompromised($current->kid())) {
+                return true;
+            }
+            $fresh = KeyPair::generate();
+            $fresh->saveTo($secretPath, $publicPath);
+            $resolver->register($fresh->kid(), $fresh->publicKey(), active: true);
+            $app->forgetInstance(Signer::class);
+            \Illuminate\Support\Facades\Log::warning('Inference signing key '.$current->kid().' is marked compromised; replaced by '.$fresh->kid().'.');
+
+            return true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Could not replace a compromised inference signing key: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
     public function boot(): void
     {
         $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'ahg-ai-compliance');
         $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
+
+        // SECURITY: an install still holding a key marked compromised (the key
+        // published in the source repository) replaces it with a fresh,
+        // install-unique key before anything signs with it. Every signer
+        // (inference log, audit chain, C2PA, federation) reads this file.
+        \AhgCore\Support\ReleaseOnce::run('inference-key-not-compromised', fn () => self::replaceCompromisedKey($this->app));
 
         if ($this->app->runningInConsole()) {
             $this->commands([

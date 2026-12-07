@@ -39,21 +39,25 @@ class LegalHoldService
             ->where('user.id', $userId)
             ->value('actor_i18n.authorized_form_of_name') ?? 'User #'.$userId;
 
-        $holdId = DB::table('integrity_legal_hold')->insertGetId([
-            'information_object_id' => $ioId,
-            'reason' => $reason,
-            'placed_by' => $username,
-            'placed_at' => now(),
-            'status' => 'active',
-            'created_at' => now(),
-        ]);
+        // Audit H-15: the hold and its signed audit row commit together; if the
+        // row cannot be signed the hold is not placed.
+        return DB::transaction(function () use ($ioId, $reason, $username, $userId) {
+            $holdId = DB::table('integrity_legal_hold')->insertGetId([
+                'information_object_id' => $ioId,
+                'reason' => $reason,
+                'placed_by' => $username,
+                'placed_at' => now(),
+                'status' => 'active',
+                'created_at' => now(),
+            ]);
 
-        $this->audit($userId, 'create', $holdId, 'Legal hold placed', [
-            'information_object_id' => $ioId,
-            'reason' => $reason,
-        ]);
+            $this->audit($userId, 'create', $holdId, 'Legal hold placed', [
+                'information_object_id' => $ioId,
+                'reason' => $reason,
+            ]);
 
-        return $holdId;
+            return $holdId;
+        });
     }
 
     /**
@@ -85,19 +89,22 @@ class LegalHoldService
             $update['release_reason'] = $reason;
         }
 
-        $updated = DB::table('integrity_legal_hold')
-            ->where('id', $holdId)
-            ->where('status', 'active')
-            ->update($update);
+        // Audit H-15: release and its signed audit row commit together.
+        return DB::transaction(function () use ($holdId, $update, $userId, $hold, $reason) {
+            $updated = DB::table('integrity_legal_hold')
+                ->where('id', $holdId)
+                ->where('status', 'active')
+                ->update($update);
 
-        if ($updated > 0) {
-            $this->audit($userId, 'update', $holdId, 'Legal hold released', [
-                'information_object_id' => (int) ($hold->information_object_id ?? 0),
-                'release_reason' => $reason,
-            ]);
-        }
+            if ($updated > 0) {
+                $this->audit($userId, 'update', $holdId, 'Legal hold released', [
+                    'information_object_id' => (int) ($hold->information_object_id ?? 0),
+                    'release_reason' => $reason,
+                ]);
+            }
 
-        return $updated > 0;
+            return $updated > 0;
+        });
     }
 
     /**

@@ -60,6 +60,46 @@ class SsrfGuard
      */
     public function assertSafeUrl(string $url): void
     {
+        $this->validatedIps($url);
+    }
+
+    /**
+     * Audit H-16: validate $url and return curl CURLOPT_RESOLVE entries
+     * ("host:port:ip,...") that pin the connection to the IPs just checked,
+     * so a DNS answer that changes between the check and the connect
+     * (rebinding) cannot send the request to a private address. Empty for
+     * an IP-literal host, which involves no DNS lookup.
+     *
+     * @return string[]
+     */
+    public function pin(string $url): array
+    {
+        $ips = $this->validatedIps($url);
+        $parts = parse_url($url);
+        $host = strtolower(trim((string) $parts['host'], '[]'));
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return [];
+        }
+        $port = (int) ($parts['port'] ?? (strtolower((string) $parts['scheme']) === 'https' ? 443 : 80));
+        $addrs = array_map(fn ($ip) => str_contains($ip, ':') ? '['.$ip.']' : $ip, array_values(array_unique($ips)));
+
+        return [$host.':'.$port.':'.implode(',', $addrs)];
+    }
+
+    /**
+     * Raw curl options for a guarded fetch of $url: validated, pinned to the
+     * checked IPs, redirects off. Use with curl_setopt_array().
+     *
+     * @return array<int,mixed>
+     */
+    public function curlOptions(string $url): array
+    {
+        return [CURLOPT_RESOLVE => $this->pin($url), CURLOPT_FOLLOWLOCATION => false];
+    }
+
+    /** @return string[] every resolved IP, all checked public */
+    private function validatedIps(string $url): array
+    {
         $parts = parse_url($url);
         if ($parts === false || empty($parts['host'])) {
             throw new \RuntimeException('URL has no resolvable host.');
@@ -75,22 +115,35 @@ class SsrfGuard
             throw new \RuntimeException('Blocked host: '.$host);
         }
 
-        foreach ($this->resolveIps($host) as $ip) {
-            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        $ips = $this->resolveIps(trim($host, '[]'));
+        foreach ($ips as $ip) {
+            // An IPv4-mapped IPv6 address (::ffff:127.0.0.1) is checked as the
+            // IPv4 address it carries.
+            $check = preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $m) ? $m[1] : $ip;
+            if (filter_var($check, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
                 throw new \RuntimeException('URL resolves to a private/reserved IP: '.$ip);
             }
         }
+
+        return $ips;
     }
 
     /**
      * Guzzle/Http options that must accompany a guarded fetch: never follow
-     * redirects (a 30x could rebind to a private IP after the check).
+     * redirects (a 30x could rebind to a private IP after the check). Given
+     * the URL, the options also validate it and pin the connection to the
+     * checked IPs (audit H-16); every caller should pass it.
      *
      * @return array<string,mixed>
      */
-    public function safeHttpOptions(): array
+    public function safeHttpOptions(?string $url = null): array
     {
-        return ['allow_redirects' => false];
+        $opts = ['allow_redirects' => false];
+        if ($url !== null) {
+            $opts['curl'] = [CURLOPT_RESOLVE => $this->pin($url)];
+        }
+
+        return $opts;
     }
 
     /**
@@ -98,9 +151,11 @@ class SsrfGuard
      * literals, integer/decimal hosts (a documented bypass), and A + AAAA
      * records. Throws if nothing resolves (fail-closed).
      *
+     * Protected so a test can substitute a resolver.
+     *
      * @return string[]
      */
-    private function resolveIps(string $host): array
+    protected function resolveIps(string $host): array
     {
         // Literal IP (v4 or v6)
         if (filter_var($host, FILTER_VALIDATE_IP)) {

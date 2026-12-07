@@ -22,7 +22,7 @@
                 <i class="fas fa-clipboard-check me-1"></i>{{ __('Manual Assessment') }}
             </a>
             <a href="{{ route('admin.ai.condition.bulk') }}" class="btn btn-outline-primary btn-sm w-100 mb-2">
-                <i class="fas fa-layer-group me-1"></i>{{ __('Bulk Scan') }}
+                <i class="fas fa-layer-group me-1"></i>{{ __('Bulk Scan') }} <span class="badge bg-secondary">{{ __('not available') }}</span>
             </a>
             <a href="{{ route('admin.ai.condition.browse') }}" class="btn btn-outline-secondary btn-sm w-100 mb-2">
                 <i class="fas fa-list me-1"></i>{{ __('Browse Assessments') }}

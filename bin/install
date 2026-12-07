@@ -165,6 +165,17 @@ PHP_MAJ="$(echo "$PHP_VER" | cut -d. -f1)"
 PHP_MIN="$(echo "$PHP_VER" | cut -d. -f2)"
 [[ "$PHP_MAJ" -ge 8 && "$PHP_MIN" -ge 3 ]] || die "PHP 8.3+ required (found $PHP_VER)"
 
+# Node 20.19+ (package.json engines; Vite 7 dropped Node 18). Checked here,
+# before MySQL provisioning or any other change, so an old Node stops the
+# install cleanly instead of failing at the npm build stage.
+NODE_VER="$(node -v 2>/dev/null | sed 's/^v//')"
+NODE_MAJ="$(echo "$NODE_VER" | cut -d. -f1)"
+NODE_MIN="$(echo "$NODE_VER" | cut -d. -f2)"
+if ! [[ "$NODE_MAJ" =~ ^[0-9]+$ && "$NODE_MIN" =~ ^[0-9]+$ ]] \
+   || [[ "$NODE_MAJ" -lt 20 ]] || [[ "$NODE_MAJ" -eq 20 && "$NODE_MIN" -lt 19 ]]; then
+    die "Node 20.19 or newer required (found ${NODE_VER:-none}) - see docs/standalone-install-howto.md"
+fi
+
 # Recommended (not required) media tools. The app degrades gracefully without
 # them (derivative generation logs + skips), but uploaded media needs them to
 # get a browser-viewable derivative:

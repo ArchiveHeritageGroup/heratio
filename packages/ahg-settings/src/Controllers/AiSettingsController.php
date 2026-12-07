@@ -642,16 +642,17 @@ class AiSettingsController extends SettingsControllerBase
         $savedHosts = array_filter(array_map(fn ($u) => strtolower((string) parse_url($u, PHP_URL_HOST)), $savedUrls));
         $testHost = strtolower((string) parse_url($health, PHP_URL_HOST));
         $trusted = $testHost !== '' && in_array($testHost, $savedHosts, true) && in_array(strtolower((string) parse_url($health, PHP_URL_SCHEME)), ['http', 'https'], true);
+        $pinned = []; // H-16: the guarded host is pinned to the IPs it was checked on
         if (! $trusted) {
             try {
-                app(\AhgCore\Services\SsrfGuard::class)->assertSafeUrl($health);
+                $pinned = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($health);
             } catch (\Throwable $e) {
                 return response()->json(['success' => false, 'error' => __('This address is on an internal network. Save it as the AI gateway address first, then test it.')], 200);
             }
         }
 
         $ch = curl_init($health);
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, $pinned + [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 10,
             CURLOPT_CONNECTTIMEOUT => 5,
@@ -709,14 +710,15 @@ class AiSettingsController extends SettingsControllerBase
         // #1395(C) - SSRF guard both request-controlled targets (/health probe and
         // the translate endpoint); a blocked/internal host is a failed test, not a 500.
         try {
-            app(\AhgCore\Services\SsrfGuard::class)->assertSafeUrl($healthUrl);
-            app(\AhgCore\Services\SsrfGuard::class)->assertSafeUrl($endpoint);
+            // H-16: validate both and pin each connection to the checked IPs.
+            $pinHealth = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($healthUrl);
+            $pinEndpoint = app(\AhgCore\Services\SsrfGuard::class)->curlOptions($endpoint);
         } catch (\Throwable $e) {
             return response()->json(['success' => false, 'error' => 'Endpoint not allowed'], 200);
         }
 
         $ch = curl_init($healthUrl);
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, $pinHealth + [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 10,
             CURLOPT_CONNECTTIMEOUT => 5,
@@ -738,7 +740,7 @@ class AiSettingsController extends SettingsControllerBase
         $health = json_decode((string) $body, true) ?: [];
 
         $ch = curl_init($endpoint);
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, $pinEndpoint + [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 30,
             CURLOPT_CONNECTTIMEOUT => 5,

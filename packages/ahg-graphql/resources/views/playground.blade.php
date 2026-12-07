@@ -5,6 +5,10 @@
 @section('content')
 <div class="container-fluid mt-3">
   <h1><i class="fas fa-project-diagram"></i> {{ __('GraphQL Playground') }}</h1>
+  {{-- Audit H-23: say plainly what this is. --}}
+  <div class="alert alert-info small">
+    {{ __('Limited query interface, not full GraphQL: it answers one query from the list below and always returns that query\'s fixed fields. Field selections, multiple queries, fragments and aliases are ignored. Only limit and offset are read from Variables. For anything else use the REST API v2.') }}
+  </div>
 
   <div class="row">
     {{-- Query Editor --}}
@@ -15,21 +19,14 @@
           <button class="btn btn-sm btn-primary" id="runQuery"><i class="fas fa-play"></i> {{ __('Run') }}</button>
         </div>
         <div class="card-body p-0">
-          <textarea id="queryEditor" class="form-control" rows="15" style="font-family: monospace; font-size: 0.85em; border: none; resize: vertical;">{{ __('{
-  informationObjects(limit: 10, offset: 0) {
-    id
-    identifier
-    title
-    slug
-  }
-}') }}</textarea>
+          <textarea id="queryEditor" class="form-control" rows="15" style="font-family: monospace; font-size: 0.85em; border: none; resize: vertical;">{ informationObjects }</textarea>
         </div>
       </div>
 
       <div class="card mb-3">
         <div class="card-header"><h6 class="mb-0">{{ __('Variables (JSON)') }}</h6></div>
         <div class="card-body p-0">
-          <textarea id="variablesEditor" class="form-control" rows="3" style="font-family: monospace; font-size: 0.85em; border: none;">{}</textarea>
+          <textarea id="variablesEditor" class="form-control" rows="3" style="font-family: monospace; font-size: 0.85em; border: none;">{"limit": 10, "offset": 0}</textarea>
         </div>
       </div>
     </div>
@@ -78,16 +75,16 @@
       <h6 class="mt-3">{{ __('Example Queries') }}</h6>
       <div class="row">
         <div class="col-md-4">
-          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ informationObjects(limit: 10, offset: 0) { id identifier title slug } }'>{{ __('List IOs') }}</button>
-          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ informationObject(id: 2) { id identifier title scope_and_content slug } }'>{{ __('Get IO by ID') }}</button>
+          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ informationObjects }'>{{ __('List IOs') }}</button>
+          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ informationObject(id: 2) }'>{{ __('Get IO by ID') }}</button>
         </div>
         <div class="col-md-4">
-          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ actors(limit: 10) { id authorized_form_of_name slug } }'>{{ __('List Actors') }}</button>
-          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ actor(id: 2) { id authorized_form_of_name history slug } }'>{{ __('Get Actor by ID') }}</button>
+          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ actors }'>{{ __('List Actors') }}</button>
+          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ actor(id: 2) }'>{{ __('Get Actor by ID') }}</button>
         </div>
         <div class="col-md-4">
-          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ repositories { id authorized_form_of_name slug } }'>{{ __('List Repositories') }}</button>
-          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ __schema { types { name fields } queries } }'>{{ __('Introspection') }}</button>
+          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ repositories }'>{{ __('List Repositories') }}</button>
+          <button class="btn btn-sm btn-outline-secondary example-query mb-1" data-query='{ __schema }'>{{ __('Query list') }}</button>
         </div>
       </div>
     </div>

@@ -20,7 +20,9 @@ final class PublicKeyController
     {
         $rows = DB::table('ai_inference_key')
             ->orderByDesc('created_at')
-            ->get(['kid', 'public_key', 'alg', 'active', 'rotated_at', 'created_at']);
+            ->get(\Illuminate\Support\Facades\Schema::hasColumn('ai_inference_key', 'compromised_at')
+                ? ['kid', 'public_key', 'alg', 'active', 'rotated_at', 'created_at', 'compromised_at', 'compromise_note']
+                : ['kid', 'public_key', 'alg', 'active', 'rotated_at', 'created_at']);
 
         $keys = [];
         foreach ($rows as $row) {
@@ -42,6 +44,10 @@ final class PublicKeyController
                 ],
                 'rotated_at' => $row->rotated_at,
                 'created_at' => $row->created_at,
+                // A compromised key: do not trust signatures it made after compromised_at.
+                'status' => empty($row->compromised_at ?? null) ? ((bool) $row->active ? 'active' : 'retired') : 'compromised',
+                'compromised_at' => $row->compromised_at ?? null,
+                'compromise_note' => $row->compromise_note ?? null,
             ];
         }
 

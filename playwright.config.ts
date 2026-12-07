@@ -31,6 +31,33 @@ const testAccounts = {
   }
 };
 
+// Audit H-29: the target must be named explicitly, and a public production
+// host is refused unless the run is declared read-only. Several suites create,
+// update and delete records, and must never do that to a live site.
+//   HERATIO_URL=http://192.168.0.112:8090 npx playwright test
+//   E2E_READ_ONLY=1 HERATIO_URL=https://heratio.org npx playwright test tests/e2e/00-discovery
+// This is the only Playwright config; playwright.config.js re-exports it.
+function resolveTarget(): { url: string; local: boolean } {
+  const raw = (process.env.HERATIO_URL || '').trim();
+  if (raw === '') {
+    throw new Error('HERATIO_URL is required (a disposable test instance). There is no default target.');
+  }
+  let host: string;
+  try {
+    host = new URL(raw).hostname.toLowerCase();
+  } catch {
+    throw new Error(`HERATIO_URL is not a valid URL: ${raw}`);
+  }
+  const production = host === 'heratio.org' || host.endsWith('.heratio.org')
+    || host === 'theahg.co.za' || host.endsWith('.theahg.co.za');
+  if (production && process.env.E2E_READ_ONLY !== '1') {
+    throw new Error(`Refusing to run against production host ${host}. Use a disposable instance, or set E2E_READ_ONLY=1 for a suite that only reads.`);
+  }
+  const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(host);
+  return { url: raw, local };
+}
+const target = resolveTarget();
+
 // Ensure output directories exist - use /tmp for artifacts due to permission issues
 const artifactsDir = '/tmp/playwright-artifacts';
 const reportsDir = 'tests/e2e/reports';
@@ -61,7 +88,7 @@ export default defineConfig({
   
   use: {
     // Base URL for Heratio (the system under test)
-    baseURL: process.env.HERATIO_URL || 'https://heratio.theahg.co.za',
+    baseURL: target.url,
     
     // Tracing for debugging
     trace: 'on-first-retry',
@@ -70,8 +97,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     
-    // Ignore HTTPS errors in development
-    ignoreHTTPSErrors: true,
+    // Certificates are verified everywhere except a local instance (audit H-29).
+    ignoreHTTPSErrors: target.local,
     
     // Navigation timeout
     navigationTimeout: 30000,

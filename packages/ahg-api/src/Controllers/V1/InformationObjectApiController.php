@@ -540,6 +540,13 @@ class InformationObjectApiController extends Controller
             return response()->json(['error' => 'Parent not found.'], 400);
         }
 
+        // Audit H-03/H-04/H-06: tenant of the parent, create permission on it,
+        // and publication only with publish:write. (repository_id is not
+        // taken on V1 create; the record inherits its parent's.)
+        if ($deny = \AhgApi\Services\ApiWriteGuard::create($request, (int) $parentId, null, $input)) {
+            return $deny;
+        }
+
         try {
             return DB::transaction(function () use ($input, $parent, $parentId) {
                 // Shift nested set only if lft/rgt values exist
@@ -655,6 +662,12 @@ class InformationObjectApiController extends Controller
             'publication_status' => 'nullable|in:draft,published',
         ]);
 
+        // Audit H-03..H-06: tenant (record and destination repository), update
+        // permission, declared lock, publication only with publish:write.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::update($request, (int) $id, $input)) {
+            return $deny;
+        }
+
         try {
             DB::transaction(function () use ($id, $input) {
                 $baseFields = ['identifier', 'repository_id'];
@@ -717,6 +730,11 @@ class InformationObjectApiController extends Controller
                 return response()->json(['error' => 'Not found.'], 404);
             }
 
+            // Audit H-05: delete scope and permission, tenant, declared lock.
+            if ($deny = \AhgApi\Services\ApiWriteGuard::delete(request(), (int) $id)) {
+                return $deny;
+            }
+
             $hasChildren = DB::table('information_object')->where('parent_id', $id)->exists();
             if ($hasChildren) {
                 return response()->json(['error' => 'Cannot delete: has children.'], 409);
@@ -727,29 +745,18 @@ class InformationObjectApiController extends Controller
                 return response()->json(['error' => (new \AhgCore\Services\RecordUnderLegalHoldException($hold, (int) $id))->getMessage(), 'legal_hold_id' => $hold->id], 423);
             }
 
-            // Delete related records in proper order (respecting FK constraints)
-            DB::table('relation')->where('subject_id', $id)->delete();
-            DB::table('relation')->where('object_id', $id)->delete();
-            DB::table('event')->where('object_id', $id)->delete();
-            DB::table('object_term_relation')->where('object_id', $id)->delete();
-            DB::table('note')->where('object_id', $id)->delete();
-            DB::table('property')->where('object_id', $id)->delete();
-            DB::table('status')->where('object_id', $id)->delete();
-            DB::table('slug')->where('object_id', $id)->delete();
-            DB::table('information_object_i18n')->where('id', $id)->delete();
-            DB::table('information_object')->where('id', $id)->delete();
-            DB::table('object')->where('id', $id)->delete();
-
-            // Update nested set only if lft/rgt values exist
-            if ($io->lft !== null && $io->rgt !== null) {
-                $width = $io->rgt - $io->lft + 1;
-                DB::table('information_object')->where('lft', '>', $io->rgt)->update(['lft' => DB::raw("lft - {$width}")]);
-                DB::table('information_object')->where('rgt', '>', $io->rgt)->update(['rgt' => DB::raw("rgt - {$width}")]);
-            }
+            // Audit H-11: one transaction for relations, events, notes and
+            // note_i18n, status, slug, i18n, object, closure and the nested-set
+            // gap, in FK-safe order - the same canonical delete the web UI and
+            // V2 use. A failure part way rolls the whole delete back.
+            \AhgInformationObjectManage\Services\InformationObjectService::delete((int) $id);
 
             return response()->json(null, 204);
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Delete failed: '.$e->getMessage()], 500);
+        } catch (\Throwable $e) {
+            // Logged, not echoed: the exception text can carry SQL and schema.
+            \Illuminate\Support\Facades\Log::error('[api-v1] information object delete failed', ['id' => $id ?? null, 'error' => $e->getMessage()]);
+
+            return response()->json(['error' => 'Delete failed.'], 500);
         }
     }
 

@@ -42,8 +42,21 @@ class WebhookService
 
     /**
      * Trigger webhooks for an event.
+     *
+     * Audit H-28: nothing is recorded or sent while a record transaction is
+     * open. The work runs after the outermost commit (at once when no
+     * transaction is open), so a rollback sends nothing, and the HTTP call goes
+     * through DeliverWebhookJob on the queue instead of holding locks.
      */
     public function trigger(string $event, string $entityType, int $entityId, array $data = []): void
+    {
+        DB::afterCommit(fn () => $this->record($event, $entityType, $entityId, $data));
+    }
+
+    /**
+     * Write one delivery row per matching subscription and queue its send.
+     */
+    protected function record(string $event, string $entityType, int $entityId, array $data): void
     {
         $webhooks = DB::table('ahg_webhook')
             ->where('is_active', 1)
@@ -57,6 +70,11 @@ class WebhookService
             });
 
         foreach ($webhooks as $webhook) {
+            // Audit H-09: no delivery row, and so no title or identifier, for
+            // a subscriber who may not read the record.
+            if (! $this->ownerMayReceive($webhook, $event, $entityType, $entityId)) {
+                continue;
+            }
             $deliveryId = DB::table('ahg_webhook_delivery')->insertGetId([
                 'webhook_id' => $webhook->id,
                 'event_type' => $event,
@@ -78,7 +96,7 @@ class WebhookService
                 ->where('id', $webhook->id)
                 ->update(['last_triggered_at' => now()]);
 
-            $this->deliver($deliveryId);
+            \AhgApi\Jobs\DeliverWebhookJob::dispatch((int) $deliveryId);
         }
     }
 
@@ -94,6 +112,18 @@ class WebhookService
 
         $webhook = DB::table('ahg_webhook')->where('id', $delivery->webhook_id)->first();
         if (! $webhook) {
+            return false;
+        }
+
+        // Audit H-09: re-checked at every attempt (retries included), since the
+        // subscriber's rights or the record may have changed since it was queued.
+        if (! $this->ownerMayReceive($webhook, (string) $delivery->event_type, (string) $delivery->entity_type, (int) $delivery->entity_id)) {
+            DB::table('ahg_webhook_delivery')->where('id', $deliveryId)->update([
+                'status' => 'withheld',
+                'response_body' => 'Withheld: the subscriber may not read this record.',
+                'next_retry_at' => null,
+            ]);
+
             return false;
         }
 
@@ -118,7 +148,7 @@ class WebhookService
                     'X-Webhook-Delivery' => (string) $deliveryId,
                     'User-Agent' => 'Heratio-Webhook/1.0',
                 ])
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(app(\AhgCore\Services\SsrfGuard::class)->safeHttpOptions($webhook->url))
                 ->post($webhook->url, json_decode($payload, true));
 
             $statusCode = $response->status();
@@ -148,6 +178,42 @@ class WebhookService
             $this->handleFailure($webhook, $delivery);
 
             return false;
+        }
+    }
+
+    /**
+     * Audit H-09: may this subscription's owner be told about this entity
+     * now? The owner must be active; a description must be inside the owner's
+     * tenant and readable by their ACL, and for non-staff also published and
+     * unrestricted (DisclosureGate). A deleted description, and other entity
+     * types, go to unscoped staff only, since there is no record left to test.
+     */
+    public function ownerMayReceive(object $webhook, string $event, string $entityType, int $entityId): bool
+    {
+        try {
+            $ownerId = (int) ($webhook->user_id ?? 0);
+            if ($ownerId <= 0 || ! (int) DB::table('user')->where('id', $ownerId)->value('active')) {
+                return false;
+            }
+            $owner = (object) ['id' => $ownerId];
+            $staff = \AhgCore\Services\AclService::canAdmin($ownerId);
+            $repoId = \AhgCore\Support\TenantScope::repoIdForUser($ownerId);
+
+            if ($entityType !== 'informationobject' || $event === 'item.deleted') {
+                return $staff && $repoId === null;
+            }
+            if (! DB::table('information_object')->where('id', $entityId)->exists()
+                || ! \AhgCore\Support\TenantScope::inRepo($entityId, $repoId)
+                || ! \AhgCore\Services\AclService::check((object) ['id' => $entityId], 'read', $owner)) {
+                return false;
+            }
+
+            // A fresh gate: a queue worker must not reuse another job's memo.
+            return $staff || (new \AhgCore\Services\DisclosureGate)->allows($entityId);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false; // fail closed
         }
     }
 
@@ -182,10 +248,22 @@ class WebhookService
     public function processRetries(int $limit = 50, int $maxAttempts = 5): int
     {
         $pending = DB::table('ahg_webhook_delivery')
-            ->where('status', 'failed')
-            ->where('attempt_count', '<', $maxAttempts)
-            ->whereNotNull('next_retry_at')
-            ->where('next_retry_at', '<=', now())
+            ->where(function ($q) use ($maxAttempts) {
+                $q->where(function ($f) use ($maxAttempts) {
+                    $f->where('status', 'failed')
+                        ->where('attempt_count', '<', $maxAttempts)
+                        ->whereNotNull('next_retry_at')
+                        ->where('next_retry_at', '<=', now());
+                })
+                    // H-28: a delivery queued but never picked up (no queue
+                    // worker on this install) is sent here instead of waiting
+                    // forever. deliver() raises attempt_count on the first try.
+                    ->orWhere(function ($p) {
+                        $p->where('status', 'pending')
+                            ->where('attempt_count', 0)
+                            ->where('created_at', '<=', now()->subMinutes(10));
+                    });
+            })
             // Do not keep hammering an endpoint the operator has switched off.
             // The command this replaces filtered on it; deliver() does not, so
             // the guard belongs here or it is lost.

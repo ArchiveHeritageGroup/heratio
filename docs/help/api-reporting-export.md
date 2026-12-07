@@ -124,7 +124,13 @@ This document catalogs all API endpoints, reporting systems, export functionalit
 
 **Security:** HMAC-SHA256 signature in `X-Webhook-Signature` header. Exponential backoff for failed deliveries.
 
-**CLI:** `php artisan ahg:webhook-retry` - process failed webhook deliveries
+**Delivery:** a webhook is recorded only after the record change has been saved; a change that fails and is rolled back sends nothing. The HTTP call then runs on the Laravel queue (`queue:work`), not inside the API request. On an install without a queue worker, the scheduled `ahg:webhook-retry` also sends deliveries that have waited more than 10 minutes.
+
+**CLI:** `php artisan ahg:webhook-retry` - process failed (and never-sent) webhook deliveries
+
+**Batch and sync results:** in `POST /api/v2/batch` and `POST /api/v2/sync/batch` an operation counts as a success only when it returned a 2xx status and `success: true`; anything else counts as failed with a short `error` reason. Create requests are matched to an existing child only by `identifier` under the same parent; two records with the same title are both created. To make a retry safe without an identifier, send an `Idempotency-Key` header.
+
+**Who may change what:** `POST /api/v2/batch` needs the `batch` scope, and each operation inside it also needs its own scope: `write` for create and update, `delete` for delete, `publish:write` for any `publication_status`. Every operation in a batch or sync request is checked before any runs; if one is refused (missing scope, no permission on that record, another tenant's record or repository, or a declared record) the whole request is refused and nothing is written. `publication_status` on create or update, and `POST /api/v2/publish/execute/{slug}`, need `publish:write`. `force=true` on the publish route is for administrators only and needs a `reason`, which is logged. When workflow approval is required for publishing, a record without approval, or a workflow that cannot be checked, is not published. Declared records refuse every API change with `423`. A key never carries more than its owner holds today: when the owner loses a right the key loses that scope at once, and a disabled owner's keys are refused with `401`. `GET /api/v2/sync/changes` lists only what the caller may read: published, unrestricted records for non-staff keys, and always the caller's own tenant. Webhooks can be created by administrators and editors only, and a delivery goes only to a subscriber who may read the record at the time it is sent.
 
 ### 1.11 Legacy API Endpoints
 
@@ -152,45 +158,18 @@ This document catalogs all API endpoints, reporting systems, export functionalit
 
 ---
 
-## 2. GraphQL API (ahgGraphQLPlugin)
+## 2. GraphQL-style query interface (limited)
 
-**Plugin:** ahgGraphQLPlugin v1.0.0
-**Depends on:** ahgAPIPlugin (reuses API keys for authentication)
+**Package:** ahg-graphql
 
-### 2.1 Endpoints
+This is a **limited query interface, not full GraphQL**. It recognises a fixed list of query names in the request text and returns a fixed set of fields for each; selection sets, multiple queries, fragments, aliases and standard introspection are not supported. It is read-only and needs a signed-in staff session (no API keys).
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/graphql` | POST | Execute GraphQL queries/mutations |
-| `/api/graphql` | GET | Introspection |
-| `/api/graphql/playground` | GET | Interactive playground (dev mode only) |
+| `/admin/graphql/execute` | POST | Run one supported query |
+| `/admin/graphql/playground` | GET | Playground page |
 
-### 2.2 Schema
-
-**Types:** Item, Actor, Repository, Term, Taxonomy, User
-**Pagination:** Relay-style cursor pagination (ConnectionTypes)
-**Custom Scalars:** Date, DateTime, JSON
-
-**Queries:**
-- `item(slug: String!)` - single description
-- `items(filter: ItemFilter, first: Int, after: String)` - paginated descriptions
-- `actor(slug: String!)` - single authority
-- `actors(filter: ActorFilter, first: Int, after: String)` - paginated authorities
-- `repositories(first: Int, after: String)` - paginated repositories
-- `taxonomy(id: ID!)` - single taxonomy with terms
-- `taxonomies` - all taxonomies
-- `search(query: String!, first: Int, after: String)` - full-text search
-- `me` - current authenticated user
-
-### 2.3 Security
-
-| Rule | Limit |
-|------|-------|
-| Max query depth | 10 |
-| Max complexity score | 1000 |
-| Rate limiting | Via ahgAPIPlugin API key settings |
-
-**Database:** `ahg_graphql_log` (query analytics: operation_name, complexity_score, depth, execution_time_ms)
+Supported queries, returned fields and access rules are in the [GraphQL Query Interface User Guide](/help/article/graphql-user-guide). For integrations use the REST API v2.
 
 ---
 

@@ -42,16 +42,16 @@ class SharePointController extends Controller
 
     public function tenantEdit(Request $request, int $id)
     {
-        // TODO: GET = render form; POST = validate + persist via repository.
-        // client_secret field is write-only. Encrypt before persisting.
-        return view('ahg-sharepoint::tenant-edit', ['id' => $id]);
+        // Audit H-20: editing a tenant in the browser is not built (the view
+        // never existed, so this page was a 500 and a POST saved nothing).
+        // Tenants are added and tested from the command line; say so.
+        return redirect()->route('sharepoint.tenants')->with('error', __('Editing a tenant in the browser is not available. Use php artisan sharepoint:tenant-add and sharepoint:test-connection --tenant=:id on the server.', ['id' => $id]));
     }
 
     public function tenantTest(Request $request, int $id)
     {
-        // TODO: invoke same logic as `php artisan sharepoint:test-connection --tenant={id}`,
-        // return JSON for AJAX consumer in tenant-edit page.
-        return response()->json(['status' => 'not_implemented']);
+        // Audit H-20: not available in the browser; the CLI does this.
+        return response()->json(['status' => 'not_available', 'message' => 'Not available in the browser. Run php artisan sharepoint:test-connection --tenant='.$id.' on the server.'], 501);
     }
 
     public function drives()
@@ -67,14 +67,19 @@ class SharePointController extends Controller
 
     public function driveBrowse(Request $request)
     {
-        // TODO: AJAX - given tenantId, GET /sites + drives via Graph; return JSON for picker.
-        return response()->json(['status' => 'not_implemented']);
+        // Audit H-20: not available in the browser; drives are added with
+        // php artisan sharepoint:drive-add.
+        // 200, not 501: it is a staff GET page and the answer is a clear
+        // "not available", not a server fault.
+        return response()->json(['status' => 'not_available', 'message' => 'Not available in the browser. Add drives with php artisan sharepoint:drive-add on the server.']);
     }
 
     public function mapping(Request $request, int $id)
     {
-        // TODO: GET = render mapping editor; POST = persist sharepoint_mapping rows.
-        return view('ahg-sharepoint::mapping', ['driveId' => $id]);
+        // Audit H-20: this per-drive editor was never built (its view did not
+        // exist and a POST saved nothing). The working mapping editor is the
+        // template page, which takes the drive as a filter.
+        return redirect()->route('sharepoint.mappings', ['drive_id' => $id]);
     }
 
     // ---- Phase 2.A actions ----

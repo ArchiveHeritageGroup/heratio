@@ -156,6 +156,11 @@ class DigitalObjectApiController extends Controller
             return response()->json(['error' => 'Parent information object not found.'], 404);
         }
 
+        // Audit H-03/H-05: tenant, update permission and the declared-record lock.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::files($request, (int) $parentId)) {
+            return $deny;
+        }
+
         $file = $request->file('file');
 
         // Same blocked-extension list as the v2 upload and the web upload: a
@@ -165,57 +170,28 @@ class DigitalObjectApiController extends Controller
             return response()->json(['error' => \AhgCore\Services\DigitalObjectService::deniedUploadMessage($denied)], 422);
         }
 
-        $mime = $file->getMimeType();
+        // Audit H-14: the canonical upload service, as the V2 description
+        // upload uses. It stores the master under {uploads}/r/{object_id}/
+        // (behind the nginx upload gate, never the public disk), writes the
+        // Master row and derivatives, and throws when the write fails.
+        try {
+            $doObjectId = \AhgCore\Services\DigitalObjectService::upload((int) $parentId, $file);
+        } catch (\Throwable $e) {
+            report($e);
 
-        $type = match (true) {
-            str_starts_with($mime, 'image/') => 'images',
-            str_starts_with($mime, 'audio/') => 'audio',
-            str_starts_with($mime, 'video/') => 'video',
-            str_starts_with($mime, 'model/') => 'models',
-            default => 'other',
-        };
-
-        $path = sprintf('uploads/%s/%s/%s', $type, now()->format('Y'), now()->format('m'));
-        $filename = $file->hashName();
-        $file->storeAs($path, $filename, 'public');
-
-        // Create object row
-        $doObjectId = DB::table('object')->insertGetId([
-            'class_name' => 'QubitDigitalObject',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        // Resolve media_type_id
-        $mediaTypeId = match (true) {
-            str_starts_with($mime, 'image/') => 137,
-            str_starts_with($mime, 'audio/') => 138,
-            str_starts_with($mime, 'video/') => 139,
-            $mime === 'application/pdf' => 140,
-            default => null,
-        };
-
-        DB::table('digital_object')->insert([
-            'id' => $doObjectId,
-            'object_id' => $parentId,
-            'usage_id' => 166,
-            'mime_type' => $mime,
-            'media_type_id' => $mediaTypeId,
-            'name' => $file->getClientOriginalName(),
-            'path' => "{$path}/{$filename}",
-            'byte_size' => $file->getSize(),
-            'sequence' => 0,
-        ]);
+            return response()->json(['error' => 'The file could not be stored.'], 500);
+        }
+        $do = DB::table('digital_object')->where('id', $doObjectId)->first();
 
         DB::table('object')->where('id', $parentId)->update(['updated_at' => now()]);
 
         return response()->json([
             'id' => $doObjectId,
             'object_id' => $parentId,
-            'filename' => $file->getClientOriginalName(),
-            'mime_type' => $mime,
-            'size' => $file->getSize(),
-            'path' => "{$path}/{$filename}",
+            'filename' => $do->name ?? $file->getClientOriginalName(),
+            'mime_type' => $do->mime_type ?? null,
+            'size' => $do->byte_size ?? null,
+            'path' => $do->path ?? null,
         ], 201);
     }
 }

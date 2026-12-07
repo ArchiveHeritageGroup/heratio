@@ -46,6 +46,15 @@ class ResolveTenantMiddleware
             $tenant = $service->getCurrentTenant();
         }
 
+        // Audit H-08: a host or session tenant is bound for a signed-in user
+        // only when they belong to it (or are an administrator); otherwise
+        // their own tenant, else the default one, which grants no staff
+        // actions (TenantScope::callerMayAct).
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId > 0) {
+            $tenant = \AhgCore\Support\TenantScope::tenantForUser($userId, $tenant);
+        }
+
         if ($tenant) {
             session(['current_tenant_id' => (int) $tenant->id]);
             app()->instance('tenant.current', $tenant);

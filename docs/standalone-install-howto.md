@@ -29,7 +29,7 @@ Both methods run the same `bin/install` and produce identical results.
 | Nginx | 1.18+ | 1.24 | `sudo apt-get install -y nginx-full` |
 | Elasticsearch | 7.17 / 8.x | 8.13 | see Elastic docs |
 | Redis | optional | 7 | `sudo apt-get install -y redis-server` (only if switching cache/queue to redis) |
-| Node | 18+ | 20 | `curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -` |
+| Node | 20.19+ (Vite 7) | 20 or 22 LTS | `curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -` |
 | Composer | 2.x | 2.x | `curl -fsSL https://getcomposer.org/installer \| php && sudo mv composer.phar /usr/local/bin/composer` |
 | git, curl, unzip | any | any | `sudo apt-get install -y git curl unzip` |
 

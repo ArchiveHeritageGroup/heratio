@@ -17,7 +17,8 @@
  *   - multi-tenancy or ahg_settings.tenant_enforce_filter is off;
  *   - there is no request (artisan, queue workers);
  *   - the caller is a Heratio administrator (cross-tenant support visibility);
- *   - the tenant has no repository_id binding (open scope).
+ *   - (no longer: a tenant with no repository_id binding now fails closed,
+ *     audit H-08).
  *
  * GHSA-fqxh-fv8c-mq23: the admin check read a user.is_admin column that does
  * not exist, so every signed-in user was unscoped; children were matched on
@@ -79,7 +80,12 @@ class TenantScope
             // ponytail: a full id list, cached a minute; fine to a few hundred
             // thousand records. Past that, gate callers should take the lft
             // range condition (apply) instead of whereNotIn on this list.
-            self::$outside[$repoId] = Cache::remember('tenant_scope_outside_'.$repoId, 60, function () use ($repoId) {
+            // Audit H-08: the key carries the tenant's live lft ranges and the
+            // newest record id, so a new record, a move between repositories
+            // (anchor bounds shift) or a tenant re-bound to another repository
+            // takes a fresh list at once instead of a stale one for a minute.
+            $fingerprint = md5(json_encode(self::ranges($repoId)).'|'.(int) DB::table('information_object')->max('id'));
+            self::$outside[$repoId] = Cache::remember('tenant_scope_outside_'.$repoId.'_'.$fingerprint, 60, function () use ($repoId) {
                 $q = DB::table('information_object')->where('id', '<>', 1);
                 $q->whereNot(fn ($w) => self::whereInTenant($w, 'lft', $repoId));
 
@@ -115,7 +121,9 @@ class TenantScope
             }
             $repoId = (int) ($tenant->repository_id ?? 0);
 
-            return $repoId > 0 ? $repoId : null;
+            // Audit H-08: a tenant bound to no repository is a configuration
+            // fault, not an open scope - fail closed while enforcement is on.
+            return $repoId > 0 ? $repoId : -1;
         } catch (\Throwable $e) {
             report($e);
 
@@ -217,17 +225,113 @@ class TenantScope
             return $tenant ?: self::defaultTenant();
         }
 
-        $mine = DB::table('ahg_tenant_user as tu')
+        return self::tenantForUser($userId, $tenant);
+    }
+
+    /**
+     * Audit H-08: the tenant a signed-in user may be placed in when $candidate
+     * (the host's or the session's) is offered: $candidate when they are a
+     * member (or an administrator), else their own primary tenant, else the
+     * default tenant - which is for reading only (callerMayAct() refuses staff
+     * actions to a user with no membership). ResolveTenantMiddleware binds this
+     * result, so no consumer of 'tenant.current' trusts a bare host match.
+     */
+    public static function tenantForUser(int $userId, ?object $candidate): ?object
+    {
+        if ($candidate && AclService::isAdministrator((object) ['id' => $userId])) {
+            return $candidate;
+        }
+        $mine = self::memberships($userId);
+        if ($candidate && $mine->contains('id', $candidate->id)) {
+            return $candidate;
+        }
+
+        return $mine->first() ?: self::defaultTenant();
+    }
+
+    /** The active tenants this user belongs to, primary first. */
+    private static function memberships(int $userId)
+    {
+        return DB::table('ahg_tenant_user as tu')
             ->join('ahg_tenant as t', 't.id', '=', 'tu.tenant_id')
             ->where('tu.user_id', $userId)->where('t.is_active', 1)
             ->when(Schema::hasColumn('ahg_tenant_user', 'is_primary'), fn ($q) => $q->orderByDesc('tu.is_primary'))
             ->orderBy('t.id')
             ->select('t.*')->get();
-        if ($tenant && $mine->contains('id', $tenant->id)) {
-            return $tenant;
+    }
+
+    /**
+     * Audit H-08: may the caller (signed-in user or key owner) change records
+     * at all? While tenancy is enforced only an administrator or a member of
+     * an active tenant may; the default-tenant fallback never grants staff
+     * actions. Always true when enforcement is off.
+     */
+    public static function callerMayAct(): bool
+    {
+        try {
+            if ((app()->runningInConsole() && ! app()->runningUnitTests())
+                || ! self::setting('tenant_enabled') || ! self::setting('tenant_enforce_filter')) {
+                return true;
+            }
+            $userId = self::callerId();
+            if ($userId <= 0) {
+                return false;
+            }
+
+            return AclService::isAdministrator((object) ['id' => $userId]) || self::memberships($userId)->isNotEmpty();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    /**
+     * Audit H-09: the repository a given user is scoped to, independent of any
+     * request host (webhook delivery runs on the queue). Null = not scoped
+     * (enforcement off, or an administrator); -1 = no reachable records.
+     */
+    public static function repoIdForUser(int $userId): ?int
+    {
+        try {
+            if (! self::setting('tenant_enabled') || ! self::setting('tenant_enforce_filter')) {
+                return null;
+            }
+            if ($userId > 0 && AclService::isAdministrator((object) ['id' => $userId])) {
+                return null;
+            }
+            $tenant = $userId > 0 ? self::memberships($userId)->first() : null;
+            $repoId = (int) ($tenant->repository_id ?? 0);
+
+            return $repoId > 0 ? $repoId : -1;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return -1;
+        }
+    }
+
+    /** Is record $ioId inside repository $repoId's tenant (null = unscoped)? Read live. */
+    public static function inRepo(int $ioId, ?int $repoId): bool
+    {
+        if ($repoId === null) {
+            return true;
+        }
+        if ($repoId <= 0) {
+            return false;
+        }
+        $lft = DB::table('information_object')->where('id', $ioId)->value('lft');
+        if ($lft === null) {
+            return false;
+        }
+        unset(self::$ranges[$repoId]);
+        foreach (self::ranges($repoId) as [$from, $to]) {
+            if ($lft >= $from && $lft <= $to) {
+                return true;
+            }
         }
 
-        return $mine->first() ?: self::defaultTenant();
+        return false;
     }
 
     private static function defaultTenant(): ?object

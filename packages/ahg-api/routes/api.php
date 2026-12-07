@@ -1248,7 +1248,8 @@ Route::prefix('api/v2')->middleware(['api.cors', 'api.auth:read', 'api.ratelimit
     Route::match(['get', 'post'], 'search', [SearchController::class, 'search']);
 
     // Batch operations
-    Route::post('batch', [BatchController::class, 'process'])->middleware('api.auth:write');
+    // Audit H-02: the batch scope; each operation then needs its own scope (ApiWriteGuard).
+    Route::post('batch', [BatchController::class, 'process'])->middleware('api.auth:batch');
 
     // API Keys management
     Route::get('keys', [ApiKeyController::class, 'index']);
@@ -1279,7 +1280,7 @@ Route::prefix('api/v2')->middleware(['api.cors', 'api.auth:read', 'api.ratelimit
 
     // Publishing
     Route::get('publish/readiness/{slug}', [PublishController::class, 'readiness']);
-    Route::post('publish/execute/{slug}', [PublishController::class, 'execute'])->middleware('api.auth:write');
+    Route::post('publish/execute/{slug}', [PublishController::class, 'execute'])->middleware('api.auth:publish:write');
 
     // File Uploads
     Route::post('upload', [UploadController::class, 'upload'])->middleware('api.auth:write');

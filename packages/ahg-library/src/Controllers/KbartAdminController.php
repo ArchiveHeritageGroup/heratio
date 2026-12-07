@@ -195,7 +195,7 @@ class KbartAdminController extends Controller
 
         try {
             $resp = \Illuminate\Support\Facades\Http::timeout(30)
-                ->withOptions($ssrf->safeHttpOptions())
+                ->withOptions($ssrf->safeHttpOptions($request->input('url')))
                 ->get($request->input('url'));
             $ok = $resp->successful() && trim($resp->body()) !== '';
             return response()->json([

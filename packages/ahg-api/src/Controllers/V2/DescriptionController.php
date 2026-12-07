@@ -368,6 +368,12 @@ class DescriptionController extends BaseApiController
             'dates.*.date_display' => 'nullable|string|max:1024',
         ]);
 
+        // Audit H-10: every check runs before the first write, so a refused
+        // request leaves nothing behind.
+        if ($bad = $this->invalidEventType($input['dates'] ?? [])) {
+            return $bad;
+        }
+
         // Resolve parent
         $parentId = 1; // root
         if (! empty($input['parent_slug'])) {
@@ -377,37 +383,40 @@ class DescriptionController extends BaseApiController
             }
         }
 
-        $parent = DB::table('information_object')->where('id', $parentId)->first();
-        if (! $parent) {
-            return $this->error('Bad Request', 'Parent not found.', 400);
+        // Audit H-02..H-06: scope, tenant, ACL, publication - also when a
+        // batch or sync request calls this method directly.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::create($request, (int) $parentId, isset($input['repository_id']) ? (int) $input['repository_id'] : null, $input)) {
+            return $deny;
         }
 
-        // Idempotency (#1435): the slug generator only guarantees unique *slugs*,
-        // not unique *records*, so a client that re-runs (e.g. an Archivematica
-        // re-upload of the same DIP) would otherwise create a duplicate child.
-        // If a child with this title (or identifier) already exists under this
-        // parent, return it instead of creating another.
-        $dupQuery = DB::table('information_object as io')
-            ->join('information_object_i18n as ioi', 'io.id', '=', 'ioi.id')
-            ->join('slug', 'slug.object_id', '=', 'io.id')
-            ->where('io.parent_id', $parentId)
-            ->where('ioi.culture', $this->culture);
-        if (! empty($input['identifier'])) {
-            $dupQuery->where('io.identifier', $input['identifier']);
-        } else {
-            $dupQuery->whereRaw('LOWER(ioi.title) = ?', [mb_strtolower($input['title'])]);
-        }
-        $existing = $dupQuery->select('io.id', 'slug.slug')->first();
-        if ($existing) {
-            return $this->success([
-                'id' => (int) $existing->id,
-                'slug' => $existing->slug,
-                'title' => $input['title'],
-                'existing' => true,
-            ], 200);
-        }
+        $created = DB::transaction(function () use ($input, $parentId) {
+            // Audit H-12: serialise nested-set writers. Every shift touches the
+            // root row, so locking it first (then the parent) gives one lock
+            // order, and rgt is read under the lock instead of before it.
+            DB::table('information_object')->where('id', 1)->lockForUpdate()->value('id');
+            $parent = DB::table('information_object')->where('id', $parentId)->lockForUpdate()->first();
+            if (! $parent) {
+                return null;
+            }
 
-        return DB::transaction(function () use ($input, $parent, $parentId) {
+            // Idempotency (#1435): a client that re-runs (e.g. an Archivematica
+            // re-upload of the same DIP) gets the existing child back when it
+            // sends the same identifier under the same parent. Titles are not
+            // identity (audit H-12): two series called "Correspondence" are two
+            // records. Retries without an identifier use the Idempotency-Key
+            // header (api.idempotency middleware).
+            if (! empty($input['identifier'])) {
+                $existing = DB::table('information_object as io')
+                    ->join('slug', 'slug.object_id', '=', 'io.id')
+                    ->where('io.parent_id', $parentId)
+                    ->where('io.identifier', $input['identifier'])
+                    ->select('io.id', 'slug.slug')
+                    ->first();
+                if ($existing) {
+                    return ['id' => (int) $existing->id, 'slug' => $existing->slug, 'existing' => true];
+                }
+            }
+
             // Shift nested set to make room
             $rgt = $parent->rgt;
             DB::table('information_object')->where('lft', '>', $rgt)->update(['lft' => DB::raw('lft + 2')]);
@@ -433,8 +442,11 @@ class DescriptionController extends BaseApiController
             ]);
 
             // #1462 - closure tree alongside lft/rgt; closure is what
-            // descendant queries actually read.
-            \AhgCore\Services\RecordCreationService::ensureClosureNode((int) $objectId, $parentId !== null ? (int) $parentId : null);
+            // descendant queries actually read. Called directly (not through
+            // the error-swallowing ensureClosureNode) so a closure failure
+            // rolls the whole create back and the two never disagree (H-12).
+            app(\AhgCore\Services\ClosureMaintenanceService::class)
+                ->addNode('information_object', (int) $objectId, (int) $parentId);
 
             // Create i18n row
             $i18nFields = ['title', 'scope_and_content', 'extent_and_medium', 'archival_history',
@@ -467,40 +479,63 @@ class DescriptionController extends BaseApiController
                 'status_id' => $statusId,
             ]);
 
-            // An unknown event type is rejected rather than stored as NULL. A date
-            // that silently loses its type is worse than a refused request: the
-            // record looks complete and the caller never learns it was dropped.
-            foreach (($input['dates'] ?? []) as $i => $d) {
-                if (\AhgCore\Support\EventRow::resolveType((string) ($d['type'] ?? '')) === null) {
-                    return $this->error(
-                        'Unprocessable Entity',
-                        "dates.{$i}.type '".($d['type'] ?? '')."' is not a known event type. Valid types: "
-                            .implode(', ', \AhgCore\Support\EventRow::types()).'.',
-                        422
-                    );
-                }
-            }
-
             // #1496: ISAD(G) 3.1.3 Date(s). Written through EventRow so the event
             // is a proper class-table-inheritance child of `object` rather than a
-            // row with an invented id.
+            // row with an invented id. Types were checked before the transaction.
             if (! empty($input['dates'])) {
                 \AhgCore\Support\EventRow::replaceFor($objectId, $input['dates'], $this->culture);
             }
 
-            // Trigger webhook
-            $this->webhooks->trigger('item.created', 'informationobject', $objectId, [
-                'slug' => $slug,
-                'title' => $input['title'],
-                'identifier' => $input['identifier'] ?? null,
-            ]);
-
-            return $this->success([
-                'id' => $objectId,
-                'slug' => $slug,
-                'title' => $input['title'],
-            ], 201);
+            return ['id' => (int) $objectId, 'slug' => $slug, 'existing' => false];
         });
+
+        if ($created === null) {
+            return $this->error('Bad Request', 'Parent not found.', 400);
+        }
+
+        if ($created['existing']) {
+            return $this->success([
+                'id' => $created['id'],
+                'slug' => $created['slug'],
+                'title' => $input['title'],
+                'existing' => true,
+            ], 200);
+        }
+
+        // Committed: only now is anyone told (H-28).
+        $this->webhooks->trigger('item.created', 'informationobject', $created['id'], [
+            'slug' => $created['slug'],
+            'title' => $input['title'],
+            'identifier' => $input['identifier'] ?? null,
+        ]);
+
+        return $this->success([
+            'id' => $created['id'],
+            'slug' => $created['slug'],
+            'title' => $input['title'],
+        ], 201);
+    }
+
+    /**
+     * An unknown event type is rejected rather than stored as NULL. A date that
+     * silently loses its type is worse than a refused request: the record looks
+     * complete and the caller never learns it was dropped. Checked before any
+     * write (audit H-10).
+     */
+    protected function invalidEventType(array $dates): ?JsonResponse
+    {
+        foreach ($dates as $i => $d) {
+            if (\AhgCore\Support\EventRow::resolveType((string) ($d['type'] ?? '')) === null) {
+                return $this->error(
+                    'Unprocessable Entity',
+                    "dates.{$i}.type '".($d['type'] ?? '')."' is not a known event type. Valid types: "
+                        .implode(', ', \AhgCore\Support\EventRow::types()).'.',
+                    422
+                );
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -548,9 +583,22 @@ class DescriptionController extends BaseApiController
             'dates.*.date_display' => 'nullable|string|max:1024',
         ]);
 
+        // Audit H-10: refuse before the first write. Returning an error from
+        // inside DB::transaction() commits whatever ran before it.
+        if ($bad = $this->invalidEventType($input['dates'] ?? [])) {
+            return $bad;
+        }
+
+        // Audit H-02..H-06: scope, tenant, ACL, declared lock, publication.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::update($request, (int) $id, $input)) {
+            return $deny;
+        }
+
         // #1536: last modified moves only if this request changes the content.
         $fingerprintBefore = \AhgInformationObjectManage\Services\InformationObjectService::contentFingerprint((int) $id);
 
+        // Any failure in here throws, rolls back, and reaches the client as an
+        // error; the success response and webhook below run only after commit.
         DB::transaction(function () use ($id, $input, $fingerprintBefore) {
             // Update base table fields
             $baseFields = ['identifier', 'level_of_description_id', 'repository_id'];
@@ -565,19 +613,6 @@ class DescriptionController extends BaseApiController
                 'reproduction_conditions', 'physical_characteristics', 'finding_aids',
                 'location_of_originals', 'location_of_copies', 'related_units_of_description',
                 'rules', 'sources', 'revision_history'];
-            // An unknown event type is rejected rather than stored as NULL. A date
-            // that silently loses its type is worse than a refused request: the
-            // record looks complete and the caller never learns it was dropped.
-            foreach (($input['dates'] ?? []) as $i => $d) {
-                if (\AhgCore\Support\EventRow::resolveType((string) ($d['type'] ?? '')) === null) {
-                    return $this->error(
-                        'Unprocessable Entity',
-                        "dates.{$i}.type '".($d['type'] ?? '')."' is not a known event type. Valid types: "
-                            .implode(', ', \AhgCore\Support\EventRow::types()).'.',
-                        422
-                    );
-                }
-            }
 
             // #1496: dates are replaced wholesale when the key is present, and
             // left completely alone when it is absent - so a PUT that does not
@@ -633,6 +668,12 @@ class DescriptionController extends BaseApiController
             return $this->error('Not Found', "Description '{$slug}' not found.", 404);
         }
 
+        // Audit H-02/H-05: the delete scope and permission, tenant and the
+        // declared-record lock - batch calls this method directly.
+        if ($deny = \AhgApi\Services\ApiWriteGuard::delete(request(), (int) $id)) {
+            return $deny;
+        }
+
         $hasChildren = DB::table('information_object')
             ->where('parent_id', $id)
             ->exists();
@@ -646,27 +687,11 @@ class DescriptionController extends BaseApiController
             return $this->error('Locked', (new \AhgCore\Services\RecordUnderLegalHoldException($hold, (int) $id))->getMessage(), 423);
         }
 
-        DB::transaction(function () use ($id, $io) {
-            // Delete related records
-            DB::table('status')->where('object_id', $id)->delete();
-            DB::table('slug')->where('object_id', $id)->delete();
-            DB::table('information_object_i18n')->where('id', $id)->delete();
-            DB::table('note')->where('object_id', $id)->delete();
-            DB::table('note_i18n')->whereIn('id', function ($q) use ($id) {
-                $q->select('id')->from('note')->where('object_id', $id);
-            })->delete();
-            DB::table('event')->where('object_id', $id)->delete();
-            DB::table('relation')->where('subject_id', $id)->orWhere('object_id', $id)->delete();
-            DB::table('property')->where('object_id', $id)->delete();
-            DB::table('object_term_relation')->where('object_id', $id)->delete();
-            DB::table('information_object')->where('id', $id)->delete();
-            DB::table('object')->where('id', $id)->delete();
-
-            // Close nested set gap
-            $width = $io->rgt - $io->lft + 1;
-            DB::table('information_object')->where('lft', '>', $io->rgt)->update(['lft' => DB::raw("lft - {$width}")]);
-            DB::table('information_object')->where('rgt', '>', $io->rgt)->update(['rgt' => DB::raw("rgt - {$width}")]);
-        });
+        // Audit H-11: the one canonical delete - a single transaction, note ids
+        // read before notes go (so note_i18n is cleared), events, relations,
+        // status, slug, i18n, closure and the nested-set gap. A failure anywhere
+        // rolls all of it back and throws, so no success or webhook follows.
+        \AhgInformationObjectManage\Services\InformationObjectService::delete((int) $id);
 
         $this->webhooks->trigger('item.deleted', 'informationobject', $id, ['slug' => $slug]);
 

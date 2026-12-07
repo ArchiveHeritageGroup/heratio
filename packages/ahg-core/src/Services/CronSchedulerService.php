@@ -36,6 +36,12 @@ use Illuminate\Support\Facades\Schema;
 
 class CronSchedulerService
 {
+    /**
+     * Audit H-22: shown in the cron admin for the ai-condition-scan row, which
+     * is seeded disabled and disabled on existing installs by migration.
+     */
+    public const AI_CONDITION_SCAN_UNAVAILABLE = 'Not available: no AI gateway route for condition assessment exists yet (#1268). The command does no work and exits with code 2. Leave disabled until the route and service are built.';
+
     protected string $table = 'cron_schedule';
 
     public function __construct(protected ?CronRunTrackerService $tracker = null)
@@ -621,7 +627,7 @@ class CronSchedulerService
                 ['slug' => 'ai-sync-entity-cache', 'name' => 'AI Entity Cache Sync', 'description' => 'Refresh the AI entity resolution cache from authority records.', 'artisan_command' => 'ahg:ai-sync-entity-cache', 'cron_expression' => '0 5 * * *', 'duration_hint' => 'medium', 'log_file' => 'logs/ai-entity-cache.log'],
                 ['slug' => 'ai-ner-score', 'name' => 'AI NER Evidence Scoring', 'description' => 'Score extracted names that have no confidence from catalogue evidence (authority matches, earlier reviews, name shape), so the review queue shows likely mistakes first. Rules only, no AI call.', 'artisan_command' => 'ahg:ai-ner-score', 'cron_expression' => '30 5 * * *', 'duration_hint' => 'short', 'log_file' => 'logs/ai-ner-score.log'],
                 ['slug' => 'ai-risk-monitor', 'name' => 'AI Risk Monitor', 'description' => 'Weekly post-market digest of open AI incidents and overdue risk reviews, sent to the notification bell. Skipped when nothing needs attention or the notification spool is missing.', 'artisan_command' => 'ai-compliance:risk-monitor --quiet-empty', 'cron_expression' => '0 7 * * 1', 'duration_hint' => 'short', 'log_file' => 'logs/ai-risk-monitor.log'],
-                ['slug' => 'ai-condition-scan', 'name' => 'AI Condition Scan', 'description' => 'Run AI-powered condition assessments on queued digital objects.', 'artisan_command' => 'ahg:ai-condition-scan --limit=100', 'cron_expression' => '0 3 * * *', 'duration_hint' => 'long', 'log_file' => 'logs/ai-condition.log'],
+                ['slug' => 'ai-condition-scan', 'name' => 'AI Condition Scan', 'description' => self::AI_CONDITION_SCAN_UNAVAILABLE, 'artisan_command' => 'ahg:ai-condition-scan --limit=100', 'cron_expression' => '0 3 * * *', 'duration_hint' => 'long', 'is_enabled' => false, 'log_file' => 'logs/ai-condition.log'],
                 ['slug' => 'ai-condition-status', 'name' => 'AI Condition Status', 'description' => 'Check status of pending AI condition assessment jobs.', 'artisan_command' => 'ahg:ai-condition-status', 'cron_expression' => '*/5 * * * *', 'duration_hint' => 'short', 'log_file' => 'logs/ai-condition-status.log'],
                 ['slug' => 'ai-summarize', 'name' => 'AI Summarize', 'description' => 'Generate AI summaries for records with empty scope and content fields.', 'artisan_command' => 'ahg:ai-summarize --all-empty --field=scope_and_content', 'cron_expression' => '0 2 * * 0', 'duration_hint' => 'long', 'log_file' => 'logs/ai-summarize.log'],
                 ['slug' => 'llm-health', 'name' => 'LLM Health Check', 'description' => 'Verify LLM provider connectivity and model availability.', 'artisan_command' => 'ahg:llm-health', 'cron_expression' => '*/5 * * * *', 'duration_hint' => 'short', 'log_file' => 'logs/llm-health.log'],

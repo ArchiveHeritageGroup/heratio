@@ -234,6 +234,15 @@ class FederationClient
                 $results[$id] = $this->result('error', null, 'blocked by SSRF guard', false, 0, 0);
                 continue;
             }
+            // H-16: the URL actually fetched is validated too (it can differ
+            // from the base, e.g. a key URL the peer advertises) and the
+            // connection is pinned to the IPs that were checked.
+            try {
+                $spec['pin'] = app(\AhgCore\Services\SsrfGuard::class)->curlOptions((string) $spec['url']);
+            } catch (\Throwable $e) {
+                $results[$id] = $this->result('error', null, 'blocked by SSRF guard', false, 0, 0);
+                continue;
+            }
 
             $toFetch[$id] = $spec;
             // Arm the rate-limit window now so concurrent walks cooperate.
@@ -259,7 +268,7 @@ class FederationClient
         foreach ($toFetch as $id => $spec) {
             $capturedHeaders[$id] = [];
             $handle = curl_init((string) $spec['url']);
-            curl_setopt_array($handle, [
+            curl_setopt_array($handle, $spec['pin'] + [
                 CURLOPT_RETURNTRANSFER    => true,
                 CURLOPT_TIMEOUT_MS        => $this->timeoutMs,
                 CURLOPT_CONNECTTIMEOUT_MS => min($this->connectTimeoutMs, $this->timeoutMs),

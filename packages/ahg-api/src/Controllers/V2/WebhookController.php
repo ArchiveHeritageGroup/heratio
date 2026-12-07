@@ -42,6 +42,10 @@ class WebhookController extends BaseApiController
     public function store(Request $request): JsonResponse
     {
         $userId = $this->apiUserId($request);
+        // Audit H-09: webhooks are an outbound data channel; staff only for now.
+        if (! $this->isStaff($request)) {
+            return $this->error('Forbidden', 'Only administrators and editors may create webhooks.', 403);
+        }
         $validEvents = $this->webhookService->getValidEvents();
         $validTypes = $this->webhookService->getValidEntityTypes();
 
@@ -106,6 +110,9 @@ class WebhookController extends BaseApiController
      */
     public function update(int $id, Request $request): JsonResponse
     {
+        if (! $this->isStaff($request)) {
+            return $this->error('Forbidden', 'Only administrators and editors may change webhooks.', 403);
+        }
         $webhook = DB::table('ahg_webhook')
             ->where('id', $id)
             ->where('user_id', $this->apiUserId($request))

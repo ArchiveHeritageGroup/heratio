@@ -91,12 +91,13 @@ In **Admin > AHG Settings > SharePoint Integration**:
   }
   ```
 
-Then go to **SharePoint admin** (`/sharepoint/tenants`) and create a tenant row:
+Then create the tenant row on the server. Adding, editing and testing tenants is **not available in the browser**: the **SharePoint admin** tenants page (`/sharepoint/tenants`) lists tenants but has no edit form. Use:
 
-- Friendly name (e.g., "AHG Production")
-- Tenant ID (from step 1.2)
-- Client ID (from step 1.2)
-- Client secret (from step 1.3) - encrypted on save; the field shows blank on next view.
+```bash
+php artisan sharepoint:tenant-add --name="AHG Production" --tenant-id=<tenant ID from step 1.2> --client-id=<client ID from step 1.2>
+```
+
+It asks for the client secret (from step 1.3) and stores it encrypted.
 
 Verify it works:
 
@@ -108,15 +109,19 @@ Expected output: `Connection OK` plus a list of up to 5 SharePoint sites the app
 
 ### 4. Register drives for ingest
 
-At `/sharepoint/drives`:
+Browsing sites and libraries from `/sharepoint/drives` is **not available in the browser**. Register each library on the server:
 
-1. Pick a SharePoint site (autocomplete browses sites the app has access to).
-2. Pick a document library (drive) within that site.
-3. Set the drive's **sector** (archive / museum / library / gallery / dam) and **default repository / parent description**.
-4. Optionally set the **auto-ingest label allowlist**: a JSON array of compliance tag names, e.g. `["Archive-Permanent", "Records-Manage"]`. When empty/null, Mode B is OFF for this drive (Mode A - manual push - still works). Items whose `_ComplianceTag` is NOT in the list are silently skipped, even if they otherwise qualify.
-5. Toggle **ingest_enabled**.
+```bash
+php artisan sharepoint:drive-add <tenant id> https://contoso.sharepoint.com/sites/demo Documents --parent=<record id>
+```
 
-Edit the per-drive **column mapping** at `/sharepoint/drives/<id>/mapping`. Map source SharePoint columns (e.g. `Title`, `Author`, `fields._ComplianceTag`) to Heratio target fields (e.g. `title`, `creators`, `_compliance_tag`). Supported transforms: `date_iso`, `html_strip`, `lowercase`, `uppercase`. The `fields.` prefix tells the mapper to read from the listItem fields object rather than the driveItem itself.
+Then, for each drive:
+
+1. Set the drive's **sector** (archive / museum / library / gallery / dam) and **default repository / parent description**.
+2. Optionally set the **auto-ingest label allowlist**: a JSON array of compliance tag names, e.g. `["Archive-Permanent", "Records-Manage"]`. When empty/null, Mode B is OFF for this drive (Mode A - manual push - still works). Items whose `_ComplianceTag` is NOT in the list are silently skipped, even if they otherwise qualify.
+3. Toggle **ingest_enabled**.
+
+Edit the per-drive **column mapping** on the **Mappings** page (`/sharepoint/mappings`, choose the drive; the old `/sharepoint/drives/<id>/mapping` address now opens that page). Map source SharePoint columns (e.g. `Title`, `Author`, `fields._ComplianceTag`) to Heratio target fields (e.g. `title`, `creators`, `_compliance_tag`). Supported transforms: `date_iso`, `html_strip`, `lowercase`, `uppercase`. The `fields.` prefix tells the mapper to read from the listItem fields object rather than the driveItem itself.
 
 ### 5. Mode A - install the SPFx package
 

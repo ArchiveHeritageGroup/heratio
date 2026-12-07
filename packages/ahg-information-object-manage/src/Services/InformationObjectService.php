@@ -807,7 +807,10 @@ class InformationObjectService
             if (!empty($noteIds)) {
                 DB::table('note_i18n')->whereIn('id', $noteIds)->delete();
                 DB::table('note')->whereIn('id', $noteIds)->delete();
-                DB::table('object')->whereIn('id', $noteIds)->delete();
+                // note.id is its own AUTO_INCREMENT on some write paths, so a
+                // note id can equal an unrelated object's id: only remove the
+                // object rows that really are notes (audit H-11).
+                DB::table('object')->whereIn('id', $noteIds)->where('class_name', 'QubitNote')->delete();
             }
 
             // Delete term relations (access points)
@@ -883,14 +886,17 @@ class InformationObjectService
                     ->delete();
             }
 
-            // Close the gap in the nested set
-            DB::table('information_object')
-                ->where('lft', '>', $record->rgt)
-                ->decrement('lft', $width);
+            // Close the gap in the nested set - only when the record had one
+            // (a row with no lft/rgt left no gap, and "> NULL" throws).
+            if ($record->lft !== null && $record->rgt !== null) {
+                DB::table('information_object')
+                    ->where('lft', '>', $record->rgt)
+                    ->decrement('lft', $width);
 
-            DB::table('information_object')
-                ->where('rgt', '>', $record->rgt)
-                ->decrement('rgt', $width);
+                DB::table('information_object')
+                    ->where('rgt', '>', $record->rgt)
+                    ->decrement('rgt', $width);
+            }
         });
     }
 

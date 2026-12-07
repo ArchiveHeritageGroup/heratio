@@ -191,7 +191,7 @@ class ResearchSourceFetchService
         $current = $url;
 
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
-            $this->ssrf->assertSafeUrl($current);
+            $pinned = $this->ssrf->curlOptions($current); // H-16: validated + pinned
 
             $fh = @fopen($sink, 'wb');
             if ($fh === false) {
@@ -202,7 +202,7 @@ class ResearchSourceFetchService
             $contentType = '';
             $overSize = false;
 
-            curl_setopt_array($ch, [
+            curl_setopt_array($ch, $pinned + [
                 CURLOPT_FOLLOWLOCATION => false,   // handled here, with re-validation
                 CURLOPT_TIMEOUT        => self::TIMEOUT_SECONDS,
                 CURLOPT_CONNECTTIMEOUT => 10,
