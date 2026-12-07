@@ -73,9 +73,14 @@ rm ./heratio.env
 generated finding aids, and the install's signing key in `storage/private/keys`)
 live on their own `heratio-private` volume at `storage/private`, so a rebuild
 keeps them. Before 1.172.7 the signing key sat inside the container, so each
-rebuild made a new one. Since 1.172.9 the first start moves a key left in
-`storage/keys` onto the private volume (keeping its key id) or makes a new one,
-and from then on it stays. Signing keys are no longer copied into the image. Old public keys stay in the database, so older receipts still check. It is not the uploads volume, which
+rebuild made a new one. Since 1.172.9 signing keys are no longer copied into
+the image, and the first start makes a key on the private volume if none is
+there; from then on it stays. Old public keys stay in the database, so older
+receipts still check. To keep your current key id when rebuilding from an older
+version, copy the key pair out of the running container onto the private volume
+first: `docker compose exec heratio sh -c 'mkdir -p storage/private/keys && cp -p
+storage/keys/inference-signing.* storage/private/keys/ && chown -R www-data
+storage/private/keys'`, then rebuild. It is not the uploads volume, which
 the web server serves. A stack made before this volume existed kept those files
 inside the container, and recreating it loses them. Copy them out first, then
 back in once the new container is up:

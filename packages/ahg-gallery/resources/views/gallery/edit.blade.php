@@ -5,22 +5,14 @@
 
 @section('sidebar')
 <div class="sidebar-content">
-  <section id="template-selector" class="sidebar-section">
-    <h4>{{ __('Artwork Template') }}</h4>
-    @php $__tpl = old('template', $artwork->template ?? 'painting'); @endphp
-    <div class="template-list">
-      <a href="javascript:void(0)" data-template="painting" class="template-option {{ $__tpl === 'painting' ? 'active' : '' }}"><i class="fas fa-palette"></i> <span>{{ __('Painting') }}</span></a>
-      <a href="javascript:void(0)" data-template="sculpture" class="template-option {{ $__tpl === 'sculpture' ? 'active' : '' }}"><i class="fas fa-monument"></i> <span>{{ __('Sculpture') }}</span></a>
-      <a href="javascript:void(0)" data-template="photograph" class="template-option {{ $__tpl === 'photograph' ? 'active' : '' }}"><i class="fas fa-camera"></i> <span>{{ __('Photograph') }}</span></a>
-      <a href="javascript:void(0)" data-template="print" class="template-option {{ $__tpl === 'print' ? 'active' : '' }}"><i class="fas fa-print"></i> <span>{{ __('Print') }}</span></a>
-      <a href="javascript:void(0)" data-template="mixed_media" class="template-option {{ $__tpl === 'mixed_media' ? 'active' : '' }}"><i class="fas fa-layer-group"></i> <span>{{ __('Mixed Media') }}</span></a>
-    </div>
-  </section>
+  @include('ahg-core::components.cco-template.selector', ['heading' => __('Artwork Template')])
   <section id="completeness-meter" class="sidebar-section">
     <h4>{{ __('Record Completeness') }}</h4>
     <div class="progress-container">
-      <div class="progress"><div class="progress-bar bg-danger" id="completeness-bar" style="width: 0%"></div></div>
-      <span class="completeness-value" id="completeness-value">0%</span>
+      @php $__pct = (int) ($ccoCompleteness ?? 0); @endphp
+      <div class="progress"><div class="progress-bar {{ $__pct >= 80 ? 'bg-success' : ($__pct >= 50 ? 'bg-warning' : 'bg-danger') }}" id="completeness-bar" style="width: {{ $__pct }}%"
+           role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $__pct }}" aria-label="{{ __('Record Completeness') }}"></div></div>
+      <span class="completeness-value" id="completeness-value">{{ $__pct }}%</span>
     </div>
     <p class="help-text">{{ __('Fill all required and recommended fields for complete cataloguing.') }}</p>
   </section>
@@ -44,7 +36,7 @@
 @section('content')
   <h1 class="multiline">
     {{ __('Gallery Cataloguing') }}
-    <span class="sub">{{ __('Artwork') }}</span>
+    <span class="sub">{{ __('Artwork') }} - <span id="cco-template-name">{{ $ccoTemplates[$ccoTemplateId]['label'] ?? '' }}</span> {{ __('template') }}</span>
   </h1>
 
   @if(session('error'))
@@ -59,11 +51,10 @@
           <li>{{ $error }}</li>
         @endforeach
       </ul>
-      <p class="mt-2">
-        <button type="submit" name="saveAnyway" value="1" form="editForm" class="btn btn-sm atom-btn-outline-warning">{{ __('Save anyway') }}</button>
-      </p>
     </div>
   @endif
+
+  @include('ahg-core::components.cco-template.errors', ['formId' => 'editForm'])
 
   <form method="POST" id="editForm" class="gallery-cataloguing-form" autocomplete="off"
         action="{{ $isNew ? route('gallery.store') : route('gallery.update', $artwork->slug) }}">
@@ -73,7 +64,7 @@
     @endif
 
     {{-- Hidden metadata fields (match AtoM: template, parent, id, saveAnyway, switch_template) --}}
-    <input type="hidden" name="template" value="{{ old('template', $artwork->template ?? 'painting') }}">
+    <input type="hidden" name="template" value="{{ $ccoTemplateId }}">
     @if(request('parent'))
       <input type="hidden" name="parent" value="{{ request('parent') }}">
     @endif
@@ -267,7 +258,7 @@
               </div>
               <div class="field-help" id="help-title_type" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('The source or nature of the title. (CCO 3.1.1)') }}</p>
+                  <p class="help-text">{{ __('Where the title comes from, so readers know whether it is the original. Examples: \'artist\'s title\', \'inscribed title\', \'exhibition title\', \'descriptive title given by cataloguer\', \'former title\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -378,16 +369,18 @@
                 </button>
               </div>
               <div class="field-input">
-                <select class="form-select" id="creator" name="creator">
-                  <option value="">{{ __('-- Select --') }}</option>
-                  @foreach($creators ?? [] as $c)
-                    <option value="{{ $c->id ?? $c }}" @selected(old('creator', $artwork->creator ?? '') == ($c->id ?? $c))>{{ $c->name ?? $c }}</option>
-                  @endforeach
-                </select>
+                @include('ahg-core::components.autocomplete', [
+                    'name' => 'creator',
+                    'label' => '',
+                    'route' => 'actor.autocomplete',
+                    'value' => old('creator', $artwork->creator ?? ''),
+                    'displayValue' => $ccoCreatorName ?? '',
+                    'placeholder' => 'Type to search authority records...',
+                ])
               </div>
               <div class="field-help" id="help-creator" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Link to authority record. (CCO 4.1)') }}</p>
+                  <p class="help-text">{{ __('Pick the artist\'s authority record so all their works are linked, even if the display name differs. Type part of the name and choose from the list. Leave empty if the maker is unknown.') }}</p>
                 </div>
               </div>
             </div>
@@ -1145,7 +1138,7 @@
               </div>
               <div class="field-help" id="help-marks" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Collector\'s marks, labels, stamps. (CCO 9.3)') }}</p>
+                  <p class="help-text">{{ __('Marks and labels on the object that are not the maker\'s signature: collector\'s or dealer\'s stamps, exhibition labels, maker\'s or assay marks, inventory numbers from earlier owners. Say what each says and where it is. Examples: \'Hallmarks for London 1897 under the base\', \'Exhibition label, South African National Gallery 1952, on the back of the frame\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -1484,7 +1477,7 @@
               </div>
               <div class="field-help" id="help-credit_line" style="display: none;">
                 <div class="help-content">
-                  <p class="help-text">{{ __('Credit line for display. (CCO 13.3)') }}</p>
+                  <p class="help-text">{{ __('The acknowledgement to print on labels and in publications, usually how the object was acquired. Examples: \'Gift of the Smith family, 1998\', \'Purchased with funds from the Friends of the Museum\', \'On long-term loan from a private collection\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -1552,6 +1545,29 @@
               <div class="field-help" id="help-relationship_type" style="display: none;">
                 <div class="help-content">
                   <p class="help-text">{{ __('Type of relationship to related work. (CCO 14.2)') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- exhibition_history: optional (gallery templates) --}}
+            <div class="cco-field level-optional" data-field="exhibition_history">
+              <div class="field-header">
+                <label for="exhibition_history">
+                  {{ __('Exhibition history') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                </span>
+                <button type="button" class="btn-help" data-field="exhibition_history" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="exhibition_history" name="exhibition_history" rows="3">{{ old('exhibition_history', $artwork->exhibition_history ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-exhibition_history" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Exhibitions the work has been shown in, one per line, with venue, city and dates, and the catalogue number if there is one. Example: \'Gerard Sekoto: Song for Sharpeville, Johannesburg Art Gallery, 2013-2014, cat. 42\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -1838,39 +1854,11 @@
   </form>
 
 @push('js')
+@include('ahg-core::components.cco-template.script', ['formId' => 'editForm'])
 <script>
 (function() {
   'use strict';
   document.addEventListener('DOMContentLoaded', function() {
-    updateCompleteness();
-    var form = document.getElementById('editForm');
-    if (form) {
-      form.addEventListener('input', function() { setTimeout(updateCompleteness, 100); });
-      form.addEventListener('change', function() { setTimeout(updateCompleteness, 100); });
-    }
-
-    // Template switching. Purely client-side: set the active pill + the
-    // hidden `template` field. #1458 - the old code submitted the form to
-    // reload with the new template, but no server code reads switch_template
-    // and no fields are template-conditional, so the reload did nothing
-    // except revert the pill to the hardcoded default (Painting) and risk
-    // wiping half-entered input on validation. Toggling in place fixes the
-    // revert and preserves whatever the user has typed.
-    document.querySelectorAll('.template-option').forEach(function(opt) {
-      opt.addEventListener('click', function(e) {
-        e.preventDefault();
-        var tpl = this.getAttribute('data-template');
-        var form = document.getElementById('editForm');
-        if (!form) return;
-        // Update active class
-        document.querySelectorAll('.template-option').forEach(function(o) { o.classList.remove('active'); });
-        this.classList.add('active');
-        // Update hidden template field so the choice is submitted on save
-        var templateInput = form.querySelector('input[name="template"]');
-        if (templateInput) templateInput.value = tpl;
-      });
-    });
-
     // Help toggle buttons
     document.querySelectorAll('.btn-help').forEach(function(btn) {
       btn.addEventListener('click', function(e) {
@@ -1887,20 +1875,6 @@
       });
     });
   });
-  function updateCompleteness() {
-    var form = document.getElementById('editForm');
-    if (!form) return;
-    var fields = form.querySelectorAll('input[name]:not([type="hidden"]):not([type="submit"]), select[name], textarea[name]');
-    var total = fields.length, filled = 0;
-    fields.forEach(function(f) { if (f.value && f.value.trim() !== '') filled++; });
-    var pct = total > 0 ? Math.round((filled / total) * 100) : 0;
-    var bar = document.getElementById('completeness-bar');
-    var val = document.getElementById('completeness-value');
-    if (bar && val) {
-      bar.style.width = pct + '%'; val.textContent = pct + '%';
-      bar.className = 'progress-bar ' + (pct >= 80 ? 'bg-success' : pct >= 50 ? 'bg-warning' : 'bg-danger');
-    }
-  }
 })();
 </script>
 @endpush

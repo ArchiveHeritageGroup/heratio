@@ -313,6 +313,11 @@ fi
 # Make the signing key now rather than at the first signed AI call, so the
 # published public key matches the key on disk from the first start.
 artisan ai-compliance:install-key --no-interaction 2>&1 | tail -1 || true
+# A root "docker exec ... php artisan" can leave the key folder or files owned
+# by root, which the web server then cannot read. Hand them back every start.
+chown -R www-data:www-data "$KEYS_DIR" 2>/dev/null || true
+chmod 0750 "$KEYS_DIR" 2>/dev/null || true
+[ -f "$KEYS_DIR/inference-signing.sk" ] && chmod 0640 "$KEYS_DIR/inference-signing.sk"
 
 # ─── Laravel cache warming ───────────────────────────────────────────────────
 artisan config:cache  --no-interaction 2>/dev/null || true

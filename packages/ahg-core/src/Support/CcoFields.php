@@ -25,6 +25,8 @@
 
 namespace AhgCore\Support;
 
+use Illuminate\Support\Facades\Schema;
+
 /**
  * One list, used by both sector services - #1478.
  *
@@ -71,6 +73,40 @@ final class CcoFields
     ];
 
     /**
+     * Object Template fields added in 2026_12_07_200000 (museum and gallery
+     * forms collected them and had nowhere to keep them). TEXT columns.
+     */
+    public const TEMPLATE_FIELDS = [
+        'title_type',         // CCO 3.1.1 - cco_title_type dropdown code
+        'credit_line',        // CCO 13.3
+        'marks',              // CCO 9.3
+        'exhibition_history', // gallery
+    ];
+
+    private static ?array $presentTemplateFields = null;
+
+    /**
+     * Every CCO field written from the forms. The template fields count only
+     * once their migration has run, so code deployed ahead of the migration
+     * keeps reading and writing as before instead of failing on the columns.
+     * ponytail: memoised per process; after the migration a long-running
+     * worker picks the columns up on restart.
+     */
+    public static function fields(): array
+    {
+        if (self::$presentTemplateFields === null) {
+            try {
+                $cols = Schema::getColumnListing('museum_metadata');
+            } catch (\Throwable $e) {
+                $cols = [];
+            }
+            self::$presentTemplateFields = array_values(array_intersect(self::TEMPLATE_FIELDS, $cols));
+        }
+
+        return array_merge(self::ADDED, self::$presentTemplateFields);
+    }
+
+    /**
      * The added fields as a `column => value` array ready to merge into a
      * service's existing museum_metadata write. Absent keys become null, which
      * matches how the surrounding whitelists already behave.
@@ -78,7 +114,7 @@ final class CcoFields
     public static function values(array $data): array
     {
         $out = [];
-        foreach (self::ADDED as $field) {
+        foreach (self::fields() as $field) {
             $out[$field] = $data[$field] ?? null;
         }
 
@@ -94,16 +130,28 @@ final class CcoFields
     public static function rules(): array
     {
         $rules = [];
-        foreach (self::ADDED as $field) {
+        foreach (self::fields() as $field) {
             $rules[$field] = 'nullable|string|max:65535';
         }
 
         return $rules;
     }
 
+    /**
+     * Keep only the columns whose value was actually posted. An update built
+     * as `column => $data[column] ?? null` wrote null over every column the
+     * form does not show (values from a CSV import, another editor, an API
+     * call), on every web save. A shown input the user emptied is still
+     * posted (as '' or null), so it is still cleared.
+     */
+    public static function postedOnly(array $row, array $data): array
+    {
+        return array_intersect_key($row, $data);
+    }
+
     /** Qualified for a SELECT, e.g. `museum_metadata.iconography`. */
     public static function select(string $table = 'museum_metadata'): array
     {
-        return array_map(static fn ($f) => $table . '.' . $f, self::ADDED);
+        return array_map(static fn ($f) => $table . '.' . $f, self::fields());
     }
 }

@@ -132,6 +132,12 @@ final class KeyPair
     public static function loadOrCreate(string $secretPath, string $publicPath): array
     {
         clearstatcache(true, $secretPath);
+        $dir = dirname($secretPath);
+        // A folder this account cannot enter hides an existing key: file_exists()
+        // says no, and writing a new key would fail or replace the install's key.
+        if (is_dir($dir) && !is_executable($dir)) {
+            throw new RuntimeException("KeyPair: the key folder {$dir} exists but this account cannot read it; give it to the web server user");
+        }
         if (file_exists($secretPath)) {
             return [self::loadFrom($secretPath), false];
         }

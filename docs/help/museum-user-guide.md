@@ -48,10 +48,48 @@ All routes are under the `/museum` prefix. Browse is public; create, edit, delet
 
 ### Create, edit, and delete
 
-- Create: `/museum/add`. Title is required; work type, identifier, and the date fields are validated when present. If you leave the identifier blank and a museum sector identifier mask is enabled, one is generated automatically.
+- Create: `/museum/add`. Title is required; work type, identifier, and the date fields are validated when present. The chosen object template adds its own required fields (see Object templates below). If you leave the identifier blank and a museum sector identifier mask is enabled, one is generated automatically.
 - Edit: `/museum/{slug}/edit`.
 - Display standard (Administration area): the list offers the description standards (Museum (CCO), ISAD(G), Dublin Core and so on). A new object starts on Museum (CCO), and so does an older object that has none set yet. Your choice is saved with the object. Tick "Make this selection the new default for existing children" to give every object below it the same standard.
 - Delete: posts to `/museum/{slug}/delete`. Deletion removes the object and its descendants and repairs the nested-set tree.
+
+### Object templates
+
+The **Object Template** list in the sidebar of the add and edit form tells Heratio what kind of object you are cataloguing, so the form asks for the right things. There are fourteen templates. Each one marks every field as required, recommended, optional or not shown.
+
+Painting is the starting point. Its required fields are work type, object number, title, title type, creator (display, authority and role), date (display), dimensions (display), medium (display), support and repository. The other templates change a few of those:
+
+- **Painting**: the base set. The state and edition fields are not shown.
+- **Sculpture**: depth becomes required and weight recommended; support is not shown.
+- **Photograph**: support is only recommended, and edition number and size are shown.
+- **Print**: edition number and edition size become required; state and impression quality are recommended.
+- **Drawing**: the same as Painting.
+- **Textile**: culture becomes required; the creator authority link is only recommended, since many textiles have no named maker.
+- **Ceramic**: depth is required, culture recommended; support is not shown.
+- **Furniture**: depth is required and marks recommended; signature is optional and support not shown.
+- **Decorative Art**: depth and marks are recommended; support is not shown.
+- **Archival Object**: subject (display) becomes required; the creator link and role are optional and style is not shown.
+- **Book/Manuscript**: components/parts becomes recommended.
+- **Numismatic**: weight and inscriptions become required; depth and support are not shown.
+- **Natural Specimen**: all creator fields, attribution, style and signature are hidden; place of creation (where it was collected) and date become required.
+- **Generic Object**: the same as Painting, for anything that fits nowhere else. New records start on this one.
+
+When you choose a template, the form changes straight away, without reloading. Fields the template does not use disappear, and a section with nothing left to show disappears with them. Anything you had already typed into a hidden field is kept and still saved. Each field carries a written label: **Required** or **Recommended** (optional fields say **Optional**), and required fields also have an asterisk next to the name, so the level never depends on colour alone. Screen readers announce required fields as required.
+
+The **Record Completeness** bar shows how many of the template's visible fields are filled in, as a percentage. It updates as you type.
+
+When you save, Heratio checks the template's required fields. If any are empty it does not save, but returns you to the form with a list of the missing fields, those fields marked, and a list of empty recommended fields. You can fill them in, pick a template that suits the object better, or press **Save anyway** to save the record as it is. The template you chose is saved with the record and selected again the next time you edit it.
+
+Every field a template marks as required is checked, including these four, which are worth knowing about:
+
+- **Creator (authority)**: type part of the maker's name and pick their authority record from the list. Heratio links the object to that person or organisation in the same way an archival description links its creators, so the object appears with their other works. Clear the box to remove the link. If the record already has a creation date entered in the archival description editor, the date is kept.
+- **Title type**: what kind of title you gave, for example 'Repository (assigned by institution)' or 'Creator (given by artist)'. The choices come from the Dropdown Manager list "CCO title type".
+- **Credit line**: the wording you print on labels and in publications to acknowledge how the object came to you. Example: 'Gift of the Sekoto family, 2004'.
+- **Marks and labels**: stamps, labels and marks that are not the maker's signature, such as a dealer's stamp on the back of a canvas or hallmarks under a silver bowl, with what each says and where it is.
+
+All four appear on the object's page: title type under Title, the creator as a link under Creator, marks under Inscriptions and the credit line under Provenance / Location.
+
+The work type qualifier, impression quality and related-work relationship lists on the museum form are the museum's own lists in the Dropdown Manager ("Museum work type qualifier", "Museum print impression quality", "Museum related work relationship"). They start with the same values as the gallery lists, and changing one does not change the other.
 
 ### Reports and dashboards
 

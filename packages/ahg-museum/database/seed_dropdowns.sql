@@ -44,3 +44,25 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('physical_access_status', 'Physical access status', 'vendor', 'restricted', 'Restricted', 30, 0, 1, NULL, NOW(), NOW()),
   ('physical_access_status', 'Physical access status', 'vendor', 'offsite', 'Offsite', 40, 0, 1, NULL, NOW(), NOW()),
   ('physical_access_status', 'Physical access status', 'vendor', 'missing', 'Missing', 50, 0, 1, NULL, NOW(), NOW());
+
+-- Museum form's own lists for Object Template fields (work type qualifier, CCO 2.1.1;
+-- impression quality, CCO 10.4; related work relationship, CCO 14). Same starting
+-- values as the gallery lists; each sector's list is then edited on its own.
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('museum_work_type_qualifier', 'Museum work type qualifier', 'forms_metadata', 'possibly', 'Possibly', 10, 0, 1, NULL, NOW(), NOW()),
+  ('museum_work_type_qualifier', 'Museum work type qualifier', 'forms_metadata', 'probably', 'Probably', 20, 0, 1, NULL, NOW(), NOW()),
+  ('museum_work_type_qualifier', 'Museum work type qualifier', 'forms_metadata', 'formerly classified as', 'Formerly classified as', 30, 0, 1, NULL, NOW(), NOW()),
+  ('museum_impression_quality', 'Museum print impression quality', 'forms_metadata', 'excellent', 'Excellent', 10, 0, 1, NULL, NOW(), NOW()),
+  ('museum_impression_quality', 'Museum print impression quality', 'forms_metadata', 'very_good', 'Very good', 20, 0, 1, NULL, NOW(), NOW()),
+  ('museum_impression_quality', 'Museum print impression quality', 'forms_metadata', 'good', 'Good', 30, 0, 1, NULL, NOW(), NOW()),
+  ('museum_impression_quality', 'Museum print impression quality', 'forms_metadata', 'fair', 'Fair', 40, 0, 1, NULL, NOW(), NOW()),
+  ('museum_impression_quality', 'Museum print impression quality', 'forms_metadata', 'poor', 'Poor', 50, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'study_for', 'Study for', 10, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'copy_of', 'Copy of', 20, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'copy_after', 'Copy after', 30, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'pendant_to', 'Pendant to', 40, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'part_of', 'Part of (series)', 50, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'variant_of', 'Variant of', 60, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'model_for', 'Model for', 70, 0, 1, NULL, NOW(), NOW()),
+  ('museum_relationship_type', 'Museum related work relationship', 'forms_metadata', 'related_to', 'Related to', 80, 0, 1, NULL, NOW(), NOW());

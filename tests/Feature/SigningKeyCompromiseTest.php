@@ -104,6 +104,34 @@ class SigningKeyCompromiseTest extends TestCase
         }
     }
 
+    public function test_a_key_folder_this_account_cannot_enter_raises_and_writes_nothing(): void
+    {
+        $dir = sys_get_temp_dir().'/sk-closed-'.getmypid();
+        $sk = $dir.'/inference-signing.sk';
+        $pk = $dir.'/inference-signing.pk';
+        try {
+            KeyPair::generate()->saveTo($sk, $pk);
+            $before = file_get_contents($sk);
+            chmod($dir, 0600);
+            if (is_executable($dir)) {
+                $this->markTestSkipped('running as a user who can enter any folder');
+            }
+            try {
+                KeyPair::loadOrCreate($sk, $pk);
+                $this->fail('a closed key folder must raise, not write a new key');
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString('cannot read it', $e->getMessage());
+            }
+            chmod($dir, 0700);
+            $this->assertSame($before, file_get_contents($sk), 'the key file is unchanged');
+        } finally {
+            @chmod($dir, 0700);
+            @unlink($sk);
+            @unlink($pk);
+            @rmdir($dir);
+        }
+    }
+
     public function test_the_published_key_file_is_replaced_even_without_a_registry_row(): void
     {
         $this->assertContains('127596d1e0e37e7f', KeyResolver::KNOWN_COMPROMISED);

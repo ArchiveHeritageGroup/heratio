@@ -573,11 +573,18 @@
         <div>{{ $museum->alternate_title }}</div>
       </div>
     @endif
+
+    @if($museum->title_type_label ?? null)
+      <div class="field text-break row g-0">
+        <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Title type') }}</h3>
+        <div>{{ $museum->title_type_label }}</div>
+      </div>
+    @endif
     </div>
   </section>
 
   {{-- ===== Creator ===== --}}
-  @if($museum->creator_identity || $museum->creator_role || $museum->creator_extent || $museum->creator_qualifier || $museum->creator_attribution)
+  @if(!empty($museum->creator_actor) || $museum->creator_identity || $museum->creator_role || $museum->creator_extent || $museum->creator_qualifier || $museum->creator_attribution)
     <section id="creatorArea" class="border-bottom">
       <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
         <a class="text-decoration-none text-white" href="#creator-collapse">
@@ -590,6 +597,19 @@
         @endauth
       </h2>
       <div id="creator-collapse">
+
+      @if(!empty($museum->creator_actor))
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Creator (authority)') }}</h3>
+          <div>
+            @if(!empty($museum->creator_actor['slug']))
+              <a href="{{ url('/actor/' . $museum->creator_actor['slug']) }}">{{ $museum->creator_actor['name'] }}</a>
+            @else
+              {{ $museum->creator_actor['name'] }}
+            @endif
+          </div>
+        </div>
+      @endif
 
       @if($museum->creator_identity)
         <div class="field text-break row g-0">
@@ -1019,7 +1039,7 @@
   @endif
 
   {{-- ===== Inscriptions ===== --}}
-  @if($museum->inscription || $museum->inscriptions || $museum->inscription_transcription || $museum->inscription_type || $museum->inscription_location || $museum->mark_type || $museum->mark_description)
+  @if($museum->inscription || $museum->inscriptions || $museum->inscription_transcription || $museum->inscription_type || $museum->inscription_location || $museum->mark_type || $museum->mark_description || ($museum->marks ?? null))
     <section id="inscriptionsArea" class="border-bottom">
       <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
         <a class="text-decoration-none text-white" href="#inscriptions-collapse">
@@ -1100,6 +1120,13 @@
         <div class="field text-break row g-0">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Mark location') }}</h3>
           <div>{{ $museum->mark_location }}</div>
+        </div>
+      @endif
+
+      @if($museum->marks ?? null)
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Marks and labels') }}</h3>
+          <div>{!! nl2br(e($museum->marks)) !!}</div>
         </div>
       @endif
       </div>
@@ -1188,7 +1215,7 @@
   @endif
 
   {{-- ===== Provenance / Location ===== --}}
-  @if($museum->provenance || $museum->provenance_text || $museum->ownership_history || $museum->current_location || $museum->legal_status || $museum->rights_type || $museum->rights_holder || $repository)
+  @if($museum->provenance || $museum->provenance_text || $museum->ownership_history || $museum->current_location || $museum->legal_status || $museum->rights_type || $museum->rights_holder || ($museum->credit_line ?? null) || $repository)
     <section id="provenanceLocationArea" class="border-bottom">
       <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
         <a class="text-decoration-none text-white" href="#provenanceLocation-collapse">
@@ -1293,6 +1320,12 @@
         </div>
       @endif
 
+      @if($museum->credit_line ?? null)
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Credit line') }}</h3>
+          <div>{{ $museum->credit_line }}</div>
+        </div>
+      @endif
       @if($repository)
         <div class="field text-break row g-0">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Repository') }}</h3>

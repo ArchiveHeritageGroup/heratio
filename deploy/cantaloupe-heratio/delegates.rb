@@ -17,9 +17,10 @@ class CustomDelegate
   INSTANCES = {
     'heratio.org' => {
       base: '/mnt/nas/heratio/',
-      # ponytail: archive/ stays only until the cut-over swaps uploads/r for
-      # Heratio's copy; remove it then.
-      roots: ['/mnt/nas/heratio/uploads/', '/mnt/nas/heratio/archive/'],
+      # uploads/r is a link to heratio-r/ since the 7 Dec 2026 cut-over, and
+      # paths are checked after following links, so heratio-r/ must be listed.
+      # PSIS's archive/ is no longer served for heratio.org.
+      roots: ['/mnt/nas/heratio/uploads/', '/mnt/nas/heratio/heratio-r/'],
       check: 'https://127.0.0.1/privacy/iiif-check'
     },
     'atom.theahg.co.za' => {

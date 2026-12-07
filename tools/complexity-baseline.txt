@@ -43,7 +43,7 @@ packages/ahg-exhibition/src/Services/GenerativeExhibitionService.php	561	151
 packages/ahg-extended-rights/src/Services/ExtendedRightsService.php	1704	339
 packages/ahg-federation/src/Services/FederatedSearchService.php	822	157
 packages/ahg-ftp-upload/src/Services/FtpService.php	911	177
-packages/ahg-gallery/src/Services/GalleryService.php	1020	226
+packages/ahg-gallery/src/Services/GalleryService.php	989	168
 packages/ahg-harris-matrix/src/Services/HarrisMatrixService.php	846	167
 packages/ahg-icip/src/Services/LocalContextsHubService.php	752	177
 packages/ahg-iiif-collection/src/Services/IiifCollectionService.php	1554	250
@@ -62,7 +62,7 @@ packages/ahg-library/src/Services/LibraryService.php	1116	195
 packages/ahg-marketplace/src/Controllers/MarketplaceSellerController.php	1286	231
 packages/ahg-metadata-extraction/src/Services/MetadataExtractionService.php	1678	375
 packages/ahg-museum/src/Controllers/MuseumController.php	1033	161
-packages/ahg-museum/src/Services/MuseumService.php	1309	343
+packages/ahg-museum/src/Services/MuseumService.php	1131	148
 packages/ahg-naz/src/Controllers/NazController.php	1250	145
 packages/ahg-oai/src/Controllers/OaiPmhController.php	1577	251
 packages/ahg-portable-export/src/Console/Commands/BundleWorkerCommand.php	1363	161

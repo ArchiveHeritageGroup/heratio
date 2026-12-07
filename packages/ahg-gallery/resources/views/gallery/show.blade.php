@@ -218,7 +218,7 @@
   @endif
 
   {{-- Object/Work section --}}
-  @if($artwork->work_type || $artwork->classification || $artwork->identifier)
+  @if($artwork->work_type || $artwork->classification || $artwork->identifier || ($artwork->title_type_label ?? null))
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Object/Work') }}</div></h2>
       <div class="field-list">
@@ -238,6 +238,12 @@
           <div class="field text-break row g-0">
             <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Identifier') }}</h3>
             <div class="col-9 p-2">{{ $artwork->identifier }}</div>
+          </div>
+        @endif
+        @if($artwork->title_type_label ?? null)
+          <div class="field text-break row g-0">
+            <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Title type') }}</h3>
+            <div class="col-9 p-2">{{ $artwork->title_type_label }}</div>
           </div>
         @endif
       </div>
@@ -386,7 +392,7 @@
   @endif
 
   {{-- Inscriptions section --}}
-  @if($artwork->inscription || $artwork->mark_description)
+  @if($artwork->inscription || $artwork->mark_description || ($artwork->marks ?? null))
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Inscriptions') }}</div></h2>
       <div class="field-list">
@@ -400,6 +406,12 @@
           <div class="field text-break row g-0">
             <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Marks') }}</h3>
             <div class="col-9 p-2">{!! nl2br(e($artwork->mark_description)) !!}</div>
+          </div>
+        @endif
+        @if($artwork->marks ?? null)
+          <div class="field text-break row g-0">
+            <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Marks and labels') }}</h3>
+            <div class="col-9 p-2">{!! nl2br(e($artwork->marks)) !!}</div>
           </div>
         @endif
       </div>
@@ -428,7 +440,7 @@
   @endif
 
   {{-- Provenance section --}}
-  @if($artwork->provenance || $artwork->current_location || $artwork->rights_type || $artwork->rights_holder)
+  @if($artwork->provenance || $artwork->current_location || $artwork->rights_type || $artwork->rights_holder || ($artwork->credit_line ?? null) || ($artwork->exhibition_history ?? null))
     <section class="border-bottom">
       <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Provenance') }}</div></h2>
       <div class="field-list">
@@ -454,6 +466,18 @@
           <div class="field text-break row g-0">
             <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Rights holder') }}</h3>
             <div class="col-9 p-2">{{ $artwork->rights_holder }}</div>
+          </div>
+        @endif
+        @if($artwork->credit_line ?? null)
+          <div class="field text-break row g-0">
+            <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Credit line') }}</h3>
+            <div class="col-9 p-2">{{ $artwork->credit_line }}</div>
+          </div>
+        @endif
+        @if($artwork->exhibition_history ?? null)
+          <div class="field text-break row g-0">
+            <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Exhibition history') }}</h3>
+            <div class="col-9 p-2">{!! nl2br(e($artwork->exhibition_history)) !!}</div>
           </div>
         @endif
       </div>

@@ -69,7 +69,9 @@ class RedactionRenderService
             ->where('digital_object_id', $master->id)
             ->where('regions_hash', $hash)
             ->first();
-        if ($cached && file_exists($cached->redacted_path)) {
+        // A row written while uploads lived in another application's tree points
+        // there; serving or keeping it would depend on that application's files.
+        if ($cached && self::insideUploads((string) $cached->redacted_path) && file_exists($cached->redacted_path)) {
             // regions_hash covers the REGIONS, not the output format, so a row
             // written before the transcode landed still points at a perfectly
             // valid .tiff derivative and would be served forever. Re-render
@@ -118,12 +120,23 @@ class RedactionRenderService
         return $outputPath;
     }
 
+    /** True when $path resolves inside the configured uploads folder. */
+    public static function insideUploads(string $path): bool
+    {
+        $root = realpath(rtrim((string) config('heratio.uploads_path', '/mnt/nas/heratio'), '/'));
+        $real = $path !== '' ? realpath($path) : false;
+
+        return $root !== false && $real !== false && str_starts_with($real, $root.'/');
+    }
+
     /** Invalidate cache rows for an IO so the next view re-renders. */
     public function invalidate(int $ioId): void
     {
         $rows = DB::table('privacy_redaction_cache')->where('object_id', $ioId)->get();
         foreach ($rows as $r) {
-            if (!empty($r->redacted_path) && file_exists($r->redacted_path)) {
+            // Only ever delete inside Heratio's own uploads, never a file a stale
+            // row points to elsewhere.
+            if (!empty($r->redacted_path) && self::insideUploads((string) $r->redacted_path) && file_exists($r->redacted_path)) {
                 @unlink($r->redacted_path);
             }
         }

@@ -7,35 +7,18 @@
 <div class="sidebar-content">
 
   <!-- Template Selector -->
-  <section id="template-selector" class="sidebar-section">
-    <h4>{{ __('Object Template') }}</h4>
-    <div class="template-list">
-      <a href="javascript:void(0)" data-template="general" class="template-option active">
-        <i class="fas fa-cube"></i> <span>{{ __('General') }}</span>
-      </a>
-      <a href="javascript:void(0)" data-template="painting" class="template-option">
-        <i class="fas fa-palette"></i> <span>{{ __('Painting') }}</span>
-      </a>
-      <a href="javascript:void(0)" data-template="sculpture" class="template-option">
-        <i class="fas fa-monument"></i> <span>{{ __('Sculpture') }}</span>
-      </a>
-      <a href="javascript:void(0)" data-template="photograph" class="template-option">
-        <i class="fas fa-camera"></i> <span>{{ __('Photograph') }}</span>
-      </a>
-      <a href="javascript:void(0)" data-template="textile" class="template-option">
-        <i class="fas fa-scroll"></i> <span>{{ __('Textile') }}</span>
-      </a>
-    </div>
-  </section>
+  @include('ahg-core::components.cco-template.selector', ['heading' => __('Object Template')])
 
   <!-- Completeness Meter -->
   <section id="completeness-meter" class="sidebar-section">
     <h4>{{ __('Record Completeness') }}</h4>
     <div class="progress-container">
       <div class="progress">
-        <div class="progress-bar bg-danger" id="completeness-bar" style="width: 0%"></div>
+        @php $__pct = (int) ($ccoCompleteness ?? 0); @endphp
+        <div class="progress-bar {{ $__pct >= 80 ? 'bg-success' : ($__pct >= 50 ? 'bg-warning' : 'bg-danger') }}" id="completeness-bar" style="width: {{ $__pct }}%"
+             role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $__pct }}" aria-label="{{ __('Record Completeness') }}"></div>
       </div>
-      <span class="completeness-value" id="completeness-value">0%</span>
+      <span class="completeness-value" id="completeness-value">{{ $__pct }}%</span>
     </div>
     <p class="help-text">{{ __('Required fields must be filled before you can save. Recommended fields are optional, but completing them makes the object easier to find and the record fuller for researchers. Each field has a short guide with examples.') }}</p>
   </section>
@@ -66,7 +49,7 @@
 
   <h1 class="multiline">
     {{ __('CCO Cataloguing') }}
-    <span class="sub">{{ __('Museum Object') }}</span>
+    <span class="sub">{{ __('Museum Object') }} - <span id="cco-template-name">{{ $ccoTemplates[$ccoTemplateId]['label'] ?? '' }}</span> {{ __('template') }}</span>
   </h1>
 
   @if(session('error'))
@@ -84,6 +67,8 @@
     </div>
   @endif
 
+  @include('ahg-core::components.cco-template.errors', ['formId' => 'editForm'])
+
   <form method="POST" id="editForm" class="cco-cataloguing-form" autocomplete="off"
         action="{{ $isNew ? route('museum.store') : route('museum.update', $museum->slug) }}">
     @csrf
@@ -91,11 +76,9 @@
       @method('PUT')
     @endif
 
-    {{-- Carries the Object Template choice with the form. Nothing server-side
-         is template-conditional yet, so this is currently inert on save - but
-         without it the sidebar pills have nowhere to put the selection, which
-         is half of why they did nothing at all. --}}
-    <input type="hidden" name="template" value="{{ old('template', 'general') }}">
+    {{-- The Object Template in use. Saved on the record (ccoTemplate
+         property); its required fields are checked on save. --}}
+    <input type="hidden" name="template" value="{{ $ccoTemplateId }}">
 
     <div class="accordion" id="museumAccordion">
 
@@ -133,6 +116,58 @@
               <div class="field-help" id="help-work_type" style="display: none;">
                 <div class="help-content">
                   <p class="help-text">{{ __('What the object is, as a specific noun. Prefer a term from the Getty AAT or your own controlled list so searches group like objects together. Be as specific as you can: \'ceremonial mask\' rather than \'mask\', \'tea bowl\' rather than \'bowl\'. Other examples: \'oil painting\', \'beadwork apron\', \'pocket watch\', \'photographic print\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- work_type_qualifier: optional, CCO 2.1.1 --}}
+            <div class="cco-field level-optional" data-field="work_type_qualifier">
+              <div class="field-header">
+                <label for="work_type_qualifier">
+                  {{ __('Work type qualifier') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">2.1.1</span>
+                </span>
+                <button type="button" class="btn-help" data-field="work_type_qualifier" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <select class="form-select" id="work_type_qualifier" name="work_type_qualifier">
+                  <option value="">{{ __('-- Select --') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['work_type_qualifier'] ?? [], 'selected' => old('work_type_qualifier', $museum->work_type_qualifier ?? '')])
+                </select>
+              </div>
+              <div class="field-help" id="help-work_type_qualifier" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Use this only when you are not sure the work type is right. Choose \'possibly\' or \'probably\' for a cautious identification, or \'formerly classified as\' when the object used to be described as something else.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- components_count: optional, CCO 2.2 --}}
+            <div class="cco-field level-optional" data-field="components_count">
+              <div class="field-header">
+                <label for="components_count">
+                  {{ __('Components/Parts') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">2.2</span>
+                </span>
+                <button type="button" class="btn-help" data-field="components_count" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="components_count" name="components_count"
+                       value="{{ old('components_count', $museum->components_count ?? '') }}">
+              </div>
+              <div class="field-help" id="help-components_count" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('How many separate parts make up the object, with a short note on what they are. Examples: \'1\', \'3 (teapot, lid, stand)\', \'52 cards in original box\'.') }}</p>
                 </div>
               </div>
             </div>
@@ -241,6 +276,55 @@
               </div>
             </div>
 
+            {{-- title_language: optional, CCO 3.1.2, ISO639_2 --}}
+            <div class="cco-field level-optional" data-field="title_language">
+              <div class="field-header">
+                <label for="title_language">
+                  {{ __('Title language') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">3.1.2</span>
+                  <span class="badge badge-vocab" title="{{ __('Controlled Vocabulary') }}"><i class="fa fa-book"></i> {{ __('ISO639_2') }}</span>
+                </span>
+                <button type="button" class="btn-help" data-field="title_language" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="title_language" name="title_language" value="{{ old('title_language', $museum->title_language ?? 'eng') }}">
+              </div>
+              <div class="field-help" id="help-title_language" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('The language the title is written in, especially when it is not the language of this catalogue. Examples: \'English\', \'Afrikaans\', \'isiZulu\', \'French\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- alternate_titles: optional, CCO 3.2 --}}
+            <div class="cco-field level-optional" data-field="alternate_titles">
+              <div class="field-header">
+                <label for="alternate_title">
+                  {{ __('Alternate titles') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">3.2</span>
+                </span>
+                <button type="button" class="btn-help" data-field="alternate_titles" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="alternate_title" name="alternate_title" rows="2">{{ old('alternate_title', $museum->alternate_title ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-alternate_titles" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Other titles the object is or was known by: earlier titles, translations, or titles used by the maker or in publications. Put each one on its own line.') }}</p>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -300,12 +384,14 @@
                 </button>
               </div>
               <div class="field-input">
-                <select class="form-select" id="creator" name="creator">
-                  <option value="">{{ __('-- Select --') }}</option>
-                  @foreach($creators ?? [] as $c)
-                    <option value="{{ $c->id ?? $c }}" @selected(old('creator', $museum->creator ?? '') == ($c->id ?? $c))>{{ $c->name ?? $c }}</option>
-                  @endforeach
-                </select>
+                @include('ahg-core::components.autocomplete', [
+                    'name' => 'creator',
+                    'label' => '',
+                    'route' => 'actor.autocomplete',
+                    'value' => old('creator', $museum->creator ?? ''),
+                    'displayValue' => $ccoCreatorName ?? '',
+                    'placeholder' => 'Type to search authority records...',
+                ])
               </div>
               <div class="field-help" id="help-creator" style="display: none;">
                 <div class="help-content">
@@ -555,6 +641,30 @@
               </div>
             </div>
 
+            {{-- school_group: optional, CCO 5.3 --}}
+            <div class="cco-field level-optional" data-field="school_group">
+              <div class="field-header">
+                <label for="school_group">
+                  {{ __('School/Group') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">5.3</span>
+                </span>
+                <button type="button" class="btn-help" data-field="school_group" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="school_group" name="school_group" value="{{ old('school_group', $museum->school_group ?? '') }}" placeholder="{{ __('Type to search...') }}" autocomplete="off">
+              </div>
+              <div class="field-help" id="help-school_group" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('A school, group or workshop the maker belonged to, when that helps place the work. Examples: \'Bauhaus\', \'New Group (South Africa)\', \'Rorke\'s Drift Art and Craft Centre\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -666,6 +776,54 @@
                       <p class="help-text">{{ __('Depth in centimetres, as a number only, for example 12. Measure front to back. Leave empty for flat works such as prints and drawings.') }}</p>
                     </div>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            {{-- weight_value: optional, CCO 6.3 --}}
+            <div class="cco-field level-optional" data-field="weight_value">
+              <div class="field-header">
+                <label for="weight_value">
+                  {{ __('Weight') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">6.3</span>
+                </span>
+                <button type="button" class="btn-help" data-field="weight_value" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="weight_value" name="weight_value" value="{{ old('weight_value', $museum->weight_value ?? '') }}">
+              </div>
+              <div class="field-help" id="help-weight_value" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('The weight of the object, with the unit. Examples: \'3.2 kg\', \'18.5 g\'. Coins, medals and heavy sculptures are usually weighed; flat works usually are not.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- dimension_notes: optional, CCO 6.4 --}}
+            <div class="cco-field level-optional" data-field="dimension_notes">
+              <div class="field-header">
+                <label for="dimension_notes">
+                  {{ __('Dimension notes') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">6.4</span>
+                </span>
+                <button type="button" class="btn-help" data-field="dimension_notes" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="dimension_notes" name="dimension_notes" rows="2">{{ old('dimension_notes', $museum->dimension_notes ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-dimension_notes" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Anything about the measurements that the numbers do not say: how and where they were taken, or which part was measured. Example: \'Measured at the widest point, excluding the base.\'') }}</p>
                 </div>
               </div>
             </div>
@@ -847,6 +1005,55 @@
               </div>
             </div>
 
+            {{-- iconography: optional, CCO 8.3, ICONCLASS --}}
+            <div class="cco-field level-optional" data-field="iconography">
+              <div class="field-header">
+                <label for="iconography">
+                  {{ __('Iconography') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">8.3</span>
+                  <span class="badge badge-vocab" title="{{ __('Controlled Vocabulary') }}"><i class="fa fa-book"></i> {{ __('ICONCLASS') }}</span>
+                </span>
+                <button type="button" class="btn-help" data-field="iconography" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="iconography" name="iconography" value="{{ old('iconography', $museum->iconography ?? '') }}">
+              </div>
+              <div class="field-help" id="help-iconography" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('The named themes, stories or symbols the object shows, as a specialist would name them. Examples: \'Annunciation\', \'vanitas\', \'Ndebele house-painting motifs\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- named_subjects: optional, CCO 8.4 --}}
+            <div class="cco-field level-optional" data-field="named_subjects">
+              <div class="field-header">
+                <label for="named_subjects">
+                  {{ __('Named subjects') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">8.4</span>
+                </span>
+                <button type="button" class="btn-help" data-field="named_subjects" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="named_subjects" name="named_subjects" value="{{ old('named_subjects', $museum->named_subjects ?? '') }}">
+              </div>
+              <div class="field-help" id="help-named_subjects" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Specific people, places, events or things the object shows or is about, by name. Examples: \'Table Mountain\', \'Nelson Mandela\', \'Battle of Isandlwana\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -907,6 +1114,148 @@
               </div>
             </div>
 
+            {{-- marks: optional, CCO 9.3 --}}
+            <div class="cco-field level-optional" data-field="marks">
+              <div class="field-header">
+                <label for="marks">
+                  {{ __('Marks/Labels') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">9.3</span>
+                </span>
+                <button type="button" class="btn-help" data-field="marks" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="marks" name="marks" rows="2">{{ old('marks', $museum->marks ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-marks" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Marks and labels on the object that are not the maker\'s signature: collector\'s or dealer\'s stamps, exhibition labels, maker\'s or assay marks, inventory numbers from earlier owners. Say what each says and where it is. Examples: \'Hallmarks for London 1897 under the base\', \'Exhibition label, South African National Gallery 1952, on the back of the frame\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      {{-- ===== 8a. State/Edition (CCO Ch 10) ===== --}}
+      <div class="accordion-item">
+        <h2 class="accordion-header" id="headingStateEdition">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseStateEdition" aria-expanded="false" aria-controls="collapseStateEdition">
+            {{ __('State/Edition') }}
+            <span class="cco-chapter">{{ __('CCO Chapter 10') }}</span>
+          </button>
+        </h2>
+        <div id="collapseStateEdition" class="accordion-collapse collapse" aria-labelledby="headingStateEdition" data-bs-parent="#museumAccordion">
+          <div class="accordion-body">
+            <p class="category-description">{{ __('For prints, photographs, and multiples.') }}</p>
+
+            {{-- edition_number: optional, CCO 10.1 --}}
+            <div class="cco-field level-optional" data-field="edition_number">
+              <div class="field-header">
+                <label for="edition_number">
+                  {{ __('Edition number') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">10.1</span>
+                </span>
+                <button type="button" class="btn-help" data-field="edition_number" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="edition_number" name="edition_number"
+                       value="{{ old('edition_number', $museum->edition_number ?? '') }}">
+              </div>
+              <div class="field-help" id="help-edition_number" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('For prints, casts and photographs made in editions: the number of this impression. Examples: \'12/50\', \'AP 2/5\' (artist\'s proof).') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- edition_size: optional, CCO 10.2 --}}
+            <div class="cco-field level-optional" data-field="edition_size">
+              <div class="field-header">
+                <label for="edition_size">
+                  {{ __('Edition size') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">10.2</span>
+                </span>
+                <button type="button" class="btn-help" data-field="edition_size" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="edition_size" name="edition_size"
+                       value="{{ old('edition_size', $museum->edition_size ?? '') }}">
+              </div>
+              <div class="field-help" id="help-edition_size" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('How many impressions or casts were made in the whole edition. Examples: \'50\', \'8 plus 4 artist\'s proofs\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- state: optional, CCO 10.3 --}}
+            <div class="cco-field level-optional" data-field="state">
+              <div class="field-header">
+                <label for="state">
+                  {{ __('State') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">10.3</span>
+                </span>
+                <button type="button" class="btn-help" data-field="state" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="state" name="state"
+                       value="{{ old('state', $museum->state ?? '') }}">
+              </div>
+              <div class="field-help" id="help-state" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('For prints: which state of the plate or block this impression comes from, when the artist changed it between printings. Example: \'second state of three\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- impression_quality: optional, CCO 10.4 --}}
+            <div class="cco-field level-optional" data-field="impression_quality">
+              <div class="field-header">
+                <label for="impression_quality">
+                  {{ __('Impression quality') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">10.4</span>
+                </span>
+                <button type="button" class="btn-help" data-field="impression_quality" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <select class="form-select" id="impression_quality" name="impression_quality">
+                  <option value="">{{ __('-- Select --') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['impression_quality'] ?? [], 'selected' => old('impression_quality', $museum->impression_quality ?? '')])
+                </select>
+              </div>
+              <div class="field-help" id="help-impression_quality" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('How good this impression is compared with others from the same plate or block: crisp and full, or worn and faint.') }}</p>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -941,6 +1290,30 @@
               <div class="field-help" id="help-description" style="display: none;">
                 <div class="help-content">
                   <p class="help-text">{{ __('A fuller description for researchers and the public: what the object is, how it was made and used, notable features, and why it matters. A few clear paragraphs work better than a list. Mention anything that tells this object apart from similar ones.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- physical_description: optional, CCO 11.2 --}}
+            <div class="cco-field level-optional" data-field="physical_description">
+              <div class="field-header">
+                <label for="physical_description">
+                  {{ __('Physical description') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">11.2</span>
+                </span>
+                <button type="button" class="btn-help" data-field="physical_description" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="physical_description" name="physical_description" rows="4">{{ old('physical_description', $museum->physical_description ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-physical_description" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('A description of what the object looks like and how it is made, in plain words: shape, colour, decoration, construction and any parts.') }}</p>
                 </div>
               </div>
             </div>
@@ -982,6 +1355,30 @@
               <div class="field-help" id="help-condition_summary" style="display: none;">
                 <div class="help-content">
                   <p class="help-text">{{ __('A short summary of the object\'s physical state, for example \'Good: minor surface dirt, small chip to rim\' or \'Fair: canvas tear lower left, previously repaired\'. Record full condition checks in a condition report, not here.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- condition_notes: optional, CCO 12.2 --}}
+            <div class="cco-field level-optional" data-field="condition_notes">
+              <div class="field-header">
+                <label for="condition_notes">
+                  {{ __('Condition notes') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">12.2</span>
+                </span>
+                <button type="button" class="btn-help" data-field="condition_notes" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="condition_notes" name="condition_notes" rows="3">{{ old('condition_notes', $museum->condition_notes ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-condition_notes" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Details of the object\'s condition: damage, losses, repairs, stains or anything a handler should know. Example: \'Small chip to the rim at 3 o\'clock; old glue repair to the handle.\'') }}</p>
                 </div>
               </div>
             </div>
@@ -1082,7 +1479,7 @@
         </div>
       </div>
 
-      {{-- ===== 12. Related Works (CCO Ch 14) - empty section in General template ===== --}}
+      {{-- ===== 12. Related Works (CCO Ch 14) ===== --}}
       <div class="accordion-item">
         <h2 class="accordion-header" id="headingRelated">
           <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseRelated" aria-expanded="false" aria-controls="collapseRelated">
@@ -1093,6 +1490,57 @@
         <div id="collapseRelated" class="accordion-collapse collapse" aria-labelledby="headingRelated" data-bs-parent="#museumAccordion">
           <div class="accordion-body">
             <p class="category-description">{{ __('Relationships to other works.') }}</p>
+
+            {{-- related_works: optional, CCO 14.1 --}}
+            <div class="cco-field level-optional" data-field="related_works">
+              <div class="field-header">
+                <label for="related_works">
+                  {{ __('Related works') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">14.1</span>
+                </span>
+                <button type="button" class="btn-help" data-field="related_works" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="related_works" name="related_works" rows="3">{{ old('related_works', $museum->related_works ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-related_works" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('Other objects this one is connected to, by title and number: parts of a set, studies for it, copies after it, or a pendant. Put each one on its own line.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- relationship_type: optional, CCO 14.2 --}}
+            <div class="cco-field level-optional" data-field="relationship_type">
+              <div class="field-header">
+                <label for="relationship_type">
+                  {{ __('Relationship type') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">14.2</span>
+                </span>
+                <button type="button" class="btn-help" data-field="relationship_type" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <select class="form-select" id="relationship_type" name="relationship_type">
+                  <option value="">{{ __('-- Select --') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['relationship_type'] ?? [], 'selected' => old('relationship_type', $museum->relationship_type ?? '')])
+                </select>
+              </div>
+              <div class="field-help" id="help-relationship_type" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('How the related work is connected to this object, for example part of the same set, a study for it, or a copy after it.') }}</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1127,6 +1575,54 @@
               <div class="field-help" id="help-rights_statement" style="display: none;">
                 <div class="help-content">
                   <p class="help-text">{{ __('Who holds copyright and what others may do with images of the object. Examples: \'Public domain\', \'Copyright the artist\'s estate; reproduction by permission only\', \'CC BY 4.0\'. When unsure, write \'Copyright status not yet determined\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- copyright_holder: optional, CCO 15.2 --}}
+            <div class="cco-field level-optional" data-field="copyright_holder">
+              <div class="field-header">
+                <label for="copyright_holder">
+                  {{ __('Copyright holder') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">15.2</span>
+                </span>
+                <button type="button" class="btn-help" data-field="copyright_holder" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <input type="text" class="form-control" id="copyright_holder" name="copyright_holder" value="{{ old('copyright_holder', $museum->copyright_holder ?? '') }}">
+              </div>
+              <div class="field-help" id="help-copyright_holder" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('The person or organisation that owns the copyright in the object. Examples: \'The artist\', \'Estate of the artist\', \'Public domain\'.') }}</p>
+                </div>
+              </div>
+            </div>
+
+            {{-- reproduction_conditions: optional, CCO 15.3 --}}
+            <div class="cco-field level-optional" data-field="reproduction_conditions">
+              <div class="field-header">
+                <label for="reproduction_conditions">
+                  {{ __('Reproduction conditions') }}
+                </label>
+                <span class="field-badges">
+                  <span class="badge badge-optional">{{ __('Optional') }}</span>
+                  <span class="badge badge-cco" title="{{ __('CCO Reference') }}">15.3</span>
+                </span>
+                <button type="button" class="btn-help" data-field="reproduction_conditions" title="{{ __('Help') }}">
+                  <i class="fa fa-question-circle"></i>
+                </button>
+              </div>
+              <div class="field-input">
+                <textarea class="form-control" id="reproduction_conditions" name="reproduction_conditions" rows="2">{{ old('reproduction_conditions', $museum->reproduction_conditions ?? '') }}</textarea>
+              </div>
+              <div class="field-help" id="help-reproduction_conditions" style="display: none;">
+                <div class="help-content">
+                  <p class="help-text">{{ __('What anyone must do before reproducing images of the object, and any limits on use. Example: \'Reproduction only with written permission from the copyright holder.\'') }}</p>
                 </div>
               </div>
             </div>
@@ -1470,38 +1966,11 @@
   </form>
 
 @push('js')
+@include('ahg-core::components.cco-template.script', ['formId' => 'editForm'])
 <script>
 (function() {
   'use strict';
   document.addEventListener('DOMContentLoaded', function() {
-    updateCompleteness();
-
-    // Object Template pills. The sidebar was copied from the gallery form
-    // without the behaviour that drives it: the anchors are javascript:void(0)
-    // with a data-template attribute, `active` was hardcoded on General, and no
-    // handler was ever bound - so four of the five could not be selected at all.
-    // Toggling happens in place rather than by reloading, for the reason set
-    // out in the gallery view: nothing server-side is template-conditional yet,
-    // so a reload only reverted the pill and risked discarding half-entered
-    // input. The choice is written to a hidden field so it is submitted with
-    // the form and can be acted on when template-conditional fields exist.
-    document.querySelectorAll('.template-option').forEach(function(opt) {
-      opt.addEventListener('click', function(e) {
-        e.preventDefault();
-        var tpl = this.getAttribute('data-template');
-        document.querySelectorAll('.template-option').forEach(function(o) { o.classList.remove('active'); });
-        this.classList.add('active');
-        var form = document.getElementById('editForm');
-        var templateInput = form && form.querySelector('input[name="template"]');
-        if (templateInput) templateInput.value = tpl;
-      });
-    });
-    var form = document.getElementById('editForm');
-    if (form) {
-      form.addEventListener('input', function() { setTimeout(updateCompleteness, 100); });
-      form.addEventListener('change', function() { setTimeout(updateCompleteness, 100); });
-    }
-
     // Help button toggle
     document.querySelectorAll('.btn-help').forEach(function(btn) {
       btn.addEventListener('click', function(e) {
@@ -1533,27 +2002,6 @@
       });
     }
   });
-  function updateCompleteness() {
-    var form = document.getElementById('editForm');
-    if (!form) return;
-    var fields = form.querySelectorAll('input[name]:not([type="hidden"]):not([type="submit"]), select[name], textarea[name]');
-    var total = fields.length;
-    var filled = 0;
-    fields.forEach(function(f) {
-      if (f.value && f.value.trim() !== '') filled++;
-    });
-    var pct = total > 0 ? Math.round((filled / total) * 100) : 0;
-    var bar = document.getElementById('completeness-bar');
-    var value = document.getElementById('completeness-value');
-    if (bar && value) {
-      bar.style.width = pct + '%';
-      value.textContent = pct + '%';
-      bar.className = 'progress-bar';
-      if (pct >= 80) bar.classList.add('bg-success');
-      else if (pct >= 50) bar.classList.add('bg-warning');
-      else bar.classList.add('bg-danger');
-    }
-  }
   // Watermark toggle
   var enableToggle = document.getElementById('watermark_enabled');
   var optionsDiv = document.getElementById('watermark-options');

@@ -28,6 +28,7 @@
 namespace AhgMuseum\Controllers;
 
 use AhgCore\Support\CcoFields;
+use AhgCore\Services\CcoTemplateService;
 use AhgCore\Pagination\SimplePager;
 use AhgCore\Services\DigitalObjectService;
 use AhgCore\Services\SettingHelper;
@@ -282,6 +283,7 @@ class MuseumController extends Controller
             ->count() : 0;
 
         \AhgCore\Services\DeliveryLog::view((int) $museum->id); // heratio#1739/#1772: counted where delivered
+        CcoTemplateService::decorateForShow($museum); // title type label, creator authority
         return view('ahg-museum::museum.show', [
             'museum' => $museum,
             'digitalObjects' => $digitalObjects,
@@ -309,7 +311,8 @@ class MuseumController extends Controller
         return view('ahg-museum::museum.edit', array_merge(
             ['museum' => null, 'isNew' => true],
             $formChoices,
-            $editExtras
+            $editExtras,
+            CcoTemplateService::viewData(null, 'museum', request()->query('template'))
         ));
     }
 
@@ -327,9 +330,16 @@ class MuseumController extends Controller
             'condition_date' => 'nullable|date',
             'treatment_date' => 'nullable|date',
             'cataloging_date' => 'nullable|date',
+            'template' => 'nullable|string|max:64',
+            'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
-        $slug = $this->service->create($request->all());
+        if ($refused = CcoTemplateService::refuse($request, 'museum', true)) {
+            return $refused;
+        }
+
+        $slug = $this->service->create(CcoTemplateService::mapFormInput($request->all()));
+        CcoTemplateService::remember($slug, $request);
 
         return redirect()
             ->route('museum.show', $slug)
@@ -350,11 +360,14 @@ class MuseumController extends Controller
 
         $formChoices = $this->service->getFormChoices($culture);
         $editExtras = $this->service->getEditExtras($museum->id ?? null, $culture);
+        // Saved columns back under the form's CCO names (object_number, ...).
+        CcoTemplateService::fillFormFields($museum);
 
         return view('ahg-museum::museum.edit', array_merge(
             ['museum' => $museum, 'isNew' => false],
             $formChoices,
-            $editExtras
+            $editExtras,
+            CcoTemplateService::viewData($museum, 'museum')
         ));
     }
 
@@ -372,9 +385,16 @@ class MuseumController extends Controller
             'condition_date' => 'nullable|date',
             'treatment_date' => 'nullable|date',
             'cataloging_date' => 'nullable|date',
+            'template' => 'nullable|string|max:64',
+            'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
-        $this->service->update($slug, $request->all());
+        if ($refused = CcoTemplateService::refuse($request, 'museum', false)) {
+            return $refused;
+        }
+
+        $this->service->update($slug, CcoTemplateService::mapFormInput($request->all()));
+        CcoTemplateService::remember($slug, $request);
 
         return redirect()
             ->route('museum.show', $slug)

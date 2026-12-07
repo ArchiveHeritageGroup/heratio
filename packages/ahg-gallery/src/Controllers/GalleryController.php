@@ -28,6 +28,7 @@
 namespace AhgGallery\Controllers;
 
 use AhgCore\Support\CcoFields;
+use AhgCore\Services\CcoTemplateService;
 use AhgCore\Constants\TermId;
 use AhgCore\Pagination\SimplePager;
 use AhgCore\Services\DigitalObjectService;
@@ -323,6 +324,7 @@ class GalleryController extends Controller
             ->count() : 0;
 
         \AhgCore\Services\DeliveryLog::view((int) $artwork->id); // heratio#1739/#1772: counted where delivered
+        CcoTemplateService::decorateForShow($artwork); // title type label, creator authority
         return view('ahg-gallery::gallery.show', [
             'artwork' => $artwork,
             'childThumbnails' => $childThumbnails,
@@ -358,7 +360,7 @@ class GalleryController extends Controller
         return view('ahg-gallery::gallery.edit', array_merge([
             'artwork' => null,
             'isNew' => true,
-        ], $choices, $editExtras));
+        ], $choices, $editExtras, CcoTemplateService::viewData(null, 'gallery', $request->query('template'))));
     }
 
     /**
@@ -397,9 +399,16 @@ class GalleryController extends Controller
             'cataloger_name' => 'nullable|string|max:255',
             'cataloging_date' => 'nullable|string|max:255',
             'repository_id' => 'nullable|integer',
+            'template' => 'nullable|string|max:64',
+            'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
-        $slug = $this->service->create($request->all(), app()->getLocale());
+        if ($refused = CcoTemplateService::refuse($request, 'gallery', true)) {
+            return $refused;
+        }
+
+        $slug = $this->service->create(CcoTemplateService::mapFormInput($request->all()), app()->getLocale());
+        CcoTemplateService::remember($slug, $request);
 
         return redirect()
             ->route('gallery.show', $slug)
@@ -421,11 +430,13 @@ class GalleryController extends Controller
 
         $choices = $this->service->getFormChoices($culture);
         $editExtras = $this->service->getEditExtras($artwork->id ?? null, $culture);
+        // Saved columns back under the form's CCO names (object_number, ...).
+        CcoTemplateService::fillFormFields($artwork);
 
         return view('ahg-gallery::gallery.edit', array_merge([
             'artwork' => $artwork,
             'isNew' => false,
-        ], $choices, $editExtras));
+        ], $choices, $editExtras, CcoTemplateService::viewData($artwork, 'gallery')));
     }
 
     /**
@@ -464,9 +475,16 @@ class GalleryController extends Controller
             'cataloger_name' => 'nullable|string|max:255',
             'cataloging_date' => 'nullable|string|max:255',
             'repository_id' => 'nullable|integer',
+            'template' => 'nullable|string|max:64',
+            'creator' => 'nullable|integer|exists:actor,id',
         ] + CcoFields::rules());
 
-        $this->service->update($slug, $request->all(), app()->getLocale());
+        if ($refused = CcoTemplateService::refuse($request, 'gallery', false)) {
+            return $refused;
+        }
+
+        $this->service->update($slug, CcoTemplateService::mapFormInput($request->all()), app()->getLocale());
+        CcoTemplateService::remember($slug, $request);
 
         return redirect()
             ->route('gallery.show', $slug)

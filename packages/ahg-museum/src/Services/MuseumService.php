@@ -28,6 +28,7 @@
 namespace AhgMuseum\Services;
 
 use AhgCore\Support\CcoFields;
+use AhgCore\Support\CcoRecordWriter;
 use AhgCore\Services\SettingHelper;
 use AhgCore\Traits\WithCultureFallback;
 use Illuminate\Support\Facades\DB;
@@ -540,7 +541,7 @@ class MuseumService
                 'lft' => $newLft,
                 'rgt' => $newRgt,
                 'source_culture' => $this->culture,
-                'display_standard_id' => $this->postedDisplayStandardId($data) ?: $this->museumDisplayStandardId(),
+                'display_standard_id' => CcoRecordWriter::postedStandardId($data) ?: CcoRecordWriter::standardIdByCode('museum'),
             ];
             if (array_key_exists('icip_sensitivity', $data) && $data['icip_sensitivity'] !== '') {
                 $ioInsert['icip_sensitivity'] = $data['icip_sensitivity'];
@@ -600,103 +601,8 @@ class MuseumService
             ]);
 
             // Insert museum_metadata
-            DB::table('museum_metadata')->insert([
-                'object_id' => $objectId,
-                'work_type' => $data['work_type'] ?? null,
-                'object_type' => $data['object_type'] ?? null,
-                'classification' => $data['classification'] ?? null,
-                'materials' => $data['materials'] ?? null,
-                'techniques' => $data['techniques'] ?? null,
-                'measurements' => $data['measurements'] ?? null,
-                'dimensions' => $data['dimensions'] ?? null,
-                'creation_date_earliest' => ($data['creation_date_earliest'] ?? null) ?: null,
-                'creation_date_latest' => ($data['creation_date_latest'] ?? null) ?: null,
-                'inscription' => $data['inscription'] ?? null,
-                'inscriptions' => $data['inscriptions'] ?? null,
-                'condition_notes' => $data['condition_notes'] ?? null,
-                'provenance' => $data['provenance'] ?? null,
-                'style_period' => $data['style_period'] ?? null,
-                'cultural_context' => $data['cultural_context'] ?? null,
-                'current_location' => $data['current_location'] ?? null,
-                'edition_description' => $data['edition_description'] ?? null,
-                'state_description' => $data['state_description'] ?? null,
-                'state_identification' => $data['state_identification'] ?? null,
-                'facture_description' => $data['facture_description'] ?? null,
-                'technique_cco' => $data['technique_cco'] ?? null,
-                'technique_qualifier' => $data['technique_qualifier'] ?? null,
-                'orientation' => $data['orientation'] ?? null,
-                'physical_appearance' => $data['physical_appearance'] ?? null,
-                'color' => $data['color'] ?? null,
-                'shape' => $data['shape'] ?? null,
-                'condition_term' => $data['condition_term'] ?? null,
-                'condition_date' => ($data['condition_date'] ?? null) ?: null,
-                'condition_description' => $data['condition_description'] ?? null,
-                'condition_agent' => $data['condition_agent'] ?? null,
-                'treatment_type' => $data['treatment_type'] ?? null,
-                'treatment_date' => ($data['treatment_date'] ?? null) ?: null,
-                'treatment_agent' => $data['treatment_agent'] ?? null,
-                'treatment_description' => $data['treatment_description'] ?? null,
-                'inscription_transcription' => $data['inscription_transcription'] ?? null,
-                'inscription_type' => $data['inscription_type'] ?? null,
-                'inscription_location' => $data['inscription_location'] ?? null,
-                'inscription_language' => $data['inscription_language'] ?? null,
-                'inscription_translation' => $data['inscription_translation'] ?? null,
-                'mark_type' => $data['mark_type'] ?? null,
-                'mark_description' => $data['mark_description'] ?? null,
-                'mark_location' => $data['mark_location'] ?? null,
-                'related_work_type' => $data['related_work_type'] ?? null,
-                'related_work_relationship' => $data['related_work_relationship'] ?? null,
-                'related_work_label' => $data['related_work_label'] ?? null,
-                'related_work_id' => $data['related_work_id'] ?? null,
-                'current_location_repository' => $data['current_location_repository'] ?? null,
-                'current_location_geography' => $data['current_location_geography'] ?? null,
-                'current_location_coordinates' => $data['current_location_coordinates'] ?? null,
-                'current_location_ref_number' => $data['current_location_ref_number'] ?? null,
-                'creation_place' => $data['creation_place'] ?? null,
-                'creation_place_type' => $data['creation_place_type'] ?? null,
-                'discovery_place' => $data['discovery_place'] ?? null,
-                'discovery_place_type' => $data['discovery_place_type'] ?? null,
-                'provenance_text' => $data['provenance_text'] ?? null,
-                'ownership_history' => $data['ownership_history'] ?? null,
-                'legal_status' => $data['legal_status'] ?? null,
-                'rights_type' => $data['rights_type'] ?? null,
-                'rights_holder' => $data['rights_holder'] ?? null,
-                'rights_date' => $data['rights_date'] ?? null,
-                'rights_remarks' => $data['rights_remarks'] ?? null,
-                'cataloger_name' => $data['cataloger_name'] ?? null,
-                'cataloging_date' => ($data['cataloging_date'] ?? null) ?: null,
-                'cataloging_institution' => $data['cataloging_institution'] ?? null,
-                'cataloging_remarks' => $data['cataloging_remarks'] ?? null,
-                'record_type' => $data['record_type'] ?? null,
-                'record_level' => $data['record_level'] ?? null,
-                'creator_identity' => $data['creator_identity'] ?? null,
-                'creator_role' => $data['creator_role'] ?? null,
-                'creator_extent' => $data['creator_extent'] ?? null,
-                'creator_qualifier' => $data['creator_qualifier'] ?? null,
-                'creator_attribution' => $data['creator_attribution'] ?? null,
-                'creation_date_display' => $data['creation_date_display'] ?? null,
-                'creation_date_qualifier' => $data['creation_date_qualifier'] ?? null,
-                'style' => $data['style'] ?? null,
-                'period' => $data['period'] ?? null,
-                'cultural_group' => $data['cultural_group'] ?? null,
-                'movement' => $data['movement'] ?? null,
-                'school' => $data['school'] ?? null,
-                'dynasty' => $data['dynasty'] ?? null,
-                'subject_indexing_type' => $data['subject_indexing_type'] ?? null,
-                'subject_display' => $data['subject_display'] ?? null,
-                'subject_extent' => $data['subject_extent'] ?? null,
-                'historical_context' => $data['historical_context'] ?? null,
-                'architectural_context' => $data['architectural_context'] ?? null,
-                'archaeological_context' => $data['archaeological_context'] ?? null,
-                'object_class' => $data['object_class'] ?? null,
-                'object_category' => $data['object_category'] ?? null,
-                'object_sub_category' => $data['object_sub_category'] ?? null,
-                'edition_number' => $data['edition_number'] ?? null,
-                'edition_size' => $data['edition_size'] ?? null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            
-            ] + CcoFields::values($data));
+            DB::table('museum_metadata')->insert(['object_id' => $objectId, 'created_at' => now(), 'updated_at' => now()]
+                + CcoRecordWriter::metadataRow($data, self::MUSEUM_METADATA_FIELDS, self::MUSEUM_METADATA_DATE_FIELDS));
 
             // Insert display_object_config
             DB::table('display_object_config')->insert([
@@ -762,147 +668,41 @@ class MuseumService
             $ioId = $record->id;
 
             // Update information_object
-            $ioUpdate = [
-                'identifier' => $data['identifier'] ?? null,
-                'level_of_description_id' => ($data['level_of_description_id'] ?? null) ?: null,
-                'repository_id' => ($data['repository_id'] ?? null) ?: null,
-            ];
+            // Only what the form posted: a column it does not show keeps its value.
+            $ioUpdate = CcoRecordWriter::postedColumns($data, ['identifier', 'level_of_description_id', 'repository_id'], ['level_of_description_id', 'repository_id']);
             // ICIP cultural-sensitivity URI lives on information_object (canonical column).
             if (array_key_exists('icip_sensitivity', $data)) {
                 $ioUpdate['icip_sensitivity'] = ($data['icip_sensitivity'] === '' ? null : $data['icip_sensitivity']);
             }
             // Display standard: only when the form posts one, as the archival
             // description editor does; the checkbox copies it to the children.
-            $displayStandardId = $this->postedDisplayStandardId($data);
+            $displayStandardId = CcoRecordWriter::postedStandardId($data);
             if ($displayStandardId) {
                 $ioUpdate['display_standard_id'] = $displayStandardId;
             }
-            DB::table('information_object')
-                ->where('id', $ioId)
-                ->update($ioUpdate);
-            if ($displayStandardId && !empty($data['displayStandardUpdateDescendants'])) {
-                foreach (array_chunk(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', (int) $ioId), 1000) as $chunk) {
-                    DB::table('information_object')->whereIn('id', $chunk)
-                        ->update(['display_standard_id' => $displayStandardId]);
-                }
+            if ($ioUpdate !== []) {
+                DB::table('information_object')
+                    ->where('id', $ioId)
+                    ->update($ioUpdate);
             }
+            CcoRecordWriter::cascadeStandard((int) $ioId, $displayStandardId, $data);
 
             // Update information_object_i18n
             // Issue #61 Phase 3c: snapshot before, run update, detect overrides.
             $i18nKeys = ['title', 'alternate_title', 'scope_and_content',
                 'extent_and_medium', 'access_conditions',
                 'reproduction_conditions', 'physical_characteristics'];
-            $beforeI18n = (array) (DB::table('information_object_i18n')
-                ->where('id', $ioId)->where('culture', $this->culture)
-                ->first($i18nKeys) ?? []);
-            $i18nUpdate = [];
-            foreach ($i18nKeys as $k) { $i18nUpdate[$k] = $data[$k] ?? null; }
-            DB::table('information_object_i18n')
-                ->where('id', $ioId)
-                ->where('culture', $this->culture)
-                ->update($i18nUpdate);
+            [$beforeI18n, $i18nUpdate] = CcoRecordWriter::updateI18n((int) $ioId, $this->culture, $data, $i18nKeys);
             try {
                 app(\AhgProvenanceAi\Services\OverrideService::class)
                     ->detectOverridesFromForm('information_object', (int) $ioId, $beforeI18n, $i18nUpdate, (int) (auth()->id() ?? 0));
             } catch (\Throwable $e) { \Log::warning('MuseumService update: override detection failed: ' . $e->getMessage()); }
 
             // Update museum_metadata
-            DB::table('museum_metadata')
-                ->where('object_id', $ioId)
-                ->update([
-                    'work_type' => $data['work_type'] ?? null,
-                    'object_type' => $data['object_type'] ?? null,
-                    'classification' => $data['classification'] ?? null,
-                    'materials' => $data['materials'] ?? null,
-                    'techniques' => $data['techniques'] ?? null,
-                    'measurements' => $data['measurements'] ?? null,
-                    'dimensions' => $data['dimensions'] ?? null,
-                    'creation_date_earliest' => ($data['creation_date_earliest'] ?? null) ?: null,
-                    'creation_date_latest' => ($data['creation_date_latest'] ?? null) ?: null,
-                    'inscription' => $data['inscription'] ?? null,
-                    'inscriptions' => $data['inscriptions'] ?? null,
-                    'condition_notes' => $data['condition_notes'] ?? null,
-                    'provenance' => $data['provenance'] ?? null,
-                    'style_period' => $data['style_period'] ?? null,
-                    'cultural_context' => $data['cultural_context'] ?? null,
-                    'current_location' => $data['current_location'] ?? null,
-                    'edition_description' => $data['edition_description'] ?? null,
-                    'state_description' => $data['state_description'] ?? null,
-                    'state_identification' => $data['state_identification'] ?? null,
-                    'facture_description' => $data['facture_description'] ?? null,
-                    'technique_cco' => $data['technique_cco'] ?? null,
-                    'technique_qualifier' => $data['technique_qualifier'] ?? null,
-                    'orientation' => $data['orientation'] ?? null,
-                    'physical_appearance' => $data['physical_appearance'] ?? null,
-                    'color' => $data['color'] ?? null,
-                    'shape' => $data['shape'] ?? null,
-                    'condition_term' => $data['condition_term'] ?? null,
-                    'condition_date' => ($data['condition_date'] ?? null) ?: null,
-                    'condition_description' => $data['condition_description'] ?? null,
-                    'condition_agent' => $data['condition_agent'] ?? null,
-                    'treatment_type' => $data['treatment_type'] ?? null,
-                    'treatment_date' => ($data['treatment_date'] ?? null) ?: null,
-                    'treatment_agent' => $data['treatment_agent'] ?? null,
-                    'treatment_description' => $data['treatment_description'] ?? null,
-                    'inscription_transcription' => $data['inscription_transcription'] ?? null,
-                    'inscription_type' => $data['inscription_type'] ?? null,
-                    'inscription_location' => $data['inscription_location'] ?? null,
-                    'inscription_language' => $data['inscription_language'] ?? null,
-                    'inscription_translation' => $data['inscription_translation'] ?? null,
-                    'mark_type' => $data['mark_type'] ?? null,
-                    'mark_description' => $data['mark_description'] ?? null,
-                    'mark_location' => $data['mark_location'] ?? null,
-                    'related_work_type' => $data['related_work_type'] ?? null,
-                    'related_work_relationship' => $data['related_work_relationship'] ?? null,
-                    'related_work_label' => $data['related_work_label'] ?? null,
-                    'related_work_id' => $data['related_work_id'] ?? null,
-                    'current_location_repository' => $data['current_location_repository'] ?? null,
-                    'current_location_geography' => $data['current_location_geography'] ?? null,
-                    'current_location_coordinates' => $data['current_location_coordinates'] ?? null,
-                    'current_location_ref_number' => $data['current_location_ref_number'] ?? null,
-                    'creation_place' => $data['creation_place'] ?? null,
-                    'creation_place_type' => $data['creation_place_type'] ?? null,
-                    'discovery_place' => $data['discovery_place'] ?? null,
-                    'discovery_place_type' => $data['discovery_place_type'] ?? null,
-                    'provenance_text' => $data['provenance_text'] ?? null,
-                    'ownership_history' => $data['ownership_history'] ?? null,
-                    'legal_status' => $data['legal_status'] ?? null,
-                    'rights_type' => $data['rights_type'] ?? null,
-                    'rights_holder' => $data['rights_holder'] ?? null,
-                    'rights_date' => $data['rights_date'] ?? null,
-                    'rights_remarks' => $data['rights_remarks'] ?? null,
-                    'cataloger_name' => $data['cataloger_name'] ?? null,
-                    'cataloging_date' => ($data['cataloging_date'] ?? null) ?: null,
-                    'cataloging_institution' => $data['cataloging_institution'] ?? null,
-                    'cataloging_remarks' => $data['cataloging_remarks'] ?? null,
-                    'record_type' => $data['record_type'] ?? null,
-                    'record_level' => $data['record_level'] ?? null,
-                    'creator_identity' => $data['creator_identity'] ?? null,
-                    'creator_role' => $data['creator_role'] ?? null,
-                    'creator_extent' => $data['creator_extent'] ?? null,
-                    'creator_qualifier' => $data['creator_qualifier'] ?? null,
-                    'creator_attribution' => $data['creator_attribution'] ?? null,
-                    'creation_date_display' => $data['creation_date_display'] ?? null,
-                    'creation_date_qualifier' => $data['creation_date_qualifier'] ?? null,
-                    'style' => $data['style'] ?? null,
-                    'period' => $data['period'] ?? null,
-                    'cultural_group' => $data['cultural_group'] ?? null,
-                    'movement' => $data['movement'] ?? null,
-                    'school' => $data['school'] ?? null,
-                    'dynasty' => $data['dynasty'] ?? null,
-                    'subject_indexing_type' => $data['subject_indexing_type'] ?? null,
-                    'subject_display' => $data['subject_display'] ?? null,
-                    'subject_extent' => $data['subject_extent'] ?? null,
-                    'historical_context' => $data['historical_context'] ?? null,
-                    'architectural_context' => $data['architectural_context'] ?? null,
-                    'archaeological_context' => $data['archaeological_context'] ?? null,
-                    'object_class' => $data['object_class'] ?? null,
-                    'object_category' => $data['object_category'] ?? null,
-                    'object_sub_category' => $data['object_sub_category'] ?? null,
-                    'edition_number' => $data['edition_number'] ?? null,
-                    'edition_size' => $data['edition_size'] ?? null,
-                    'updated_at' => now(),
-                ] + CcoFields::values($data));
+            // Only the columns the form posted; see CcoFields::postedOnly().
+            DB::table('museum_metadata')->where('object_id', $ioId)->update(
+                CcoRecordWriter::postedMetadataRow($data, self::MUSEUM_METADATA_FIELDS, self::MUSEUM_METADATA_DATE_FIELDS) + ['updated_at' => now()]
+            );
 
             // Update object.updated_at
             DB::table('object')
@@ -1041,6 +841,10 @@ class MuseumService
             'title_type' => \AhgCore\Support\DropdownOptions::resolve('cco_title_type', []),
             'attribution_qualifier' => \AhgCore\Support\DropdownOptions::resolve('cco_attribution_qualifier', []),
             'condition_summary' => \AhgCore\Support\DropdownOptions::resolve('museum_condition_summary', []),
+            // Object Template fields (CCO 2.1.1 / 10.4 / 14): the museum's own lists.
+            'work_type_qualifier' => \AhgCore\Support\DropdownOptions::resolve('museum_work_type_qualifier', []),
+            'impression_quality' => \AhgCore\Support\DropdownOptions::resolve('museum_impression_quality', []),
+            'relationship_type' => \AhgCore\Support\DropdownOptions::resolve('museum_relationship_type', []),
             'extent_unit' => \AhgCore\Support\DropdownOptions::resolve('physical_extent_unit', []),
             'condition_status' => \AhgCore\Support\DropdownOptions::resolve('condition_rating', []),
             'access_status' => \AhgCore\Support\DropdownOptions::resolve('physical_access_status', []),
@@ -1209,36 +1013,6 @@ class MuseumService
     }
 
     /**
-     * Term id of the museum display standard (taxonomy 70, code "museum").
-     * Looked up by code because term ids differ per database.
-     */
-    private function museumDisplayStandardId(): ?int
-    {
-        try {
-            $id = DB::table('term')->where('taxonomy_id', 70)->where('code', 'museum')->value('id');
-        } catch (\Throwable $e) {
-            $id = null;
-        }
-
-        return $id ? (int) $id : null;
-    }
-
-    /**
-     * The display standard posted by the edit form ("displayStandard"), or
-     * display_standard_id from other callers, accepted only when it is a
-     * real display standard term.
-     */
-    private function postedDisplayStandardId(array $data): ?int
-    {
-        $id = (int) ($data['displayStandard'] ?? $data['display_standard_id'] ?? 0);
-        if ($id <= 0) {
-            return null;
-        }
-
-        return DB::table('term')->where('id', $id)->where('taxonomy_id', 70)->exists() ? $id : null;
-    }
-
-    /**
      * Get extra data needed for edit form: physical location, watermark settings, admin area.
      */
     public function getEditExtras(?int $objectId, string $culture): array
@@ -1332,7 +1106,7 @@ class MuseumService
                 ->where('id', $objectId)
                 ->value('display_standard_id');
         }
-        $currentDisplayStandard = $currentDisplayStandard ?: $this->museumDisplayStandardId();
+        $currentDisplayStandard = $currentDisplayStandard ?: CcoRecordWriter::standardIdByCode('museum');
 
         // Source culture
         $sourceCulture = 'English';

@@ -28,6 +28,7 @@
 namespace AhgGallery\Services;
 
 use AhgCore\Support\CcoFields;
+use AhgCore\Support\CcoRecordWriter;
 use AhgCore\Constants\TermId;
 use AhgCore\Services\SettingHelper;
 use AhgCore\Traits\WithCultureFallback;
@@ -337,6 +338,28 @@ class GalleryService
         ];
     }
 
+    /** museum_metadata columns the gallery form writes (with CcoFields and FORM_EXTRA_COLUMNS). */
+    private const METADATA_FIELDS = [
+        'work_type', 'classification', 'creator_identity', 'creator_role',
+        'creation_date_display', 'creation_date_earliest', 'creation_date_latest', 'creation_place',
+        'style', 'period', 'movement', 'school',
+        'measurements', 'dimensions', 'materials', 'techniques',
+        'inscription', 'mark_description', 'condition_term', 'condition_description',
+        'provenance', 'current_location', 'rights_type', 'rights_holder',
+        'cataloger_name', 'cataloging_date',
+    ];
+
+    /**
+     * museum_metadata columns the gallery form fills (directly or through the
+     * CCO form-name mapping in CcoTemplateService) that the two write lists
+     * below did not carry, so they were collected and dropped.
+     */
+    private const FORM_EXTRA_COLUMNS = [
+        'condition_notes', 'inscriptions', 'subject_display', 'edition_number', 'edition_size',
+        'physical_appearance', 'cultural_context', 'rights_remarks', 'state_identification',
+        'related_work_label', 'related_work_relationship',
+    ];
+
     /**
      * Create a new gallery artwork: IO + i18n + museum_metadata + display_object_config + slug.
      */
@@ -393,7 +416,7 @@ class GalleryService
                 'description_detail_id' => !empty($data['description_detail_id']) ? $data['description_detail_id'] : null,
                 'description_identifier' => $data['description_identifier'] ?? null,
                 'source_standard' => $data['source_standard'] ?? null,
-                'display_standard_id' => $this->postedDisplayStandardId($data) ?: $this->defaultDisplayStandardId(),
+                'display_standard_id' => CcoRecordWriter::postedStandardId($data) ?: CcoRecordWriter::standardIdByCode('gallery', 'museum'),
                 'lft' => $newLft,
                 'rgt' => $newRgt,
                 'source_culture' => $culture,
@@ -453,36 +476,8 @@ class GalleryService
             ]);
 
             // Insert museum_metadata (shared CCO fields)
-            DB::table('museum_metadata')->insert([
-                'object_id' => $objectId,
-                'work_type' => $data['work_type'] ?? null,
-                'classification' => $data['classification'] ?? null,
-                'creator_identity' => $data['creator_identity'] ?? null,
-                'creator_role' => $data['creator_role'] ?? null,
-                'creation_date_display' => $data['creation_date_display'] ?? null,
-                'creation_date_earliest' => $data['creation_date_earliest'] ?? null,
-                'creation_date_latest' => $data['creation_date_latest'] ?? null,
-                'creation_place' => $data['creation_place'] ?? null,
-                'style' => $data['style'] ?? null,
-                'period' => $data['period'] ?? null,
-                'movement' => $data['movement'] ?? null,
-                'school' => $data['school'] ?? null,
-                'measurements' => $data['measurements'] ?? null,
-                'dimensions' => $data['dimensions'] ?? null,
-                'materials' => $data['materials'] ?? null,
-                'techniques' => $data['techniques'] ?? null,
-                'inscription' => $data['inscription'] ?? null,
-                'mark_description' => $data['mark_description'] ?? null,
-                'condition_term' => $data['condition_term'] ?? null,
-                'condition_description' => $data['condition_description'] ?? null,
-                'provenance' => $data['provenance'] ?? null,
-                'current_location' => $data['current_location'] ?? null,
-                'rights_type' => $data['rights_type'] ?? null,
-                'rights_holder' => $data['rights_holder'] ?? null,
-                'cataloger_name' => $data['cataloger_name'] ?? null,
-                'cataloging_date' => $data['cataloging_date'] ?? null,
-            
-            ] + CcoFields::values($data));
+            DB::table('museum_metadata')->insert(['object_id' => $objectId]
+                + CcoRecordWriter::metadataRow($data, [...self::METADATA_FIELDS, ...self::FORM_EXTRA_COLUMNS]));
 
             // Generate slug
             $baseSlug = Str::slug($data['title'] ?: 'untitled');
@@ -569,15 +564,10 @@ class GalleryService
             $fingerprintBefore = \AhgInformationObjectManage\Services\InformationObjectService::contentFingerprint((int) $ioId); // #1536
 
             // Update information_object
-            $ioUpdate = [
-                'identifier' => $data['identifier'] ?? null,
-                'level_of_description_id' => !empty($data['level_of_description_id']) ? $data['level_of_description_id'] : null,
-                'repository_id' => !empty($data['repository_id']) ? $data['repository_id'] : null,
-                'description_status_id' => !empty($data['description_status_id']) ? $data['description_status_id'] : null,
-                'description_detail_id' => !empty($data['description_detail_id']) ? $data['description_detail_id'] : null,
-                'description_identifier' => $data['description_identifier'] ?? null,
-                'source_standard' => $data['source_standard'] ?? null,
-            ];
+            // Only what the form posted: a column it does not show keeps its value.
+            $ioUpdate = CcoRecordWriter::postedColumns($data,
+                ['identifier', 'level_of_description_id', 'repository_id', 'description_status_id', 'description_detail_id', 'description_identifier', 'source_standard'],
+                ['level_of_description_id', 'repository_id', 'description_status_id', 'description_detail_id']);
             if (array_key_exists('icip_sensitivity', $data)) {
                 $ioUpdate['icip_sensitivity'] = ($data['icip_sensitivity'] === '' ? null : $data['icip_sensitivity']);
             }
@@ -585,19 +575,16 @@ class GalleryService
             // "displayStandard"; reading display_standard_id here used to
             // blank the column on every save). The checkbox copies it to the
             // children, as the archival description editor does.
-            $displayStandardId = $this->postedDisplayStandardId($data);
+            $displayStandardId = CcoRecordWriter::postedStandardId($data);
             if ($displayStandardId) {
                 $ioUpdate['display_standard_id'] = $displayStandardId;
             }
-            DB::table('information_object')
-                ->where('id', $ioId)
-                ->update($ioUpdate);
-            if ($displayStandardId && !empty($data['displayStandardUpdateDescendants'])) {
-                foreach (array_chunk(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', (int) $ioId), 1000) as $chunk) {
-                    DB::table('information_object')->whereIn('id', $chunk)
-                        ->update(['display_standard_id' => $displayStandardId]);
-                }
+            if ($ioUpdate !== []) {
+                DB::table('information_object')
+                    ->where('id', $ioId)
+                    ->update($ioUpdate);
             }
+            CcoRecordWriter::cascadeStandard((int) $ioId, $displayStandardId, $data);
 
             // Update information_object_i18n
             // Issue #61 Phase 3c: snapshot before, run update, detect overrides.
@@ -606,15 +593,7 @@ class GalleryService
                 'physical_characteristics','arrangement','appraisal','accruals','finding_aids',
                 'location_of_originals','location_of_copies','related_units_of_description',
                 'rules','sources','revision_history','institution_responsible_identifier'];
-            $beforeI18n = (array) (DB::table('information_object_i18n')
-                ->where('id', $ioId)->where('culture', $culture)
-                ->first($i18nKeys) ?? []);
-            $i18nUpdate = [];
-            foreach ($i18nKeys as $k) { $i18nUpdate[$k] = $data[$k] ?? null; }
-            DB::table('information_object_i18n')
-                ->where('id', $ioId)
-                ->where('culture', $culture)
-                ->update($i18nUpdate);
+            [$beforeI18n, $i18nUpdate] = CcoRecordWriter::updateI18n((int) $ioId, $culture, $data, $i18nKeys);
             try {
                 app(\AhgProvenanceAi\Services\OverrideService::class)
                     ->detectOverridesFromForm('information_object', (int) $ioId, $beforeI18n, $i18nUpdate, (int) (auth()->id() ?? 0));
@@ -622,42 +601,14 @@ class GalleryService
 
             // Update museum_metadata
             $metadataExists = DB::table('museum_metadata')->where('object_id', $ioId)->exists();
-            $metaFields = [
-                'work_type' => $data['work_type'] ?? null,
-                'classification' => $data['classification'] ?? null,
-                'creator_identity' => $data['creator_identity'] ?? null,
-                'creator_role' => $data['creator_role'] ?? null,
-                'creation_date_display' => $data['creation_date_display'] ?? null,
-                'creation_date_earliest' => $data['creation_date_earliest'] ?? null,
-                'creation_date_latest' => $data['creation_date_latest'] ?? null,
-                'creation_place' => $data['creation_place'] ?? null,
-                'style' => $data['style'] ?? null,
-                'period' => $data['period'] ?? null,
-                'movement' => $data['movement'] ?? null,
-                'school' => $data['school'] ?? null,
-                'measurements' => $data['measurements'] ?? null,
-                'dimensions' => $data['dimensions'] ?? null,
-                'materials' => $data['materials'] ?? null,
-                'techniques' => $data['techniques'] ?? null,
-                'inscription' => $data['inscription'] ?? null,
-                'mark_description' => $data['mark_description'] ?? null,
-                'condition_term' => $data['condition_term'] ?? null,
-                'condition_description' => $data['condition_description'] ?? null,
-                'provenance' => $data['provenance'] ?? null,
-                'current_location' => $data['current_location'] ?? null,
-                'rights_type' => $data['rights_type'] ?? null,
-                'rights_holder' => $data['rights_holder'] ?? null,
-                'cataloger_name' => $data['cataloger_name'] ?? null,
-                'cataloging_date' => $data['cataloging_date'] ?? null,
-            ];
-
-            // The CCO fields the form had been collecting and discarding
-            // (#1478). Shared list, so the museum service cannot drift from
-            // this one the way the two whitelists drifted before.
-            $metaFields = array_merge($metaFields, CcoFields::values($data));
+            $metaFields = CcoRecordWriter::metadataRow($data, [...self::METADATA_FIELDS, ...self::FORM_EXTRA_COLUMNS]);
 
             if ($metadataExists) {
-                DB::table('museum_metadata')->where('object_id', $ioId)->update($metaFields);
+                // Only the columns the form posted; see CcoFields::postedOnly().
+                $metaFields = CcoFields::postedOnly($metaFields, $data);
+                if ($metaFields !== []) {
+                    DB::table('museum_metadata')->where('object_id', $ioId)->update($metaFields);
+                }
             } else {
                 DB::table('museum_metadata')->insert(array_merge(['object_id' => $ioId], $metaFields));
             }
@@ -954,42 +905,6 @@ class GalleryService
     }
 
     /**
-     * Default display standard for a gallery object: the taxonomy-70 term
-     * with code "gallery", else "museum". Looked up by code because term ids
-     * differ per database.
-     */
-    private function defaultDisplayStandardId(): ?int
-    {
-        try {
-            foreach (['gallery', 'museum'] as $code) {
-                $id = DB::table('term')->where('taxonomy_id', 70)->where('code', $code)->value('id');
-                if ($id) {
-                    return (int) $id;
-                }
-            }
-        } catch (\Throwable $e) {
-            // Term table may not exist on a bare install
-        }
-
-        return null;
-    }
-
-    /**
-     * The display standard posted by the edit form ("displayStandard"), or
-     * display_standard_id from other callers, accepted only when it is a
-     * real display standard term.
-     */
-    private function postedDisplayStandardId(array $data): ?int
-    {
-        $id = (int) ($data['displayStandard'] ?? $data['display_standard_id'] ?? 0);
-        if ($id <= 0) {
-            return null;
-        }
-
-        return DB::table('term')->where('id', $id)->where('taxonomy_id', 70)->exists() ? $id : null;
-    }
-
-    /**
      * Get extra data needed for edit form: physical location, admin area.
      */
     public function getEditExtras(?int $objectId, string $culture): array
@@ -1052,7 +967,7 @@ class GalleryService
                 ->where('id', $objectId)
                 ->value('display_standard_id');
         }
-        $currentDisplayStandard = $currentDisplayStandard ?: $this->defaultDisplayStandardId();
+        $currentDisplayStandard = $currentDisplayStandard ?: CcoRecordWriter::standardIdByCode('gallery', 'museum');
 
         // Source culture
         $sourceCulture = 'English';

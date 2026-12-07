@@ -222,6 +222,8 @@ export interface CrudCfg {
   mainField?: string;    // visible/editable field to verify + edit (defaults to req)
   extra?: Record<string, Val>;
   hasRic?: boolean;
+  /** Extra steps after the fields are filled, before the first save. */
+  beforeCreate?: (page: Page) => Promise<void>;
 }
 
 export function defineCrudDemo(cfg: CrudCfg): void {
@@ -256,6 +258,7 @@ export function defineCrudDemo(cfg: CrudCfg): void {
         await expandAll(page);
         await fillFields(page, fields);
         await ensureValue(page, mainField, fields[mainField]);
+        if (cfg.beforeCreate) await cfg.beforeCreate(page);
         await narrate(page, 'Then we save the new record.', 2200);
         await submitIn(page, cfg.req);
         await expect(page.locator('body')).toContainText(verifyVal, { timeout: 15000 });
