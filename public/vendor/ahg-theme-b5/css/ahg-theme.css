@@ -252,3 +252,12 @@
   min-width: 220px;
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 }
+
+/* Deep Zoom (OpenSeadragon) "Toggle full page": OSD puts the whole page in full
+   screen and lifts the viewer with no stacking order, so the site footer drew over
+   the image. Cover the screen and sit above everything. */
+.openseadragon-container.fullpage, body > .fullpage {
+  position: fixed !important; inset: 0 !important;
+  width: 100vw !important; height: 100vh !important;
+  z-index: 2147483000 !important; background: #000;
+}
