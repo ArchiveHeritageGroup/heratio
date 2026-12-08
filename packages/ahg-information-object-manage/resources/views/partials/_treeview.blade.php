@@ -147,7 +147,7 @@
   #treeview-tree { position: relative; font-size: .9rem; }
   #treeview-tree li { padding: 1px 0; position: relative; }
   #treeview-tree .tv-node {
-    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    cursor: pointer; white-space: normal; overflow-wrap: anywhere;   /* long titles wrap, never cut to "..." */
     display: block; padding: 2px 6px; border-radius: 3px; line-height: 1.4;
   }
   #treeview-tree .tv-node:hover { background: rgba(13,110,253,.07); }
