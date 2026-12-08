@@ -554,6 +554,9 @@
     </section>
   @endif
 
+  {{-- Rights links sit under Provenance on artworks (moved from the sidebar) --}}
+  @include('ahg-core::partials._record-rights', ['objectId' => $artwork->id, 'slug' => $artwork->slug, 'asSection' => true])
+
   {{-- Custom fields an administrator defined for this record type --}}
   @include('ahg-custom-fields::partials._view-fields', ['entityType' => \AhgCustomFields\Services\CustomFieldService::GALLERY, 'objectId' => $artwork->id])
 
@@ -760,7 +763,7 @@
     'skipActiveLoans'  => true,
   ])
 
-  @include('ahg-core::partials._record-sidebar-extras', ['objectId' => $artwork->id, 'slug' => $artwork->slug, 'title' => $artwork->title])
+  @include('ahg-core::partials._record-sidebar-extras', ['objectId' => $artwork->id, 'slug' => $artwork->slug, 'title' => $artwork->title, 'hideRights' => true])
 
 @endsection
 
@@ -783,6 +786,9 @@
         @endif
         @if(\Illuminate\Support\Facades\Route::has('io.condition'))
           <li><a href="{{ route('io.condition', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-clipboard-check me-1"></i>{{ __('Condition reports') }}</a></li>
+        @endif
+        @if(\Illuminate\Support\Facades\Route::has('io.showUpdateStatus'))
+          <li><a href="{{ route('io.showUpdateStatus', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-eye me-1"></i>{{ __('Publication status') }}</a></li>
         @endif
       @endif
       @if($canDelete)
