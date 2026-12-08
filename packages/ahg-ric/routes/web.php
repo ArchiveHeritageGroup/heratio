@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('ric-api')->middleware('web')->group(function () {
     Route::get('/data', [RicController::class, 'getData'])->name('ric.public-data');
     Route::get('/autocomplete', [RicController::class, 'autocomplete'])->name('ric.public-autocomplete');
-    Route::get('/dashboard', [RicSyncController::class, 'ajaxDashboard'])->name('ric.public-dashboard');
-    Route::get('/stats', [RicSyncController::class, 'ajaxStats'])->name('ric.public-stats');
+    // Sync queue, log and store status: operator data, so administrators only.
+    Route::get('/dashboard', [RicSyncController::class, 'ajaxDashboard'])->middleware('admin')->name('ric.public-dashboard');
+    Route::get('/stats', [RicSyncController::class, 'ajaxStats'])->middleware('admin')->name('ric.public-stats');
     Route::post('/view-mode', [RicController::class, 'setViewMode'])->name('ric.set-view-mode');
     Route::get('/relations/types', [RicEntityController::class, 'getRelationTypes'])->name('ric.public-relation-types');
     Route::get('/relations/{id}', [RicController::class, 'getRelations'])->where('id', '[0-9]+')->name('ric.public-relations');
@@ -94,9 +95,12 @@ Route::middleware(['web', 'admin'])->group(function () {
     Route::post('/admin/ric/ajax/update-orphan', [RicSyncController::class, 'ajaxUpdateOrphan'])->name('ric.ajax-update-orphan-legacy');
 });
 
-// Legacy camelCase public endpoints (ricExplorer prefix)
-Route::get('/ricExplorer/getData', [RicController::class, 'getData'])->name('ric.getData-legacy');
-Route::get('/ricExplorer/autocomplete', [RicController::class, 'autocomplete'])->name('ric.autocomplete-legacy');
+// Legacy camelCase public endpoints (ricExplorer prefix). 'web' so a signed-in
+// member of staff is recognised; visitors get the same filtered data as ric.data.
+Route::middleware('web')->group(function () {
+    Route::get('/ricExplorer/getData', [RicController::class, 'getData'])->name('ric.getData-legacy');
+    Route::get('/ricExplorer/autocomplete', [RicController::class, 'autocomplete'])->name('ric.autocomplete-legacy');
+});
 
 // Read-only SPARQL proxy → Fuseki (SELECT / ASK / CONSTRUCT / DESCRIBE only).
 // Administrators and editors only (session or API key): the triple store is not

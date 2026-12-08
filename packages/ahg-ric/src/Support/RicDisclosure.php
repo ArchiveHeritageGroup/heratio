@@ -9,8 +9,10 @@
  * so an anonymous GET /admin/ric/timeline-data?id=<draft> returned the
  * draft's title, identifier and events. For anyone who is not staff, a
  * record DisclosureGate refuses now answers 404 when asked for directly and
- * is dropped wherever it would appear beside another entity. Only
- * information objects are judged; agents, places and other entities pass.
+ * is dropped wherever it would appear beside another entity. Information
+ * objects (and digital objects, through their record) are judged; agents,
+ * places and other entities pass. An id that is not an object in this
+ * install's database is refused for everyone, staff included.
  *
  * Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
  * License: AGPL-3.0-or-later
@@ -33,7 +35,10 @@ final class RicDisclosure
     }
 
     /**
-     * The ids among $ids that are information objects this viewer may not see.
+     * The ids among $ids this viewer may not see: ids that are not objects in
+     * this install's own database, for everyone, and for anyone who is not
+     * staff, information objects DisclosureGate refuses and digital objects
+     * whose record it refuses.
      *
      * @param  int[]  $ids
      * @return array<int,true>
@@ -41,16 +46,28 @@ final class RicDisclosure
     public static function hidden(array $ids): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn ($id) => $id > 0)));
-        if (! $ids || self::seesAll()) {
+        if (! $ids) {
             return [];
         }
-        $ios = DB::table('information_object')->whereIn('id', $ids)->pluck('id')->map('intval')->all();
-        $hidden = array_diff($ios, app(DisclosureGate::class)->filterIds($ios));
+        $known = DB::table('object')->whereIn('id', $ids)->pluck('id')->map('intval')->all();
+        $hidden = array_fill_keys(array_diff($ids, $known), true);
+        if (! $known || self::seesAll()) {
+            return $hidden;
+        }
+        // A digital object is judged by the record it belongs to.
+        $owner = DB::table('information_object')->whereIn('id', $known)->pluck('id', 'id')->all()
+            + DB::table('digital_object')->whereIn('id', $known)->whereNotNull('object_id')->pluck('object_id', 'id')->all();
+        $allowed = array_flip(app(DisclosureGate::class)->filterIds(array_values($owner)));
+        foreach ($owner as $id => $io) {
+            if (! isset($allowed[(int) $io])) {
+                $hidden[(int) $id] = true;
+            }
+        }
 
-        return array_fill_keys($hidden, true);
+        return $hidden;
     }
 
-    /** 404 unless this viewer may see $id (only information objects can be refused). */
+    /** 404 unless $id is an object here that this viewer may see. */
     public static function guard(int $id): void
     {
         abort_if(isset(self::hidden([$id])[$id]), 404);
@@ -63,21 +80,19 @@ final class RicDisclosure
     }
 
     /**
-     * A {nodes, edges} graph without the nodes for hidden records, and
-     * without any edge that touched one.
+     * A {nodes, edges} graph without the nodes for hidden or unknown objects,
+     * without nodes that do not end in an object id (they can only come from
+     * the triplestore), and without any edge that touched one.
      */
     public static function graph(array $graph): array
     {
         $nodes = $graph['nodes'] ?? [];
         $hidden = self::hidden(array_filter(array_map(fn ($n) => self::uriId($n['id'] ?? null), $nodes)));
-        if (! $hidden) {
-            return $graph;
-        }
         $drop = [];
         foreach ($nodes as $n) {
             $id = self::uriId($n['id'] ?? null);
-            if ($id !== null && isset($hidden[$id])) {
-                $drop[$n['id']] = true;
+            if ($id === null || isset($hidden[$id])) {
+                $drop[$n['id'] ?? ''] = true;
             }
         }
         $graph['nodes'] = array_values(array_filter($nodes, fn ($n) => ! isset($drop[$n['id'] ?? ''])));

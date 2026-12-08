@@ -105,120 +105,24 @@ abstract class RicControllerBase extends Controller
         return app(RicController::class)->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
     }
 
-    /**
-     * Build graph data for a specific record - tries SPARQL first, falls back to DB.
-     */
-    protected function buildGraphData($recordId, string $endpoint, string $username, string $password, string $baseUri, string $instanceId): array
+    /** [base URI, instance id] for the URIs this install gives its own records. */
+    protected function ricUriBase(): array
     {
-        $nodes = [];
-        $edges = [];
+        $config = $this->getFusekiConfig();
 
-        $recordUris = [
-            $this->buildRecordUri('recordset', $recordId, $baseUri, $instanceId),
-            $this->buildRecordUri('record', $recordId, $baseUri, $instanceId),
+        return [
+            $config['ric_base_uri'] ?? config('ric.base_uri'),
+            $config['ric_instance_id'] ?? config('services.ric.instance_id', 'atom-psis'),
         ];
-        $uriFilter = '<' . implode('>, <', $recordUris) . '>';
-
-        $query = <<<SPARQL
-PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
-SELECT ?subject ?predicate ?object WHERE {
-  {
-    { ?subject ?predicate ?object . FILTER(?subject IN ({$uriFilter})) FILTER(isURI(?object)) }
-    UNION
-    { ?subject ?predicate ?object . FILTER(?object IN ({$uriFilter})) FILTER(isURI(?subject)) }
-  }
-  FILTER(?predicate != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>)
-} LIMIT 150
-SPARQL;
-
-        // Always use DB fallback first (fast + reliable), then try SPARQL enrichment
-        $dbGraph = $this->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
-        if (!empty($dbGraph['nodes'])) {
-            return $dbGraph;
-        }
-
-        // DB returned nothing - try SPARQL
-        $result = $this->executeSparql($query, $endpoint, $username, $password);
-
-        if ($result && isset($result['results']['bindings']) && count($result['results']['bindings']) > 0) {
-            $nodeIndex = [];
-            $allUris = [];
-
-            foreach ($result['results']['bindings'] as $row) {
-                $subjectUri = $row['subject']['value'];
-                $objectUri  = $row['object']['value'];
-                $predLabel  = $this->extractLabel($row['predicate']['value']);
-
-                if (!isset($nodeIndex[$subjectUri])) {
-                    $nodeIndex[$subjectUri] = true;
-                    $allUris[] = $subjectUri;
-                }
-                if (!isset($nodeIndex[$objectUri])) {
-                    $nodeIndex[$objectUri] = true;
-                    $allUris[] = $objectUri;
-                }
-                $edges[] = ['source' => $subjectUri, 'target' => $objectUri, 'label' => $predLabel];
-            }
-
-            // Batch-fetch labels and types
-            $uriLabels = $this->fetchUriMetadata($allUris, $endpoint, $username, $password);
-
-            foreach ($allUris as $uri) {
-                $meta = $uriLabels[$uri] ?? [];
-                $nodes[] = [
-                    'id'    => $uri,
-                    'label' => $meta['label'] ?? $this->extractLabel($uri),
-                    'type'  => $meta['type'] ?? $this->extractTypeFromUri($uri),
-                ];
-            }
-        } else {
-            // Fallback to database
-            return $this->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
-        }
-
-        $nodes = $this->enrichNodesWithSlugs($nodes);
-
-        return ['nodes' => $nodes, 'edges' => $edges];
     }
 
     /**
-     * Batch-fetch labels and types for URIs from SPARQL.
+     * Graph data for one record, from this install's own database only, where
+     * the record-page access rules apply. The triplestore is not consulted.
      */
-    protected function fetchUriMetadata(array $uris, string $endpoint, string $username, string $password): array
+    protected function buildGraphData($recordId, string $baseUri, string $instanceId): array
     {
-        if (empty($uris)) {
-            return [];
-        }
-
-        $uriList = '<' . implode('>, <', $uris) . '>';
-        $query = <<<SPARQL
-PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
-SELECT ?uri ?label ?type WHERE {
-  VALUES ?uri { {$uriList} }
-  OPTIONAL { ?uri rico:title ?label }
-  OPTIONAL { ?uri a ?type . FILTER(STRSTARTS(STR(?type), "https://www.ica.org/standards/RiC/ontology#")) }
-}
-SPARQL;
-
-        $result = $this->executeSparql($query, $endpoint, $username, $password);
-        $metadata = [];
-
-        if ($result && isset($result['results']['bindings'])) {
-            foreach ($result['results']['bindings'] as $row) {
-                $uri = $row['uri']['value'];
-                if (!isset($metadata[$uri])) {
-                    $metadata[$uri] = [];
-                }
-                if (isset($row['label'])) {
-                    $metadata[$uri]['label'] = $row['label']['value'];
-                }
-                if (isset($row['type'])) {
-                    $metadata[$uri]['type'] = $this->extractType($row['type']['value']);
-                }
-            }
-        }
-
-        return $metadata;
+        return $this->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
     }
 
     /**

@@ -25,11 +25,8 @@
 
 namespace AhgRic\Controllers;
 
-use AhgCore\Services\SecretCrypto;
 use AhgRic\Services\RelationshipService;
 use AhgRic\Support\RicDisclosure;
-use AhgRic\Support\RicGraphJoin;
-use AhgRic\Support\TripleStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -52,7 +49,7 @@ class RicController extends RicControllerBase
         $type = $request->input('type');
 
         $groups = $service->getRelatedEntities($id, $type);
-        $targetId = fn ($r) => isset($r['target_id']) ? (int) $r['target_id'] : RicDisclosure::uriId($r['target_uri'] ?? null);
+        $targetId = fn ($r) => (int) ($r['target_id'] ?? 0);
         $hidden = RicDisclosure::hidden(array_filter(array_map($targetId, array_merge([], ...array_values($groups)))));
         if ($hidden) {
             foreach ($groups as $key => $rels) {
@@ -73,11 +70,12 @@ class RicController extends RicControllerBase
     public function getGraphSummary(int $id)
     {
         RicDisclosure::guard($id);
-        $service = app(RelationshipService::class);
+        // Built from this install's database, not the triplestore (see buildGraphData()).
+        $graph = RicDisclosure::graph($this->buildGraphFromDatabase($id, ...$this->ricUriBase()));
 
         return response()->json([
             'success' => true,
-            'graph' => RicDisclosure::graph($service->getGraphSummary($id)),
+            'graph' => $graph + ['total_nodes' => count($graph['nodes']), 'total_edges' => count($graph['edges'])],
         ]);
     }
 
@@ -253,37 +251,15 @@ class RicController extends RicControllerBase
             return response()->json(['success' => false, 'error' => 'No ID provided']);
         }
 
-        $config = $this->getFusekiConfig();
-        $fusekiEndpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? config('services.ric.fuseki_endpoint', 'http://localhost:3030/ric'));
-        $fusekiUsername  = $config['fuseki_username'] ?? config('services.ric.fuseki_username', 'admin');
-        $fusekiPassword  = SecretCrypto::reveal($config['fuseki_password'] ?? config('services.ric.fuseki_password', '')); // #1395(D) decrypt-at-rest
-        $baseUri         = $config['ric_base_uri'] ?? config('ric.base_uri');
-        $instanceId      = $config['ric_instance_id'] ?? config('services.ric.instance_id', 'atom-psis');
+        [$baseUri, $instanceId] = $this->ricUriBase();
 
-        if ($recordId !== 'overview') {
-            RicDisclosure::guard((int) $recordId);
-        }
-
+        // This install's own database only, for the reason given in buildGraphData().
         if ($recordId === 'overview') {
-            $graphData = $this->buildOverviewGraph($fusekiEndpoint, $fusekiUsername, $fusekiPassword);
-
-            // DB fallback when SPARQL produced nothing a user would recognise
-            // as the catalogue. Testing empty($nodes) was not enough (#1418):
-            // the triplestore can hold orphan Mandate/Rule/Mechanism entities
-            // with no records at all, and those alone satisfied the check, so
-            // the fallback never ran and the explorer rendered three unlabelled
-            // Rule nodes instead of the collections. Context entities are kept
-            // alongside the database graph rather than discarded.
-            if (! $this->hasRecordBearingNodes($graphData)) {
-                $graphData = $this->mergeGraphData(
-                    $this->buildOverviewGraphFromDatabase($baseUri, $instanceId),
-                    $graphData
-                );
-            }
+            $graphData = $this->buildOverviewGraphFromDatabase($baseUri, $instanceId);
         } else {
-            $graphData = $this->buildGraphData(
-                $recordId, $fusekiEndpoint, $fusekiUsername, $fusekiPassword, $baseUri, $instanceId
-            );
+            abort_unless(ctype_digit((string) $recordId), 404);
+            RicDisclosure::guard((int) $recordId);
+            $graphData = $this->buildGraphData($recordId, $baseUri, $instanceId);
         }
 
         return response()->json([
@@ -409,191 +385,8 @@ class RicController extends RicControllerBase
     }
 
     /**
-     * Build overview graph from SPARQL.
-     */
-    protected function buildOverviewGraph(string $endpoint, string $username, string $password): array
-    {
-        // Main query: RecordSets and their relations including new RiC-O predicates
-        $query = <<<'SPARQL'
-PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
-SELECT ?s ?label ?type ?related ?pred WHERE {
-  {
-    ?s a rico:RecordSet .
-    ?s rico:title ?label .
-    BIND("RecordSet" AS ?type)
-  }
-  OPTIONAL {
-    ?s ?pred ?related .
-    FILTER(isURI(?related) && ?pred != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>)
-  }
-} LIMIT 200
-SPARQL;
-
-        // #1518 - titles and types come from one follow-up query for these nodes.
-        $result = RicGraphJoin::enrich(
-            $this->executeSparql($query, $endpoint, $username, $password),
-            fn (string $sparql) => $this->executeSparql($sparql, $endpoint, $username, $password),
-            fn (array $row) => ['related', 'relLabel', 'relType'],
-            200
-        );
-        $nodes = [];
-        $edges = [];
-        $nodeIndex = [];
-
-        if ($result && isset($result['results']['bindings'])) {
-            foreach ($result['results']['bindings'] as $row) {
-                $uri = $row['s']['value'];
-                if (!isset($nodeIndex[$uri])) {
-                    $nodeIndex[$uri] = true;
-                    $nodes[] = [
-                        'id'    => $uri,
-                        'label' => $row['label']['value'] ?? $this->extractLabel($uri),
-                        'type'  => 'RecordSet',
-                    ];
-                }
-                if (isset($row['related'])) {
-                    $relUri = $row['related']['value'];
-                    if (!isset($nodeIndex[$relUri])) {
-                        $nodeIndex[$relUri] = true;
-                        $relType = isset($row['relType']) ? $this->extractType($row['relType']['value']) : $this->extractTypeFromUri($relUri);
-                        $nodes[] = [
-                            'id'    => $relUri,
-                            'label' => isset($row['relLabel']) ? $row['relLabel']['value'] : $this->extractLabel($relUri),
-                            'type'  => $relType,
-                        ];
-                    }
-                    $predLabel = isset($row['pred']) ? $this->extractLabel($row['pred']['value']) : '';
-                    $edges[] = ['source' => $uri, 'target' => $relUri, 'label' => $predLabel];
-                }
-            }
-        }
-
-        // Also query Mandate, Rule, Mechanism entities from triplestore
-        $mandateQuery = <<<'SPARQL'
-PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
-SELECT ?s ?label ?type WHERE {
-  { ?s a rico:Mandate . BIND("Mandate" AS ?type) }
-  UNION { ?s a rico:Rule . BIND("Rule" AS ?type) }
-  UNION { ?s a rico:Mechanism . BIND("Mechanism" AS ?type) }
-  OPTIONAL { ?s rico:title ?label }
-} LIMIT 50
-SPARQL;
-
-        $mandateResult = $this->executeSparql($mandateQuery, $endpoint, $username, $password);
-        if ($mandateResult && isset($mandateResult['results']['bindings'])) {
-            foreach ($mandateResult['results']['bindings'] as $row) {
-                $uri = $row['s']['value'];
-                if (!isset($nodeIndex[$uri])) {
-                    $nodeIndex[$uri] = true;
-                    $nodes[] = [
-                        'id'    => $uri,
-                        'label' => isset($row['label']) ? $row['label']['value'] : $this->extractLabel($uri),
-                        'type'  => $row['type']['value'] ?? 'Mandate',
-                    ];
-                }
-            }
-        }
-
-        // Query FindingAid and AuthorityRecord entities
-        $docTypeQuery = <<<'SPARQL'
-PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
-SELECT ?s ?label ?type ?described WHERE {
-  { ?s a rico:FindingAid . BIND("FindingAid" AS ?type) }
-  UNION { ?s a rico:AuthorityRecord . BIND("AuthorityRecord" AS ?type) }
-  OPTIONAL { ?s rico:title ?label }
-  OPTIONAL { ?s rico:describesOrDescribed ?described }
-} LIMIT 50
-SPARQL;
-
-        $docTypeResult = $this->executeSparql($docTypeQuery, $endpoint, $username, $password);
-        if ($docTypeResult && isset($docTypeResult['results']['bindings'])) {
-            foreach ($docTypeResult['results']['bindings'] as $row) {
-                $uri = $row['s']['value'];
-                if (!isset($nodeIndex[$uri])) {
-                    $nodeIndex[$uri] = true;
-                    $nodes[] = [
-                        'id'    => $uri,
-                        'label' => isset($row['label']) ? $row['label']['value'] : $this->extractLabel($uri),
-                        'type'  => $row['type']['value'] ?? 'FindingAid',
-                    ];
-                }
-                // Link finding aids to records they describe
-                if (isset($row['described'])) {
-                    $descUri = $row['described']['value'];
-                    if (!isset($nodeIndex[$descUri])) {
-                        $nodeIndex[$descUri] = true;
-                        $nodes[] = [
-                            'id'    => $descUri,
-                            'label' => $this->extractLabel($descUri),
-                            'type'  => $this->extractTypeFromUri($descUri),
-                        ];
-                    }
-                    $edges[] = ['source' => $uri, 'target' => $descUri, 'label' => 'describes Or Described'];
-                }
-            }
-        }
-
-        $nodes = $this->enrichNodesWithSlugs($nodes);
-
-        return ['nodes' => $nodes, 'edges' => $edges];
-    }
-
-    /**
-     * Does this graph contain anything a user would recognise as the catalogue?
-     *
-     * Mandate, Rule, Mechanism, FindingAid and the like are context entities.
-     * A graph made only of those describes no holdings, so it should not stop
-     * the database fallback from running (#1418).
-     */
-    protected function hasRecordBearingNodes(array $graphData): bool
-    {
-        $recordTypes = [
-            'RecordSet', 'Record', 'RecordPart', 'Instantiation',
-            'Person', 'CorporateBody', 'Family', 'Agent', 'Group',
-        ];
-
-        foreach ($graphData['nodes'] ?? [] as $node) {
-            if (in_array($node['type'] ?? '', $recordTypes, true)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Merge two graphs, de-duplicating nodes by URI. Values from $primary win.
-     */
-    protected function mergeGraphData(array $primary, array $secondary): array
-    {
-        $nodes = $primary['nodes'] ?? [];
-        $edges = $primary['edges'] ?? [];
-
-        $seen = [];
-        foreach ($nodes as $node) {
-            if (isset($node['id'])) {
-                $seen[$node['id']] = true;
-            }
-        }
-
-        foreach ($secondary['nodes'] ?? [] as $node) {
-            $id = $node['id'] ?? null;
-            if ($id === null || isset($seen[$id])) {
-                continue;
-            }
-            $seen[$id] = true;
-            $nodes[] = $node;
-        }
-
-        foreach ($secondary['edges'] ?? [] as $edge) {
-            $edges[] = $edge;
-        }
-
-        return ['nodes' => $nodes, 'edges' => $edges];
-    }
-
-    /**
-     * Fallback: build overview graph from database (top-level fonds/collections).
+     * Overview graph from the database: top-level fonds/collections the viewer
+     * may see, with their creators and holders.
      */
     protected function buildOverviewGraphFromDatabase(string $baseUri, string $instanceId): array
     {
@@ -608,7 +401,12 @@ SPARQL;
             ->leftJoin('slug', 'io.id', '=', 'slug.object_id')
             ->where('io.parent_id', 1)
             ->whereNotNull(I18nFallback::col('ioi', 'title'))
-            ->select('io.id', I18nFallback::col('ioi', 'title', 'title'), 'slug.slug', 'io.level_of_description_id')
+            ->select('io.id', I18nFallback::col('ioi', 'title', 'title'), 'slug.slug', 'io.level_of_description_id', 'io.repository_id')
+            ->when(! RicDisclosure::seesAll(), function ($q) {
+                $gate = app(\AhgCore\Services\DisclosureGate::class);
+                $gate->wherePublished($q, 'io');
+                $gate->excludeRestricted($q, 'io.id');
+            })
             ->limit(50)
             ->get();
 
@@ -637,14 +435,13 @@ SPARQL;
             }
 
             // Get repository
-            $repo = DB::table('information_object as io2')
-                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'io2.repository_id', $culture, required: true))
-                ->where('io2.id', $io->id)
-                ->whereNotNull('io2.repository_id')
-                ->value(I18nFallback::col('ai', 'authorized_form_of_name', 'authorized_form_of_name'));
+            $repo = $io->repository_id ? DB::table('actor as a')
+                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'a.id', $culture, required: true))
+                ->where('a.id', $io->repository_id)
+                ->value(I18nFallback::col('ai', 'authorized_form_of_name', 'authorized_form_of_name')) : null;
 
             if ($repo) {
-                $repoUri = $this->buildRecordUri('corporatebody', $io->id . '-repo', $baseUri, $instanceId);
+                $repoUri = $this->buildRecordUri('corporatebody', $io->repository_id, $baseUri, $instanceId);
                 if (!isset($nodeIndex[$repoUri])) {
                     $nodeIndex[$repoUri] = true;
                     $nodes[] = ['id' => $repoUri, 'label' => $repo, 'type' => 'CorporateBody'];

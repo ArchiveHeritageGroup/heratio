@@ -340,19 +340,11 @@ SPARQL;
         if (!$recordId) {
             return response()->json(['error' => 'Record ID is required'], 400);
         }
+        abort_unless(ctype_digit((string) $recordId), 404);
         RicDisclosure::guard((int) $recordId);
 
-        $config = $this->getFusekiConfig();
-        $fusekiEndpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? config('services.ric.fuseki_endpoint', 'http://localhost:3030/ric'));
-        $fusekiUsername  = $config['fuseki_username'] ?? config('services.ric.fuseki_username', 'admin');
-        $fusekiPassword  = SecretCrypto::reveal($config['fuseki_password'] ?? config('services.ric.fuseki_password', '')); // #1395(D) decrypt-at-rest
-        $baseUri         = $config['ric_base_uri'] ?? config('ric.base_uri');
-        $instanceId      = $config['ric_instance_id'] ?? config('services.ric.instance_id', 'atom-psis');
-
-        // Build graph data
-        $graphData = RicDisclosure::graph($this->buildGraphData(
-            $recordId, $fusekiEndpoint, $fusekiUsername, $fusekiPassword, $baseUri, $instanceId
-        ));
+        // This install's own database only (see RicControllerBase::buildGraphData()).
+        $graphData = RicDisclosure::graph($this->buildGraphData($recordId, ...$this->ricUriBase()));
 
         // Convert graph to JSON-LD structure
         $context = [

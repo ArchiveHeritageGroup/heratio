@@ -67,19 +67,18 @@ class RelationshipService
     }
 
     /**
-     * Get all related entities for a given entity ID.
-     * Returns grouped by relationship type.
+     * Get all related entities for a given entity ID, from this install's own
+     * relation table, grouped by relationship type, so the record-page access
+     * rules apply. The triplestore is not consulted.
      */
     public function getRelatedEntities(int $entityId, ?string $relationType = null): array
     {
-        // First try MySQL relation table
-        $mysqlRelations = $this->getMysqlRelations($entityId, $relationType);
+        $grouped = [];
+        foreach ($this->getMysqlRelations($entityId, $relationType) as $rel) {
+            $grouped[$rel['type'] ?? 'Related'][] = $rel;
+        }
 
-        // Then try Fuseki SPARQL
-        $sparqlRelations = $this->getSparqlRelations($entityId, $relationType);
-
-        // Merge, deduplicate by target ID
-        return $this->mergeRelations($mysqlRelations, $sparqlRelations);
+        return $grouped;
     }
 
     /**
@@ -495,77 +494,6 @@ SPARQL;
         }
 
         return $results;
-    }
-
-    protected function getSparqlRelations(int $entityId, ?string $relationType = null): array
-    {
-        $uri = $this->resolveEntityUri($entityId);
-        if (!$uri) {
-            return [];
-        }
-
-        $typeFilter = '';
-        if ($relationType) {
-            $typeFilter = "FILTER(CONTAINS(STR(?p), \"{$relationType}\"))";
-        }
-
-        $query = <<<SPARQL
-PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
-SELECT ?target ?label ?type ?predicate ?direction WHERE {
-  {
-    <{$uri}> ?predicate ?target .
-    BIND("outgoing" AS ?direction)
-    FILTER(isURI(?target) && ?predicate != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>)
-    {$typeFilter}
-    OPTIONAL { ?target rico:title ?label }
-    OPTIONAL { ?target a ?type . FILTER(STRSTARTS(STR(?type), "https://www.ica.org/standards/RiC/ontology#")) }
-  }
-  UNION
-  {
-    ?target ?predicate <{$uri}> .
-    BIND("incoming" AS ?direction)
-    FILTER(isURI(?target) && ?predicate != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>)
-    {$typeFilter}
-    OPTIONAL { ?target rico:title ?label }
-    OPTIONAL { ?target a ?type . FILTER(STRSTARTS(STR(?type), "https://www.ica.org/standards/RiC/ontology#")) }
-  }
-} LIMIT 50
-SPARQL;
-
-        $result = $this->executeSparql($query);
-        $relations = [];
-
-        if ($result && isset($result['results']['bindings'])) {
-            foreach ($result['results']['bindings'] as $row) {
-                $relations[] = [
-                    'source' => 'sparql',
-                    'target_uri' => $row['target']['value'],
-                    'label' => $row['label']['value'] ?? $this->extractLabel($row['target']['value']),
-                    'type' => isset($row['type']) ? $this->extractType($row['type']['value']) : 'Unknown',
-                    'predicate' => $this->extractLabel($row['predicate']['value']),
-                    'direction' => $row['direction']['value'],
-                ];
-            }
-        }
-
-        return $relations;
-    }
-
-    protected function mergeRelations(array $mysql, array $sparql): array
-    {
-        $grouped = [];
-
-        foreach ($mysql as $rel) {
-            $key = $rel['type'] ?? 'Related';
-            $grouped[$key][] = $rel;
-        }
-
-        foreach ($sparql as $rel) {
-            $key = $rel['predicate'] ?? $rel['type'] ?? 'Related';
-            $grouped[$key][] = $rel;
-        }
-
-        return $grouped;
     }
 
     protected function resolveEntityUri(int $entityId): ?string
