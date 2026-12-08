@@ -17,7 +17,7 @@ Record types that can take custom fields:
 ## Open the Custom Fields screen
 
 1. Sign in as an administrator.
-2. Go to **Admin > Custom Fields** (`/admin/custom-fields`).
+2. Open the **AHG Plugins** menu (the cubes icon at the top) and choose **Custom Fields** (`/admin/custom-fields`).
 
 The list shows every field with its label, key, type, entity type, order, and whether it is required and active.
 

@@ -816,10 +816,18 @@
               @if(\Illuminate\Support\Facades\Route::has('io.condition'))
                 <li><a class="dropdown-item" href="{{ route('io.condition', $artwork->slug) }}"><i class="fas fa-clipboard-check me-2"></i>{{ __('Condition reports') }}</a></li>
               @endif
+              @if(\Illuminate\Support\Facades\Route::has('artwork-request.new'))
+                <li><a class="dropdown-item" href="{{ route('artwork-request.new', ['object_id' => $artwork->id]) }}"><i class="fas fa-hand-holding me-2"></i>{{ __('Request this artwork') }}</a></li>
+              @endif
             </ul>
           </div>
         </li>
       @endif
+    </ul>
+    @elseif(\Illuminate\Support\Facades\Route::has('artwork-request.new'))
+    {{-- Staff without edit rights can still ask for the artwork for their office or space. --}}
+    <ul class="actions mb-3 nav gap-2">
+      <li><a href="{{ route('artwork-request.new', ['object_id' => $artwork->id]) }}" class="btn atom-btn-outline-light"><i class="fas fa-hand-holding me-1"></i>{{ __('Request this artwork') }}</a></li>
     </ul>
     @endif
   @endauth

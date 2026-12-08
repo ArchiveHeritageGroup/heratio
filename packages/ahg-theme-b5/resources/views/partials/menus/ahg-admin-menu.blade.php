@@ -23,6 +23,9 @@
     {{-- Settings --}}
     <li><a class="dropdown-item" href="{{ route('settings.index') }}"><i class="fas fa-cog me-2"></i>{{ __('AHG Settings') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('dropdown.index') }}"><i class="fas fa-list me-2"></i>{{ __('Dropdown Manager') }}</a></li>
+    @if(Route::has('customFields.index'))
+      <li><a class="dropdown-item" href="{{ route('customFields.index') }}"><i class="fas fa-sliders-h me-2"></i>{{ __('Custom Fields') }}</a></li>
+    @endif
 
     {{-- Articles / Blog (demo site only) --}}
     @php
@@ -204,6 +207,10 @@
     @if(Route::has('artwork-request.review'))
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Artwork placement') }}</h6></li>
+    @if(Route::has('artwork-request.index'))
+      <li><a class="dropdown-item" href="{{ route('artwork-request.index') }}"><i class="fas fa-list me-2"></i>{{ __('My artwork requests') }}</a></li>
+      <li><a class="dropdown-item" href="{{ route('artwork-request.new') }}"><i class="fas fa-plus me-2"></i>{{ __('New artwork request') }}</a></li>
+    @endif
     <li><a class="dropdown-item" href="{{ route('artwork-request.review') }}"><i class="fas fa-clipboard-check me-2"></i>{{ __('Review queue') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('artwork-request.placements') }}"><i class="fas fa-map-marker-alt me-2"></i>{{ __('Out on campus') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('artwork-request.approvers') }}"><i class="fas fa-user-check me-2"></i>{{ __('Approvers') }}</a></li>

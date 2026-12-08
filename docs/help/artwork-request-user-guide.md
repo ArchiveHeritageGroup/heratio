@@ -30,15 +30,17 @@ button, never automatically.
 
 ## Making a request
 
-Open **Artwork requests → New request**. In **Find a work**, type part of a title
+Open the **AHG Plugins** menu (the cubes icon at the top) and choose **New artwork request**; **My artwork requests** in the same menu lists the requests you have made. In **Find a work**, type part of a title
 or an identifier and pick the work from the list that appears; it is added to the
 request. Add as many works as you need and use **Remove** to take one off again.
 If the search is not available to you, open **Add by record number instead** and
 type the record numbers.
 
-You can also start from a work you are already looking at: a link to
-`/artwork-request/new?object_id=<record number>` opens the form with that work
-already on it (several numbers can be given, separated by commas).
+You can also start from a work you are already looking at: on the artwork's
+page, click **Request this artwork** (staff who can edit the artwork find it under
+**More**). The form opens with that work already on it. A link to
+`/artwork-request/new?object_id=<record number>` does the same (several numbers
+can be given, separated by commas).
 
 Say where the work is going - building, floor and room - and for how long, and
 choose a **purpose**. The purposes come from the Dropdown Manager (list
