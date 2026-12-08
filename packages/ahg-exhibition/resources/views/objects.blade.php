@@ -40,7 +40,7 @@
       </button>
     </div>
 
-    @if(empty($objects) || (is_object($objects) && method_exists($objects, 'isEmpty') && $objects->isEmpty()))
+    @if(($allObjectCount ?? count($objects)) === 0)
       <div class="card">
         <div class="card-body text-center py-5">
           <i class="fas fa-archive fa-3x text-muted mb-3"></i>

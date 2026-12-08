@@ -217,14 +217,21 @@ class ExhibitionController extends Controller
         return $this->index($request);
     }
 
-    public function objects(int $id)
+    public function objects(Request $request, int $id)
     {
         $exhibition = $this->service->get($id, true);
         abort_unless($exhibition, 404);
 
         $objectStatuses = $this->service->getObjectStatuses();
 
-        return view('ahg-exhibition::objects', compact('exhibition', 'objectStatuses'));
+        // The section buttons filter the table (they only changed the button colour before).
+        $currentSection = (string) $request->query('section', '');
+        $allObjectCount = $exhibition->objects->count();
+        if ($currentSection !== '') {
+            $exhibition->objects = $exhibition->objects->where('section_id', (int) $currentSection)->values();
+        }
+
+        return view('ahg-exhibition::objects', compact('exhibition', 'objectStatuses', 'currentSection', 'allObjectCount'));
     }
 
     public function objectList(int $id)
