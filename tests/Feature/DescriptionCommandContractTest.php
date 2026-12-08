@@ -471,6 +471,25 @@ class DescriptionCommandContractTest extends TestCase
         $this->assertSame([159], $this->shape($id)['status']);
     }
 
+    public function test_status_page_offers_a_level_and_publishing_with_it_succeeds(): void
+    {
+        // Gallery and museum forms have no level field, so the status page offers one.
+        $id = CreateDescription::handle($this->caller(), ['title' => 'Contract level on status page '.bin2hex(random_bytes(3))], $this->parent())['id'];
+        DB::table('status')->where('object_id', $id)->where('type_id', 158)->delete();
+
+        $page = $this->get('/informationobject/'.$this->slugOf($id).'/update-status')->assertOk();
+        $this->assertMatchesRegularExpression('/<option value="159"\s+selected/', $page->getContent(), 'no status row shows as Draft, not Published');
+        $page->assertSee('name="level_of_description_id"', false);
+
+        $this->post('/informationobject/'.$this->slugOf($id).'/update-status', ['publicationStatus' => 160, 'level_of_description_id' => $this->level])
+            ->assertSessionHas('success');
+        $this->assertSame((int) $this->level, (int) DB::table('information_object')->where('id', $id)->value('level_of_description_id'));
+        $this->assertSame([160], $this->shape($id)['status']);
+
+        // Once it has a level the field is no longer offered.
+        $this->get('/informationobject/'.$this->slugOf($id).'/update-status')->assertDontSee('name="level_of_description_id"', false);
+    }
+
     public function test_publishing_with_descendants_skips_and_lists_the_incomplete_ones(): void
     {
         $top = CreateDescription::handle($this->caller(), ['title' => 'Contract cascade top', 'level_of_description_id' => $this->level], $this->parent())['id'];

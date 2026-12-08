@@ -50,6 +50,19 @@
               </select>
             </div>
 
+            @if(!empty($levels))
+              <div class="mb-3">
+                <label for="level_of_description_id" class="form-label">{{ __('Level of description') }}</label>
+                <select class="form-select" id="level_of_description_id" name="level_of_description_id">
+                  <option value="">{{ __('- Select -') }}</option>
+                  @foreach($levels as $id => $name)
+                    <option value="{{ $id }}" @selected(old('level_of_description_id') == $id || (! old('level_of_description_id') && strtolower($name) === 'item'))>{{ $name }}</option>
+                  @endforeach
+                </select>
+                <div class="form-text">{{ __('This record has no level of description yet. It needs one before it can be published.') }}</div>
+              </div>
+            @endif
+
             @if(($resource->rgt ?? 0) - ($resource->lft ?? 0) > 1)
               <div class="mb-3">
                 <div class="form-check">

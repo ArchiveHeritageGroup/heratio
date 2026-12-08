@@ -3854,11 +3854,21 @@ class InformationObjectController extends Controller
             abort(404);
         }
 
-        // Current publication status
+        // Current publication status; no status row means the record is a draft.
         $currentStatus = DB::table('status')
             ->where('object_id', $resource->id)
             ->where('type_id', 158)
-            ->value('status_id');
+            ->value('status_id') ?: 159;
+
+        // Publishing needs a level of description. Gallery and museum forms have no
+        // such field, so offer it here when the record has none.
+        $levelId = DB::table('information_object')->where('id', $resource->id)->value('level_of_description_id');
+        $levels = $levelId ? [] : DB::table('term')
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $culture, required: true))
+            ->where('term.taxonomy_id', 34)
+            ->orderBy('term.lft')
+            ->pluck(I18nFallback::col('term_i18n', 'name', 'name'), 'term.id')
+            ->toArray();
 
         // Publication status options from taxonomy 175 (Publication status)
         $publicationStatuses = DB::table('term')
@@ -3876,6 +3886,7 @@ class InformationObjectController extends Controller
             'resource' => $resource,
             'currentStatus' => $currentStatus,
             'publicationStatuses' => $publicationStatuses,
+            'levels' => $levels,
         ]);
     }
 
@@ -3901,6 +3912,14 @@ class InformationObjectController extends Controller
 
         if (!$io) {
             abort(404);
+        }
+
+        // Level of description chosen on the publication status page (only offered
+        // when the record has none): must be a level term (taxonomy 34).
+        $levelId = (int) $request->input('level_of_description_id');
+        if ($levelId && DB::table('term')->where('id', $levelId)->where('taxonomy_id', 34)->exists()) {
+            DB::table('information_object')->where('id', $io->id)->whereNull('level_of_description_id')
+                ->update(['level_of_description_id' => $levelId]);
         }
 
         // Audit H-24: the shared publish command - publish permission,
