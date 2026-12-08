@@ -10,6 +10,12 @@ if (typeof AHGVoiceCommands === 'undefined') var AHGVoiceCommands = class {
   constructor() {
     this.recognition = null;
     this.synthesis = window.speechSynthesis || null;
+    // One voice at a time on the page: when another part of the page starts speaking
+    // (e.g. the 3D walkthrough narration), stop ours. We announce ours the same way.
+    var selfRef = this;
+    window.addEventListener('ahg:speak', function (e) {
+      if (e.detail !== 'voice' && selfRef.synthesis) { try { selfRef.synthesis.cancel(); } catch (x) { /* ignore */ } }
+    });
     this.isListening = false;
     this.isSupported = false;
     this.mode = 'command'; // 'command' | 'dictation'
@@ -673,6 +679,7 @@ if (typeof AHGVoiceCommands === 'undefined') var AHGVoiceCommands = class {
       }
     };
 
+    window.dispatchEvent(new CustomEvent('ahg:speak', { detail: 'voice' }));
     this.synthesis.speak(utterance);
   }
 
@@ -823,6 +830,7 @@ if (typeof AHGVoiceCommands === 'undefined') var AHGVoiceCommands = class {
       var voices = self.synthesis.getVoices();
       var preferred = voices.find(function (v) { return v.lang.startsWith('en') && v.localService; });
       if (preferred) u.voice = preferred;
+      window.dispatchEvent(new CustomEvent('ahg:speak', { detail: 'voice' }));
       self.synthesis.speak(u);
     });
   }
@@ -1049,6 +1057,7 @@ if (typeof AHGVoiceCommands === 'undefined') var AHGVoiceCommands = class {
           }
         };
       }
+      window.dispatchEvent(new CustomEvent('ahg:speak', { detail: 'voice' }));
       self.synthesis.speak(u);
     });
   }
@@ -1086,6 +1095,7 @@ if (typeof AHGVoiceCommands === 'undefined') var AHGVoiceCommands = class {
           }
         };
       }
+      window.dispatchEvent(new CustomEvent('ahg:speak', { detail: 'voice' }));
       self.synthesis.speak(u);
     });
   }
@@ -1374,7 +1384,8 @@ if (typeof AHGVoiceCommands === 'undefined') var AHGVoiceCommands = class {
           var voices = self.synthesis.getVoices();
           var preferred = voices.find(function (v) { return v.lang.startsWith('en') && v.localService; });
           if (preferred) u.voice = preferred;
-          self.synthesis.speak(u);
+          window.dispatchEvent(new CustomEvent('ahg:speak', { detail: 'voice' }));
+      self.synthesis.speak(u);
         }
       }, self._hoverReadDelay);
     });

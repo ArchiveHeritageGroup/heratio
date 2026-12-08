@@ -57,6 +57,14 @@
           {{-- When the centre ray is over a clickable object, the pointer becomes a plain hand (person/figure suppressed) so you can interact with it. --}}
           <div id="objectPointer" style="position:absolute;top:50%;left:50%;margin:-12px 0 0 -11px;z-index:5;display:none;pointer-events:none;color:#fff;font-size:22px;text-shadow:0 1px 3px rgba(0,0,0,.8);"><i class="fas fa-hand-pointer"></i></div>
           <div id="roomLoading" style="position:absolute;bottom:8px;left:8px;z-index:4;color:#ccc;font-size:.8rem;">{{ __('Loading gallery...') }}</div>
+          {{-- Shown over the room until the first models and images have loaded (or 25 s pass). --}}
+          <div id="roomLoadingBig" role="status" aria-live="polite" style="position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#1a1d21;color:#fff;">
+            <div class="text-center">
+              <div class="spinner-border text-light" style="width:2.5rem;height:2.5rem;" aria-hidden="true"></div>
+              <div class="fw-bold mt-3">{{ __('Loading virtual room...') }}</div>
+              <div class="small text-white-50 mt-1">{{ __('This can take a few seconds on a slow connection.') }}</div>
+            </div>
+          </div>
           {{-- Touch walking pad (bottom left): hold an arrow to walk, like the arrow keys on a PC. Shown on touch screens only. --}}
           <style>
             #wtPad{position:absolute;left:12px;bottom:14px;width:132px;height:132px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.55);z-index:4;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
@@ -297,6 +305,10 @@
     var ROOMS = (BUILDING && BUILDING.rooms && BUILDING.rooms.length) ? BUILDING.rooms : null;
     var room = document.getElementById('room');
     var loading = document.getElementById('roomLoading');
+    // Hide the full-room "Loading virtual room..." cover once the room is ready; never longer than 25 s.
+    var loadingBig = document.getElementById('roomLoadingBig');
+    function roomReady() { if (loadingBig) loadingBig.style.display = 'none'; }
+    setTimeout(roomReady, 25000);
     if (typeof THREE === 'undefined' || !THREE.PointerLockControls) {
       room.innerHTML = '<div class="p-4 text-light">{{ __('3D engine failed to load.') }}</div>';
       return;
@@ -1835,7 +1847,7 @@
     // lazy building keeps the loading indicator correct. For a non-lazy building every
     // object is built immediately, so the peak count equals the old STOPS+CORRIDOR total.
     var pending = CORRIDOR.length;
-    function doneOne() { pending--; if (pending <= 0) loading.style.display = 'none'; }
+    function doneOne() { pending--; if (pending <= 0) { loading.style.display = 'none'; roomReady(); } }
 
     function worldPos(s) {
       var rm = s._room || curRoom;
@@ -2248,7 +2260,7 @@
       buildRoomStops(curRoom);   // spawn room's objects up-front (regardless of camera position)
       buildNearStops();          // + any other rooms already within range
     }
-    if (pending <= 0) loading.style.display = 'none';   // nothing in flight right now (e.g. all objects far in a lazy building)
+    if (pending <= 0) { loading.style.display = 'none'; roomReady(); }   // nothing in flight right now (e.g. all objects far in a lazy building)
 
     function addPlaceholder(wp, s, ph) {
       var m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshStandardMaterial({ color: 0x6c757d }));
@@ -2314,7 +2326,15 @@
     // Audio description (docent): hold T (Talk) + click an object to hear its description read aloud.
     function showNarr(on) { var n = document.getElementById('wtNarr'); if (n) n.style.display = on ? 'block' : 'none'; }
     var _narrAudio = null;   // current neural-TTS playback (#1168)
+    var _narrSeq = 0;        // bumps on every start/stop, so a late TTS reply for an older request never plays
+    // One voice at a time on the page: tell the site voice assistant we are speaking, and stop
+    // our own narration and tour audio when it (or anything else) starts speaking.
+    function claimVoice() { window.dispatchEvent(new CustomEvent('ahg:speak', { detail: 'walkthrough' })); }
+    window.addEventListener('ahg:speak', function (e) {
+      if (e.detail !== 'walkthrough') { stopNarrate(); if (typeof stopTourAudio === 'function') stopTourAudio(); }
+    });
     function stopNarrate() {
+      _narrSeq++;
       try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
       if (_narrAudio) { try { _narrAudio.pause(); } catch (e) {} _narrAudio = null; }
       showNarr(false);
@@ -2327,6 +2347,7 @@
       try {
         if (!('speechSynthesis' in window)) { if (onDone) onDone(); return; }
         window.speechSynthesis.cancel();
+        claimVoice();
         var u = new SpeechSynthesisUtterance(text);
         u.rate = 0.95; u.lang = document.documentElement.lang || 'en';
         if (WT_VOICE) { u.voice = WT_VOICE; u.lang = WT_VOICE.lang || u.lang; }
@@ -2340,12 +2361,16 @@
     // browser voice on any failure so narration never breaks.
     function speakText(text, onDone) {
       stopNarrate();
+      if (typeof stopTourAudio === 'function') stopTourAudio();
+      claimVoice();
+      var mySeq = _narrSeq;
       try {
         setNarrLabel('<i class="fas fa-volume-high me-1"></i>{{ __('Narrating... (Esc to stop)') }}');
         var fd = new FormData(); fd.append('text', text); fd.append('_token', WT_CSRF);
         fetch(TTS_URL, { method: 'POST', headers: { 'X-CSRF-TOKEN': WT_CSRF }, body: fd })
           .then(function (r) { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); })
           .then(function (blob) {
+            if (mySeq !== _narrSeq) return;   // a newer request (or a stop) came in while this one loaded
             if (!blob || blob.size < 64) throw new Error('empty');
             var url = URL.createObjectURL(blob);
             var a = new Audio(url); _narrAudio = a;
@@ -2353,7 +2378,7 @@
             a.onerror = function () { URL.revokeObjectURL(url); if (_narrAudio === a) _narrAudio = null; speakBrowser(text, onDone); };
             var p = a.play(); if (p && p.catch) { p.catch(function () { speakBrowser(text, onDone); }); }
           })
-          .catch(function () { speakBrowser(text, onDone); });
+          .catch(function () { if (mySeq === _narrSeq) speakBrowser(text, onDone); });
       } catch (e) { speakBrowser(text, onDone); }
     }
     function narrate(s, force) {
@@ -3580,6 +3605,8 @@
     function stopTourAudio() { if (tourAudioEl) { try { tourAudioEl.pause(); } catch (e) {} tourAudioEl = null; } }
     function playStopAudio(url, onDone) {
       stopTourAudio();
+      stopNarrate();
+      claimVoice();
       try {
         tourAudioEl = new Audio(url);
         tourAudioEl.onended = onDone;

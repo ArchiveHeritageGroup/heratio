@@ -174,7 +174,9 @@
   /* heratio#1582 reorder: the node becomes a flex row so the move buttons stay
      visible however long the title is. */
   #treeview-tree.tv-reorderable .tv-node { display: flex; align-items: center; }
-  #treeview-tree.tv-reorderable .tv-node > a { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* Titles wrap instead of being cut: in a narrow sidebar the move buttons left
+     no room and every title showed as "..." (Smuts House, 8 Dec 2026). */
+  #treeview-tree.tv-reorderable .tv-node > a { flex: 1 1 auto; min-width: 5em; white-space: normal; overflow-wrap: anywhere; }
   #treeview-tree .tv-move {
     border: 0; background: none; padding: 0 3px; line-height: 1; color: #6c757d; opacity: .35;
   }
