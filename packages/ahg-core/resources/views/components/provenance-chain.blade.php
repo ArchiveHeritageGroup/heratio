@@ -1,7 +1,9 @@
 {{-- Provenance & chain of custody from the provenance module (provenance_entry),
      shared by gallery and museum records; the same layout as archival
      descriptions. Expects $entries (collection, oldest first) and $slug. --}}
-@if(isset($entries) && $entries->isNotEmpty())
+@php $entries = $entries ?? collect(); @endphp
+{{-- Staff see the section even when empty, so the chain can be started from the record. --}}
+@if($entries->isNotEmpty() || auth()->check())
   <section class="border-bottom" id="provenanceChainArea">
     <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Provenance & Chain of Custody') }}</div></h2>
     <div class="provenance-chain px-3 py-2">
@@ -38,10 +40,13 @@
           </div>
         </div>
       @endforeach
+      @if($entries->isEmpty())
+        <p class="small text-muted mb-1">{{ __('No provenance recorded yet.') }}</p>
+      @endif
       @auth
         @if(\Illuminate\Support\Facades\Route::has('io.provenance') && !empty($slug))
           <div class="mt-2">
-            <a href="{{ route('io.provenance', $slug) }}" class="btn btn-sm atom-btn-white"><i class="fas fa-edit me-1"></i>{{ __('Edit provenance chain') }}</a>
+            <a href="{{ route('io.provenance', $slug) }}" class="btn btn-sm atom-btn-white"><i class="fas fa-{{ $entries->isEmpty() ? 'plus' : 'edit' }} me-1"></i>{{ $entries->isEmpty() ? __('Add provenance') : __('Edit provenance chain') }}</a>
           </div>
         @endif
       @endauth

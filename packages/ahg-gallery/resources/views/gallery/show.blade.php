@@ -763,7 +763,7 @@
     'skipActiveLoans'  => true,
   ])
 
-  @include('ahg-core::partials._record-sidebar-extras', ['objectId' => $artwork->id, 'slug' => $artwork->slug, 'title' => $artwork->title, 'hideRights' => true])
+  @include('ahg-core::partials._record-sidebar-extras', ['objectId' => $artwork->id, 'slug' => $artwork->slug, 'title' => $artwork->title, 'hideRights' => true, 'hideProvenance' => true])
 
 @endsection
 

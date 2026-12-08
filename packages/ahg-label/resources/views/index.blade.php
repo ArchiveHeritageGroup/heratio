@@ -144,7 +144,6 @@
     </div>
 </div>
 
-<script src="{{ asset('vendor/html2canvas/1.4.1/html2canvas.min.js') }}"></script>
 <script>
 function updateBarcodeSource() {
     // Every option carries its own server-drawn image; nothing is fetched.
@@ -171,17 +170,45 @@ function toggleIdentifier() { setShown('labelIdentifier', document.getElementByI
 
 function toggleRepo() { setShown('labelRepo', document.getElementById('showRepo').checked); }
 
-function downloadLabel() {
-    if (typeof html2canvas !== 'undefined') {
-        html2canvas(document.getElementById('labelContent')).then(function(canvas) {
-            var link = document.createElement('a');
-            link.download = 'label-{{ e($slug) }}.png';
-            link.href = canvas.toDataURL();
-            link.click();
-        });
-    } else {
-        alert('Download requires html2canvas library. Use Print instead.');
+// Draws the label onto a canvas from the on-screen layout (text word by word,
+// barcode/QR images at their rendered place), so the PNG matches the preview.
+// html2canvas produced an empty or scrambled image here.
+async function downloadLabel() {
+    var el = document.getElementById('labelContent');
+    var box = el.getBoundingClientRect(), s = 3;
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(box.width * s); c.height = Math.ceil(box.height * s);
+    var g = c.getContext('2d'); g.scale(s, s);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, box.width, box.height);
+    g.strokeStyle = '#cccccc'; g.strokeRect(0.5, 0.5, box.width - 1, box.height - 1);
+    for (const img of el.querySelectorAll('img')) {
+        var r = img.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        try { await img.decode(); } catch (e) {}
+        g.drawImage(img, r.left - box.left, r.top - box.top, r.width, r.height);
     }
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node;
+    g.textBaseline = 'top';
+    while ((node = walker.nextNode())) {
+        var cs = getComputedStyle(node.parentElement);
+        if (cs.visibility === 'hidden') continue;
+        g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        g.fillStyle = cs.color;
+        var re = /\S+/g, m, range = document.createRange();
+        while ((m = re.exec(node.textContent))) {
+            range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+            var wr = range.getBoundingClientRect();
+            if (!wr.width) continue;
+            g.fillText(m[0], wr.left - box.left, wr.top - box.top + (wr.height - parseFloat(cs.fontSize)) / 2);
+        }
+    }
+    c.toBlob(function (blob) {
+        var link = document.createElement('a');
+        link.download = 'label-{{ e($slug) }}.png';
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    }, 'image/png');
 }
 </script>
 @endsection
