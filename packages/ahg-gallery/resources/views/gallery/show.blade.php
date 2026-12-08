@@ -790,6 +790,16 @@
         @if(\Illuminate\Support\Facades\Route::has('io.showUpdateStatus'))
           <li><a href="{{ route('io.showUpdateStatus', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-eye me-1"></i>{{ __('Publication status') }}</a></li>
         @endif
+        {{-- Same record tools as the museum More menu, shown as buttons. --}}
+        @if(\Illuminate\Support\Facades\Route::has('informationobject.rename'))
+          <li><a href="{{ route('informationobject.rename', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-i-cursor me-1"></i>{{ __('Rename') }}</a></li>
+        @endif
+        @if(\Illuminate\Support\Facades\Route::has('physicalobject.link-to'))
+          <li><a href="{{ route('physicalobject.link-to', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-box me-1"></i>{{ __('Link physical storage') }}</a></li>
+        @endif
+        @if(\Illuminate\Support\Facades\Route::has('io.multiFileUpload'))
+          <li><a href="{{ route('io.multiFileUpload', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-file-import me-1"></i>{{ __('Import digital objects') }}</a></li>
+        @endif
       @endif
       @if($canDelete)
         <li>
