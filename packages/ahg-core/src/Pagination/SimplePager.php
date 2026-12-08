@@ -14,7 +14,10 @@ class SimplePager
 
     public function __construct(array $data)
     {
-        $this->results = $data['hits'] ?? [];
+        // Several services return 'results', not 'hits'; reading only 'hits' left
+        // those lists empty while the count showed the total (gallery browse,
+        // gallery artists).
+        $this->results = $data['hits'] ?? $data['results'] ?? [];
         $this->total = (int) ($data['total'] ?? 0);
         $this->page = max(1, (int) ($data['page'] ?? 1));
         $this->limit = max(1, (int) ($data['limit'] ?? 30));

@@ -70,15 +70,18 @@
         @php
           $thumbUrl = null;
           $is3D = false;
+          // Stored paths usually already start with /uploads/; adding it again
+          // gave /uploads//uploads/... and no thumbnail.
+          $__fileUrl = fn ($p, $n) => (str_starts_with('/'.ltrim((string) $p, '/'), '/uploads/') ? '/'.trim((string) $p, '/') : '/uploads/'.trim((string) $p, '/')).'/'.$n;
           // Check for thumbnail derivative
           if (!empty($doc['thumbnail'])) {
-              $thumbUrl = '/uploads/' . $doc['thumbnail']->path . '/' . $doc['thumbnail']->name;
+              $thumbUrl = $__fileUrl($doc['thumbnail']->path, $doc['thumbnail']->name);
           }
           // Fallback to master for images
           elseif (!empty($doc['master_path']) && !empty($doc['master_name'])) {
               $ext = strtolower(pathinfo($doc['master_name'], PATHINFO_EXTENSION));
               if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {
-                  $thumbUrl = '/uploads/' . $doc['master_path'] . '/' . $doc['master_name'];
+                  $thumbUrl = $__fileUrl($doc['master_path'], $doc['master_name']);
               }
               $is3D = in_array($ext, ['glb', 'gltf', 'obj', 'stl', 'fbx', 'ply', 'dae']);
           }
