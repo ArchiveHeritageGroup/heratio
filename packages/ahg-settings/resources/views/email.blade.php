@@ -145,6 +145,13 @@
             </select>
             <small class="text-muted">{{ __('When enabled, suppresses alerts in debug/development mode.') }}</small>
           </div>
+          <div class="mb-3">
+            <label class="form-label" for="error_banner_users">{{ __('Show the error banner to') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <input type="text" id="error_banner_users" name="error_alert[error_banner_users]" class="form-control @error('error_alert.error_banner_users') is-invalid @enderror"
+                   value="{{ old('error_alert.error_banner_users', $errorAlertSettings['error_banner_users'] ?? '') }}" placeholder="name@example.org, other@example.org">
+            @error('error_alert.error_banner_users')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            <small class="text-muted">{{ __('Email addresses, comma-separated, of the administrators who see the red "unread errors" banner at the top of every page. Leave empty to show it to all administrators. Errors are always listed in the error log.') }}</small>
+          </div>
         </div>
       </div>
 

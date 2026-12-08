@@ -209,6 +209,19 @@
 {{-- ============================================================ --}}
 {{-- MAIN CONTENT                                                 --}}
 {{-- ============================================================ --}}
+{{-- Digital object display: the shared viewer (deep zoom, media, PDF) above the
+     record, as on museum pages. The old block sat in the side column and prefixed
+     "/uploads/" to paths that already start with it, so the image never loaded. --}}
+@section('before-content')
+  @if(!empty($digitalObjects['master']) || !empty($digitalObjects['reference']) || !empty($digitalObjects['thumbnail']))
+    @include('ahg-information-object-manage::partials._digital-object-viewer', ['io' => $artwork, 'childThumbnails' => collect(), 'childThumbnailTotal' => 0])
+  @endif
+  {{-- #1447 Phase 3 - additional digital objects attached directly to this artwork:
+       full width above the record, as on archival descriptions and museum objects
+       (it was squeezed into the side column). --}}
+  @include('ahg-information-object-manage::partials._attached-objects', ['io' => $artwork])
+@endsection
+
 @section('content')
 
   @include('ahg-ric::_view-switch', ['standard' => 'CDWA', 'entityType' => 'gallery', 'objectId' => $artwork->id])
@@ -692,28 +705,7 @@
     </div>
   @endif
 
-  {{-- #1447 Phase 3 - additional digital objects attached directly to this artwork --}}
-  @include('ahg-information-object-manage::partials._attached-objects', ['io' => $artwork])
 
-  {{-- Digital object display --}}
-  @if(!empty($digitalObjects['reference']))
-    <div class="card mb-3">
-      <div class="card-body p-2 text-center">
-        <a href="{{ $digitalObjects['master'] ? '/uploads/' . $digitalObjects['master']->path . '/' . $digitalObjects['master']->name : '#' }}"
-           target="_blank">
-          <img src="/uploads/{{ $digitalObjects['reference']->path }}/{{ $digitalObjects['reference']->name }}"
-               class="img-fluid" alt="{{ $artwork->title ?: 'Artwork image' }}">
-        </a>
-      </div>
-    </div>
-  @elseif(!empty($digitalObjects['thumbnail']))
-    <div class="card mb-3">
-      <div class="card-body p-2 text-center">
-        <img src="/uploads/{{ $digitalObjects['thumbnail']->path }}/{{ $digitalObjects['thumbnail']->name }}"
-             class="img-fluid" alt="{{ $artwork->title ?: 'Artwork image' }}">
-      </div>
-    </div>
-  @endif
 
   {{-- Events / Dates --}}
   @if($events->isNotEmpty())

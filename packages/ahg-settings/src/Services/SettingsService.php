@@ -202,6 +202,36 @@ class SettingsService
         }
     }
 
+    /** Error alert keys on the Email settings page (ahg_settings, group notifications). */
+    public const ERROR_ALERT_KEYS = ['error_alert_enabled', 'error_alert_throttle_ttl', 'error_alert_daily_cap', 'error_alert_env_gate', 'error_banner_users'];
+
+    /** @return array<string,string|null> */
+    public function getErrorAlertSettings(): array
+    {
+        return DB::table('ahg_settings')->whereIn('setting_key', self::ERROR_ALERT_KEYS)->pluck('setting_value', 'setting_key')->all();
+    }
+
+    /** Saves the error alert card; insert-or-update so a missing key is created, not silently skipped. */
+    public function saveErrorAlertSettings(array $input): void
+    {
+        foreach (self::ERROR_ALERT_KEYS as $key) {
+            if (! array_key_exists($key, $input)) {
+                continue;
+            }
+            $value = trim((string) $input[$key]);
+            if ($key === 'error_banner_users') {
+                $value = implode(',', array_values(array_unique(array_filter(array_map(
+                    fn ($e) => strtolower(trim($e)), preg_split('/[,;\s]+/', $value) ?: []
+                )))));
+            }
+            DB::table('ahg_settings')->updateOrInsert(
+                ['setting_key' => $key],
+                ['setting_value' => $value, 'setting_group' => 'notifications', 'updated_at' => now()]
+            );
+        }
+        \AhgCore\Services\AhgSettingsService::clearCache();
+    }
+
     public function getEmailSettings(): array
     {
         if (! Schema::hasTable('email_setting')) {

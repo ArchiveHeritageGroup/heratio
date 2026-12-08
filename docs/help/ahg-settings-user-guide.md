@@ -128,3 +128,14 @@ All old settings URLs automatically redirect to the new canonical paths:
 ---
 
 *Part of the Heratio AHG Framework*
+
+## Error alerts and the error banner
+
+Settings > Email > **Error Alert Configuration** holds the settings for system errors:
+
+| Setting | What it does |
+|---|---|
+| Show the error banner to | Email addresses (comma-separated) of the administrators who see the red "unread errors" banner at the top of every page. Leave it empty and every administrator sees it. Use it to keep the banner off shared or demonstration logins. Errors are always listed under Admin > Error log, whatever this says. |
+| Enable Error Alerts, Throttle, Daily Cap, Production Only | Settings for emailing errors to the administrator. They are saved and kept, but Heratio does not send error alert emails yet: check Admin > Error log for errors. |
+
+To clear the banner, open Admin > Error log and mark the errors as read.

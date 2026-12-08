@@ -271,10 +271,22 @@ class SettingsController extends SettingsControllerBase
         $emailData = $this->service->getEmailSettings();
 
         if ($request->isMethod('post')) {
+            $request->validate([
+                'error_alert.error_alert_throttle_ttl' => 'nullable|integer|min:30|max:86400',
+                'error_alert.error_alert_daily_cap' => 'nullable|integer|min:0|max:1000',
+                'error_alert.error_banner_users' => ['nullable', 'string', 'max:2000', function ($attr, $value, $fail) {
+                    foreach (array_filter(array_map('trim', preg_split('/[,;\s]+/', (string) $value) ?: [])) as $e) {
+                        if (! filter_var($e, FILTER_VALIDATE_EMAIL)) {
+                            $fail(__('":value" is not a valid email address.', ['value' => $e]));
+                        }
+                    }
+                }],
+            ]);
             $this->service->saveEmailSettings(
                 $request->input('settings', []),
                 $request->input('notif_toggles', [])
             );
+            $this->service->saveErrorAlertSettings((array) $request->input('error_alert', []));
 
             return redirect()->route('settings.email')->with('success', __('Email settings saved.'));
         }
@@ -285,6 +297,7 @@ class SettingsController extends SettingsControllerBase
             'notificationSettings' => $emailData['notification'],
             'templateSettings' => $emailData['template'],
             'notifToggles' => $emailData['toggles'],
+            'errorAlertSettings' => $this->service->getErrorAlertSettings(),
         ]);
     }
 
