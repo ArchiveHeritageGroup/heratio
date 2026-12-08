@@ -265,3 +265,13 @@
   width: 100vw !important; height: 100vh !important;
   z-index: 2147483000 !important; background: #000;
 }
+
+/* Toggle buttons (input.btn-check + label.btn-outline-*), e.g. Approve / Decline in the
+   artwork request review. The theme paints every .btn with the green gradient and white text
+   (color !important), so both options looked the same and the chosen one did not show.
+   The chosen option is filled, the other is a white outline button with coloured text. */
+.btn-check + .btn.btn-outline-success { color: #198754 !important; background: #fff !important; border-color: #198754 !important; }
+.btn-check + .btn.btn-outline-danger { color: #dc3545 !important; background: #fff !important; border-color: #dc3545 !important; }
+.btn-check:checked + .btn.btn-outline-success { color: #fff !important; background: #198754 !important; border-color: #198754 !important; }
+.btn-check:checked + .btn.btn-outline-danger { color: #fff !important; background: #dc3545 !important; border-color: #dc3545 !important; }
+.btn-check:focus-visible + .btn { box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .35); }
