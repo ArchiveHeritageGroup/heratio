@@ -778,28 +778,10 @@
       $canDelete = \AhgCore\Services\AclService::check($artwork, 'delete');
     @endphp
     @if($canUpdate || $canDelete)
+    {{-- Edit, Delete, Rename, Add new, then the other record tools under More (as on museum records). --}}
     <ul class="actions mb-3 nav gap-2">
       @if($canUpdate)
         <li><a href="{{ route('gallery.edit', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-edit me-1"></i>{{ __('Edit') }}</a></li>
-        @if(\Illuminate\Support\Facades\Route::has('ahglabel.index'))
-          <li><a href="{{ route('ahglabel.index', $artwork->slug) }}" class="btn atom-btn-outline-light" target="_blank"><i class="fas fa-barcode me-1"></i>{{ __('Print label') }}</a></li>
-        @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.condition'))
-          <li><a href="{{ route('io.condition', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-clipboard-check me-1"></i>{{ __('Condition reports') }}</a></li>
-        @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.showUpdateStatus'))
-          <li><a href="{{ route('io.showUpdateStatus', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-eye me-1"></i>{{ __('Publication status') }}</a></li>
-        @endif
-        {{-- Same record tools as the museum More menu, shown as buttons. --}}
-        @if(\Illuminate\Support\Facades\Route::has('informationobject.rename'))
-          <li><a href="{{ route('informationobject.rename', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-i-cursor me-1"></i>{{ __('Rename') }}</a></li>
-        @endif
-        @if(\Illuminate\Support\Facades\Route::has('physicalobject.link-to'))
-          <li><a href="{{ route('physicalobject.link-to', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-box me-1"></i>{{ __('Link physical storage') }}</a></li>
-        @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.multiFileUpload'))
-          <li><a href="{{ route('io.multiFileUpload', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-file-import me-1"></i>{{ __('Import digital objects') }}</a></li>
-        @endif
       @endif
       @if($canDelete)
         <li>
@@ -811,7 +793,32 @@
         </li>
       @endif
       @if($canUpdate)
+        @if(\Illuminate\Support\Facades\Route::has('informationobject.rename'))
+          <li><a href="{{ route('informationobject.rename', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-i-cursor me-1"></i>{{ __('Rename') }}</a></li>
+        @endif
         <li><a href="{{ route('gallery.create') }}" class="btn atom-btn-outline-light"><i class="fas fa-plus me-1"></i>{{ __('Add new') }}</a></li>
+        <li>
+          <div class="dropup">
+            <button type="button" class="btn atom-btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{{ __('More') }}</button>
+            <ul class="dropdown-menu mb-2">
+              @if(\Illuminate\Support\Facades\Route::has('io.showUpdateStatus'))
+                <li><a class="dropdown-item" href="{{ route('io.showUpdateStatus', $artwork->slug) }}"><i class="fas fa-eye me-2"></i>{{ __('Publication status') }}</a></li>
+              @endif
+              @if(\Illuminate\Support\Facades\Route::has('physicalobject.link-to'))
+                <li><a class="dropdown-item" href="{{ route('physicalobject.link-to', $artwork->slug) }}"><i class="fas fa-box me-2"></i>{{ __('Link physical storage') }}</a></li>
+              @endif
+              @if(\Illuminate\Support\Facades\Route::has('ahglabel.index'))
+                <li><a class="dropdown-item" href="{{ route('ahglabel.index', $artwork->slug) }}" target="_blank"><i class="fas fa-barcode me-2"></i>{{ __('Print label') }}</a></li>
+              @endif
+              @if(\Illuminate\Support\Facades\Route::has('io.multiFileUpload'))
+                <li><a class="dropdown-item" href="{{ route('io.multiFileUpload', $artwork->slug) }}"><i class="fas fa-file-import me-2"></i>{{ __('Import digital objects') }}</a></li>
+              @endif
+              @if(\Illuminate\Support\Facades\Route::has('io.condition'))
+                <li><a class="dropdown-item" href="{{ route('io.condition', $artwork->slug) }}"><i class="fas fa-clipboard-check me-2"></i>{{ __('Condition reports') }}</a></li>
+              @endif
+            </ul>
+          </div>
+        </li>
       @endif
     </ul>
     @endif
