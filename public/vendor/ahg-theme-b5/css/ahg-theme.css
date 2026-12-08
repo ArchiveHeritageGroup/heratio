@@ -160,9 +160,13 @@
    ".atom-btn-outline-success" (0,1,0), leaving a white Save on a white bar;
    ".btn.atom-btn-outline-success" (0,2,0) restores the outline look. All
    colours are theme variables, so the Themes settings still drive them. */
-#content section.actions {
+#content section.actions,
+#content form ul.actions {
+  /* form ul.actions: gallery/museum edit forms use a list for the button bar,
+     which stayed dark green with the green outline Save button on it. */
   background-color: var(--ahg-light) !important;
 }
+#content form ul.actions { padding: .75rem 1rem; border-radius: .5rem; border: 1px solid var(--ahg-border); }
 .btn.atom-btn-outline-success,
 .btn.btn-outline-success {
   color: var(--ahg-success-strong, color-mix(in srgb, var(--ahg-success) 60%, #000)) !important;

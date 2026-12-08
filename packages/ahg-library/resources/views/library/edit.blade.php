@@ -680,9 +680,13 @@
               <a href="{{ url('/' . $item->slug . '/object/addDigitalObject') }}" class="btn atom-btn-white w-100 mb-2">
                 <i class="fas fa-upload me-2"></i>{{ __('Add digital object') }}
               </a>
-              <a href="{{ url('/' . $item->slug . '/digitalobject/edit') }}" class="btn atom-btn-white w-100 mb-2">
-                <i class="fas fa-edit me-2"></i>{{ __('Edit digital object') }}
-              </a>
+              {{-- Per digital object page; /{slug}/digitalobject/edit was a 404. --}}
+              @php $__doId = \Illuminate\Support\Facades\DB::table('digital_object')->where('object_id', $item->id)->whereNull('parent_id')->orderBy('id')->value('id'); @endphp
+              @if($__doId)
+                <a href="{{ route('io.digitalobject.show', $__doId) }}" class="btn atom-btn-white w-100 mb-2">
+                  <i class="fas fa-edit me-2"></i>{{ __('Edit digital object') }}
+                </a>
+              @endif
             @endif
           </div>
         </section>

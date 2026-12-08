@@ -285,6 +285,7 @@ class MuseumController extends Controller
         \AhgCore\Services\DeliveryLog::view((int) $museum->id); // heratio#1739/#1772: counted where delivered
         CcoTemplateService::decorateForShow($museum); // title type label, creator authority
         return view('ahg-museum::museum.show', [
+            'provenanceEntries' => \AhgCore\Support\ProvenanceChain::for((int) $museum->id),
             'museum' => $museum,
             'digitalObjects' => $digitalObjects,
             'repository' => $repository,

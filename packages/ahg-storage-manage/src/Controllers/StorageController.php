@@ -505,12 +505,19 @@ class StorageController extends Controller
         $culture = app()->getLocale();
         $io = DB::table('information_object')
             ->join('slug', 'information_object.id', '=', 'slug.object_id')
-            ->join('information_object_i18n', function ($j) use ($culture) {
+            // Left joins with a source-culture fallback: an inner join on the UI
+            // culture 404'd every record not translated into it (e.g. after a
+            // language switch).
+            ->leftJoin('information_object_i18n', function ($j) use ($culture) {
                 $j->on('information_object.id', '=', 'information_object_i18n.id')
                     ->where('information_object_i18n.culture', $culture);
             })
+            ->leftJoin('information_object_i18n as io_src', function ($j) {
+                $j->on('information_object.id', '=', 'io_src.id')
+                    ->whereColumn('io_src.culture', 'information_object.source_culture');
+            })
             ->where('slug.slug', $slug)
-            ->select('information_object.id', 'information_object_i18n.title', 'slug.slug')
+            ->select('information_object.id', DB::raw('COALESCE(information_object_i18n.title, io_src.title) as title'), 'slug.slug')
             ->first();
 
         // The record may be an ACCESSION rather than an information object - the

@@ -241,7 +241,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/condition/check/{id}/photos', [ConditionController::class, 'uploadCheckPhoto'])->name('io.condition.check.photo.upload')->middleware('acl:create')->where('id', '[0-9]+');
     Route::post('/condition/ai-assess', [ConditionController::class, 'aiAssess'])->name('io.condition.ai-assess')->middleware('acl:update');
     Route::post('/ai/describe/{id}', [InformationObjectController::class, 'aiDescribe'])->name('io.ai.describe')->middleware('acl:update')->where('id', '[0-9]+');
-    Route::get('/spectrum/{slug}', [SpectrumController::class, 'index'])->name('io.spectrum');
+    // The workflow package's /spectrum/dashboard, /spectrum/chain and /spectrum/export.csv
+    // were swallowed here (record "dashboard" not found -> 404); keep them out of the slug.
+    Route::get('/spectrum/{slug}', [SpectrumController::class, 'index'])->name('io.spectrum')
+        ->where('slug', '(?!(?:dashboard|chain|export\\.csv)$)[^/]+');
     Route::get('/heritage/{slug}', [SpectrumController::class, 'heritage'])->name('io.heritage');
 
     // Digital Preservation (OAIS)

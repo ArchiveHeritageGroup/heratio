@@ -369,6 +369,19 @@ class LoanService
             'updated_by' => $userId,
         ]);
 
+        // Keep the objects on the loan in step (they stayed "pending" while the
+        // loan was on loan). Returned objects are left alone: return sets them.
+        $objectStatus = match (true) {
+            in_array($newStatus, ['dispatched', 'in_transit'], true) => 'in_transit',
+            in_array($newStatus, ['received', 'on_loan', 'return_requested'], true) => 'on_loan',
+            in_array($newStatus, ['cancelled', 'rejected'], true) => 'cancelled',
+            default => null,
+        };
+        if ($objectStatus) {
+            DB::table('ahg_loan_object')->where('loan_id', $loanId)->where('status', '!=', 'returned')
+                ->update(['status' => $objectStatus, 'updated_at' => now()]);
+        }
+
         // If approved, set approved_date and approver
         if ($newStatus === 'approved') {
             DB::table('ahg_loan')->where('id', $loanId)->update([

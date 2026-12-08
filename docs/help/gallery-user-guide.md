@@ -208,3 +208,7 @@ Gallery > Artists lists everyone who made a gallery artwork, sorted by name:
 - **creators named only on the artwork** (opens the gallery browse filtered to that name).
 
 Visitors who are not signed in see only creators of published artworks. Signed-in users see the master image on the gallery browse cards; visitors see the thumbnail.
+
+## Lending or borrowing an artwork from its page
+
+Staff see a **Loans** panel on every artwork. **Loan out** opens a new outgoing loan with the artwork already on it; **Loan in** does the same for an incoming loan. The panel lists every loan the artwork has been on. The artworks on a loan follow the loan's status: pending, in transit, on loan, then returned when you record the return.

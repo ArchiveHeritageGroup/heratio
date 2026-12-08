@@ -52,9 +52,20 @@
   </section>
 @endif
 
-@if($historyStaff && $historyLoans->isNotEmpty())
+@if($historyStaff)
+  @php $__loanSector = request()->is('museum/*') ? 'museum' : 'gallery'; @endphp
   <section class="border-bottom" id="loansArea">
     <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Loans') }}</div></h2>
+    {{-- Start a loan from the artwork itself: the loan form adds this record to the new loan. --}}
+    @if(\Illuminate\Support\Facades\Route::has('loan.create'))
+      <div class="px-3 pt-2 d-flex gap-2">
+        <a href="{{ route('loan.create', ['object_id' => (int) $objectId, 'type' => 'out', 'sector' => $__loanSector]) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-arrow-right me-1"></i>{{ __('Loan out') }}</a>
+        <a href="{{ route('loan.create', ['object_id' => (int) $objectId, 'type' => 'in', 'sector' => $__loanSector]) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>{{ __('Loan in') }}</a>
+      </div>
+    @endif
+    @if($historyLoans->isEmpty())
+      <p class="px-3 py-2 mb-0 text-muted small">{{ __('Not on any loan.') }}</p>
+    @else
     <div class="table-responsive">
       <table class="table table-sm mb-0 align-middle">
         <thead>
@@ -82,6 +93,7 @@
         </tbody>
       </table>
     </div>
+    @endif
   </section>
 @endif
 

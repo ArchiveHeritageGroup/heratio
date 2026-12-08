@@ -311,6 +311,15 @@ Staff also see two more panels on the artwork page:
 
 Public visitors do not see loans or valuations, and they only see exhibitions that have opened.
 
+### Sidebar Tools on the Artwork Page
+
+These work the same way on gallery, museum, library and DAM record pages as on an archival description:
+
+- **Scan this record** - a QR code in the sidebar that opens the record on a phone. **Print label** in the actions bar still opens the full label sheet with the barcode.
+- **Finding aid** - after **Generate** finishes (or after an upload), the sidebar shows **Download**, **Regenerate** and **Delete**.
+- **Edit rights** opens the same rights editor as an archival description, and **Move** (museum) opens the move screen.
+- **Generate identifier** under the Accession Number fills in a temporary number (GAL- followed by a code). Leave the field empty instead if your administrator has set up gallery numbering; the number is then given when you save.
+
 ## Prints and Editions
 
 For multiples (prints, photographs, sculptures):

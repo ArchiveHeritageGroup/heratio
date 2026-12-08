@@ -1880,6 +1880,21 @@
         }
       });
     });
+
+    // Generate identifier button (same script as the museum form, gallery prefix).
+    // ponytail: client-side placeholder like museum; the configured gallery
+    // sector mask (SectorIdentifierService::next) is applied on save only when
+    // the field is left empty. A server-side preview endpoint would be the upgrade.
+    var genBtn = document.getElementById('btn-generate-identifier');
+    if (genBtn) {
+      genBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var field = document.getElementById('object_number');
+        if (field) {
+          field.value = 'GAL-' + Date.now().toString(36).toUpperCase();
+        }
+      });
+    }
   });
 })();
 </script>

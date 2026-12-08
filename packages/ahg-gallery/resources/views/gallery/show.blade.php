@@ -85,22 +85,34 @@
         @endif
         @if($canUpdate)
         @if(!empty($digitalObjects['reference']) || !empty($digitalObjects['thumbnail']))
-          <a href="{{ url('/' . $artwork->slug . '/digitalobject/edit') }}" class="list-group-item list-group-item-action small">
+          {{-- The edit page is per digital object (/digitalobject/{id}/edit); the old
+               /{slug}/digitalobject/edit link was a 404. --}}
+          @php $__doId = $digitalObjects['master']->id ?? ($digitalObjects['reference']->parent_id ?? null); @endphp
+          <a href="{{ $__doId ? route('io.digitalobject.show', $__doId) : '#' }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-edit me-1"></i> {{ __('Edit digital object') }}
           </a>
           @if($canDelete)
-          <a href="{{ url('/' . $artwork->slug . '/digitalobject/delete') }}" class="list-group-item list-group-item-action small text-danger">
-            <i class="fas fa-times-circle me-1"></i> {{ __('Delete digital object') }}
-          </a>
+          {{-- Delete is a DELETE request (a plain link was a 404): a small form with a confirm. --}}
+          @if($__doId)
+            <form method="POST" action="{{ route('io.digitalobject.delete', $__doId) }}" class="m-0" onsubmit="return confirm(@js(__('Delete this digital object and its derivatives?')));">
+              @csrf @method('DELETE')
+              <button type="submit" class="list-group-item list-group-item-action small text-danger border-0 w-100 text-start bg-transparent">
+                <i class="fas fa-times-circle me-1"></i> {{ __('Delete digital object') }}
+              </button>
+            </form>
+          @endif
           @endif
         @else
           <a href="{{ route('io.digitalobject.add', $artwork->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-link me-1"></i> {{ __('Link digital object') }}
           </a>
         @endif
-        <a href="{{ url('/' . $artwork->slug . '/right/edit') }}" class="list-group-item list-group-item-action small">
+        {{-- Same unified rights editor as the archival record page (/{slug}/right/edit was a 404). --}}
+        @if(\Illuminate\Support\Facades\Route::has('io.rights.manage'))
+        <a href="{{ route('io.rights.manage', $artwork->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-gavel me-1"></i> {{ __('Edit rights') }}
         </a>
+        @endif
         @if(\Illuminate\Support\Facades\Route::has('ahgtranslation.translate')
             && \AhgCore\Services\AclService::check($artwork, 'translate'))
           <a class="list-group-item list-group-item-action small" href="#" data-bs-toggle="modal" data-bs-target="#ahgTranslateSbsModal-{{ $artwork->id }}">
@@ -492,6 +504,9 @@
     </section>
   @endif
 
+  {{-- Provenance chain entered at /{slug}/provenance (was not shown on artworks) --}}
+  @include('ahg-core::components.provenance-chain', ['entries' => $provenanceEntries ?? collect(), 'slug' => $artwork->slug])
+
   {{-- Provenance section --}}
   @if($artwork->provenance || $artwork->current_location || $artwork->rights_type || $artwork->rights_holder || ($artwork->credit_line ?? null) || ($artwork->exhibition_history ?? null) || $ccoRows['location'] || $ccoRows['rights'])
     <section class="border-bottom">
@@ -733,6 +748,9 @@
       <i class="fas fa-print"></i>
     </button>
   </div>
+
+  {{-- Inline QR card, as on the archival description page (Print label stays in the actions). --}}
+  @include('ahg-core::partials._scan-record-qr', ['slug' => $artwork->slug])
 
   @include('ahg-io-manage::partials._right-blocks', [
     'record'           => $artwork,

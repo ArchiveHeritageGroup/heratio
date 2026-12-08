@@ -329,6 +329,7 @@ class GalleryController extends Controller
         \AhgCore\Services\DeliveryLog::view((int) $artwork->id); // heratio#1739/#1772: counted where delivered
         CcoTemplateService::decorateForShow($artwork); // title type label, creator authority
         return view('ahg-gallery::gallery.show', [
+            'provenanceEntries' => \AhgCore\Support\ProvenanceChain::for((int) $artwork->id),
             'artwork' => $artwork,
             'childThumbnails' => $childThumbnails,
             'childThumbnailTotal' => $childThumbnailTotal,
@@ -826,7 +827,7 @@ class GalleryController extends Controller
             'medium_specialty' => 'nullable|string|max:1024',
             'movement_style' => 'nullable|string|max:1024',
             'active_period' => 'nullable|string|max:255',
-            'represented' => 'nullable|string|max:1024',
+            'represented' => 'nullable|boolean',
             'biography' => 'nullable|string|max:65535',
             'artist_statement' => 'nullable|string|max:65535',
             'cv' => 'nullable|string|max:65535',

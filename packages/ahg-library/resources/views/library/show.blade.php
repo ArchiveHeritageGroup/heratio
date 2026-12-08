@@ -1065,6 +1065,9 @@
 
 <nav>
 
+  {{-- Inline QR card, as on the archival description page. --}}
+  @include('ahg-core::partials._scan-record-qr', ['slug' => $item->slug])
+
   {{-- Cover thumbnail in sidebar (small, links to viewer in main content) --}}
   @php
     $masterObj = $digitalObjects['master'] ?? null;
@@ -1332,7 +1335,11 @@
     {{-- Favorites --}}
     @auth
       @if($favoriteId)
-        <a href="{{ \Illuminate\Support\Facades\Route::has('favorites.remove') ? route('favorites.remove', $favoriteId) : url('/favorites/remove/' . $favoriteId) }}" class="btn btn-xs btn-outline-danger" title="{{ __('Remove from Favorites') }}" data-bs-toggle="tooltip"><i class="fas fa-heart-broken"></i></a>
+        {{-- Remove is a POST route (a plain link was a 404), as on the archival record page. --}}
+        <form method="POST" action="{{ route('favorites.remove', $favoriteId) }}" class="d-inline">
+          @csrf
+          <button type="submit" class="btn btn-xs btn-outline-danger" title="{{ __('Remove from Favorites') }}" data-bs-toggle="tooltip"><i class="fas fa-heart-broken"></i></button>
+        </form>
       @else
         <a href="{{ \Illuminate\Support\Facades\Route::has('favorites.add') ? route('favorites.add', $item->slug) : url('/favorites/add/' . $item->slug) }}" class="btn btn-xs btn-outline-danger" title="{{ __('Add to Favorites') }}" data-bs-toggle="tooltip"><i class="fas fa-heart"></i></a>
       @endif

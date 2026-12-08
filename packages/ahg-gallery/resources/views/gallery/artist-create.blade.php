@@ -147,10 +147,13 @@
       </div>
 
       <div class="mb-3">
-        <label for="represented" class="form-label">{{ __('Represented by') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <input type="text" class="form-control" id="represented" name="represented"
-               value="{{ old('represented') }}">
-        <div class="form-text text-muted small">{{ __('The gallery, agent, or estate that represents the artist commercially.') }}</div>
+        <label for="represented" class="form-label">{{ __('Represented by the gallery') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+        {{-- The column is a yes/no flag; free text here could not be saved. --}}
+        <select class="form-select" id="represented" name="represented">
+          <option value="0" @selected(old('represented') !== '1')>{{ __('No') }}</option>
+          <option value="1" @selected(old('represented') === '1')>{{ __('Yes') }}</option>
+        </select>
+        <div class="form-text text-muted small">{{ __('Whether this gallery represents the artist commercially.') }}</div>
       </div>
     </fieldset>
 

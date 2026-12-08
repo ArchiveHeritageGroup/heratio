@@ -121,10 +121,29 @@
         <section class="mb-4">
           <h2 class="fs-5 border-bottom pb-2">{{ __('Representation') }}</h2>
           <div class="field-list">
+            {{-- represented is a yes/no flag (tinyint); it printed as "1". --}}
             <div class="row mb-1">
-              <div class="col-sm-4 fw-bold">{{ __('Represented by') }}</div>
-              <div class="col-sm-8">{{ $artist->represented }}</div>
+              <div class="col-sm-4 fw-bold">{{ __('Represented by the gallery') }}</div>
+              <div class="col-sm-8">{{ __('Yes') }}</div>
             </div>
+            @if($artist->representation_start ?? null)
+            <div class="row mb-1">
+              <div class="col-sm-4 fw-bold">{{ __('Representation start') }}</div>
+              <div class="col-sm-8">{{ $artist->representation_start }}</div>
+            </div>
+            @endif
+            @if($artist->representation_end ?? null)
+            <div class="row mb-1">
+              <div class="col-sm-4 fw-bold">{{ __('Representation end') }}</div>
+              <div class="col-sm-8">{{ $artist->representation_end }}</div>
+            </div>
+            @endif
+            @if($artist->representation_terms ?? null)
+            <div class="row mb-1">
+              <div class="col-sm-4 fw-bold">{{ __('Representation terms') }}</div>
+              <div class="col-sm-8">{!! nl2br(e($artist->representation_terms)) !!}</div>
+            </div>
+            @endif
           </div>
         </section>
       @endif

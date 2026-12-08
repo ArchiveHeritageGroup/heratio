@@ -1214,6 +1214,9 @@
     </section>
   @endif
 
+  {{-- Provenance chain entered at /{slug}/provenance (was not shown on museum objects) --}}
+  @include('ahg-core::components.provenance-chain', ['entries' => $provenanceEntries ?? collect(), 'slug' => $museum->slug])
+
   {{-- ===== Provenance / Location ===== --}}
   @if($museum->provenance || $museum->provenance_text || $museum->ownership_history || $museum->current_location || $museum->legal_status || $museum->rights_type || $museum->rights_holder || ($museum->credit_line ?? null) || $repository)
     <section id="provenanceLocationArea" class="border-bottom">
@@ -1513,6 +1516,9 @@
     </button>
   </div>
 
+  {{-- Inline QR card, as on the archival description page (Print label stays in the actions). --}}
+  @include('ahg-core::partials._scan-record-qr', ['slug' => $museum->slug])
+
   @include('ahg-io-manage::partials._right-blocks', [
     'record'           => $museum,
     'slug'             => $museum->slug,
@@ -1561,7 +1567,7 @@
     {{-- Move (admin only) --}}
     @if($isAdmin)
     <li>
-      <a href="{{ url('/' . $museum->slug . '/default/move') }}" class="btn atom-btn-outline-light">{{ __('Move') }}</a>
+      <a href="{{ route('informationobject.move', $museum->slug) }}" class="btn atom-btn-outline-light">{{ __('Move') }}</a>
     </li>
     @endif
 
@@ -1605,7 +1611,7 @@
             </a>
           </li>
           <li>
-            <a class="dropdown-item" href="{{ url('/' . $museum->slug . '/right/edit') }}">
+            <a class="dropdown-item" href="{{ route('io.rights.manage', $museum->slug) }}">
               <i class="fas fa-balance-scale me-2"></i>{{ __('Create new rights') }}
             </a>
           </li>

@@ -96,6 +96,16 @@ abstract class RicControllerBase extends Controller
     }
 
     /**
+     * Database graph builder. RicController holds the implementation (and
+     * overrides this); sibling controllers such as RicValidationController
+     * (JSON-LD export) delegate to it - calling it on them was a 500.
+     */
+    public function buildGraphFromDatabase($recordId, string $baseUri, string $instanceId): array
+    {
+        return app(RicController::class)->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
+    }
+
+    /**
      * Build graph data for a specific record - tries SPARQL first, falls back to DB.
      */
     protected function buildGraphData($recordId, string $endpoint, string $username, string $password, string $baseUri, string $instanceId): array

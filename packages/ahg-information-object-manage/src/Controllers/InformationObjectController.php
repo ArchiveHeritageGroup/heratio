@@ -1088,7 +1088,9 @@ class InformationObjectController extends Controller
             } elseif ($io->level_of_description_id && Schema::hasTable('level_of_description_sector')) {
                 $sector = DB::table('level_of_description_sector')
                     ->where('term_id', $io->level_of_description_id)
-                    ->whereNotIn('sector', ['archive'])
+                    // DAM and gallery viewers only open records typed as such
+                    // (display_object_config), so a level-only redirect there 404'd.
+                    ->whereNotIn('sector', ['archive', 'dam', 'gallery'])
                     ->orderBy('display_order')
                     ->value('sector');
             } else {
@@ -4841,7 +4843,7 @@ class InformationObjectController extends Controller
             } elseif ($ioRow->level_of_description_id && Schema::hasTable('level_of_description_sector')) {
                 $sector = DB::table('level_of_description_sector')
                     ->where('term_id', $ioRow->level_of_description_id)
-                    ->whereNotIn('sector', ['archive'])
+                    ->whereNotIn('sector', ['archive', 'dam', 'gallery']) // as in show()
                     ->orderBy('display_order')
                     ->value('sector');
             } else {

@@ -24,6 +24,9 @@
   $collectionRootId = $collectionRootId ?? $record->id;
   $skipExport       = $skipExport       ?? false;
   $skipActiveLoans  = $skipActiveLoans  ?? false;
+  // Sector pages (gallery/museum/DAM) do not pass $findingAid: without this the
+  // sidebar kept offering only Generate/Upload after a finding aid was generated.
+  $findingAid       = $findingAid       ?? (\AhgCore\Support\FindingAidStore::path((int) $record->id) ? true : null);
 @endphp
 
 <nav>

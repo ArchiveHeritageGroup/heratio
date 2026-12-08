@@ -772,16 +772,8 @@ class GalleryService
             return null;
         }
 
-        // Get artworks by this artist (via museum_metadata.creator_identity matching display_name)
-        $artist->artworks = DB::table('museum_metadata as mm')
-            ->join('display_object_config as doc', function ($j) {
-                $j->on('mm.object_id', '=', 'doc.object_id')->where('doc.object_type', '=', 'gallery');
-            })
-            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as i18n', 'mm.object_id', app()->getLocale()))
-            ->join('slug', 'mm.object_id', '=', 'slug.object_id')
-            ->where('mm.creator_identity', 'like', '%' . $artist->display_name . '%')
-            ->select('mm.object_id as id', I18nFallback::col('i18n', 'title', 'title'), 'slug.slug', 'mm.work_type', 'mm.creation_date_display', 'mm.materials')
-            ->get();
+        // Via the authority record (creation events); name match only without one.
+        $artist->artworks = GalleryArtistWorks::for($artist);
 
         // If artist has an actor_id, get related information from actor_i18n
         if ($artist->actor_id) {

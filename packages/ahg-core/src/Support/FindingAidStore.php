@@ -43,6 +43,19 @@ class FindingAidStore
         return $dir;
     }
 
+    /** The downloadable finding aid file for a record (what the download route serves), or null. */
+    public static function path(int $objectId): ?string
+    {
+        foreach (['pdf', 'rtf'] as $ext) {
+            $file = self::dir().'/finding-aid-'.$objectId.'.'.$ext;
+            if (is_file($file)) {
+                return $file;
+            }
+        }
+
+        return null;
+    }
+
     /** The old public folder; read only to move files out of it. */
     public static function legacyDir(): string
     {

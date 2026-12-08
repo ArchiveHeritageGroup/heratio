@@ -288,6 +288,9 @@
   {{-- Digital-object viewer relocated to top of @section('content') per user request 2026-05-03. --}}
   {{-- Top-right Print button removed; Print is in the bottom Actions bar (after-content). --}}
 
+  {{-- Inline QR card, as on the archival description page (Print label stays in the actions). --}}
+  @include('ahg-core::partials._scan-record-qr', ['slug' => $asset->slug])
+
   @include('ahg-io-manage::partials._right-blocks', [
     'record'           => $asset,
     'slug'             => $asset->slug,
@@ -452,7 +455,7 @@
         <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Phone') }}</h3><div class="col-9 p-2">{{ $asset->creator_phone }}</div></div>
       @endif
       @if($asset->creator_website)
-        <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Website') }}</h3><div class="col-9 p-2"><a href="{{ $asset->creator_website }}" target="_blank" rel="noopener">{{ $asset->creator_website }}</a></div></div>
+        <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Website') }}</h3><div class="col-9 p-2"><a href="{{ preg_match('#^https?://#i', (string) $asset->creator_website) ? $asset->creator_website : 'https://' . ltrim((string) $asset->creator_website, '/') }}" target="_blank" rel="noopener">{{ $asset->creator_website }}</a></div></div>
       @endif
       @if($asset->creator_city)
         <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('City') }}</h3><div class="col-9 p-2">{{ $asset->creator_city }}</div></div>
@@ -542,7 +545,7 @@
         <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('License type') }}</h3><div class="col-9 p-2">{{ $asset->license_type }}</div></div>
       @endif
       @if($asset->license_url)
-        <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('License URL') }}</h3><div class="col-9 p-2"><a href="{{ $asset->license_url }}" target="_blank" rel="noopener">{{ $asset->license_url }}</a></div></div>
+        <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('License URL') }}</h3><div class="col-9 p-2"><a href="{{ preg_match('#^https?://#i', (string) $asset->license_url) ? $asset->license_url : 'https://' . ltrim((string) $asset->license_url, '/') }}" target="_blank" rel="noopener">{{ $asset->license_url }}</a></div></div>
       @endif
       @if($asset->license_expiry)
         <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('License expiry') }}</h3><div class="col-9 p-2">{{ \Carbon\Carbon::parse($asset->license_expiry)->format('Y-m-d') }}</div></div>
@@ -667,7 +670,7 @@
                 <div class="col-md-4"><span class="text-muted">{{ __('Verified') }}:</span> {{ $h->verified_date }}</div>
               @endif
               @if($h->access_url)
-                <div class="col-md-12"><span class="text-muted">{{ __('Access URL') }}:</span> <a href="{{ $h->access_url }}" target="_blank" rel="noopener">{{ $h->access_url }}</a></div>
+                <div class="col-md-12"><span class="text-muted">{{ __('Access URL') }}:</span> <a href="{{ preg_match('#^https?://#i', (string) $h->access_url) ? $h->access_url : 'https://' . ltrim((string) $h->access_url, '/') }}" target="_blank" rel="noopener">{{ $h->access_url }}</a></div>
               @endif
               @if($h->access_notes)
                 <div class="col-md-12"><span class="text-muted">{{ __('Access notes') }}:</span> {{ $h->access_notes }}</div>
@@ -700,7 +703,7 @@
               @endif
             </div>
             @if($l->url)
-              <div><a href="{{ $l->url }}" target="_blank" rel="noopener">{{ $l->url }}</a></div>
+              <div><a href="{{ preg_match('#^https?://#i', (string) $l->url) ? $l->url : 'https://' . ltrim((string) $l->url, '/') }}" target="_blank" rel="noopener">{{ $l->url }}</a></div>
             @endif
             @if($l->person_name || $l->person_role)
               <div class="text-muted">
@@ -783,7 +786,7 @@
           </li>
           <li><hr class="dropdown-divider"></li>
           <li>
-            <a class="dropdown-item" href="{{ route('informationobject.edit', ['slug' => $asset->slug, 'storage' => 1]) }}">
+            <a class="dropdown-item" href="{{ route('physicalobject.link-to', $asset->slug) }}">
               <i class="fas fa-box me-2"></i>{{ __('Link physical storage') }}
             </a>
           </li>
