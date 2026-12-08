@@ -534,10 +534,9 @@ HTML;
         $xml .= "<archdesc level=\"{$eadLevel}\" relatedencoding=\"isad\">\n";
         $xml .= $this->buildDidElement($io, $events, $creators, $repository, $levelName, $culture);
 
-        // full-details embeds the reference-copy image(s) of the described unit.
-        if (! $isInventory) {
-            $xml .= $this->referenceDao((int) $io->id, '  ');
-        }
+        // The described unit's own image is always included (an artwork's finding aid
+        // without its picture was the complaint); full-details adds the components' images too.
+        $xml .= $this->referenceDao((int) $io->id, '  ');
 
         // Bioghist
         foreach ($creators as $creator) {

@@ -24,7 +24,7 @@ Finding aids attach to an archival description (typically at fonds or collection
 | EAD XML generation | Produces a valid EAD 2002 finding aid covering the description and its nested components. |
 | Optional PDF | Produces a PDF alongside the XML when PDF output is enabled and the converter is available. |
 | Background processing | Generation runs as a queued job with status tracking; regenerating clears the previous output first. |
-| Two detail models | Choose an inventory summary (lighter lower levels) or full details (every level fully expanded). |
+| Two detail models | Choose an inventory summary (lighter lower levels) or full details (every level fully expanded). The record's own image is in the PDF in both; full details also adds the images of the records below it. |
 | Upload your own | Store an externally produced PDF or RTF finding aid (up to 20 MB). |
 | Download and delete | Retrieve or remove the finding aid; delete clears all format variants. |
 | Audit trail | Generate, upload, and delete actions are recorded as mutations in the audit log. |
