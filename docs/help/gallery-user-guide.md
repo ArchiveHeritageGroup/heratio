@@ -198,3 +198,13 @@ Database tables are created idempotently from `database/install.sql`, and the mo
 - Source package: `packages/ahg-gallery/`
 - GitHub issue: https://github.com/ArchiveHeritageGroup/heratio/issues/576
 - Related modules: `ahg-museum` (shared CCO `museum_metadata`), `ahg-display` (GLAM browse and advanced search), `ahg-exhibition` (exhibitions and venues), `ahg-marketplace` (optional listing links).
+
+## Artists list
+
+Gallery > Artists lists everyone who made a gallery artwork, sorted by name:
+
+- **Artist profiles** you have added under Gallery > Artists > Add (opens the profile);
+- **creators linked to an artwork** as an authority record (opens the authority record, with the number of artworks);
+- **creators named only on the artwork** (opens the gallery browse filtered to that name).
+
+Visitors who are not signed in see only creators of published artworks. Signed-in users see the master image on the gallery browse cards; visitors see the thumbnail.

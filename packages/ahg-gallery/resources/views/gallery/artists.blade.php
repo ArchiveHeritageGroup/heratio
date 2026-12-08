@@ -49,21 +49,27 @@
             <th>{{ __('Medium / Specialty') }}</th>
             <th>{{ __('Movement / Style') }}</th>
             <th>{{ __('Active period') }}</th>
+            <th>{{ __('Artworks') }}</th>
+            <th>{{ __('Listed from') }}</th>
           </tr>
         </thead>
         <tbody>
           @foreach($pager->getResults() as $artist)
             <tr>
               <td>
-                <a href="{{ route('gallery.artists.show', $artist['id']) }}">
+                @if(!empty($artist['url']))
+                  <a href="{{ $artist['url'] }}">{{ $artist['display_name'] ?: '[Unknown]' }}</a>
+                @else
                   {{ $artist['display_name'] ?: '[Unknown]' }}
-                </a>
+                @endif
               </td>
               <td>{{ $artist['nationality'] ?? '' }}</td>
               <td>{{ $artist['artist_type'] ?? '' }}</td>
               <td>{{ $artist['medium_specialty'] ?? '' }}</td>
               <td>{{ $artist['movement_style'] ?? '' }}</td>
               <td>{{ $artist['active_period'] ?? '' }}</td>
+              <td>{{ $artist['artworks'] ?? '' }}</td>
+              <td>{{ __($artist['source'] ?? 'Profile') }}</td>
             </tr>
           @endforeach
         </tbody>

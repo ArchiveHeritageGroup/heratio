@@ -73,8 +73,14 @@
           // Stored paths usually already start with /uploads/; adding it again
           // gave /uploads//uploads/... and no thumbnail.
           $__fileUrl = fn ($p, $n) => (str_starts_with('/'.ltrim((string) $p, '/'), '/uploads/') ? '/'.trim((string) $p, '/') : '/uploads/'.trim((string) $p, '/')).'/'.$n;
+          // Signed-in users see the master (sharper cards) when it is an image a
+          // browser can show; visitors, and non-web masters, get the thumbnail.
+          $__masterExt = strtolower(pathinfo((string) ($doc['master_name'] ?? ''), PATHINFO_EXTENSION));
+          if (auth()->check() && !empty($doc['master_path']) && in_array($__masterExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+              $thumbUrl = $__fileUrl($doc['master_path'], $doc['master_name']);
+          }
           // Check for thumbnail derivative
-          if (!empty($doc['thumbnail'])) {
+          elseif (!empty($doc['thumbnail'])) {
               $thumbUrl = $__fileUrl($doc['thumbnail']->path, $doc['thumbnail']->name);
           }
           // Fallback to master for images

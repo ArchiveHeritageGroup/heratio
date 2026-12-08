@@ -522,7 +522,8 @@ class GalleryController extends Controller
             'subquery' => $request->get('subquery', ''),
         ];
 
-        $result = $this->service->getArtists($params);
+        // Profiles plus the creators of gallery artworks (the creator is the artist).
+        $result = app(\AhgGallery\Services\GalleryArtistIndex::class)->list($params, app()->getLocale());
 
         $pager = new SimplePager($result);
 
