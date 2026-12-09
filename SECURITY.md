@@ -11,7 +11,9 @@ Tell us which version you tested (it is in the page footer and in `version.json`
 
 ## Supported versions
 
-Heratio ships as one line of releases from `main`. Security fixes go into the next patch release, so the supported version is **the latest release** on <https://github.com/ArchiveHeritageGroup/heratio/releases>. Older releases do not get backported fixes. Moving up is the fix, and [docs/upgrade.md](docs/upgrade.md) covers how.
+Heratio 1.x receives security fixes until at least **<DATE>**; the latest release is always the supported one.
+
+Heratio ships as one line of releases from `main`. Security fixes go into the next patch release on <https://github.com/ArchiveHeritageGroup/heratio/releases>. Older releases do not get backported fixes. Moving up is the fix, and [docs/upgrade.md](docs/upgrade.md) covers how.
 
 ## What Heratio does for you
 
