@@ -31,7 +31,7 @@
           <p class="mb-1"><strong>{{ __('Current Clearance Level:') }}</strong></p>
           @if($currentClearance)
             <span class="badge fs-6" style="background-color:{{ $currentClearance->color ?? '#6c757d' }};">
-              {{ e($currentClearance->classification_name) }}
+              {{ $currentClearance->classification_name }}
             </span>
             <small class="text-muted d-block mt-1">
               {{ __('Granted: :date', ['date' => $currentClearance->granted_at ? \Carbon\Carbon::parse($currentClearance->granted_at)->format('M j, Y') : '-']) }}
@@ -71,7 +71,7 @@
             <tbody>
               @foreach($accessGrants as $grant)
                 <tr>
-                  <td><strong>{{ e($grant->object_title ?? __('Unknown')) }}</strong></td>
+                  <td><strong>{{ $grant->object_title ?? __('Unknown') }}</strong></td>
                   <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $grant->object_type ?? '')) }}</span></td>
                   <td>
                     @if($grant->include_descendants ?? false)
@@ -90,7 +90,7 @@
                   </td>
                   <td>
                     {{ $grant->granted_at ? \Carbon\Carbon::parse($grant->granted_at)->format('M j, Y') : '-' }}
-                    <br><small class="text-muted">by {{ e($grant->granted_by_name ?? __('System')) }}</small>
+                    <br><small class="text-muted">by {{ $grant->granted_by_name ?? __('System') }}</small>
                   </td>
                   <td>
                     @if($grant->expires_at)
@@ -145,7 +145,7 @@
                     <i class="fas {{ $icon }} me-1"></i> {{ ucfirst($req->request_type ?? '-') }}
                   </td>
                   <td>
-                    <strong>{{ e($req->requested_classification ?? $req->justification ?? 'N/A') }}</strong>
+                    <strong>{{ $req->requested_classification ?? $req->justification ?? 'N/A' }}</strong>
                   </td>
                   <td>
                     @php

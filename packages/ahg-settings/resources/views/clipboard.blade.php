@@ -27,7 +27,7 @@
             <div class="accordion-body">
               <div class="mb-3">
                 <label class="form-label">{{ __('Saved clipboard maximum age (in days)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="number" name="settings[clipboard_save_max_age]" class="form-control" value="{{ e($settings['clipboard_save_max_age']) }}" min="0">
+                <input type="number" name="settings[clipboard_save_max_age]" class="form-control" value="{{ $settings['clipboard_save_max_age'] }}" min="0">
                 <small class="text-muted">{{ __('The number of days a saved clipboard should be retained before it is eligible for deletion') }}</small>
               </div>
             </div>
@@ -59,17 +59,17 @@
 
               <div class="mb-3">
                 <label class="form-label">{{ __('External URL to send clipboard contents to') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[clipboard_send_url]" class="form-control" value="{{ e($settings['clipboard_send_url']) }}">
+                <input type="text" name="settings[clipboard_send_url]" class="form-control" value="{{ $settings['clipboard_send_url'] }}">
               </div>
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Send button text') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[clipboard_send_button_text]" class="form-control" value="{{ e($settings['clipboard_send_button_text']) }}">
+                <input type="text" name="settings[clipboard_send_button_text]" class="form-control" value="{{ $settings['clipboard_send_button_text'] }}">
               </div>
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Text or HTML to display when sending clipboard contents') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <textarea name="settings[clipboard_send_message_html]" class="form-control" rows="3">{{ e($settings['clipboard_send_message_html']) }}</textarea>
+                <textarea name="settings[clipboard_send_message_html]" class="form-control" rows="3">{{ $settings['clipboard_send_message_html'] }}</textarea>
               </div>
 
               <div class="mb-3">

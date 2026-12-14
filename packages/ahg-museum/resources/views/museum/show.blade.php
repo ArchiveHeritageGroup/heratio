@@ -116,10 +116,10 @@
         <a href="#" class="list-group-item list-group-item-action small" data-bs-toggle="modal" data-bs-target="#nerModal">
           <i class="fas fa-brain me-1"></i> {{ __('Extract Entities (NER)') }}
         </a>
-        <a href="#" class="list-group-item list-group-item-action small" data-bs-toggle="modal" data-bs-target="#summaryModal">
+        <a href="{{ route('io.ai.summarize', $museum->id) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-file-alt me-1"></i> {{ __('Generate Summary') }}
         </a>
-        <a href="#" class="list-group-item list-group-item-action small" data-bs-toggle="modal" data-bs-target="#ahgTranslateModal-{{ $museum->id }}">
+        <a href="{{ route('ahgtranslation.translate', $museum->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-language me-1"></i> {{ __('Translate') }}
         </a>
         <a href="{{ route('io.ai.review') }}?object_id={{ $museum->id }}" class="list-group-item list-group-item-action small">
@@ -173,17 +173,17 @@
         @endif
       </div>
       <div class="list-group list-group-flush">
-        @if(\Illuminate\Support\Facades\Route::has('io.rights.manage'))
+        @if(\AhgCore\Services\AclService::check($museum, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.manage'))
           <a href="{{ route('io.rights.manage', $museum->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-copyright me-1"></i> {{ ($hasExtRights || $activeEmbargoSidebar) ? __('Edit rights') : __('Add rights') }}
           </a>
         @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.rights.extended'))
+        @if(\AhgCore\Services\AclService::check($museum, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.extended'))
           <a href="{{ route('io.rights.extended', $museum->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-shield-alt me-1"></i> {{ $hasExtRights ? __('Edit extended rights') : __('Add extended rights') }}
           </a>
         @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.rights.embargo'))
+        @if(\AhgCore\Services\AclService::check($museum, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.embargo'))
           <a href="{{ route('io.rights.embargo', $museum->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-ban me-1"></i> {{ $activeEmbargoSidebar ? __('Manage embargo') : __('Add embargo') }}
           </a>
@@ -423,8 +423,8 @@
     @endif
 
     {{-- Request to Publish - public, plugin-gated, requires DO --}}
-    @if($requestToPublishEnabled && $hasDigitalObject)
-      <a href="{{ url('/request-to-publish/' . $museum->slug) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Request to Publish') }}" data-bs-toggle="tooltip">
+    @if($requestToPublishEnabled && $hasDigitalObject && \Illuminate\Support\Facades\Route::has('publish-request.form'))
+      <a href="{{ route('publish-request.form', $museum->slug) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Request to Publish') }}" data-bs-toggle="tooltip">
         <i class="fas fa-paper-plane"></i>
       </a>
     @endif
@@ -456,6 +456,10 @@
   </div>
 
   {{-- TTS content area: everything below this is read aloud when TTS toggles on --}}
+  @once
+  <link rel="stylesheet" href="/vendor/ahg-core/css/tts.css">
+  <script src="/vendor/ahg-core/js/tts.js" defer></script>
+  @endonce
   <div id="tts-content-area" data-tts-content>
 
   @if(\AhgRic\Services\RicViewModeService::isRic('museum', $museum->id))
@@ -1217,6 +1221,24 @@
   {{-- Provenance chain entered at /{slug}/provenance (was not shown on museum objects) --}}
   @include('ahg-core::components.provenance-chain', ['entries' => $provenanceEntries ?? collect(), 'slug' => $museum->slug])
 
+  {{-- ===== Item physical location (staff only; saved from the edit form's Storage & Access section) ===== --}}
+  @auth
+  @if(! empty($itemLocation))
+    <section id="itemLocationArea" class="border-bottom">
+      <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
+        {{ __('Item physical location') }}
+        <a href="{{ route('museum.edit', $museum->slug) }}" class="float-end text-white opacity-75" style="font-size:.75rem;" title="{{ __('Edit Item physical location') }}"><i class="fas fa-pencil-alt"></i></a>
+      </h2>
+      @foreach($itemLocation as $label => $value)
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __($label) }}</h3>
+          <div class="col-9 p-2">{!! nl2br(e($value)) !!}</div>
+        </div>
+      @endforeach
+    </section>
+  @endif
+  @endauth
+
   {{-- ===== Provenance / Location ===== --}}
   @if($museum->provenance || $museum->provenance_text || $museum->ownership_history || $museum->current_location || $museum->legal_status || $museum->rights_type || $museum->rights_holder || ($museum->credit_line ?? null) || $repository)
     <section id="provenanceLocationArea" class="border-bottom">
@@ -1366,7 +1388,7 @@
       @if($museum->related_work_relationship)
         <div class="field text-break row g-0">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Related work relationship') }}</h3>
-          <div>{{ $museum->related_work_relationship }}</div>
+          <div>{{ \AhgCore\Support\DropdownOptions::resolve('museum_relationship_type', [])[$museum->related_work_relationship] ?? $museum->related_work_relationship }}</div>
         </div>
       @endif
 
@@ -1439,7 +1461,7 @@
     foreach (['object', 'creator', 'creation', 'measurements', 'materials', 'subject', 'edition', 'condition', 'location'] as $ccoGroup) {
         $ccoMore += \AhgMuseum\Services\CcoShowFields::rows($museum, $ccoGroup, 'museum', [
             'work_type_qualifier', 'components_count', 'title_language', 'creator_display', 'attribution_qualifier',
-            'school_group', 'dimensions_display', 'dimension_notes', 'materials_display', 'subjects_depicted',
+            'school_group', 'dimensions_display', 'height_value', 'width_value', 'depth_value', 'weight_value', 'dimension_notes', 'materials_display', 'subjects_depicted',
             'iconography', 'named_subjects', 'physical_characteristics', 'impression_quality', 'condition_summary',
             'location_within_repository',
         ]);
@@ -1606,7 +1628,7 @@
             </li>
           @endif
           <li>
-            <a class="dropdown-item" href="{{ route('museum.multi-upload', $museum->slug) }}">
+            <a class="dropdown-item" href="{{ route('io.multiFileUpload', $museum->slug) }}">
               <i class="fas fa-file-import me-2"></i>{{ __('Import digital objects') }}
             </a>
           </li>
@@ -1664,6 +1686,7 @@
   @endauth
 
   @include('ahg-core::partials._ner-modal', ['objectId' => $museum->id, 'objectTitle' => $museum->title])
+  @include('ahg-core::partials._describe-modal', ['objectId' => $museum->id, 'objectTitle' => $museum->title])
 
   @auth
     @if(view()->exists('ahg-translation::_translate-sbs')

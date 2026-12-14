@@ -23,10 +23,9 @@
             <div class="col-md-4">
               <label class="form-label">{{ __('Movement Type') }} <span class="text-danger">*</span></label>
               <select name="movement_type" class="form-select" required>
-                <option value="revaluation">{{ __('Revaluation (use previous + new value)') }}</option>
-                <option value="impairment">{{ __('Impairment (use amount)') }}</option>
-                <option value="reversal">{{ __('Reversal of prior impairment (use amount)') }}</option>
-                <option value="disposal">{{ __('Disposal (use proceeds + carrying at disposal)') }}</option>
+                @foreach($entryTypes as $code => $label)
+                <option value="{{ $code }}" {{ old('movement_type') === $code ? 'selected' : '' }}>{{ __($label) }}</option>
+                @endforeach
               </select>
             </div>
             <div class="col-md-4">

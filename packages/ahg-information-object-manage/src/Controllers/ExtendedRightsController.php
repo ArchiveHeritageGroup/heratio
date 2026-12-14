@@ -58,6 +58,7 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'update');
 
         $culture = app()->getLocale();
 
@@ -114,6 +115,7 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'update');
 
         $request->validate([
             'rights_statement_id' => 'nullable|integer',
@@ -167,9 +169,10 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'update');
 
-        // Active embargo
-        $activeEmbargo = $this->embargoes->getActiveEmbargo($io->id);
+        // The embargo to edit: in force, or waiting for its start date
+        $activeEmbargo = $this->embargoes->getOpenEmbargo($io->id);
 
         // All embargoes (history)
         $embargoes = $this->embargoes->getObjectEmbargoes($io->id);
@@ -182,6 +185,7 @@ class ExtendedRightsController extends Controller
             'activeEmbargo'   => $activeEmbargo,
             'embargoes'       => $embargoes,
             'descendantCount' => $descendantCount,
+            'embargoTypes'    => $this->service->getFormOptions()['embargo_type_options'],
         ]);
     }
 
@@ -194,12 +198,15 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'update');
 
         $request->validate([
-            'embargo_type' => 'required|string|max:50',
+            'embargo_type' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($this->service->getFormOptions()['embargo_type_options']))],
             'start_date'   => 'required|date',
             'end_date'     => 'nullable|date|after_or_equal:start_date',
             'reason'       => 'nullable|string|max:5000',
+            'public_message' => 'nullable|string|max:5000',
+            'notes'        => 'nullable|string|max:5000',
             'is_perpetual' => 'nullable|boolean',
             'notify_on_expiry'  => 'nullable|boolean',
             'notify_days_before'=> 'nullable|integer|min:1|max:365',
@@ -211,23 +218,26 @@ class ExtendedRightsController extends Controller
             'start_date'        => $request->input('start_date'),
             'end_date'          => $request->input('end_date'),
             'reason'            => $request->input('reason'),
+            'public_message'    => $request->input('public_message'),
+            'notes'             => $request->input('notes'),
             'is_perpetual'      => $request->boolean('is_perpetual') ? 1 : 0,
             'created_by'        => auth()->id(),
             'notify_on_expiry'  => $request->boolean('notify_on_expiry') ? 1 : 0,
             'notify_days_before'=> $request->input('notify_days_before', 30),
         ];
 
+        if ($data['is_perpetual']) {
+            $data['end_date'] = null;
+        }
         $applyToChildren = $request->boolean('apply_to_children');
 
         // "Edit embargo" opens this form on a record that already has one:
         // change that embargo, don't add a second beside it.
-        $active = $this->embargoes->getActiveEmbargo($io->id);
+        $active = $this->embargoes->getOpenEmbargo($io->id);
         if ($active && ! $applyToChildren) {
             $update = $data;
             unset($update['object_id'], $update['created_by']);
-            if ($update['is_perpetual']) {
-                $update['end_date'] = null;
-            }
+            $update['updated_by'] = auth()->id();
             $this->embargoes->updateEmbargo((int) $active->id, $update);
 
             return redirect($this->resolveRecordUrl($slug))->with('notice', __('Embargo updated.'));
@@ -235,13 +245,16 @@ class ExtendedRightsController extends Controller
 
         if ($applyToChildren) {
             $results = $this->embargoes->createEmbargoWithPropagation($io->id, $data, true);
-            $message = "Embargo created for {$results['created']} record(s).";
+            $message = __('Embargo saved on :count record(s).', ['count' => $results['created']]);
+            if ($results['skipped'] > 0) {
+                $message .= ' '.__(':count record(s) left as they were: they have their own embargo or you may not change them.', ['count' => $results['skipped']]);
+            }
             if ($results['failed'] > 0) {
-                $message .= " {$results['failed']} record(s) failed.";
+                $message .= ' '.__(':count record(s) failed.', ['count' => $results['failed']]);
             }
         } else {
             $this->embargoes->createEmbargo($data);
-            $message = 'Embargo created successfully.';
+            $message = __('Embargo created successfully.');
         }
 
         return redirect($this->resolveRecordUrl($slug))
@@ -261,6 +274,7 @@ class ExtendedRightsController extends Controller
         if (!$embargo) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $embargo->object_id, 'update');
 
         $userId = auth()->id() ?? 0;
         $reason = $request->input('lift_reason', '');
@@ -288,6 +302,7 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'delete');
 
         $rights = $this->service->getExtendedRights($io->id);
         foreach ($rights as $r) {
@@ -309,6 +324,7 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'update');
 
         $culture = app()->getLocale();
 
@@ -369,6 +385,7 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'update');
 
         $request->validate([
             // Extended rights
@@ -500,6 +517,8 @@ class ExtendedRightsController extends Controller
 
             // 4. Save/update embargo
             if ($request->filled('lift_embargo_id')) {
+                // SECURITY: only this record's own embargo.
+                abort_unless(DB::table('embargo')->where('id', (int) $request->input('lift_embargo_id'))->where('object_id', $io->id)->exists(), 404);
                 $this->embargoes->liftEmbargo(
                     (int) $request->input('lift_embargo_id'),
                     $userId ?? 0,
@@ -547,6 +566,7 @@ class ExtendedRightsController extends Controller
         if (!$io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $io->id, 'read');
 
         $jsonLd = $this->service->exportJsonLd($io->id);
 

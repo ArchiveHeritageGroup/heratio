@@ -24,7 +24,7 @@
         <div class="card h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
-                    <h5 class="card-title">{{ e($room->name) }}</h5>
+                    <h5 class="card-title">{{ $room->name }}</h5>
                     @if(!empty($room->is_active))
                         <span class="badge bg-success">{{ __('Active') }}</span>
                     @else
@@ -32,24 +32,24 @@
                     @endif
                 </div>
                 @if(!empty($room->description))
-                    <p class="card-text text-muted small">{{ e(mb_substr($room->description, 0, 120)) }}</p>
+                    <p class="card-text text-muted small">{{ mb_substr($room->description, 0, 120) }}</p>
                 @endif
                 <div class="d-flex gap-3 text-muted small mt-2">
                     @if(!empty($room->code))
-                        <span><i class="fas fa-tag me-1"></i>{{ e($room->code) }}</span>
+                        <span><i class="fas fa-tag me-1"></i>{{ $room->code }}</span>
                     @endif
                     <span><i class="fas fa-users me-1"></i>{{ __('Capacity: :capacity', ['capacity' => (int) ($room->capacity ?? 0)]) }}</span>
                 </div>
                 @if(!empty($room->location))
                     <div class="text-muted small mt-1">
-                        <i class="fas fa-map-marker-alt me-1"></i>{{ e($room->location) }}
+                        <i class="fas fa-map-marker-alt me-1"></i>{{ $room->location }}
                     </div>
                 @endif
                 @if(!empty($room->opening_time) && !empty($room->closing_time))
                     <div class="text-muted small mt-1">
                         <i class="fas fa-clock me-1"></i>{{ substr($room->opening_time, 0, 5) }} - {{ substr($room->closing_time, 0, 5) }}
                         @if(!empty($room->days_open))
-                            ({{ e($room->days_open) }})
+                            ({{ $room->days_open }})
                         @endif
                     </div>
                 @endif

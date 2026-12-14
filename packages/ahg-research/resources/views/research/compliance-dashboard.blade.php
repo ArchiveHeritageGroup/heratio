@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Compliance Dashboard') }}</li>
     </ol>
 </nav>
@@ -86,7 +86,7 @@
                 <tbody>
                     @foreach($ethicsMilestones as $m)
                     <tr>
-                        <td>{{ e($m->title ?? '') }}</td>
+                        <td>{{ $m->title ?? '' }}</td>
                         <td><span class="badge bg-info">{{ ucfirst(str_replace('_', ' ', $m->milestone_type ?? '')) }}</span></td>
                         <td><span class="badge bg-{{ match($m->status ?? '') { 'approved' => 'success', 'completed' => 'success', 'rejected' => 'danger', default => 'warning' } }}">{{ __(ucfirst(str_replace('_', ' ', $m->status ?? 'pending'))) }}</span></td>
                         <td class="small">{{ $m->created_at ?? '' }}</td>
@@ -117,7 +117,7 @@
                 <tbody>
                     @foreach($odrlPolicies as $p)
                     <tr>
-                        <td>{{ e($p->title ?? $p->name ?? '') }}</td>
+                        <td>{{ $p->title ?? $p->name ?? '' }}</td>
                         <td><span class="badge bg-secondary">{{ ucfirst($p->type ?? '') }}</span></td>
                         <td><span class="badge bg-{{ ($p->status ?? '') === 'active' ? 'success' : 'warning' }}">{{ __(ucfirst(str_replace('_', ' ', $p->status ?? 'draft'))) }}</span></td>
                     </tr>

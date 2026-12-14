@@ -38,8 +38,8 @@
   $repositories = $repositories ?? [];
   $showSidebar  = $showSidebar ?? true;
 
-  // Build filter params for URLs
-  $fp = [
+  // Build filter params for URLs: the browse page's own, which carry the search too
+  $fp = ! empty($filterParams) ? $filterParams : [
       'type'       => $typeFilter,
       'parent'     => $parentId,
       'creator'    => $creatorFilter,
@@ -65,8 +65,8 @@
   ];
   $limitOptions = [10, 25, 50, 100];
   $sortLabels = [
-      'date'       => __('Date modified'),
-      'title'      => __('Title'),
+      'lastUpdated' => __('Date created'),
+      'alphabetic' => __('Title'),
       'identifier' => __('Identifier'),
       'refcode'    => __('Reference code'),
       'startdate'  => __('Start date'),
@@ -75,9 +75,9 @@
 
   if (!function_exists('buildEmbeddedUrl')) {
       function buildEmbeddedUrl($fp, $add = [], $remove = []) {
+          unset($fp['page']);
           $params = array_merge(array_filter($fp, function($v) { return $v !== null && $v !== ''; }), $add);
           foreach ($remove as $key) { unset($params[$key]); }
-          unset($params['page']);
           return route('glam.browse', $params);
       }
   }
@@ -146,7 +146,7 @@
               @php $isActive = $repoFilter == $repo->id; @endphp
               <li class="list-group-item d-flex justify-content-between align-items-center py-1 {{ $isActive ? 'active' : '' }}">
                 <a href="{{ $isActive ? buildEmbeddedUrl($fp, [], ['repo']) : buildEmbeddedUrl($fp, ['repo' => $repo->id]) }}" class="text-decoration-none small text-truncate {{ $isActive ? 'text-white' : '' }}" style="max-width:180px">
-                  {{ e($repo->name ?? '') }}
+                  {{ $repo->name ?? '' }}
                 </a>
                 <span class="badge bg-{{ $isActive ? 'light text-dark' : 'secondary' }} rounded-pill">{{ $repo->count }}</span>
               </li>
@@ -173,7 +173,7 @@
               @php $isActive = $subjectFilter == $subject->id; @endphp
               <li class="list-group-item d-flex justify-content-between align-items-center py-1 {{ $isActive ? 'active' : '' }}">
                 <a href="{{ $isActive ? buildEmbeddedUrl($fp, [], ['subject']) : buildEmbeddedUrl($fp, ['subject' => $subject->id]) }}" class="text-decoration-none small text-truncate {{ $isActive ? 'text-white' : '' }}" style="max-width:180px">
-                  {{ e($subject->name ?? '') }}
+                  {{ $subject->name ?? '' }}
                 </a>
                 <span class="badge bg-{{ $isActive ? 'light text-dark' : 'secondary' }} rounded-pill">{{ $subject->count }}</span>
               </li>
@@ -200,7 +200,7 @@
               @php $isActive = $levelFilter == $level->id; @endphp
               <li class="list-group-item d-flex justify-content-between align-items-center py-1 {{ $isActive ? 'active' : '' }}">
                 <a href="{{ $isActive ? buildEmbeddedUrl($fp, [], ['level']) : buildEmbeddedUrl($fp, ['level' => $level->id]) }}" class="text-decoration-none small {{ $isActive ? 'text-white' : '' }}">
-                  {{ e($level->name ?? '') }}
+                  {{ $level->name ?? '' }}
                 </a>
                 <span class="badge bg-{{ $isActive ? 'light text-dark' : 'secondary' }} rounded-pill">{{ $level->count }}</span>
               </li>
@@ -227,7 +227,7 @@
               @php $isActive = $creatorFilter == $creator->id; @endphp
               <li class="list-group-item d-flex justify-content-between align-items-center py-1 {{ $isActive ? 'active' : '' }}">
                 <a href="{{ $isActive ? buildEmbeddedUrl($fp, [], ['creator']) : buildEmbeddedUrl($fp, ['creator' => $creator->id]) }}" class="text-decoration-none small text-truncate {{ $isActive ? 'text-white' : '' }}" style="max-width:180px">
-                  {{ e($creator->name ?? '') }}
+                  {{ $creator->name ?? '' }}
                 </a>
                 <span class="badge bg-{{ $isActive ? 'light text-dark' : 'secondary' }} rounded-pill">{{ $creator->count }}</span>
               </li>
@@ -254,7 +254,7 @@
               @php $isActive = $placeFilter == $place->id; @endphp
               <li class="list-group-item d-flex justify-content-between align-items-center py-1 {{ $isActive ? 'active' : '' }}">
                 <a href="{{ $isActive ? buildEmbeddedUrl($fp, [], ['place']) : buildEmbeddedUrl($fp, ['place' => $place->id]) }}" class="text-decoration-none small text-truncate {{ $isActive ? 'text-white' : '' }}" style="max-width:180px">
-                  {{ e($place->name ?? '') }}
+                  {{ $place->name ?? '' }}
                 </a>
                 <span class="badge bg-{{ $isActive ? 'light text-dark' : 'secondary' }} rounded-pill">{{ $place->count }}</span>
               </li>
@@ -329,13 +329,13 @@
         @if($repoFilter)
           @php $rname = ''; foreach(($repositories ?? []) as $r) if($r->id == $repoFilter) $rname = $r->name; @endphp
           <a href="{{ buildEmbeddedUrl($fp, [], ['repo']) }}" class="badge bg-dark p-2 text-decoration-none text-white">
-            {{ __('Repository:') }} {{ e($rname) }} <i class="fas fa-times ms-1"></i>
+            {{ __('Repository:') }} {{ $rname }} <i class="fas fa-times ms-1"></i>
           </a>
         @endif
         @if($levelFilter)
           @php $lname = ''; foreach(($levels ?? []) as $l) if($l->id == $levelFilter) $lname = $l->name; @endphp
           <a href="{{ buildEmbeddedUrl($fp, [], ['level']) }}" class="badge bg-secondary p-2 text-decoration-none text-white">
-            {{ __('Level:') }} {{ e($lname) }} <i class="fas fa-times ms-1"></i>
+            {{ __('Level:') }} {{ $lname }} <i class="fas fa-times ms-1"></i>
           </a>
         @endif
         @if($hasDigital)
@@ -362,7 +362,7 @@
         </div>
 
         <div class="dropdown ms-auto">
-          <button class="btn atom-btn-outline-success btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">{{ __('Sort') }}: {{ $sortLabels[$sort] ?? __('Title') }}</button>
+          <button class="btn atom-btn-outline-success btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">{{ __('Sort') }}: {{ $sortLabels[$sort] ?? __('Date created') }}</button>
           <ul class="dropdown-menu">
             @foreach($sortLabels as $sortKey => $sortLabel)
               <li><a class="dropdown-item {{ $sort === $sortKey ? 'active' : '' }}" href="{{ buildEmbeddedUrl($fp, ['sort' => $sortKey]) }}">{{ $sortLabel }}</a></li>
@@ -405,7 +405,7 @@
                     @endif
                   </div>
                   <div class="card-body p-2">
-                    <a href="{{ $objUrl }}" class="text-success text-decoration-none small d-block text-truncate">{{ e($obj->title ?? '[Untitled]') }}</a>
+                    <a href="{{ $objUrl }}" class="text-success text-decoration-none small d-block text-truncate">{{ $obj->title ?? '[Untitled]' }}</a>
                   </div>
                 </div>
               </div>
@@ -443,10 +443,10 @@
                       @endif
                     </td>
                     <td>
-                      <a href="{{ $objUrl }}" class="text-success text-decoration-none">{{ e($obj->title ?? '[Untitled]') }}</a>
-                      @if(!empty($obj->identifier))<br><small class="text-muted">{{ e($obj->identifier) }}</small>@endif
+                      <a href="{{ $objUrl }}" class="text-success text-decoration-none">{{ $obj->title ?? '[Untitled]' }}</a>
+                      @if(!empty($obj->identifier))<br><small class="text-muted">{{ $obj->identifier }}</small>@endif
                     </td>
-                    <td><span class="badge bg-light text-dark">{{ e($obj->level_name ?? '-') }}</span></td>
+                    <td><span class="badge bg-light text-dark">{{ $obj->level_name ?? '-' }}</span></td>
                     <td><span class="badge bg-{{ $cfg['color'] }}">{{ ucfirst($obj->object_type ?? '?') }}</span></td>
                   </tr>
                 @endforeach
@@ -477,11 +477,11 @@
                 <div class="col-md-10">
                   <div class="card-body py-2">
                     <h6 class="card-title mb-1">
-                      <a href="{{ $objUrl }}" class="text-success text-decoration-none">{{ e($obj->title ?? '[Untitled]') }}</a>
+                      <a href="{{ $objUrl }}" class="text-success text-decoration-none">{{ $obj->title ?? '[Untitled]' }}</a>
                     </h6>
                     <p class="card-text mb-1 small">
-                      <span class="text-success">{{ e($obj->identifier ?? '') }}</span>
-                      @if(!empty($obj->level_name))<span class="mx-1">&middot;</span>{{ e($obj->level_name) }}@endif
+                      <span class="text-success">{{ $obj->identifier ?? '' }}</span>
+                      @if(!empty($obj->level_name))<span class="mx-1">&middot;</span>{{ $obj->level_name }}@endif
                       @if(($obj->child_count ?? 0) > 0)<span class="mx-1">&middot;</span><i class="fas fa-folder text-muted"></i> {{ $obj->child_count }}@endif
                     </p>
                     @if(!empty($obj->scope_and_content))

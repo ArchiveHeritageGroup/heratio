@@ -48,7 +48,7 @@ There is also a Quick Actions panel and a list of the ten most recently added ar
 ### Browse artworks
 
 - Public browse: **/gallery/browse**
-- Use the search box (`subquery`), the repository filter, and the sort selector (Title, Date modified, Identifier, Artist).
+- Use the search box (`subquery`), the repository filter, and the sort selector (Title, Date modified, Identifier, Artist). Searching and sorting by artist use the creator name shown on the artwork.
 - Click an item to open its detail page at **/gallery/{slug}**.
 
 ### View an artwork
@@ -70,7 +70,7 @@ These actions require you to be signed in.
 - Edit: **/gallery/{slug}/edit** (form), submitted as an update to **/gallery/{slug}**.
 - Delete: posted to **/gallery/{slug}/delete**.
 
-The create and edit form offers built-in choice lists for work type, creator role and level of description, plus repositories, display standards and physical storage containers pulled from the database. **Title** is always required. The **Artwork Template** list in the sidebar works exactly like the Object Template list on the museum form, with the same fourteen templates (Painting, Sculpture, Photograph, Print, Drawing, Textile, Ceramic, Furniture, Decorative Art, Archival Object, Book/Manuscript, Numismatic, Natural Specimen and Generic Object): choosing one shows and hides fields at once, labels fields **Required** or **Recommended**, and drives the completeness bar. On save, the template's required fields are checked; if any are empty the form comes back with a list of them, and **Save anyway** saves the artwork as it is. The template is saved with the artwork and selected again when you edit it. The gallery templates have one extra optional field, **Exhibition history**: the exhibitions the work has been shown in, one per line, with venue, city, dates and catalogue number, for example 'Retrospective, Johannesburg Art Gallery, 1994, cat. 12'. For **Creator (authority)**, type part of the artist's name and pick their authority record; the artwork is linked to the artist as a creator, and the link shows under Creator on the artwork's page. Title type, credit line, marks and exhibition history are saved with the artwork and shown on its page. See the Museum Cataloguing article, under Object templates, for what each template requires. Saving a new artwork creates the information object, its i18n record, the `museum_metadata` row, the `display_object_config` (gallery) row, a unique slug, and a Draft publication status. Deleting an artwork removes it and all of its descendants and repairs the hierarchy.
+The create and edit form takes its choice lists from the Dropdown Manager, and offers repositories, display standards and physical storage containers pulled from the database. **Title** is always required. The **Artwork Template** list in the sidebar works exactly like the Object Template list on the museum form, with the same fourteen templates (Painting, Sculpture, Photograph, Print, Drawing, Textile, Ceramic, Furniture, Decorative Art, Archival Object, Book/Manuscript, Numismatic, Natural Specimen and Generic Object): choosing one shows and hides fields at once, labels fields **Required** or **Recommended**, and drives the completeness bar. On save, the template's required fields are checked; if any are empty the form comes back with a list of them, and **Save anyway** saves the artwork as it is. The template is saved with the artwork and selected again when you edit it. The gallery templates have one extra optional field, **Exhibition history**: the exhibitions the work has been shown in, one per line, with venue, city, dates and catalogue number, for example 'Retrospective, Johannesburg Art Gallery, 1994, cat. 12'. For **Creator (authority)**, type part of the artist's name and pick their authority record; the artwork is linked to the artist as a creator, and the link shows under Creator on the artwork's page. Title type, credit line, marks and exhibition history are saved with the artwork and shown on its page. See the Museum Cataloguing article, under Object templates, for what each template requires. Saving a new artwork creates the information object, its i18n record, the `museum_metadata` row, the `display_object_config` (gallery) row, a unique slug, and a Draft publication status. Deleting an artwork removes it and all of its descendants and repairs the hierarchy. In the Item Physical Location section, leave Access status empty when it is not known: nothing is recorded until you fill in the section.
 
 The **Display standard** list offers the description standards (Gallery, Museum (CCO), ISAD(G) and so on). A new artwork starts on Gallery, and so does an older one that has none set yet. Your choice is saved with the artwork; tick "Make this selection the new default for existing children" to give every record below it the same standard.
 
@@ -88,9 +88,10 @@ When a save is refused because the template's required fields are empty, the for
 
 ### Manage artists
 
-- List: **/gallery/artists** (public), with search and sort (Name, Date modified, Nationality). Only active artists are shown by default.
+- List: **/gallery/artists** (public), with search and sort (Name, Date modified, Nationality). Visitors see active artists only.
 - View: **/gallery/artists/{id}** - shows the artist, their linked artworks and any associated authority record.
-- Add: **/gallery/artists/create**, submitted to **/gallery/artists/store** (requires sign-in). **Display name** is required.
+- Add: **/gallery/artists/create**, submitted to **/gallery/artists/store** (requires sign-in). **Display name** is required. Enter birth and death dates as YYYY-MM-DD; the artist type comes from the Dropdown Manager list `artist_type`.
+- Edit: open the artist's page and choose **Edit** at the bottom (needs the update right). Untick **Active** to hide an artist from visitors; staff still see the artist in the list, marked **Inactive**, and can make them active again.
 
 ### Gallery loans
 
@@ -214,3 +215,13 @@ Visitors who are not signed in see only creators of published artworks. Signed-i
 ## Lending or borrowing an artwork from its page
 
 Staff see a **Loans** panel on every artwork. **Loan out** opens a new outgoing loan with the artwork already on it; **Loan in** does the same for an incoming loan. The panel lists every loan the artwork has been on. The artworks on a loan follow the loan's status: pending, in transit, on loan, then returned when you record the return.
+
+## Adding an artwork under another one
+
+**Add new** at the bottom of an artwork's page opens an empty form. The new artwork is saved under the one you came from. To add an artwork at the top level, use **Gallery > Add** instead.
+
+## Tools on the artwork page
+
+- **Calculate dates** takes the earliest and latest dates from the records below and saves them as this artwork's creation date. If it has none yet, one is added.
+- **Generate** (finding aid) is offered to people who may edit the record. Generating again replaces the earlier file.
+- **Translate**: choose the source language first. **AI suggest** translates from that language. A suggestion is marked [AI] and is only stored when you save it.

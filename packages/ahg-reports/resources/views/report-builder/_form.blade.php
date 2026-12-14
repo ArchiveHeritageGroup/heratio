@@ -29,9 +29,7 @@
       <div class="col-md-6 mb-3">
         <label class="form-label" for="rb-visibility">{{ __('Visibility') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
         <select id="rb-visibility" name="visibility" class="form-select">
-          <option value="private" @selected($visibility === 'private')>{{ __('Private - only me and administrators') }}</option>
-          <option value="shared" @selected($visibility === 'shared')>{{ __('Shared - all report users') }}</option>
-          <option value="public" @selected($visibility === 'public')>{{ __('Public - all report users') }}</option>
+          @include('ahg-core::components.dropdown-options', ['options' => $visibilityOptions, 'selected' => $visibility])
         </select>
       </div>
     </div>

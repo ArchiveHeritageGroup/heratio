@@ -22,7 +22,9 @@ The reports dashboard is at `/reports`. Most standard reports and dashboards are
 
 ### Standard reports
 
-Reached under **Admin > Reports** (`/admin/reports/...`). Each report can be filtered (for example by date range, publication status, level of description, or culture). The **CSV** button downloads every row that matches the filters, not just the page on screen, with each value under its own heading.
+Reached under **Admin > Reports** (`/admin/reports/...`). Each report can be filtered (for example by date range, publication status, level of description, or culture). The **CSV** button downloads every row that matches the filters, not just the page on screen, with each value under its own heading. On the browse reports the file holds all the fields, whichever columns you have hidden on screen.
+
+The date boxes show the period in use. A report that opens with a period already filled in shows only that period: empty both boxes and search again to see everything. An end date includes the whole of that day.
 
 - **Accessions** - accession records with identifier, title, scope, and dates.
 - **Descriptions** - archival descriptions with their core ISAD(G) fields, filterable by publication status and level.
@@ -31,10 +33,12 @@ Reached under **Admin > Reports** (`/admin/reports/...`). Each report can be fil
 - **Repositories** - repositories with identifier, name, and holdings.
 - **Physical storage** - storage containers and locations.
 - **User activity** - who did what and when, with the affected record.
-- **Recent updates** - recently changed records across all record types.
+- **Recent updates** - recently changed records across all record types, with name, identifier and a link to each record.
 - **Taxonomy** - terms and how heavily each taxonomy is used.
 - **Spatial analysis** - records with coordinates, exportable as GeoJSON for mapping.
-- **Checksums integrity** - the status of file-integrity and merge jobs.
+- **Checksums integrity** - the status of file-integrity and merge jobs. The download button only appears while the merged file still exists.
+- **Access report** - records under a restriction, with the reason: embargo, security classification, community protocol, cultural restriction or rights policy. The publication status is shown beside it; a record that is only in draft is not listed here, use **Publish** on the Browse Reports page for drafts.
+- **Audit reports** - changes to descriptions (museum, gallery, library and digital asset records included), authorities, repositories, donors, storage, taxonomies and permissions, with the user, the date and the record. Changes that were not logged when they were made do not appear afterwards.
 
 ### Dashboards
 
@@ -63,7 +67,7 @@ Build your own report without writing a query. Full guide: **Report Builder** in
 
 ### Run a standard report
 
-1. Go to **Reports** (`/reports`) and open the report list, or go directly to **Admin > Reports**.
+1. Go to **Reports** (`/reports`), or go directly to **Admin > Reports**.
 2. Choose a report (for example **Descriptions** or **Accessions**).
 3. Apply any filters offered (date range, publication status, level, culture).
 4. Review the results on screen.

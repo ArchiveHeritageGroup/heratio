@@ -12,7 +12,7 @@
 --}}
 @extends('theme::layouts.1col')
 
-@section('title', 'Annotate Condition Photo')
+@section('title', __('Annotate Condition Photo'))
 
 @section('content')
 @php
@@ -30,8 +30,8 @@
   <nav aria-label="{{ __('breadcrumb') }}" class="mb-2">
     <ol class="breadcrumb mb-0">
       <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Home') }}</a></li>
-      @if(!empty($conditionCheck->slug))
-        <li class="breadcrumb-item"><a href="{{ url('/'.$conditionCheck->slug) }}">{{ $conditionCheck->identifier ?? '' }}</a></li>
+      @if(!empty($conditionCheck->object_slug))
+        <li class="breadcrumb-item"><a href="{{ url('/'.$conditionCheck->object_slug) }}">{{ $conditionCheck->object_title ?: __('Record') }}</a></li>
       @endif
       @if(!empty($photo->condition_check_id))
         <li class="breadcrumb-item"><a href="{{ route('condition.photos', $photo->condition_check_id) }}">{{ __('Condition Photos') }}</a></li>
@@ -56,7 +56,7 @@
     </div>
     <div class="meta-item">
       <span class="meta-label">{{ __('Caption') }}</span>
-      <span class="meta-value">{{ $photo->caption ?? 'No caption' }}</span>
+      <span class="meta-value">{{ ($photo->caption ?? '') ?: __('No caption') }}</span>
     </div>
     @if(!empty($photo->created_at))
     <div class="meta-item">
@@ -66,7 +66,7 @@
     @endif
     <div class="meta-item">
       <span class="meta-label">{{ __('Annotations') }}</span>
-      <span class="meta-value">{{ count($annotations) }}</span>
+      <span class="meta-value" id="annotation-total">{{ count($annotations) }}</span>
     </div>
   </div>
 </div>
@@ -77,6 +77,13 @@
       <a href="{{ route('condition.photos', $photo->condition_check_id) }}" class="btn btn-outline-secondary">
         <i class="fas fa-arrow-left me-1"></i> {{ __('Back to Photos') }}
       </a>
+    @elseif(($photo->source_type ?? null) === 'report')
+      <a href="{{ route('io.condition.show', $photo->source_id) }}#photos" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> {{ __('Back to the condition report') }}
+      </a>
+    @endif
+    @if($canEdit)
+      <button type="button" class="btn btn-primary" id="save-annotations"><i class="fas fa-save me-1"></i>{{ __('Save Annotations') }}</button>
     @endif
   </div>
 </div>
@@ -91,42 +98,12 @@
   </div>
 
   <div class="col-lg-3">
-    <div class="annotation-list-panel card">
-      <div class="card-header panel-header">
-        <i class="fas fa-list me-1"></i> {{ __('Annotations') }}
-      </div>
-      <div class="card-body" id="annotation-list">
-        @if(empty($annotations))
-          <div class="p-3 text-muted text-center">{{ __('No annotations yet') }}</div>
-        @else
-          @foreach($annotations as $ann)
-            <div class="annotation-list-item" data-id="{{ $ann['id'] ?? '' }}">
-              <span class="ann-color" style="background: {{ $ann['fabricData']['stroke'] ?? $ann['stroke'] ?? '#FF0000' }};"></span>
-              <div class="ann-info">
-                <div class="ann-label">
-                  {{ $ann['label'] ?? 'Annotation' }}
-                  @if(!empty($ann['ai_generated']))
-                    <span class="ann-ai">AI</span>
-                  @endif
-                </div>
-                @if(!empty($ann['notes']))
-                  <div class="ann-notes">{{ $ann['notes'] }}</div>
-                @endif
-              </div>
-            </div>
-          @endforeach
-        @endif
-      </div>
-    </div>
-
-    <div class="card mt-3">
+    <div class="card">
       <div class="card-header">
         <i class="fas fa-info-circle me-1"></i> {{ __('Photo Details') }}
       </div>
       <div class="card-body">
-        @if(!empty($photo->original_name))
-          <p><strong>{{ __('Filename:') }}</strong><br>{{ $photo->original_name }}</p>
-        @endif
+        <p><strong>{{ __('Filename:') }}</strong><br>{{ ($photo->original_name ?? '') ?: (($photo->original_filename ?? '') ?: $photo->filename) }}</p>
         @if(!empty($photo->file_size))
           <p><strong>{{ __('Size:') }}</strong><br>{{ number_format($photo->file_size / 1024, 1) }} KB</p>
         @endif
@@ -138,13 +115,29 @@
   </div>
 </div>
 
+<link rel="stylesheet" href="{{ asset('vendor/ahg-theme-b5/css/condition-annotator.css') }}">
+<script src="{{ asset('js/vendor/fabric.min.js') }}"></script>
+<script src="{{ asset('vendor/ahg-theme-b5/js/condition-annotator.js') }}"></script>
+@if($imageUrl)
 <script>
-window.AHG_ANNOTATE = {
-  photoId: {{ (int) $photoId }},
-  imageUrl: @json($imageUrl),
-  readonly: {{ $canEdit ? 'false' : 'true' }},
-  annotations: @json($annotations),
-  saveUrl: @json(route('condition.annotation.save'))
-};
+document.addEventListener('DOMContentLoaded', function () {
+  var annotator = new ConditionAnnotator('annotator-container', {
+    photoId: {{ (int) $photoId }},
+    imageUrl: @json($imageUrl),
+    readonly: {{ $canEdit ? 'false' : 'true' }},
+    getUrl: @json(route('condition.annotation.get', [], false)),
+    saveUrl: @json(route('condition.annotation.save', [], false))
+  });
+  var save = document.getElementById('save-annotations');
+  if (save) {
+    save.addEventListener('click', function () {
+      annotator.save().then(function () {
+        document.getElementById('annotation-total').textContent = annotator.toJSON().length;
+      }, function () { /* the status line under the photo says what went wrong */ });
+    });
+  }
+  window.addEventListener('beforeunload', function (e) { if (annotator.isDirty) e.preventDefault(); });
+});
 </script>
+@endif
 @endsection

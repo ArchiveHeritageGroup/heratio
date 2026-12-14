@@ -8,12 +8,12 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.reports') }}">{{ __('Reports') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($report->title) }}</li>
+        <li class="breadcrumb-item active">{{ $report->title }}</li>
     </ol>
 </nav>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1><i class="fas fa-file-alt text-primary me-2"></i>{{ e($report->title) }}</h1>
+    <h1><i class="fas fa-file-alt text-primary me-2"></i>{{ $report->title }}</h1>
     <div class="d-flex gap-2">
         <div class="dropdown">
             <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="fas fa-file-export me-1"></i>{{ __('Export') }}</button>
@@ -47,7 +47,7 @@
                     </div>
                 </form>
                 @if($report->description ?? null)
-                    <p class="text-muted mb-0">{{ e($report->description) }}</p>
+                    <p class="text-muted mb-0">{{ $report->description }}</p>
                 @endif
             </div>
         </div>
@@ -59,7 +59,7 @@
                 <div class="card-header d-flex justify-content-between align-items-center py-2">
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-secondary">{{ ucwords(str_replace('_', ' ', $section->section_type ?? 'text')) }}</span>
-                        <strong>{{ e($section->title ?? 'Untitled Section') }}</strong>
+                        <strong>{{ $section->title ?? 'Untitled Section' }}</strong>
                     </div>
                     <div class="d-flex gap-1">
                         @if($index > 0)
@@ -78,7 +78,7 @@
                         @if(($section->content_format ?? 'html') === 'html')
                             {!! $section->content !!}
                         @else
-                            <p>{{ e($section->content) }}</p>
+                            <p>{{ $section->content }}</p>
                         @endif
                     @else
                         <p class="text-muted fst-italic">{{ __('Click edit to add content to this section.') }}</p>
@@ -90,8 +90,8 @@
                         @csrf
                         <input type="hidden" name="form_action" value="update_section">
                         <input type="hidden" name="section_id" value="{{ $section->id }}">
-                        <div class="mb-2"><input type="text" name="title" class="form-control form-control-sm" value="{{ e($section->title ?? '') }}" placeholder="{{ __('Section title...') }}"></div>
-                        <div class="mb-2"><textarea name="content" class="form-control" rows="10">{{ e($section->content ?? '') }}</textarea></div>
+                        <div class="mb-2"><input type="text" name="title" class="form-control form-control-sm" value="{{ $section->title ?? '' }}" placeholder="{{ __('Section title...') }}"></div>
+                        <div class="mb-2"><textarea name="content" class="form-control" rows="10">{{ $section->content ?? '' }}</textarea></div>
                         <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save me-1"></i>{{ __('Save') }}</button>
                             <button type="button" class="btn btn-sm btn-secondary cancel-edit-btn" data-id="{{ $section->id }}">{{ __('Cancel') }}</button>
@@ -191,7 +191,7 @@
         <div class="card mb-4">
             <div class="card-header"><h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>{{ __('Report Info') }}</h6></div>
             <ul class="list-group list-group-flush">
-                <li class="list-group-item d-flex justify-content-between"><span class="text-muted">{{ __('Author') }}</span><span>{{ e(($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '')) }}</span></li>
+                <li class="list-group-item d-flex justify-content-between"><span class="text-muted">{{ __('Author') }}</span><span>{{ ($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '') }}</span></li>
                 <li class="list-group-item d-flex justify-content-between"><span class="text-muted">{{ __('Created') }}</span><span>{{ date('M j, Y', strtotime($report->created_at)) }}</span></li>
                 <li class="list-group-item d-flex justify-content-between"><span class="text-muted">{{ __('Updated') }}</span><span>{{ date('M j, Y H:i', strtotime($report->updated_at)) }}</span></li>
                 <li class="list-group-item d-flex justify-content-between"><span class="text-muted">{{ __('Sections') }}</span><span class="badge bg-primary">{{ count($report->sections) }}</span></li>

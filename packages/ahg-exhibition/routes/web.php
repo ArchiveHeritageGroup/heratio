@@ -69,6 +69,10 @@ Route::middleware('auth')->prefix('exhibition')->group(function () {
     Route::post('/{id}/media', [ExhibitionController::class, 'storeMedia'])->name('exhibition.media.store')->middleware('acl:create')->whereNumber('id');
     Route::post('/{id}/media/{mediaId}/delete', [ExhibitionController::class, 'deleteMedia'])->name('exhibition.media.delete')->middleware('acl:delete')->whereNumber(['id', 'mediaId']);
     Route::get('/{id}/media/{mediaId}/file', [ExhibitionController::class, 'mediaFile'])->name('exhibition.media.file')->whereNumber(['id', 'mediaId']);
+    Route::get('/venues', [\AhgExhibition\Controllers\ExhibitionVenueController::class, 'index'])->name('exhibition.venues');
+    Route::post('/venues', [\AhgExhibition\Controllers\ExhibitionVenueController::class, 'store'])->name('exhibition.venues.store')->middleware('acl:create');
+    Route::post('/venues/{venueId}', [\AhgExhibition\Controllers\ExhibitionVenueController::class, 'update'])->name('exhibition.venues.update')->middleware('acl:update')->whereNumber('venueId');
+    Route::post('/{id}/delete', [ExhibitionController::class, 'destroy'])->name('exhibition.destroy')->middleware('acl:delete')->whereNumber('id');
     Route::get('/{id}', [ExhibitionController::class, 'show'])->name('exhibition.show');
 });
 
@@ -216,7 +220,10 @@ Route::get('/exhibition-space/opening/{token}', [ExhibitionEventController::clas
 Route::post('/exhibition-space/opening/{token}/rsvp', [ExhibitionEventController::class, 'rsvp'])->name('exhibition-space.opening-rsvp')->where('token', '[a-z0-9]+');
 // heratio#1192 slice 2a - ticket-gated join: validates the ticket + join window, pins the
 // attendee in session, redirects into the walkthrough as a live co-present visitor.
-Route::get('/exhibition-space/opening/{token}/join', [ExhibitionEventController::class, 'join'])->name('exhibition-space.opening-join')->where('token', '[a-z0-9]+');
+// The join itself is a POST (it pins the attendee in the session); the old GET
+// link only reopens the opening page with the ticket.
+Route::get('/exhibition-space/opening/{token}/join', [ExhibitionEventController::class, 'joinLink'])->name('exhibition-space.opening-join')->where('token', '[a-z0-9]+');
+Route::post('/exhibition-space/opening/{token}/join', [ExhibitionEventController::class, 'join'])->name('exhibition-space.opening-join.post')->where('token', '[a-z0-9]+');
 
 // heratio#1138 - digital twin: 2.5D pannable walkthrough (Phase 2, visitor-facing/public)
 Route::get('/exhibition-space/{slug}/walkthrough', [ExhibitionSpaceVisitorController::class, 'walkthrough'])->name('exhibition-space.walkthrough');

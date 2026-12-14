@@ -17,22 +17,22 @@ $carouselId = 'carousel-' . uniqid();
   <p class="text-muted">{{ __('No collection configured. Edit this block to select an IIIF collection.') }}</p>
 @else
   @if ($showTitle && $customTitle)
-    <h2 class="h4 mb-3">{{ e($customTitle) }}</h2>
+    <h2 class="h4 mb-3">{{ $customTitle }}</h2>
     @if ($customSubtitle)
-      <p class="text-muted mb-3">{{ e($customSubtitle) }}</p>
+      <p class="text-muted mb-3">{{ $customSubtitle }}</p>
     @endif
   @endif
 
   <div id="{{ $carouselId }}" class="carousel slide" @if($autoplay) data-bs-ride="carousel" data-bs-interval="{{ $interval }}" @endif>
-    <div class="carousel-inner" style="height: {{ e($height) }};">
+    <div class="carousel-inner" style="height: {{ $height }};">
       {{-- Carousel items loaded from IIIF collection data --}}
       @if (!empty($data))
         @foreach ($data as $index => $item)
           <div class="carousel-item {{ $index === 0 ? 'active' : '' }}">
-            <img src="{{ e($item['image_url'] ?? '') }}" class="d-block w-100 h-100" style="object-fit: cover;" alt="{{ e($item['title'] ?? '') }}">
+            <img src="{{ $item['image_url'] ?? '' }}" class="d-block w-100 h-100" style="object-fit: cover;" alt="{{ $item['title'] ?? '' }}">
             @if ($showCaptions && !empty($item['title']))
               <div class="carousel-caption d-none d-md-block">
-                <h5>{{ e($item['title']) }}</h5>
+                <h5>{{ $item['title'] }}</h5>
               </div>
             @endif
           </div>
@@ -42,7 +42,7 @@ $carouselId = 'carousel-' . uniqid();
           <div class="d-flex align-items-center justify-content-center h-100 bg-light">
             <div class="text-center text-muted">
               <i class="bi bi-images display-1"></i>
-              <p class="mt-2">{{ __('Collection: :value1', ['value1' => e($collectionSlug)]) }}</p>
+              <p class="mt-2">{{ __('Collection: :value1', ['value1' => $collectionSlug]) }}</p>
             </div>
           </div>
         </div>

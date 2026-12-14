@@ -117,7 +117,7 @@
                             @endphp
                             <tr>
                                 <td>
-                                    <strong>{{ e($template->name) }}</strong>
+                                    <strong>{{ $template->name }}</strong>
                                     @if(!empty($template->is_system))
                                         <span class="badge bg-secondary">{{ __('System') }}</span>
                                     @endif
@@ -125,11 +125,11 @@
                                         <span class="badge bg-primary">{{ __('Default') }}</span>
                                     @endif
                                     @if($template->description)
-                                        <br><small class="text-muted">{{ e($template->description) }}</small>
+                                        <br><small class="text-muted">{{ $template->description }}</small>
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="badge bg-info">{{ e($template->form_type) }}</span>
+                                    <span class="badge bg-info">{{ $template->form_type }}</span>
                                 </td>
                                 <td>{{ $fieldCount }}</td>
                                 <td>

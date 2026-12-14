@@ -24,8 +24,8 @@ Data used: label template 1, container 1275540, artwork `mineral-current` for th
 
 JSON/AJAX lookups, exports and downloads, and GET routes with side effects. They have no fields of their own; tick them through the screen control that calls them.
 
-- [ ] `GET|POST` admin/storage/containers/labels - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen
-- [ ] `GET` admin/storage/location-labels - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen
+- [x] `GET|POST` admin/storage/containers/labels - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
+- [x] `GET` admin/storage/location-labels - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
 
 ## S1. admin/label/templates
 
@@ -40,9 +40,9 @@ Forms:
 
 ### Buttons and links
 
-- [ ] New template (`/admin/label/templates/new`) : does what it says; result checked (empty create form opens (with any preset context))
-- [ ] Delete (`DELETE /admin/label/templates/{id}`) : does what it says; result checked (confirm prompt shown; record removed/changed; list updated; success message once)
-- [ ] Row links (`/admin/label/templates/1/edit`) : does what it says; result checked (edit form opens for this record with stored values)
+- [x] New template (`/admin/label/templates/new`) : does what it says; result checked (empty create form opens (with any preset context)) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Delete (`DELETE /admin/label/templates/{id}`) : does what it says; result checked (confirm prompt shown; record removed/changed; list updated; success message once) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_update_default_and_delete
+- [x] Row links (`/admin/label/templates/1/edit`) : does what it says; result checked (edit form opens for this record with stored values) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
 
 ## S2. admin/label/templates/new
 
@@ -59,35 +59,35 @@ Forms:
 
 **New label template**
 
-- [ ] Name (`name`, text, required) : C saved on create | R shown on record page
-- [ ] Page size (`page_size`, select, options: hardcoded class constant (`LabelTemplate::PAGE_SIZES`); 2 on screen) : C saved on create | R shown on record page
-- [ ] Columns (`columns`, number) : C saved on create | R shown on record page
-- [ ] Rows (`rows`, number) : C saved on create | R shown on record page
-- [ ] Label width (mm) (`label_width_mm`, number) : C saved on create | R shown on record page
-- [ ] Label height (mm) (`label_height_mm`, number) : C saved on create | R shown on record page
-- [ ] Page margin (mm) (`margin_mm`, number) : C saved on create | R shown on record page
-- [ ] Gutter (mm) (`gutter_mm`, number) : C saved on create | R shown on record page
-- [ ] Font size (pt) (`font_size_pt`, number) : C saved on create | R shown on record page
-- [ ] Title (`show_title`, hidden, value=0) : carried through on save with the right value
-- [ ] Title (`show_title`, checkbox) : C saved on create | R shown on record page
-- [ ] Identifier (`show_identifier`, hidden, value=0) : carried through on save with the right value
-- [ ] Identifier (`show_identifier`, checkbox) : C saved on create | R shown on record page
-- [ ] Repository (`show_repository`, hidden, value=0) : carried through on save with the right value
-- [ ] Repository (`show_repository`, checkbox) : C saved on create | R shown on record page
-- [ ] Show barcode (`show_barcode`, hidden, value=0) : carried through on save with the right value
-- [ ] Show barcode (`show_barcode`, checkbox) : C saved on create | R shown on record page
-- [ ] Barcode source (`barcode_source`, select, options: hardcoded class constant (`LabelTemplate::BARCODE_SOURCES`); 4 on screen) : C saved on create | R shown on record page
-- [ ] Show QR (`show_qr`, hidden, value=0) : carried through on save with the right value
-- [ ] Show QR (`show_qr`, checkbox) : C saved on create | R shown on record page
-- [ ] QR (`qr_target`, select, options: hardcoded class constant (`LabelTemplate::QR_TARGETS`); 2 on screen) : C saved on create | R shown on record page
-- [ ] Default template (used by batch printing when none is chosen) (`is_default`, hidden, value=0) : carried through on save with the right value
-- [ ] Default template (used by batch printing when none is chosen) (`is_default`, checkbox) : C saved on create | R shown on record page
+- [x] Name (`name`, text, required) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Page size (`page_size`, select, options: hardcoded class constant (`LabelTemplate::PAGE_SIZES`); 2 on screen) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it; packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_update_default_and_delete; packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_option_labels_come_from_the_dropdown_manager
+- [x] Columns (`columns`, number) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Rows (`rows`, number) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Label width (mm) (`label_width_mm`, number) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Label height (mm) (`label_height_mm`, number) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Page margin (mm) (`margin_mm`, number) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Gutter (mm) (`gutter_mm`, number) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Font size (pt) (`font_size_pt`, number) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Title (`show_title`, hidden, value=0) : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Title (`show_title`, checkbox) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Identifier (`show_identifier`, hidden, value=0) : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Identifier (`show_identifier`, checkbox) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Repository (`show_repository`, hidden, value=0) : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Repository (`show_repository`, checkbox) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Show barcode (`show_barcode`, hidden, value=0) : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Show barcode (`show_barcode`, checkbox) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Barcode source (`barcode_source`, select, options: hardcoded class constant (`LabelTemplate::BARCODE_SOURCES`); 4 on screen) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it; packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_update_default_and_delete; packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_option_labels_come_from_the_dropdown_manager
+- [x] Show QR (`show_qr`, hidden, value=0) : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Show QR (`show_qr`, checkbox) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] QR (`qr_target`, select, options: hardcoded class constant (`LabelTemplate::QR_TARGETS`); 2 on screen) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it; packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_option_labels_come_from_the_dropdown_manager
+- [x] Default template (used by batch printing when none is chosen) (`is_default`, hidden, value=0) : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it; packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_update_default_and_delete
+- [x] Default template (used by batch printing when none is chosen) (`is_default`, checkbox) : C saved on create | R shown on record page - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it; packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_update_default_and_delete
 
 ### Buttons and links
 
-- [ ] Save (`POST /admin/label/templates`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Cancel (`/admin/label/templates`) : does what it says; result checked (returns without saving)
-- [ ] Pagination / breadcrumb links x1 : move between pages and keep filters
+- [x] Save (`POST /admin/label/templates`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Cancel (`/admin/label/templates`) : does what it says; result checked (returns without saving) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
+- [x] Pagination / breadcrumb links x1 : move between pages and keep filters - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
 
 ## S3. admin/label/templates/{id}/edit
 
@@ -98,7 +98,7 @@ Views: `packages/ahg-label/resources/views/templates/edit.blade.php`, `packages/
 
 Same screen as S2 (same view, fields and controls; reached through another route or redirect). Tick it there; here only check that this URL opens it.
 
-- [ ] `/admin/label/templates/1/edit` opens the same screen as S2 : does what it says; result checked (same heading, data and controls)
+- [x] `/admin/label/templates/1/edit` opens the same screen as S2 : does what it says; result checked (same heading, data and controls) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_create_saves_every_field_and_the_list_and_form_show_it
 
 ## S4. Assign a barcode
 
@@ -115,14 +115,14 @@ Forms:
 
 **(no section heading)**
 
-- [ ] (no label) (`object_id`, hidden, value=912541) : carried through on save with the right value
-- [ ] Barcode (`barcode`, text, required) : C saved by this form | R shown after save
-- [ ] Note (`label`, text) : C saved by this form | R shown after save
+- [x] (no label) (`object_id`, hidden, value=912541) : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_barcode_assign_saves_code_and_note; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_a_barcode_can_be_assigned_from_a_form_reached_from_the_label_page
+- [x] Barcode (`barcode`, text, required) : C saved by this form | R shown after save - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_barcode_assign_saves_code_and_note; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_a_barcode_can_be_assigned_from_a_form_reached_from_the_label_page
+- [x] Note (`label`, text) : C saved by this form | R shown after save - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_barcode_assign_saves_code_and_note; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_a_barcode_can_be_assigned_from_a_form_reached_from_the_label_page
 
 ### Buttons and links
 
-- [ ] Assign (`POST /admin/spectrum/barcode/assign`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Back to the label (`/label/mineral-current`) : does what it says; result checked (returns without saving)
+- [x] Assign (`POST /admin/spectrum/barcode/assign`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_barcode_assign_saves_code_and_note; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_a_barcode_can_be_assigned_from_a_form_reached_from_the_label_page
+- [x] Back to the label (`/label/mineral-current`) : does what it says; result checked (returns without saving) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_barcode_assign_saves_code_and_note; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_a_barcode_can_be_assigned_from_a_form_reached_from_the_label_page
 
 ## S5. Scan
 
@@ -137,16 +137,16 @@ Forms:
 
 **(no section heading)**
 
-- [ ] Scan or type a code (`code`, text, required) : C saved by this form | R shown after save
-- [ ] Scan or type a code (`subject`, hidden, value="") : carried through on save with the right value
-- [ ] Scan or type a code (`camera`, hidden, value=0) : carried through on save with the right value
-- [ ] Confirm or move (`mode`, radio, choices: Confirm or move, Check only (never move)) : C saved by this form | R shown after save
-- [ ] Open the record page after scanning it (`open`, checkbox) : C saved by this form | R shown after save
+- [x] Scan or type a code (`code`, text, required) : C saved by this form | R shown after save - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_scan_screens_fields_and_go
+- [x] Scan or type a code (`subject`, hidden, value="") : carried through on save with the right value - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_scan_screens_fields_and_go; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_scanning_an_artwork_then_another_location_moves_it
+- [x] Scan or type a code (`camera`, hidden, value=0) : carried through on save with the right value - live check 2026-12-14 on localhost:8090 (a secure page) with a simulated camera: the button shows, the camera opens, the code it reads is filled in and sent with camera=1 (the barcode reading itself was simulated; not tried with a real phone) (fixed: our own security header had switched the camera off on every page)
+- [x] Confirm or move (`mode`, radio, choices: Confirm or move, Check only (never move)) : C saved by this form | R shown after save - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_scan_screens_fields_and_go; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_scanning_an_artwork_then_another_location_moves_it; packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_scanning_the_location_it_is_at_records_a_location_confirmed_check
+- [x] Open the record page after scanning it (`open`, checkbox) : C saved by this form | R shown after save - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_scan_screens_fields_and_go
 
 ### Buttons and links
 
-- [ ] Go (`POST /admin/storage/scan`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Use camera (`#scanCamera script refs #scanCamera`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
+- [x] Go (`POST /admin/storage/scan`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_scan_screens_fields_and_go
+- [x] Use camera (`#scanCamera script refs #scanCamera`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 on localhost:8090 (a secure page) with a simulated camera: the button shows, the camera opens, the code it reads is filled in and sent with camera=1 (the barcode reading itself was simulated; not tried with a real phone) (fixed: our own security header had switched the camera off on every page)
 
 ## S6. NWU demo box
 
@@ -157,8 +157,8 @@ Views: `packages/ahg-label/resources/views/containers/show.blade.php`
 
 ### Buttons and links
 
-- [ ] All containers (`/admin/storage/containers`) : does what it says; result checked (opens the right page/record)
-- [ ] Row links x2 (`{fallbackPlaceholder}`, e.g. `/mineral-current`) : each opens the right record; result checked (opens the right page/record)
+- [x] All containers (`/admin/storage/containers`) : does what it says; result checked (opens the right page/record) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
+- [x] Row links x2 (`{fallbackPlaceholder}`, e.g. `/mineral-current`) : each opens the right record; result checked (opens the right page/record) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
 
 ## S7. Storage containers
 
@@ -175,13 +175,13 @@ Forms:
 
 **(no section heading)**
 
-- [ ] Select NWU demo box (`ids[]`, checkbox, choices: Select NWU demo box, Select QA seed box 001 - Mabas, Select QA seed box 002 - Verma, Select QA seed box 003 - Socie, Select QA seed folder 004 - Kh) : C saved by this form | R shown after save
+- [x] Select NWU demo box (`ids[]`, checkbox, choices: Select NWU demo box, Select QA seed box 001 - Mabas, Select QA seed box 002 - Verma, Select QA seed box 003 - Socie, Select QA seed folder 004 - Kh) : C saved by this form | R shown after save - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
 
 ### Buttons and links
 
-- [ ] Scan (`/admin/storage/scan`) : does what it says; result checked (opens the right page/record)
-- [ ] Print labels (barcode and QR) for selected (`POST /admin/storage/containers/labels`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Row links x5 (`admin/storage/container/{id}`, e.g. `/admin/storage/container/1275540`) : each opens the right record; result checked (opens the right page/record)
+- [x] Scan (`/admin/storage/scan`) : does what it says; result checked (opens the right page/record) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
+- [x] Print labels (barcode and QR) for selected (`POST /admin/storage/containers/labels`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
+- [x] Row links x5 (`admin/storage/container/{id}`, e.g. `/admin/storage/container/1275540`) : each opens the right record; result checked (opens the right page/record) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_containers_list_show_and_labels
 
 ## S8. Scan
 
@@ -192,7 +192,7 @@ Views: `packages/ahg-label/resources/views/scan.blade.php`
 
 Same screen as S5 (same view, fields and controls; reached through another route or redirect). Tick it there; here only check that this URL opens it.
 
-- [ ] `/admin/storage/scan` opens the same screen as S5 : does what it says; result checked (same heading, data and controls)
+- [x] `/admin/storage/scan` opens the same screen as S5 : does what it says; result checked (same heading, data and controls) - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_scan_screens_fields_and_go
 
 ## S9. Print Labels: Mineral Current
 
@@ -205,23 +205,23 @@ Views: `packages/ahg-label/resources/views/index.blade.php`, `packages/ahg-theme
 
 **Label Configuration Gallery Artwork**
 
-- [ ] Barcode Source (`(no name)`, select, options: not traced: built in a shared partial, component or script; 2 on screen) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] Label Size (`(no name)`, select, options: not traced: built in a shared partial, component or script; 3 on screen) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] Linear Barcode (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] QR Code (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] Title (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] Identifier (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] Repository (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
+- [x] Barcode Source (`(no name)`, select, options: not traced: built in a shared partial, component or script; 2 on screen) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] Label Size (`(no name)`, select, options: not traced: built in a shared partial, component or script; 3 on screen) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] Linear Barcode (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] QR Code (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] Title (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] Identifier (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] Repository (`(no name)`, checkbox) (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
 
 ### Buttons and links
 
-- [ ] Print Label (`onclick=window.print() onclick; listener:click`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Download PNG (`onclick=downloadLabel() onclick; listener:click`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Assign a barcode (`/admin/spectrum/barcode/assign?slug=mineral-current`) : does what it says; result checked (opens the right page/record)
-- [ ] Back to record (`/mineral-current`) : does what it says; result checked (returns without saving)
+- [x] Print Label (`onclick=window.print() onclick; listener:click`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] Download PNG (`onclick=downloadLabel() onclick; listener:click`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
+- [x] Assign a barcode (`/admin/spectrum/barcode/assign?slug=mineral-current`) : does what it says; result checked (opens the right page/record) - test: packages/ahg-label/tests/Feature/BarcodeLabelScanTest.php::test_a_barcode_can_be_assigned_from_a_form_reached_from_the_label_page - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current
+- [x] Back to record (`/mineral-current`) : does what it says; result checked (returns without saving) - live check 2026-12-08 dev (agent C, Playwright), :8090, /label/mineral-current: each control changes the preview (source text, size, show/hide), Print calls print, Download PNG saves label-mineral-current.png, Back goes to /mineral-current
 
 ## Flags
 
-- [ ] S2 `admin/label/templates/new`: hardcoded option list for `page_size` (hardcoded class constant (`LabelTemplate::PAGE_SIZES`))
-- [ ] S2 `admin/label/templates/new`: hardcoded option list for `barcode_source` (hardcoded class constant (`LabelTemplate::BARCODE_SOURCES`))
-- [ ] S2 `admin/label/templates/new`: hardcoded option list for `qr_target` (hardcoded class constant (`LabelTemplate::QR_TARGETS`))
+- [x] S2 `admin/label/templates/new`: hardcoded option list for `page_size` (hardcoded class constant (`LabelTemplate::PAGE_SIZES`)) - fixed: Dropdown Manager label_page_size / label_barcode_source / label_qr_target, codes kept to those LabelTemplate acts on - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_option_labels_come_from_the_dropdown_manager
+- [x] S2 `admin/label/templates/new`: hardcoded option list for `barcode_source` (hardcoded class constant (`LabelTemplate::BARCODE_SOURCES`)) - fixed: Dropdown Manager label_page_size / label_barcode_source / label_qr_target, codes kept to those LabelTemplate acts on - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_option_labels_come_from_the_dropdown_manager
+- [x] S2 `admin/label/templates/new`: hardcoded option list for `qr_target` (hardcoded class constant (`LabelTemplate::QR_TARGETS`)) - fixed: Dropdown Manager label_page_size / label_barcode_source / label_qr_target, codes kept to those LabelTemplate acts on - test: packages/ahg-label/tests/Feature/LabelTickListTest.php::test_template_option_labels_come_from_the_dropdown_manager

@@ -34,10 +34,43 @@ class RightsBatchService
     {
     }
 
+    /** Validation for both batch screens. */
+    public static function rules(array $opts): array
+    {
+        return [
+            'batch_action' => 'required|in:assign,embargo,clear',
+            'object_ids' => 'required',
+            'rights_statement_id' => 'nullable|integer|exists:rights_statement,id',
+            'creative_commons_id' => 'nullable|integer|exists:rights_cc_license,id',
+            'rights_holder_id' => 'nullable|integer|exists:actor,id',
+            'copyright_notice' => 'nullable|string|max:5000',
+            'tk_label_ids' => 'nullable|array',
+            'tk_label_ids.*' => 'integer|exists:rights_tk_label,id',
+            'embargo_type' => ['nullable', 'required_if:batch_action,embargo', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_type_options']))],
+            'embargo_reason' => ['nullable', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_reason_options']))],
+            'embargo_end_date' => 'nullable|date|after_or_equal:today',
+        ];
+    }
+
+    /** Validate and run what a batch screen posted; returns the message for the user. */
+    public function fromRequest(\Illuminate\Http\Request $request): array
+    {
+        $request->validate(self::rules($this->rights->getFormOptions()));
+        $ids = RightsFormMapper::objectIds($request->input('object_ids'));
+        if (! $ids) {
+            return ['error', __('Please select at least one object.')];
+        }
+        $opts = $request->only(['rights_statement_id', 'rights_holder_id', 'copyright_notice', 'tk_label_ids', 'embargo_type', 'embargo_reason', 'embargo_end_date']);
+        $opts['cc_license_id'] = $request->input('creative_commons_id');
+        $result = $this->run($request->input('batch_action'), $ids, $opts, $request->boolean('overwrite'), auth()->id());
+
+        return ['success', __('Processed :count object(s); :skipped skipped.', ['count' => $result['processed'], 'skipped' => $result['skipped']])];
+    }
+
     /**
      * Run one batch action over the given records. Ids that are not
      * descriptions are skipped. Without $overwrite a record that already has
-     * rights (assign) or an active embargo (embargo) is left as it is.
+     * rights (assign) or an open embargo (embargo) is left as it is.
      *
      * @param  array<int>  $objectIds
      * @return array{processed:int, skipped:int}
@@ -45,6 +78,9 @@ class RightsBatchService
     public function run(string $action, array $objectIds, array $opts, bool $overwrite, ?int $userId = null): array
     {
         $valid = DB::table('information_object')->whereIn('id', $objectIds)->where('id', '!=', 1)->pluck('id')->all();
+        // SECURITY: a batch changes only records the user may change one by one.
+        $need = $action === 'clear' ? 'delete' : 'update';
+        $valid = array_filter($valid, fn ($id) => \AhgCore\Services\AclService::hasPermission((int) ($userId ?? auth()->id()), $need, (int) $id));
         $result = ['processed' => 0, 'skipped' => count($objectIds) - count($valid)];
 
         foreach ($valid as $objectId) {
@@ -95,7 +131,7 @@ class RightsBatchService
             'reason' => $opts['embargo_reason'] ?? null,
             'end_date' => $opts['embargo_end_date'] ?? null,
         ]);
-        $active = $this->rights->getEmbargo($objectId);
+        $active = $this->rights->getOpenEmbargo($objectId);
         if ($active) {
             return $overwrite && $this->rights->updateEmbargo((int) $active->id, $data);
         }

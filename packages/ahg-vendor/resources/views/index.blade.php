@@ -147,11 +147,11 @@
                                 <tr>
                                     <td>
                                         <a href="{{ route('ahgvendor.view-transaction', ['id' => $trans->id]) }}">
-                                            {{ e($trans->transaction_number) }}
+                                            {{ $trans->transaction_number }}
                                         </a>
                                     </td>
-                                    <td>{{ e($trans->vendor_name) }}</td>
-                                    <td>{{ e($trans->service_name) }}</td>
+                                    <td>{{ $trans->vendor_name }}</td>
+                                    <td>{{ $trans->service_name }}</td>
                                     <td>{{ date('d M Y', strtotime($trans->expected_return_date)) }}</td>
                                     <td>
                                         <span class="badge bg-danger">
@@ -201,15 +201,15 @@
                                 <tr>
                                     <td>
                                         <a href="{{ route('ahgvendor.view-transaction', ['id' => $trans->id]) }}">
-                                            {{ e($trans->transaction_number) }}
+                                            {{ $trans->transaction_number }}
                                         </a>
                                     </td>
                                     <td>
                                         <a href="{{ route('ahgvendor.view', ['slug' => $trans->vendor_slug]) }}">
-                                            {{ e($trans->vendor_name) }}
+                                            {{ $trans->vendor_name }}
                                         </a>
                                     </td>
-                                    <td>{{ e($trans->service_name) }}</td>
+                                    <td>{{ $trans->service_name }}</td>
                                     <td><span class="badge bg-secondary">{{ $trans->item_count ?? 0 }}</span></td>
                                     <td>@include('vendor::_statusBadge', ['status' => $trans->status])</td>
                                     <td>

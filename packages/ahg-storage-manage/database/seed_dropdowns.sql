@@ -31,3 +31,13 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('storage_security_level', 'Storage security level', 'storage', 'confidential', 'Confidential', 30, 0, 1, NULL, NOW(), NOW()),
   ('storage_security_level', 'Storage security level', 'storage', 'secure', 'Secure', 40, 0, 1, NULL, NOW(), NOW()),
   ('storage_security_level', 'Storage security level', 'storage', 'vault', 'Vault', 50, 0, 1, NULL, NOW(), NOW());
+
+-- Strongroom capacity units (StrongroomService::UNIT_TAXONOMY), moved out of a
+-- hard-coded class constant (Dec 2026 QA). The codes are the ones strongrooms
+-- have always stored.
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('strongroom_capacity_unit', 'Strongroom capacity unit', 'storage', 'linear_meters', 'Linear meters', 10, 1, 1, NULL, NOW(), NOW()),
+  ('strongroom_capacity_unit', 'Strongroom capacity unit', 'storage', 'shelves', 'Shelves', 20, 0, 1, NULL, NOW(), NOW()),
+  ('strongroom_capacity_unit', 'Strongroom capacity unit', 'storage', 'boxes', 'Boxes', 30, 0, 1, NULL, NOW(), NOW()),
+  ('strongroom_capacity_unit', 'Strongroom capacity unit', 'storage', 'cubic_meters', 'Cubic meters', 40, 0, 1, NULL, NOW(), NOW());

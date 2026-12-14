@@ -67,6 +67,14 @@ $versions = $contribution['versions'] ?? [];
         @else
         <div class="bg-light border rounded p-3">{!! nl2br(e($content['text'] ?? json_encode($content, JSON_PRETTY_PRINT))) !!}</div>
         @endif
+        {{-- whatever else the contributor filled in --}}
+        @php
+          $labels = ['relationship' => __('Relationship'), 'position' => __('Position'), 'confidence' => __('Confidence'), 'context_type' => __('Context Type'), 'field' => __('Field'), 'target_language' => __('Target Language')];
+          $shown = ['identification' => ['relationship']][$type['code'] ?? ''] ?? [];
+        @endphp
+        @foreach(array_diff_key($labels, array_flip($shown)) as $key => $label)
+          @if(!empty($content[$key]))<div class="small mt-2"><strong>{{ $label }}:</strong> {{ ucfirst(str_replace('_', ' ', (string) $content[$key])) }}</div>@endif
+        @endforeach
       </div>
     </div>
 

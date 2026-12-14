@@ -31,7 +31,7 @@
         <div class="card-header bg-dark text-white"><h5 class="mb-0"><i class="fas fa-shapes me-2"></i>{{ __('By Work Type') }}</h5></div>
         <ul class="list-group list-group-flush">
           @forelse($stats['byWorkType'] ?? [] as $type)
-          <li class="list-group-item d-flex justify-content-between">{{ e($type->work_type ?? '') }} <span class="badge bg-primary">{{ $type->count ?? 0 }}</span></li>
+          <li class="list-group-item d-flex justify-content-between">{{ $type->work_type ?? '' }} <span class="badge bg-primary">{{ $type->count ?? 0 }}</span></li>
           @empty
           <li class="list-group-item text-muted">{{ __('No work types recorded') }}</li>
           @endforelse
@@ -43,7 +43,7 @@
         <div class="card-header bg-dark text-white"><h5 class="mb-0"><i class="fas fa-heartbeat me-2"></i>{{ __('By Condition') }}</h5></div>
         <ul class="list-group list-group-flush">
           @forelse($stats['byCondition'] ?? [] as $cond)
-          <li class="list-group-item d-flex justify-content-between">{{ ucfirst($cond->condition_term ?? '') }} <span class="badge bg-{{ in_array($cond->condition_term ?? '', ['poor','critical']) ? 'danger' : 'success' }}">{{ $cond->count ?? 0 }}</span></li>
+          <li class="list-group-item d-flex justify-content-between">{{ __($conditionLabels[$cond->code] ?? ucfirst($cond->code)) }} <span class="badge bg-{{ in_array($cond->code, ['poor','critical']) ? 'danger' : 'success' }}">{{ $cond->count ?? 0 }}</span></li>
           @empty
           <li class="list-group-item text-muted">{{ __('No conditions recorded') }}</li>
           @endforelse

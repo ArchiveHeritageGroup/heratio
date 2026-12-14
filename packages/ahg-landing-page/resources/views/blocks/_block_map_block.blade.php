@@ -8,7 +8,7 @@ $mapId = 'map-' . uniqid();
 @endphp
 
 @if (!empty($title))
-  <h2 class="h4 mb-4">{{ e($title) }}</h2>
+  <h2 class="h4 mb-4">{{ $title }}</h2>
 @endif
 
 @if (empty($locations))

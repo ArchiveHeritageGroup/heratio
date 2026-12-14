@@ -24,7 +24,7 @@
           <input type="text" name="q" id="discovery-query"
                  class="form-control border-start-0 ps-0"
                  placeholder="{{ __('Ask a question... e.g. "photographs of District Six in the 1960s"') }}"
-                 value="{{ e($query ?? '') }}" autocomplete="off" autofocus>
+                 value="{{ $query ?? '' }}" autocomplete="off" autofocus>
           <select name="type" class="form-select" style="max-width: 200px;">
             <option value="all" {{ ($type ?? '') === 'all' ? 'selected' : '' }}>{{ __('All types') }}</option>
             <option value="information_object" {{ ($type ?? '') === 'information_object' ? 'selected' : '' }}>{{ __('Archival descriptions') }}</option>
@@ -75,8 +75,8 @@
     <div class="d-flex flex-wrap gap-2">
       @foreach ($popularTopics as $topic)
         <button class="btn btn-outline-secondary btn-sm discovery-topic-btn rounded-pill"
-                data-query="{{ e($topic['query']) }}">
-          {{ e($topic['query']) }}
+                data-query="{{ $topic['query'] }}">
+          {{ $topic['query'] }}
           <span class="badge bg-light text-muted ms-1">{{ (int) $topic['count'] }}</span>
         </button>
       @endforeach
@@ -155,7 +155,7 @@
       @endif
 
       <div class="{{ !empty($counts) ? 'col-md-9' : 'col-12' }}">
-        <p class="text-muted">{{ __(':value1 result(s) for ":value2"', ['value1' => $total, 'value2' => e($query)]) }}</p>
+        <p class="text-muted">{{ __(':value1 result(s) for ":value2"', ['value1' => $total, 'value2' => $query]) }}</p>
 
         @forelse ($results as $result)
         <div class="card mb-2">
@@ -164,14 +164,14 @@
               <div>
                 <h6 class="mb-1">
                   @if (!empty($result->slug))
-                    <a href="/{{ $result->slug }}">{{ e($result->label ?? $result->title ?? 'Untitled') }}</a>
+                    <a href="/{{ $result->slug }}">{{ $result->label ?? $result->title ?? 'Untitled' }}</a>
                   @else
-                    {{ e($result->label ?? $result->title ?? 'Untitled') }}
+                    {{ $result->label ?? $result->title ?? 'Untitled' }}
                   @endif
                 </h6>
-                <span class="badge bg-info">{{ e($result->entity_type ?? '') }}</span>
+                <span class="badge bg-info">{{ $result->entity_type ?? '' }}</span>
                 @if (!empty($result->identifier))
-                  <span class="badge bg-secondary">{{ e($result->identifier) }}</span>
+                  <span class="badge bg-secondary">{{ $result->identifier }}</span>
                 @endif
               </div>
             </div>

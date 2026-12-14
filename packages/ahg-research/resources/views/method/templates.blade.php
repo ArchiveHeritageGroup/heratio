@@ -12,7 +12,7 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         @if(!empty($project))
-            <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
             <li class="breadcrumb-item"><a href="{{ route('research.method.index', $project->id ?? 0) }}">{{ __('Method Studio') }}</a></li>
         @endif
         <li class="breadcrumb-item active">{{ __('Templates') }}</li>
@@ -39,18 +39,18 @@
     <div class="col-md-6 col-xl-4 mb-4">
         <div class="card h-100 shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-start">
-                <strong>{{ e($t['name']) }}</strong>
+                <strong>{{ $t['name'] }}</strong>
             </div>
             <div class="card-body">
                 @if(!empty($t['discipline']))
-                    <span class="badge bg-light text-dark border mb-2">{{ e($t['discipline']) }}</span>
+                    <span class="badge bg-light text-dark border mb-2">{{ $t['discipline'] }}</span>
                 @endif
-                <p class="small text-muted mb-3">{{ e($t['description']) }}</p>
+                <p class="small text-muted mb-3">{{ $t['description'] }}</p>
                 <details class="small">
                     <summary class="text-primary" style="cursor:pointer;">{{ __('Guidance areas') }} ({{ count($t['areas']) }})</summary>
                     <ul class="mt-2 mb-0 ps-3">
                         @foreach($t['areas'] as $area)
-                            <li>{{ e($area['label']) }}</li>
+                            <li>{{ $area['label'] }}</li>
                         @endforeach
                     </ul>
                 </details>
@@ -59,7 +59,7 @@
                 @if(!empty($project))
                     <form method="POST" action="{{ route('research.method.store', $project->id ?? 0) }}">
                         @csrf
-                        <input type="hidden" name="template_code" value="{{ e($t['code']) }}">
+                        <input type="hidden" name="template_code" value="{{ $t['code'] }}">
                         <button type="submit" class="btn btn-primary btn-sm w-100">
                             <i class="fas fa-plus me-1"></i>{{ __('Start protocol from this template') }}
                         </button>

@@ -80,7 +80,7 @@
           <div class="row align-items-center">
             <div class="col-md-8">
               <h5 class="mb-1">{{ __('Welcome back, :name!', ['name' => $researcher->first_name ?? '']) }}</h5>
-              <p class="text-muted mb-0">{{ e($researcher->institution ?? 'Independent Researcher') }}</p>
+              <p class="text-muted mb-0">{{ $researcher->institution ?? 'Independent Researcher' }}</p>
             </div>
             <div class="col-md-4 text-md-end mt-3 mt-md-0">
               <a href="{{ route('research.profile') }}" class="btn atom-btn-white"><i class="fas fa-user me-2"></i>{{ __('My Profile') }}</a>
@@ -200,8 +200,8 @@
           @foreach(collect($pending)->take(5) as $applicant)
             <li class="list-group-item d-flex justify-content-between align-items-center">
               <div>
-                <strong>{{ e($applicant->first_name ?? '') }} {{ e($applicant->last_name ?? '') }}</strong><br>
-                <small class="text-muted">{{ e($applicant->institution ?? __('Independent')) }}</small>
+                <strong>{{ $applicant->first_name ?? '' }} {{ $applicant->last_name ?? '' }}</strong><br>
+                <small class="text-muted">{{ $applicant->institution ?? __('Independent') }}</small>
               </div>
               <a href="{{ route('research.viewResearcher', $applicant->id) }}" class="btn btn-sm atom-btn-white">{{ __('Review') }}</a>
             </li>
@@ -239,8 +239,8 @@
           @forelse($todaySchedule ?? $todayBookings ?? [] as $booking)
             <tr>
               <td>{{ substr($booking->start_time ?? '', 0, 5) }} - {{ substr($booking->end_time ?? '', 0, 5) }}</td>
-              <td>{{ e(($booking->first_name ?? '') . ' ' . ($booking->last_name ?? $booking->researcher_name ?? '')) }}</td>
-              <td>{{ e($booking->room_name ?? '-') }}</td>
+              <td>{{ ($booking->first_name ?? '') . ' ' . ($booking->last_name ?? $booking->researcher_name ?? '') }}</td>
+              <td>{{ $booking->room_name ?? '-' }}</td>
               <td>
                 <span class="badge bg-{{ ($booking->status ?? '') === 'confirmed' ? 'success' : 'warning' }}">
                   {{ __(ucfirst(str_replace('_', ' ', $booking->status ?? 'unknown'))) }}
@@ -270,7 +270,7 @@
                 <div>
                   {{-- Action codes go through the translator; dates follow the visitor's language. --}}
                   <span class="badge bg-light text-dark me-1">{{ __(ucfirst(str_replace('_', ' ', $activity->activity_type ?? ''))) }}</span>
-                  <span class="small">{{ e($activity->entity_title ?? $activity->description ?? '') }}</span>
+                  <span class="small">{{ $activity->entity_title ?? $activity->description ?? '' }}</span>
                 </div>
                 <small class="text-muted">{{ isset($activity->created_at) ? \Carbon\Carbon::parse($activity->created_at)->locale(app()->getLocale())->translatedFormat('j M, H:i') : '' }}</small>
               </div>
@@ -294,7 +294,7 @@
           @foreach(collect($recentNotes)->take(5) as $note)
             <li class="list-group-item py-2">
               <a href="{{ route('research.annotations') }}#note-{{ $note->id ?? '' }}" class="text-decoration-none">
-                <strong>{{ e($note->title ?? 'Untitled Note') }}</strong>
+                <strong>{{ $note->title ?? 'Untitled Note' }}</strong>
               </a>
               <br><small class="text-muted">{{ isset($note->created_at) ? \Carbon\Carbon::parse($note->created_at)->format('M j, Y H:i') : '' }}</small>
             </li>
@@ -316,7 +316,7 @@
         <ul class="list-group list-group-flush">
           @foreach($searchAlerts as $alert)
             <li class="list-group-item py-2 d-flex justify-content-between align-items-center">
-              <span>{{ e($alert->name ?? '') }}</span>
+              <span>{{ $alert->name ?? '' }}</span>
               <span class="badge bg-info rounded-pill">{{ __(':count new', ['count' => (int) ($alert->new_results_count ?? 0)]) }}</span>
             </li>
           @endforeach
@@ -337,7 +337,7 @@
         <ul class="list-group list-group-flush">
           @foreach($pendingInvites as $invite)
             <li class="list-group-item py-2 d-flex justify-content-between align-items-center">
-              <span>{{ e($invite->project_title ?? '') }}</span>
+              <span>{{ $invite->project_title ?? '' }}</span>
               <a href="{{ route('research.viewProject', ['id' => $invite->project_id ?? 0]) }}" class="btn btn-sm atom-btn-white">{{ __('View') }}</a>
             </li>
           @endforeach
@@ -360,10 +360,10 @@
               @foreach($recentJournalEntries as $entry)
                 <li class="list-group-item">
                   <div class="d-flex justify-content-between">
-                    <strong><a href="{{ route('research.journal.show', $entry->id) }}">{{ e($entry->title) }}</a></strong>
+                    <strong><a href="{{ route('research.journal.show', $entry->id) }}">{{ $entry->title }}</a></strong>
                     <small class="text-muted">{{ $entry->created_at ? \Carbon\Carbon::parse($entry->created_at)->format('Y-m-d') : '' }}</small>
                   </div>
-                  <small class="text-muted">{{ e(\Illuminate\Support\Str::limit($entry->content ?? '', 100)) }}</small>
+                  <small class="text-muted">{{ \Illuminate\Support\Str::limit($entry->content ?? '', 100) }}</small>
                 </li>
               @endforeach
             </ul>

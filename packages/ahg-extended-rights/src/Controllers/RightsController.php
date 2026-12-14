@@ -57,7 +57,9 @@ class RightsController extends Controller
         $resource = $this->resolveResource($slug);
 
         $rights = $this->service->getRightsForObject($resource->id);
-        $embargo = $this->service->getEmbargo($resource->id);
+        // Staff also see an embargo waiting for its start date.
+        $embargo = \AhgCore\Services\AclService::check($resource, 'update')
+            ? $this->service->getOpenEmbargo($resource->id) : $this->service->getEmbargo($resource->id);
         $tkLabels = $this->service->getTkLabelsForObject($resource->id);
         $orphanWork = $this->service->getOrphanWork($resource->id);
         $accessCheck = $this->service->checkAccess($resource->id, auth()->id());
@@ -75,7 +77,7 @@ class RightsController extends Controller
      */
     public function add(string $slug)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'update');
         $formOptions = $this->service->getFormOptions();
         $isNew = true;
         $right = null;
@@ -89,7 +91,7 @@ class RightsController extends Controller
      */
     public function edit(string $slug, int $id)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'update');
         $right = $this->recordOf($resource, $id);
         $formOptions = $this->service->getFormOptions();
         $isNew = false;
@@ -103,7 +105,7 @@ class RightsController extends Controller
      */
     public function store(Request $request, string $slug, ?int $id = null)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'update');
         if ($id) {
             // The record must belong to the object in the URL (else 404).
             $this->recordOf($resource, $id);
@@ -165,7 +167,7 @@ class RightsController extends Controller
      */
     public function delete(Request $request, string $slug, int $id)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'delete');
         $this->recordOf($resource, $id);
         $this->service->deleteRightsRecord($id);
 
@@ -177,8 +179,8 @@ class RightsController extends Controller
      */
     public function editEmbargo(string $slug)
     {
-        $resource = $this->resolveResource($slug);
-        $embargo = $this->service->getEmbargo($resource->id);
+        $resource = $this->resolveResource($slug, 'update');
+        $embargo = $this->service->getOpenEmbargo($resource->id);
         $formOptions = $this->service->getFormOptions();
 
         return view('ahg-extended-rights::rights.edit-embargo', compact('resource', 'embargo', 'formOptions'));
@@ -189,16 +191,18 @@ class RightsController extends Controller
      */
     public function storeEmbargo(Request $request, string $slug)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'update');
 
         $opts = $this->service->getFormOptions();
-        $current = $this->service->getEmbargo($resource->id);
+        $current = $this->service->getOpenEmbargo($resource->id);
         $request->validate([
             'embargo_type' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_type_options']))],
             // A reason stored before the list existed may be kept as it is.
             'reason' => ['required', 'string', \Illuminate\Validation\Rule::in(array_merge(array_keys($opts['embargo_reason_options']), array_filter([$current->reason ?? null])))],
             'start_date' => 'required|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
+            'reason_note' => 'nullable|string|max:5000',
+            'internal_note' => 'nullable|string|max:5000',
         ]);
 
         $data = $request->only([
@@ -222,7 +226,7 @@ class RightsController extends Controller
      */
     public function releaseEmbargo(Request $request, string $slug, int $id)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'update');
         $embargo = $this->service->getEmbargoById($id);
         if (! $embargo || (int) $embargo->object_id !== (int) $resource->id) {
             abort(404);
@@ -236,7 +240,7 @@ class RightsController extends Controller
      */
     public function tkLabels(Request $request, string $slug)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'update');
         $availableLabels = $this->service->getTkLabels();
         $assignedLabels = $this->service->getTkLabelsForObject($resource->id);
 
@@ -245,19 +249,20 @@ class RightsController extends Controller
 
     public function assignTkLabel(Request $request, string $slug)
     {
-        $resource = $this->resolveResource($slug);
+        $resource = $this->resolveResource($slug, 'update');
 
         $request->validate([
-            'tk_label_id' => 'required|integer',
+            'tk_label_id' => 'required|integer|exists:rights_tk_label,id',
+            'community_name' => 'nullable|string|max:255',
+            'community_contact' => 'nullable|string|max:1000',
+            'provenance_statement' => 'nullable|string|max:5000',
+            'cultural_note' => 'nullable|string|max:5000',
         ]);
-
-        $data = $request->only(['community_name', 'community_contact', 'provenance_statement', 'cultural_note']);
-
-        $this->service->assignTkLabel(
-            $resource->id,
-            (int) $request->input('tk_label_id'),
-            $data
-        );
+        $ok = $this->service->assignTkLabel($resource->id, (int) $request->input('tk_label_id'),
+            $request->only(['community_name', 'community_contact', 'provenance_statement', 'cultural_note']));
+        if (! $ok) {
+            return redirect()->route('ext-rights.tk-labels', $slug)->with('error', __('The label could not be assigned.'));
+        }
 
         return redirect()->route('ext-rights.tk-labels', $slug)->with('success', __('TK Label assigned.'));
     }
@@ -269,8 +274,9 @@ class RightsController extends Controller
     {
         $resource = $this->resolveResource($slug);
         $orphanWork = $this->service->getOrphanWork($resource->id);
+        $formOptions = $this->service->getFormOptions();
 
-        return view('ahg-extended-rights::rights.orphan-work', compact('resource', 'orphanWork'));
+        return view('ahg-extended-rights::rights.orphan-work', compact('resource', 'orphanWork', 'formOptions'));
     }
 
     /**
@@ -278,6 +284,7 @@ class RightsController extends Controller
      */
     public function apiCheck(int $id)
     {
+        \AhgCore\Services\UploadFolders::authorise($id);
         $result = $this->service->checkAccess($id, auth()->id());
         return response()->json($result);
     }
@@ -287,7 +294,13 @@ class RightsController extends Controller
      */
     public function apiEmbargo(int $id)
     {
+        \AhgCore\Services\UploadFolders::authorise($id);
         $embargo = $this->service->getEmbargo($id);
+        if ($embargo && ! \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', $id)) {
+            // SECURITY: notes, addresses and staff ids are for those who manage the record.
+            $embargo = array_intersect_key((array) $embargo, array_flip(['id', 'object_id', 'embargo_type', 'start_date', 'end_date', 'public_message', 'is_perpetual']));
+        }
+
         return response()->json([
             'embargoed' => $embargo !== null,
             'embargo' => $embargo,
@@ -321,15 +334,18 @@ class RightsController extends Controller
     }
 
     /**
-     * Resolve information object from slug
+     * The record behind a slug. SECURITY: 404 when the user may not read it,
+     * 403 when they may read it but not $action it.
      */
-    protected function resolveResource(string $slug): object
+    protected function resolveResource(string $slug, string $action = 'read'): object
     {
         $culture = app()->getLocale();
         $objectId = \AhgCore\Models\Slug::idFor($slug);
         if (!$objectId) {
             abort(404);
         }
+
+        \AhgCore\Services\UploadFolders::authorise((int) $objectId, $action);
 
         $resource = DB::table('information_object')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n', 'information_object.id', $culture))

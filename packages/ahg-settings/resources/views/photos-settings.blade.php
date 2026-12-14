@@ -38,7 +38,7 @@
           <label class="col-sm-3 col-form-label" for="photo_upload_path">{{ __('Upload Path') }}</label>
           <div class="col-sm-9">
             <input type="text" class="form-control" id="photo_upload_path" name="settings[photo_upload_path]"
-                   value="{{ e($settings['photo_upload_path'] ?? config('heratio.uploads_path', base_path('uploads')) . '/condition_photos') }}">
+                   value="{{ $settings['photo_upload_path'] ?? config('heratio.uploads_path', base_path('uploads')) . '/condition_photos' }}">
             <div class="form-text">{{ __('Absolute path for condition photo storage') }}</div>
           </div>
         </div>

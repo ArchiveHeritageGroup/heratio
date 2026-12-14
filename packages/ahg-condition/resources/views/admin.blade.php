@@ -71,7 +71,7 @@
           @forelse($byCondition ?? [] as $row)
             @php $color = $conditionColors[$row->overall_condition ?? ''] ?? 'secondary'; @endphp
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="badge bg-{{ $color }}">{{ ucfirst($row->overall_condition ?? 'Unknown') }}</span>
+              <span class="badge bg-{{ $color }}">{{ \AhgCondition\Services\ConditionService::ratingLabel($row->overall_condition ?? null) }}</span>
               <span class="badge bg-dark rounded-pill">{{ number_format($row->count) }}</span>
             </div>
           @empty
@@ -103,7 +103,7 @@
                   <tr>
                     <td><code>{{ $check->condition_check_reference ?? '' }}</code></td>
                     <td>{{ \Illuminate\Support\Str::limit($check->object_title ?? 'Untitled', 40) }}</td>
-                    <td><span class="badge bg-{{ $color }}">{{ ucfirst($check->overall_condition ?? '') }}</span></td>
+                    <td><span class="badge bg-{{ $color }}">{{ \AhgCondition\Services\ConditionService::ratingLabel($check->overall_condition ?? null) }}</span></td>
                     <td>{{ $check->check_date ?? '' }}</td>
                     <td>{{ $check->checked_by ?? '' }}</td>
                     <td>

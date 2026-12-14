@@ -31,7 +31,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Argument Builder') }}</li>
     </ol>
 </nav>
@@ -53,7 +53,7 @@
             <div class="mb-3">
                 <label class="form-label">{{ __('Title') }}</label>
                 <input type="text" name="title" class="form-control form-control-sm" maxlength="255"
-                       value="{{ e($argument->title ?? '') }}" placeholder="{{ __('A short name for this argument') }}">
+                       value="{{ $argument->title ?? '' }}" placeholder="{{ __('A short name for this argument') }}">
             </div>
             <div class="mb-3">
                 <label class="form-label">{{ __('Thesis statement') }}</label>
@@ -133,7 +133,7 @@
                                         <option value="">{{ __('-- No claim attached --') }}</option>
                                         @foreach($availableClaims as $ac)
                                             <option value="{{ $ac->id }}" {{ ($claim && $claim->id == $ac->id) ? 'selected' : '' }}>
-                                                {{ e(\Illuminate\Support\Str::limit($ac->label, 90)) }} ({{ (int)($ac->evidence_count ?? 0) }} {{ __('ev.') }})
+                                                {{ \Illuminate\Support\Str::limit($ac->label, 90) }} ({{ (int)($ac->evidence_count ?? 0) }} {{ __('ev.') }})
                                             </option>
                                         @endforeach
                                     </select>
@@ -181,7 +181,7 @@
                             <select name="assertion_id" class="form-select form-select-sm">
                                 <option value="">{{ __('-- Attach later --') }}</option>
                                 @foreach($availableClaims as $ac)
-                                    <option value="{{ $ac->id }}">{{ e(\Illuminate\Support\Str::limit($ac->label, 80)) }}</option>
+                                    <option value="{{ $ac->id }}">{{ \Illuminate\Support\Str::limit($ac->label, 80) }}</option>
                                 @endforeach
                             </select>
                         </div>

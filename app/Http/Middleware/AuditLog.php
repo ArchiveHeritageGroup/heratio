@@ -74,7 +74,7 @@ class AuditLog
             return;
         }
 
-        $action = $this->classifyAction($request);
+        $action = $this->classifyAction($request) ?? $this->capturedAction($request);
         if (! $action) {
             return;
         }
@@ -185,7 +185,7 @@ class AuditLog
             'created_at' => now(),
         ]);
 
-        $this->chain($category, $action, $details, (int) $auditId);
+        $this->chain($category, $action, $details, (int) $auditId, $request);
     }
 
     /**
@@ -199,13 +199,15 @@ class AuditLog
      * row lock per append. Upgrade path: chain them too if a jurisdiction
      * requires tamper-evidence for read access.
      */
-    private function chain(string $category, array $action, ?string $details, int $auditId): void
+    private function chain(string $category, array $action, ?string $details, int $auditId, Request $request): void
     {
         if (! in_array($category, ['auth', 'admin', 'security'], true)
             || ! class_exists(\AhgAuditTrail\Services\AuditLogger::class)) {
             return;
         }
 
+        $decoded = $details !== null ? (json_decode($details, true) ?? $details) : null;
+        $slug = $request->route('slug');
         (new \AhgAuditTrail\Services\AuditLogger)->logAction(
             $action['action'],
             (string) ($action['object_type'] ?? $category),
@@ -213,9 +215,46 @@ class AuditLog
             array_filter([
                 'security_audit_log_id' => $auditId,
                 'category' => $category,
-                'details' => $details !== null ? (json_decode($details, true) ?? $details) : null,
+                'details' => $decoded,
             ], fn ($v) => $v !== null),
+            is_string($slug) ? $slug : null,
+            // A permission entry's number is a group's or a user's, not a record's.
+            $category === 'admin' ? $this->title(is_array($decoded) ? $decoded : [], ($action['object_type'] ?? '') === 'acl_permission' ? 0 : (int) ($action['object_id'] ?? 0)) : null,
         );
+    }
+
+    /**
+     * A change that a service recorded (AuditLog::captureEdit() and friends)
+     * under an address classifyAction() does not know: the museum, gallery,
+     * library and DAM editors. Those changes were dropped from the log.
+     */
+    private function capturedAction(Request $request): ?array
+    {
+        $diff = $request->attributes->get('audit.diff');
+        if (! is_array($diff) || $diff === [] || $request->isMethodSafe()) {
+            return null;
+        }
+
+        return [
+            'action' => ! empty($diff['created']) ? 'create' : (! empty($diff['deleted']) ? 'delete' : 'update'),
+            'category' => 'admin',
+            'details' => json_encode(['path' => $request->path()]),
+        ];
+    }
+
+    /** The record's title for the log entry: from the change itself, else as it is now. */
+    private function title(array $details, int $id): ?string
+    {
+        $data = (array) ($details['after'] ?? []) + (array) ($details['before'] ?? []);
+        $title = $data['title'] ?? $data['authorized_form_of_name'] ?? $data['name'] ?? null;
+        foreach ($title || ! $id ? [] : ['information_object_i18n' => 'title', 'actor_i18n' => 'authorized_form_of_name',
+            'accession_i18n' => 'title', 'physical_object_i18n' => 'name', 'term_i18n' => 'name'] as $table => $column) {
+            if ($title = DB::table($table)->where('id', $id)->whereNotNull($column)->value($column)) {
+                break;
+            }
+        }
+
+        return is_string($title) && $title !== '' ? mb_substr($title, 0, 500) : null;
     }
 
     private function classifyAction(Request $request): ?array
@@ -264,6 +303,14 @@ class AuditLog
         // API requests
         if (str_starts_with($path, 'api/')) {
             return ['action' => 'api_'.$method, 'category' => 'api', 'details' => json_encode(['path' => $path, 'method' => $method])];
+        }
+
+        // Changes to who may do what: groups, members, permissions, clearances.
+        if (! $request->isMethodSafe() && preg_match('~^(admin/(acl|approvers|term-permissions|translate-permissions)|user/[^/]+/(edit\w+Acl|plugins))(/|$)~', $path)
+            && ! preg_match('~^admin/acl/(trace-watermark|watermark-settings)~', $path)) {
+            return ['action' => 'permission_change', 'category' => 'admin', 'object_type' => 'acl_permission',
+                'object_id' => $this->extractObjectId($path),
+                'details' => json_encode(['path' => $path, 'after' => $request->except(['_token', '_method'])])];
         }
 
         // CRUD operations (POST/PUT/DELETE on entity routes)

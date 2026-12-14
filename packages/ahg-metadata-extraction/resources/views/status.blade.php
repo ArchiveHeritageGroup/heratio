@@ -127,7 +127,7 @@
           <tbody>
             @foreach($stats['mime_type_breakdown'] as $item)
               <tr>
-                <td><code>{{ e($item->mime_type) }}</code></td>
+                <td><code>{{ $item->mime_type }}</code></td>
                 <td>{{ number_format($item->count) }}</td>
                 <td>
                   @if(in_array($item->mime_type, $supportedTypes))

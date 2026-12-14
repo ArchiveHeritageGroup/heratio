@@ -63,7 +63,7 @@
                                         @foreach($g['items'] as $it)
                                             <label class="list-group-item d-flex align-items-center">
                                                 <input class="form-check-input me-2 mt-0" type="checkbox" name="{{ $g['field'] }}[]" value="{{ (int) $it->id }}">
-                                                <span class="flex-grow-1">{{ e($it->name) }}</span>
+                                                <span class="flex-grow-1">{{ $it->name }}</span>
                                                 <span class="badge bg-secondary rounded-pill">{{ (int) ($it->item_count ?? 0) }}</span>
                                             </label>
                                         @endforeach
@@ -84,7 +84,7 @@
                             @foreach($packages as $p)
                                 <li class="list-group-item d-flex align-items-center justify-content-between">
                                     <div class="me-2">
-                                        <div>{{ e($p->title ?? ('Package #'.$p->id)) }}</div>
+                                        <div>{{ $p->title ?? ('Package #'.$p->id) }}</div>
                                         <div class="small text-muted">{{ __(ucfirst(str_replace('_', ' ', $p->status ?? 'pending'))) }}@if(($p->status ?? '') !== 'completed') · {{ (int) ($p->progress ?? 0) }}%@endif</div>
                                     </div>
                                     @if(($p->status ?? '') === 'completed')

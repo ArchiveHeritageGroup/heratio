@@ -25,7 +25,7 @@
                     <select name="repository_id" class="form-select">
                         <option value="">{{ __('All repositories') }}</option>
                         @foreach($repositories as $repo)
-                            <option value="{{ $repo->id }}">{{ e($repo->name) }}</option>
+                            <option value="{{ $repo->id }}">{{ $repo->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -44,7 +44,7 @@
                     <label class="form-label">{{ __('Level of Description') }}</label>
                     <select name="level_ids[]" class="form-select" multiple size="5">
                         @foreach($levels as $level)
-                            <option value="{{ $level->id }}">{{ e($level->name) }}</option>
+                            <option value="{{ $level->id }}">{{ $level->name }}</option>
                         @endforeach
                     </select>
                     <small class="text-muted">{{ __('Hold Ctrl/Cmd to select multiple. Leave empty for all levels.') }}</small>

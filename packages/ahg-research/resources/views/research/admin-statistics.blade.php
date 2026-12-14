@@ -155,8 +155,8 @@
             <tbody>
             @foreach($activeResearchers as $r)
                 <tr>
-                    <td><a href="{{ route('research.viewResearcher', $r->id) }}">{{ e($r->first_name . ' ' . $r->last_name) }}</a></td>
-                    <td>{{ e($r->institution ?? '-') }}</td>
+                    <td><a href="{{ route('research.viewResearcher', $r->id) }}">{{ $r->first_name . ' ' . $r->last_name }}</a></td>
+                    <td>{{ $r->institution ?? '-' }}</td>
                     <td class="text-center">{{ number_format($r->view_count ?? 0) }}</td>
                     <td class="text-center">{{ number_format($r->citation_count ?? 0) }}</td>
                     <td class="text-center">{{ number_format($r->booking_count ?? 0) }}</td>
@@ -178,7 +178,7 @@
             <div class="card-header"><h6 class="mb-0">{{ __('Researcher Types') }}</h6></div>
             <ul class="list-group list-group-flush">
                 @forelse($stats['by_type'] ?? [] as $type)
-                    <li class="list-group-item d-flex justify-content-between">{{ e($type->name ?? __('Unspecified')) }}<span class="badge bg-secondary">{{ $type->count }}</span></li>
+                    <li class="list-group-item d-flex justify-content-between">{{ $type->name ?? __('Unspecified') }}<span class="badge bg-secondary">{{ $type->count }}</span></li>
                 @empty
                     <li class="list-group-item text-muted">{{ __('No data') }}</li>
                 @endforelse

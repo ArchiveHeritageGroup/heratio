@@ -84,6 +84,7 @@ Route::middleware('admin')->group(function () {
     // Intake workflow
     Route::get('/accession/{id}/attachments', [AccessionController::class, 'attachments'])->name('accession.attachments')->where('id', '[0-9]+');
     Route::post('/accession/{id}/attachments', [AccessionController::class, 'attachmentsStore'])->name('accession.attachments-store')->middleware('acl:update')->where('id', '[0-9]+');
+    Route::get('/accession/{id}/attachments/{attachmentId}/download', [AccessionController::class, 'attachmentDownload'])->name('accession.attachments-download')->where(['id' => '[0-9]+', 'attachmentId' => '[0-9]+']);
     Route::get('/accession/{id}/checklist', [AccessionController::class, 'checklist'])->name('accession.checklist')->where('id', '[0-9]+');
     Route::post('/accession/{id}/checklist', [AccessionController::class, 'checklistStore'])->name('accession.checklist-store')->middleware('acl:update')->where('id', '[0-9]+');
     Route::get('/accession/intake-config', [AccessionController::class, 'intakeConfig'])->name('accession.intake-config');

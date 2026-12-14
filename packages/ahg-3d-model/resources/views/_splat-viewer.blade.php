@@ -9,7 +9,7 @@
 <div class="splat-viewer-container" id="{{ $viewerId }}-container">
   <div class="d-flex justify-content-between align-items-center mb-2">
     <span class="badge bg-info">
-      <i class="fas fa-cloud me-1"></i>{{ e($title) }} ({{ __('Gaussian Splat') }})
+      <i class="fas fa-cloud me-1"></i>{{ $title }} ({{ __('Gaussian Splat') }})
     </span>
     <div class="btn-group btn-group-sm">
       <button type="button" class="btn atom-btn-white" id="{{ $viewerId }}-fullscreen" title="{{ __('Fullscreen') }}">
@@ -51,7 +51,7 @@
                 initialCameraPosition: [0, 0, 5],
                 initialCameraLookAt: [0, 0, 0]
             });
-            viewer.addSplatScene('{{ e($splatUrl) }}')
+            viewer.addSplatScene(@json($splatUrl))
                 .then(function() {
                     if (loading) loading.style.display = 'none';
                     viewer.start();

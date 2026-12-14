@@ -9,17 +9,17 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'projects'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-paper-plane me-2"></i>{{ e($submission['venue_name']) }}</h1>
-    <p class="text-muted mb-0">{{ __('Publication Studio submission for') }} {{ e($project->title) }}</p>
+    <h1><i class="fas fa-paper-plane me-2"></i>{{ $submission['venue_name'] }}</h1>
+    <p class="text-muted mb-0">{{ __('Publication Studio submission for') }} {{ $project->title }}</p>
 @endsection
 @section('content')
 
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.publication.index', $project->id) }}">{{ __('Publication Studio') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($submission['venue_name']) }}</li>
+        <li class="breadcrumb-item active">{{ $submission['venue_name'] }}</li>
     </ol>
 </nav>
 
@@ -90,8 +90,8 @@
                                 <input type="checkbox" class="form-check-input" name="met" value="1" @checked(!empty($r['met'])) onchange="this.form.submit()">
                             </div>
                             <div class="flex-grow-1">
-                                <div class="fw-semibold {{ !empty($r['met']) ? 'text-success' : '' }}">{{ e($r['label']) }}</div>
-                                <input type="text" name="note" value="{{ e($r['note'] ?? '') }}" class="form-control form-control-sm mt-1" placeholder="{{ __('Note (optional)') }}">
+                                <div class="fw-semibold {{ !empty($r['met']) ? 'text-success' : '' }}">{{ $r['label'] }}</div>
+                                <input type="text" name="note" value="{{ $r['note'] ?? '' }}" class="form-control form-control-sm mt-1" placeholder="{{ __('Note (optional)') }}">
                             </div>
                             <div class="ms-2 d-flex flex-column gap-1">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ __('Save note') }}"><i class="fas fa-save"></i></button>
@@ -121,12 +121,12 @@
                 @forelse($responses as $resp)
                     <div class="border rounded p-2 mb-2">
                         <div class="d-flex justify-content-between">
-                            <span class="fw-semibold">{{ e($resp['reviewer_label'] ?? __('Reviewer')) }}</span>
+                            <span class="fw-semibold">{{ $resp['reviewer_label'] ?? __('Reviewer') }}</span>
                             <span class="text-muted small">{{ $resp['created_at'] ?? '' }}</span>
                         </div>
-                        @if(!empty($resp['point']))<div class="small mt-1"><span class="text-muted">{{ __('Point') }}:</span> {{ e($resp['point']) }}</div>@endif
-                        @if(!empty($resp['response']))<div class="small mt-1"><span class="text-muted">{{ __('Response') }}:</span> {{ e($resp['response']) }}</div>@endif
-                        @if(!empty($resp['revision_note']))<div class="small mt-1"><span class="text-muted">{{ __('Revision') }}:</span> {{ e($resp['revision_note']) }}</div>@endif
+                        @if(!empty($resp['point']))<div class="small mt-1"><span class="text-muted">{{ __('Point') }}:</span> {{ $resp['point'] }}</div>@endif
+                        @if(!empty($resp['response']))<div class="small mt-1"><span class="text-muted">{{ __('Response') }}:</span> {{ $resp['response'] }}</div>@endif
+                        @if(!empty($resp['revision_note']))<div class="small mt-1"><span class="text-muted">{{ __('Revision') }}:</span> {{ $resp['revision_note'] }}</div>@endif
                     </div>
                 @empty
                     <p class="text-muted"><i class="fas fa-circle-info me-1"></i>{{ __('No reviewer responses recorded yet. Add a point, your response, and what you changed below.') }}</p>
@@ -153,17 +153,17 @@
         <div class="card mb-4">
             <div class="card-header"><h5 class="mb-0"><i class="fas fa-book-journal-whills me-2"></i>{{ __('Venue') }}</h5></div>
             <div class="card-body">
-                <div class="fw-semibold">{{ e($submission['venue_name']) }}</div>
+                <div class="fw-semibold">{{ $submission['venue_name'] }}</div>
                 @if($journal)
-                    @if(!empty($journal['publisher']))<div class="text-muted small">{{ e($journal['publisher']) }}</div>@endif
+                    @if(!empty($journal['publisher']))<div class="text-muted small">{{ $journal['publisher'] }}</div>@endif
                     @if(!empty($journal['subject_scope']))<div class="small mt-1">{{ \Illuminate\Support\Str::limit($journal['subject_scope'], 220) }}</div>@endif
                     <div class="mt-2">
-                        @if(!empty($journal['accreditation']))<span class="badge bg-secondary">{{ e($journal['accreditation']) }}</span>@endif
-                        @if(!empty($journal['reference_style']))<span class="badge bg-light text-dark">{{ e($journal['reference_style']) }}</span>@endif
+                        @if(!empty($journal['accreditation']))<span class="badge bg-secondary">{{ $journal['accreditation'] }}</span>@endif
+                        @if(!empty($journal['reference_style']))<span class="badge bg-light text-dark">{{ $journal['reference_style'] }}</span>@endif
                         @if(!empty($journal['open_access']))<span class="badge bg-success">{{ __('Open access') }}</span>@endif
                     </div>
                     @if(!empty($journal['submission_url']))
-                        <a href="{{ e($journal['submission_url']) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mt-2"><i class="fas fa-up-right-from-square me-1"></i>{{ __('Submission portal') }}</a>
+                        <a href="{{ $journal['submission_url'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mt-2"><i class="fas fa-up-right-from-square me-1"></i>{{ __('Submission portal') }}</a>
                     @endif
 
                     @if($aiAvailable)
@@ -193,23 +193,23 @@
                     @csrf
                     <div class="mb-2">
                         <label class="form-label small mb-1">{{ __('Manuscript title') }}</label>
-                        <input type="text" name="manuscript_title" value="{{ e($submission['manuscript_title'] ?? '') }}" class="form-control form-control-sm">
+                        <input type="text" name="manuscript_title" value="{{ $submission['manuscript_title'] ?? '' }}" class="form-control form-control-sm">
                     </div>
                     <div class="mb-2">
                         <label class="form-label small mb-1">{{ __('Venue name') }}</label>
-                        <input type="text" name="venue_name" value="{{ e($submission['venue_name']) }}" class="form-control form-control-sm">
+                        <input type="text" name="venue_name" value="{{ $submission['venue_name'] }}" class="form-control form-control-sm">
                     </div>
                     <div class="mb-2">
                         <label class="form-label small mb-1">{{ __('DOI') }}</label>
-                        <input type="text" name="doi" value="{{ e($submission['doi'] ?? '') }}" class="form-control form-control-sm" placeholder="{{ __('10.xxxx/xxxxx') }}">
+                        <input type="text" name="doi" value="{{ $submission['doi'] ?? '' }}" class="form-control form-control-sm" placeholder="{{ __('10.xxxx/xxxxx') }}">
                     </div>
                     <div class="mb-2">
                         <label class="form-label small mb-1">{{ __('Repository / deposit URL') }}</label>
-                        <input type="url" name="repository_url" value="{{ e($submission['repository_url'] ?? '') }}" class="form-control form-control-sm" placeholder="{{ __('https://') }}">
+                        <input type="url" name="repository_url" value="{{ $submission['repository_url'] ?? '' }}" class="form-control form-control-sm" placeholder="{{ __('https://') }}">
                     </div>
                     <div class="mb-2">
                         <label class="form-label small mb-1">{{ __('Notes') }}</label>
-                        <textarea name="notes" rows="3" class="form-control form-control-sm">{{ e($submission['notes'] ?? '') }}</textarea>
+                        <textarea name="notes" rows="3" class="form-control form-control-sm">{{ $submission['notes'] ?? '' }}</textarea>
                     </div>
                     <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save me-1"></i>{{ __('Save') }}</button>
                 </form>

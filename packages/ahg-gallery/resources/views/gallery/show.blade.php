@@ -108,7 +108,7 @@
           </a>
         @endif
         {{-- Same unified rights editor as the archival record page (/{slug}/right/edit was a 404). --}}
-        @if(\Illuminate\Support\Facades\Route::has('io.rights.manage'))
+        @if(\AhgCore\Services\AclService::check($artwork, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.manage'))
         <a href="{{ route('io.rights.manage', $artwork->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-gavel me-1"></i> {{ __('Edit rights') }}
         </a>
@@ -659,6 +659,10 @@
     </section>
   @endif
 
+  @auth
+    @include('ahg-gallery::gallery._item-location', ['iloc' => $itemLocation ?? [], 'dropdowns' => $itemLocationLabels ?? []])
+  @endauth
+
   {{-- Administration --}}
   <section class="border-bottom">
     <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Administration') }}</div></h2>
@@ -796,7 +800,7 @@
         @if(\Illuminate\Support\Facades\Route::has('informationobject.rename'))
           <li><a href="{{ route('informationobject.rename', $artwork->slug) }}" class="btn atom-btn-outline-light"><i class="fas fa-i-cursor me-1"></i>{{ __('Rename') }}</a></li>
         @endif
-        <li><a href="{{ route('gallery.create') }}" class="btn atom-btn-outline-light"><i class="fas fa-plus me-1"></i>{{ __('Add new') }}</a></li>
+        <li><a href="{{ route('gallery.create', ['parent' => $artwork->slug]) }}" class="btn atom-btn-outline-light"><i class="fas fa-plus me-1"></i>{{ __('Add new') }}</a></li>
         <li>
           <div class="dropup">
             <button type="button" class="btn atom-btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{{ __('More') }}</button>

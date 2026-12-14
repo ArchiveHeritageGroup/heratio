@@ -195,10 +195,11 @@ class CustomFieldService
     /** Dropdown Manager taxonomies a dropdown field can draw from. */
     public function getDropdownTaxonomies(): Collection
     {
+        // One entry per list: a list whose rows carry different labels was offered once per label.
         return DB::table('ahg_dropdown')
             ->where('is_active', 1)
-            ->select('taxonomy', 'taxonomy_label')
-            ->distinct()
+            ->groupBy('taxonomy')
+            ->selectRaw('taxonomy, MIN(taxonomy_label) AS taxonomy_label')
             ->orderBy('taxonomy_label')
             ->get();
     }
@@ -367,7 +368,14 @@ class CustomFieldService
         if (! $request->has(self::FORM_MARKER)) {
             return;
         }
-        app(self::class)->saveValues($objectId, $entityType, (array) $request->input('cf', []));
+        $svc = app(self::class);
+        $values = (array) $request->input('cf', []);
+        // A browser sends nothing for a multi-select with every choice removed:
+        // that is an answer, so it clears the stored choices.
+        foreach ($svc->getFieldsForEntityType($entityType)->where('field_type', 'multiselect') as $def) {
+            $values[$def->field_key] ??= [];
+        }
+        $svc->saveValues($objectId, $entityType, $values);
     }
 
     /** saveFromRequest() for a record known by its slug (the gallery and museum forms). */

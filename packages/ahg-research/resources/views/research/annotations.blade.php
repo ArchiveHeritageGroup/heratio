@@ -19,7 +19,7 @@
 <div class="row mb-3">
     <div class="col-md-6">
         <form method="get" class="input-group input-group-sm">
-            <input type="text" name="q" class="form-control" placeholder="{{ __('Search notes...') }}" value="{{ e($query ?? '') }}">
+            <input type="text" name="q" class="form-control" placeholder="{{ __('Search notes...') }}" value="{{ $query ?? '' }}">
             <button class="btn btn-outline-primary" type="submit"><i class="fas fa-search"></i></button>
             @if($query ?? '')
                 <a href="{{ route('research.annotations') }}" class="btn btn-outline-secondary">{{ __('Clear') }}</a>
@@ -54,7 +54,7 @@
     <small class="text-muted me-2"><i class="fas fa-tags"></i> {{ __('Tags:') }}</small>
     <a href="{{ route('research.annotations', ['q' => $query ?? '']) }}" class="badge bg-{{ !$activeTag ? 'primary' : 'light text-dark' }} text-decoration-none me-1">{{ __('All') }}</a>
     @foreach($allTags as $tagName => $count)
-        <a href="{{ route('research.annotations', ['tag' => $tagName, 'q' => $query ?? '']) }}" class="badge bg-{{ $activeTag === $tagName ? 'primary' : 'light text-dark' }} text-decoration-none me-1">{{ e($tagName) }} <small>({{ $count }})</small></a>
+        <a href="{{ route('research.annotations', ['tag' => $tagName, 'q' => $query ?? '']) }}" class="badge bg-{{ $activeTag === $tagName ? 'primary' : 'light text-dark' }} text-decoration-none me-1">{{ $tagName }} <small>({{ $count }})</small></a>
     @endforeach
 </div>
 @endif
@@ -67,7 +67,7 @@
         <div class="card h-100">
             <div class="card-header bg-warning bg-opacity-25 d-flex justify-content-between align-items-center py-2">
                 <div>
-                    <strong><i class="fas fa-sticky-note text-warning me-1"></i>{{ e($ann->title ?: 'Untitled Note') }}</strong>
+                    <strong><i class="fas fa-sticky-note text-warning me-1"></i>{{ $ann->title ?: 'Untitled Note' }}</strong>
                     @if(($ann->visibility ?? 'private') !== 'private')
                         <span class="badge bg-{{ ($ann->visibility ?? '') === 'shared' ? 'info' : 'success' }} ms-1">{{ ucfirst($ann->visibility ?? 'private') }}</span>
                     @endif
@@ -75,12 +75,12 @@
                 <div class="d-flex align-items-center gap-1">
                     <button class="btn btn-sm btn-outline-primary py-0 px-1 edit-annotation"
                         data-id="{{ $ann->id }}"
-                        data-title="{{ e($ann->title ?? '') }}"
-                        data-content="{{ e($ann->content ?? '') }}"
+                        data-title="{{ $ann->title ?? '' }}"
+                        data-content="{{ $ann->content ?? '' }}"
                         data-object-id="{{ $ann->object_id ?? '' }}"
-                        data-object-title="{{ e($ann->object_title ?? '') }}"
+                        data-object-title="{{ $ann->object_title ?? '' }}"
                         data-visibility="{{ $ann->visibility ?? 'private' }}"
-                        data-tags="{{ e($ann->tags ?? '') }}"
+                        data-tags="{{ $ann->tags ?? '' }}"
                         title="{{ __('Edit') }}"><i class="fas fa-edit"></i></button>
                     <form method="POST" action="{{ route('research.annotations.destroy', $ann->id) }}" class="d-inline" onsubmit="return confirm('Delete?')">
                         @csrf
@@ -91,8 +91,8 @@
             </div>
             @if(!empty($ann->thumbnail_path) && !empty($ann->object_id))
             <div class="text-center bg-light p-2">
-                <a href="{{ url('/' . ($ann->object_slug ?? $ann->object_id)) }}" title="{{ e($ann->object_title ?? '') }}">
-                    <img src="{{ $ann->thumbnail_path }}" alt="{{ e($ann->object_title ?? '') }}" class="img-fluid rounded" style="max-height:150px;">
+                <a href="{{ url('/' . ($ann->object_slug ?? $ann->object_id)) }}" title="{{ $ann->object_title ?? '' }}">
+                    <img src="{{ $ann->thumbnail_path }}" alt="{{ $ann->object_title ?? '' }}" class="img-fluid rounded" style="max-height:150px;">
                 </a>
             </div>
             @endif
@@ -107,7 +107,7 @@
                 @if(!empty($ann->tags))
                 <div class="mt-2">
                     @foreach(array_map('trim', explode(',', $ann->tags)) as $t)
-                        @if($t)<a href="{{ route('research.annotations', ['tag' => $t]) }}" class="badge bg-secondary text-decoration-none me-1">{{ e($t) }}</a>@endif
+                        @if($t)<a href="{{ route('research.annotations', ['tag' => $t]) }}" class="badge bg-secondary text-decoration-none me-1">{{ $t }}</a>@endif
                     @endforeach
                 </div>
                 @endif
@@ -116,7 +116,7 @@
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
                         @if(!empty($ann->collection_id) && !empty($ann->collection_name))
-                            <a href="{{ route('research.viewCollection') }}?id={{ $ann->collection_id }}"><i class="fas fa-folder me-1"></i>{{ e($ann->collection_name) }}</a><br>
+                            <a href="{{ route('research.viewCollection') }}?id={{ $ann->collection_id }}"><i class="fas fa-folder me-1"></i>{{ $ann->collection_name }}</a><br>
                         @endif
                         @if($ann->object_id ?? null)
                             @php
@@ -126,7 +126,7 @@
                                 elseif ($et === 'repository') $entityIcon = 'building';
                                 elseif ($et === 'accession') $entityIcon = 'inbox';
                             @endphp
-                            <a href="{{ url('/' . ($ann->object_slug ?? $ann->object_id)) }}"><i class="fas fa-{{ $entityIcon }} me-1"></i>{{ e(\Illuminate\Support\Str::limit($ann->object_title ?? 'View Entity', 30)) }}</a><br>
+                            <a href="{{ url('/' . ($ann->object_slug ?? $ann->object_id)) }}"><i class="fas fa-{{ $entityIcon }} me-1"></i>{{ \Illuminate\Support\Str::limit($ann->object_title ?? 'View Entity', 30) }}</a><br>
                         @endif
                         <i class="fas fa-clock me-1"></i>{{ date('M j, Y H:i', strtotime($ann->created_at)) }}
                     </div>
@@ -248,7 +248,7 @@
                         @foreach($annotations as $ann)
                         <div class="form-check mb-1">
                             <input class="form-check-input export-note-check" type="checkbox" value="{{ $ann->id }}" id="exportNote{{ $ann->id }}" checked>
-                            <label class="form-check-label" for="exportNote{{ $ann->id }}">{{ e($ann->title ?: 'Untitled') }} <small class="text-muted">({{ date('M j', strtotime($ann->created_at)) }})</small></label>
+                            <label class="form-check-label" for="exportNote{{ $ann->id }}">{{ $ann->title ?: 'Untitled' }} <small class="text-muted">({{ date('M j', strtotime($ann->created_at)) }})</small></label>
                         </div>
                         @endforeach
                     </div>

@@ -1,6 +1,6 @@
 @extends('ahg-theme-b5::layout')
 
-@section('title', 'Browse Rights')
+@section('title', __('Browse Rights'))
 
 @section('content')
 <div class="container-fluid mt-3">
@@ -13,25 +13,24 @@
     <div class="card-body">
       <form method="GET" class="row g-2">
         <div class="col-md-2">
-          <label class="form-label">{{ __('Type') }}</label>
-          <select name="type" class="form-select form-select-sm">
+          <label class="form-label" for="er_type">{{ __('Type') }}</label>
+          <select name="type" id="er_type" class="form-select form-select-sm">
             <option value="">{{ __('All') }}</option>
-            <option value="rights_statement" {{ request('type') === 'rights_statement' ? 'selected' : '' }}>{{ __('Rights Statement') }}</option>
-            <option value="cc_license" {{ request('type') === 'cc_license' ? 'selected' : '' }}>{{ __('CC License') }}</option>
-            <option value="tk_label" {{ request('type') === 'tk_label' ? 'selected' : '' }}>{{ __('TK Label') }}</option>
-            <option value="embargo" {{ request('type') === 'embargo' ? 'selected' : '' }}>{{ __('Embargo') }}</option>
+            @foreach($kinds as $value => $label)
+            <option value="{{ $value }}" @selected(request('type') === $value)>{{ $label }}</option>
+            @endforeach
           </select>
         </div>
         <div class="col-md-3">
-          <label class="form-label">{{ __('Search') }}</label>
-          <input type="text" name="q" class="form-control form-control-sm" value="{{ request('q') }}" placeholder="{{ __('Object title or ID') }}">
+          <label class="form-label" for="er_q">{{ __('Search') }}</label>
+          <input type="text" name="q" id="er_q" class="form-control form-control-sm" value="{{ request('q') }}" placeholder="{{ __('Object title or ID') }}">
         </div>
         <div class="col-md-2">
-          <label class="form-label">{{ __('Repository') }}</label>
-          <select name="repository" class="form-select form-select-sm">
+          <label class="form-label" for="er_repository">{{ __('Repository') }}</label>
+          <select name="repository" id="er_repository" class="form-select form-select-sm">
             <option value="">{{ __('All') }}</option>
             @foreach($repositories ?? [] as $repo)
-              <option value="{{ $repo->id }}" {{ request('repository') == $repo->id ? 'selected' : '' }}>{{ e($repo->name ?? '') }}</option>
+              <option value="{{ $repo->id }}" {{ request('repository') == $repo->id ? 'selected' : '' }}>{{ $repo->name ?? '' }}</option>
             @endforeach
           </select>
         </div>
@@ -53,18 +52,14 @@
           @forelse($rights ?? [] as $right)
           <tr>
             <td>
-              @if(!empty($right->slug))
-                <a href="/{{ $right->slug }}">{{ e($right->title ?? 'Untitled') }}</a>
-              @else
-                {{ e($right->title ?? 'Object #' . ($right->object_id ?? '')) }}
-              @endif
+              @if(!empty($right->slug))<a href="{{ url('/'.$right->slug) }}">{{ $right->title ?: 'ID: '.$right->object_id }}</a>@else{{ $right->title ?: 'ID: '.$right->object_id }}@endif
             </td>
-            <td>{{ ucfirst(str_replace('_', ' ', $right->rights_type ?? '')) }}</td>
-            <td>{{ e($right->rights_value ?? '') }}</td>
-            <td>{{ $right->rights_date ?? '' }}</td>
+            <td>{{ $right->rights_type }}</td>
+            <td>{{ $right->rights_value ?? '' }}</td>
+            <td>{{ implode(' - ', array_filter([$right->start_date, $right->end_date])) ?: '-' }}</td>
             <td>
               @if(!empty($right->slug))
-                <a href="{{ route('ext-rights.index', ['slug' => $right->slug]) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a>
+                <a href="{{ route('ext-rights.index', ['slug' => $right->slug]) }}" class="btn btn-sm btn-outline-primary" title="{{ __('View rights') }}" aria-label="{{ __('View rights') }}"><i class="fas fa-eye"></i></a>
               @endif
             </td>
           </tr>
@@ -75,5 +70,6 @@
       </table>
     </div>
   </div>
+  <div class="mt-3">{{ $rights->links() }}</div>
 </div>
 @endsection

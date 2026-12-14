@@ -21,7 +21,7 @@
 @endphp
 
 <span class="ai-decision d-inline-flex align-items-center gap-1" id="{{ $wrapId }}"
-      data-slice="{{ e($slice) }}" data-id="{{ (int) $id }}">
+      data-slice="{{ $slice }}" data-id="{{ (int) $id }}">
     @if ($state === 'accepted')
         <span class="badge bg-success" data-role="badge">{{ __('AI - accepted') }}</span>
     @elseif ($state === 'rejected')

@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Invite Collaborator') }}</li>
     </ol>
 </nav>
@@ -52,7 +52,7 @@
             <ul class="list-group list-group-flush">
                 @forelse($collaborators ?? [] as $c)
                 <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <span>{{ e(($c->first_name ?? '') . ' ' . ($c->last_name ?? '')) }}</span>
+                    <span>{{ ($c->first_name ?? '') . ' ' . ($c->last_name ?? '') }}</span>
                     <span class="badge bg-secondary">{{ ucfirst($c->role ?? '') }}</span>
                 </li>
                 @empty

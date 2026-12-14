@@ -27,13 +27,13 @@
                       <option value="1" {{ $setting->setting_value == '1' ? 'selected' : '' }}>{{ __('Enabled') }}</option>
                     </select>
                   @elseif ($setting->setting_type === 'password')
-                    <input type="password" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ e($setting->setting_value ?? '') }}">
+                    <input type="password" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ $setting->setting_value ?? '' }}">
                   @elseif ($setting->setting_type === 'number')
-                    <input type="number" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ e($setting->setting_value ?? '') }}">
+                    <input type="number" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ $setting->setting_value ?? '' }}">
                   @else
-                    <input type="{{ $setting->setting_type === 'email' ? 'email' : 'text' }}" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ e($setting->setting_value ?? '') }}">
+                    <input type="{{ $setting->setting_type === 'email' ? 'email' : 'text' }}" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ $setting->setting_value ?? '' }}">
                   @endif
-                  @if ($setting->description)<small class="text-muted">{{ e($setting->description) }}</small>@endif
+                  @if ($setting->description)<small class="text-muted">{{ $setting->description }}</small>@endif
                 </div>
               @endforeach
             </div>
@@ -59,8 +59,8 @@
               @foreach ($notificationSettings as $setting)
                 <div class="mb-3">
                   <label class="form-label">{{ ucwords(str_replace('_', ' ', str_replace('notify_', '', $setting->setting_key))) }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                  <input type="email" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ e($setting->setting_value ?? '') }}" placeholder="{{ __('admin@example.com') }}">
-                  @if ($setting->description)<small class="text-muted">{{ e($setting->description) }}</small>@endif
+                  <input type="email" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ $setting->setting_value ?? '' }}" placeholder="{{ __('admin@example.com') }}">
+                  @if ($setting->description)<small class="text-muted">{{ $setting->description }}</small>@endif
                 </div>
               @endforeach
             </div>
@@ -94,12 +94,12 @@
                         <div class="accordion-body">
                           <div class="mb-3">
                             <label class="form-label">{{ __('Subject') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ e($setting->setting_value ?? '') }}">
+                            <input type="text" name="settings[{{ $setting->setting_key }}]" class="form-control" value="{{ $setting->setting_value ?? '' }}">
                           </div>
                           @if($bodySetting)
                           <div class="mb-3">
                             <label class="form-label">{{ __('Body') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <textarea name="settings[{{ $bodyKey }}]" class="form-control" rows="5">{{ e($bodySetting->setting_value ?? '') }}</textarea>
+                            <textarea name="settings[{{ $bodyKey }}]" class="form-control" rows="5">{{ $bodySetting->setting_value ?? '' }}</textarea>
                           </div>
                           @endif
                         </div>
@@ -128,13 +128,13 @@
           <div class="mb-3">
             <label class="form-label">{{ __('Throttle TTL (seconds)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <input type="number" name="error_alert[error_alert_throttle_ttl]" class="form-control" min="30" max="86400"
-                   value="{{ e($errorAlertSettings['error_alert_throttle_ttl'] ?? '300') }}">
+                   value="{{ $errorAlertSettings['error_alert_throttle_ttl'] ?? '300' }}">
             <small class="text-muted">{{ __('Minimum seconds between duplicate error alerts. Default: 300 (5 min).') }}</small>
           </div>
           <div class="mb-3">
             <label class="form-label">{{ __('Daily Cap') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <input type="number" name="error_alert[error_alert_daily_cap]" class="form-control" min="0" max="1000"
-                   value="{{ e($errorAlertSettings['error_alert_daily_cap'] ?? '50') }}">
+                   value="{{ $errorAlertSettings['error_alert_daily_cap'] ?? '50' }}">
             <small class="text-muted">{{ __('Maximum alert emails per day. 0 = unlimited. Default: 50.') }}</small>
           </div>
           <div class="mb-3">

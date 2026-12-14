@@ -6,7 +6,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Timeline') }}</li>
     </ol>
 </nav>
@@ -40,18 +40,18 @@
                 <tbody>
                 @foreach($events as $ev)
                     <tr>
-                        <td>{{ e($ev->label ?? '') }}</td>
+                        <td>{{ $ev->label ?? '' }}</td>
                         <td>{{ $ev->date_start ?? '' }}</td>
                         <td>{{ $ev->date_end ?? '-' }}</td>
-                        <td><span class="badge bg-light text-dark">{{ e($ev->date_type ?? '') }}</span></td>
+                        <td><span class="badge bg-light text-dark">{{ $ev->date_type ?? '' }}</span></td>
                         <td>
                             <button class="btn btn-sm btn-outline-primary edit-event-btn"
                                 data-id="{{ $ev->id }}"
-                                data-label="{{ e($ev->label ?? '') }}"
-                                data-desc="{{ e($ev->description ?? '') }}"
-                                data-start="{{ e($ev->date_start ?? '') }}"
-                                data-end="{{ e($ev->date_end ?? '') }}"
-                                data-type="{{ e($ev->date_type ?? '') }}"
+                                data-label="{{ $ev->label ?? '' }}"
+                                data-desc="{{ $ev->description ?? '' }}"
+                                data-start="{{ $ev->date_start ?? '' }}"
+                                data-end="{{ $ev->date_end ?? '' }}"
+                                data-type="{{ $ev->date_type ?? '' }}"
                                 title="{{ __('Edit') }}"><i class="fas fa-edit"></i></button>
                             <button class="btn btn-sm btn-outline-danger delete-event-btn" data-id="{{ $ev->id }}" title="{{ __('Delete') }}"><i class="fas fa-trash"></i></button>
                         </td>
@@ -183,16 +183,18 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
     // Create event - POST form submit
     document.getElementById('saveEvent')?.addEventListener('click', function() {
         var form = document.createElement('form');
         form.method = 'POST'; form.action = apiUrl; form.style.display = 'none';
         form.innerHTML = '<input name="_token" value="{{ csrf_token() }}">'
-            + '<input name="title" value="' + document.getElementById('eventLabel').value + '">'
-            + '<input name="description" value="' + document.getElementById('eventDesc').value + '">'
-            + '<input name="event_date" value="' + document.getElementById('eventStart').value + '">'
-            + '<input name="date_end" value="' + document.getElementById('eventEnd').value + '">'
-            + '<input name="event_type" value="' + document.getElementById('eventType').value + '">';
+            + '<input name="title" value="' + escHtml(document.getElementById('eventLabel').value) + '">'
+            + '<input name="description" value="' + escHtml(document.getElementById('eventDesc').value) + '">'
+            + '<input name="event_date" value="' + escHtml(document.getElementById('eventStart').value) + '">'
+            + '<input name="date_end" value="' + escHtml(document.getElementById('eventEnd').value) + '">'
+            + '<input name="event_type" value="' + escHtml(document.getElementById('eventType').value) + '">';
         document.body.appendChild(form); form.submit();
     });
 
@@ -215,12 +217,12 @@ document.addEventListener('DOMContentLoaded', function() {
         form.method = 'POST'; form.action = apiUrl; form.style.display = 'none';
         form.innerHTML = '<input name="_token" value="{{ csrf_token() }}">'
             + '<input name="form_action" value="update_event">'
-            + '<input name="event_id" value="' + document.getElementById('editEventId').value + '">'
-            + '<input name="label" value="' + document.getElementById('editEventLabel').value + '">'
-            + '<input name="description" value="' + document.getElementById('editEventDesc').value + '">'
-            + '<input name="date_start" value="' + document.getElementById('editEventStart').value + '">'
-            + '<input name="date_end" value="' + document.getElementById('editEventEnd').value + '">'
-            + '<input name="date_type" value="' + document.getElementById('editEventType').value + '">';
+            + '<input name="event_id" value="' + escHtml(document.getElementById('editEventId').value) + '">'
+            + '<input name="label" value="' + escHtml(document.getElementById('editEventLabel').value) + '">'
+            + '<input name="description" value="' + escHtml(document.getElementById('editEventDesc').value) + '">'
+            + '<input name="date_start" value="' + escHtml(document.getElementById('editEventStart').value) + '">'
+            + '<input name="date_end" value="' + escHtml(document.getElementById('editEventEnd').value) + '">'
+            + '<input name="date_type" value="' + escHtml(document.getElementById('editEventType').value) + '">';
         document.body.appendChild(form); form.submit();
     });
 

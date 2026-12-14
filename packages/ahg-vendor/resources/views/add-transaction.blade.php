@@ -38,7 +38,7 @@
     <div class="alert alert-danger">
         <ul class="mb-0">
             @foreach ($formErrors as $field => $error)
-            <li>{{ e(is_array($error) ? implode(', ', $error) : $error) }}</li>
+            <li>{{ is_array($error) ? implode(', ', $error) : $error }}</li>
             @endforeach
         </ul>
     </div>
@@ -61,7 +61,7 @@
                                     <option value="">{{ __('Select vendor...') }}</option>
                                     @foreach (($vendors ?? []) as $vendor)
                                     <option value="{{ $vendor->id }}" {{ ($form['vendor_id'] ?? '') == $vendor->id ? 'selected' : '' }}>
-                                        {{ e($vendor->name) }}
+                                        {{ $vendor->name }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -72,7 +72,7 @@
                                     <option value="">{{ __('Select service...') }}</option>
                                     @foreach (($serviceTypes ?? []) as $service)
                                     <option value="{{ $service->id }}" {{ ($form['service_type_id'] ?? '') == $service->id ? 'selected' : '' }}>
-                                        {{ e($service->name) }}
+                                        {{ $service->name }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -81,11 +81,11 @@
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <label class="form-label" for="request_date">{{ __('Request Date *') }}</label>
-                                <input type="date" name="request_date" id="request_date" class="form-control" value="{{ e($form['request_date'] ?? date('Y-m-d')) }}" required>
+                                <input type="date" name="request_date" id="request_date" class="form-control" value="{{ $form['request_date'] ?? date('Y-m-d') }}" required>
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label class="form-label" for="due_date">{{ __('Due Date') }}</label>
-                                <input type="date" name="due_date" id="due_date" class="form-control" value="{{ e($form['due_date'] ?? '') }}">
+                                <input type="date" name="due_date" id="due_date" class="form-control" value="{{ $form['due_date'] ?? '' }}">
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label class="form-label" for="priority">{{ __('Priority') }}</label>
@@ -96,7 +96,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="description">{{ __('Description') }}</label>
-                            <textarea name="description" id="description" class="form-control" rows="2">{{ e($form['description'] ?? '') }}</textarea>
+                            <textarea name="description" id="description" class="form-control" rows="2">{{ $form['description'] ?? '' }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -152,7 +152,7 @@
                         <i class="fas fa-sticky-note me-2"></i>{{ __('Notes') }}
                     </div>
                     <div class="card-body">
-                        <textarea name="notes" class="form-control" rows="3" placeholder="{{ __('Additional notes about this transaction...') }}">{{ e($form['notes'] ?? '') }}</textarea>
+                        <textarea name="notes" class="form-control" rows="3" placeholder="{{ __('Additional notes about this transaction...') }}">{{ $form['notes'] ?? '' }}</textarea>
                     </div>
                 </div>
             </div>
@@ -182,7 +182,7 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label" for="reference_number">{{ __('Reference Number') }}</label>
-                            <input type="text" name="reference_number" id="reference_number" class="form-control" value="{{ e($form['reference_number'] ?? '') }}" placeholder="{{ __('Optional external reference') }}">
+                            <input type="text" name="reference_number" id="reference_number" class="form-control" value="{{ $form['reference_number'] ?? '' }}" placeholder="{{ __('Optional external reference') }}">
                         </div>
                     </div>
                 </div>

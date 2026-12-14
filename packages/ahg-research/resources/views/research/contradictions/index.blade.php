@@ -29,7 +29,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Contradiction Engine') }}</li>
     </ol>
 </nav>
@@ -128,8 +128,8 @@
                             <div class="border rounded p-2 h-100 bg-white">
                                 <div class="text-muted small text-uppercase mb-1">{{ __('Claim A') }}</div>
                                 @if($a)
-                                    <a href="{{ route('research.claims.show', [$projectId, $a->id]) }}">{{ e(\Illuminate\Support\Str::limit($a->label ?? __('Untitled claim'), 200)) }}</a>
-                                    <div class="small text-muted mt-1">{{ __('Status') }}: {{ e(str_replace('_', ' ', (string)($a->status ?? '-'))) }}</div>
+                                    <a href="{{ route('research.claims.show', [$projectId, $a->id]) }}">{{ \Illuminate\Support\Str::limit($a->label ?? __('Untitled claim'), 200) }}</a>
+                                    <div class="small text-muted mt-1">{{ __('Status') }}: {{ str_replace('_', ' ', (string)($a->status ?? '-')) }}</div>
                                 @else
                                     <span class="text-muted small">{{ __('Claim') }} #{{ $f->claim_a_id }} <em>({{ __('not found') }})</em></span>
                                 @endif
@@ -139,8 +139,8 @@
                             <div class="border rounded p-2 h-100 bg-white">
                                 <div class="text-muted small text-uppercase mb-1">{{ __('Claim B') }}</div>
                                 @if($b)
-                                    <a href="{{ route('research.claims.show', [$projectId, $b->id]) }}">{{ e(\Illuminate\Support\Str::limit($b->label ?? __('Untitled claim'), 200)) }}</a>
-                                    <div class="small text-muted mt-1">{{ __('Status') }}: {{ e(str_replace('_', ' ', (string)($b->status ?? '-'))) }}</div>
+                                    <a href="{{ route('research.claims.show', [$projectId, $b->id]) }}">{{ \Illuminate\Support\Str::limit($b->label ?? __('Untitled claim'), 200) }}</a>
+                                    <div class="small text-muted mt-1">{{ __('Status') }}: {{ str_replace('_', ' ', (string)($b->status ?? '-')) }}</div>
                                 @elseif($f->claim_b_id !== null)
                                     <span class="text-muted small">{{ __('Claim') }} #{{ $f->claim_b_id }} <em>({{ __('not found') }})</em></span>
                                 @else

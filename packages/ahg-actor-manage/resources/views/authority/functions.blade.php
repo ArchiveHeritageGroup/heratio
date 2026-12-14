@@ -11,7 +11,7 @@
       <a href="{{ route('actor.dashboard') }}">{{ __('Authority Dashboard') }}</a>
     </li>
     <li class="breadcrumb-item">
-      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ e($actor->name ?? '') }}</a>
+      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ $actor->name ?? '' }}</a>
     </li>
     <li class="breadcrumb-item active">{{ __('Functions') }}</li>
   </ol>
@@ -46,23 +46,23 @@
               <td>
                 @if ($link->function_slug)
                   <a href="{{ url('/' . $link->function_slug) }}">
-                    {{ e($link->function_title ?? 'Function #' . $link->function_id) }}
+                    {{ $link->function_title ?? 'Function #' . $link->function_id }}
                   </a>
                 @else
-                  {{ e($link->function_title ?? 'Function #' . $link->function_id) }}
+                  {{ $link->function_title ?? 'Function #' . $link->function_id }}
                 @endif
               </td>
               <td>
                 <span class="badge bg-info">
-                  {{ e($relationTypes[$link->relation_type] ?? $link->relation_type) }}
+                  {{ $relationTypes[$link->relation_type] ?? $link->relation_type }}
                 </span>
               </td>
               <td>
-                {{ e($link->date_from ?? '') }}
+                {{ $link->date_from ?? '' }}
                 @if ($link->date_from || $link->date_to) - @endif
-                {{ e($link->date_to ?? '') }}
+                {{ $link->date_to ?? '' }}
               </td>
-              <td><small>{{ e($link->notes ?? '') }}</small></td>
+              <td><small>{{ $link->notes ?? '' }}</small></td>
               <td>
                 <button class="btn btn-sm btn-outline-danger btn-delete-func" data-id="{{ $link->id }}">
                   <i class="fas fa-trash"></i>
@@ -93,7 +93,7 @@
           <label class="form-label">{{ __('Relation type') }}</label>
           <select id="func-rel-type" class="form-select">
             @foreach ($relationTypes as $key => $label)
-              <option value="{{ $key }}">{{ e($label) }}</option>
+              <option value="{{ $key }}">{{ $label }}</option>
             @endforeach
           </select>
         </div>

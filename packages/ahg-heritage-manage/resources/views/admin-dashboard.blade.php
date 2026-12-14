@@ -174,7 +174,7 @@
               @if(!empty($trustDistribution) && count($trustDistribution) > 0)
                 @foreach($trustDistribution as $trust)
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span>{{ e($trust->name ?? 'Unknown') }}</span>
+                  <span>{{ $trust->name ?? 'Unknown' }}</span>
                   <span class="badge bg-secondary">{{ $trust->count ?? 0 }}</span>
                 </div>
                 @endforeach

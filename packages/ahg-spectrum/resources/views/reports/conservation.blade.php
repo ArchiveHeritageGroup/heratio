@@ -6,7 +6,7 @@
 @section('content')
 <div class="alert alert-info">{{ __(':count conservation treatments found', ['count' => count($items)]) }}</div>
 <div class="table-responsive"><table class="table table-striped table-hover"><thead class="table-dark"><tr><th>{{ __('Object') }}</th><th>{{ __('Date') }}</th><th>{{ __('Treatment') }}</th><th>{{ __('Conservator') }}</th><th>{{ __('Status') }}</th></tr></thead><tbody>
-@forelse($items as $c)<tr><td><strong>{{ e($c->object_title ?? '-') }}</strong></td><td>{{ $c->treatment_date ? date('d M Y', strtotime($c->treatment_date)) : '-' }}</td><td>{{ e($c->treatment ?? '-') }}</td><td>{{ e($c->conservator ?? '-') }}</td><td><span class="badge bg-{{ ($c->status ?? '') === 'complete' ? 'success' : 'warning' }}">{{ ucfirst($c->status ?? '-') }}</span></td></tr>
+@forelse($items as $c)<tr><td><strong>{{ $c->object_title ?? '-' }}</strong></td><td>{{ $c->treatment_date ? date('d M Y', strtotime($c->treatment_date)) : '-' }}</td><td>{{ $c->treatment ?? '-' }}</td><td>{{ $c->conservator ?? '-' }}</td><td><span class="badge bg-{{ ($c->status ?? '') === 'complete' ? 'success' : 'warning' }}">{{ ucfirst($c->status ?? '-') }}</span></td></tr>
 @empty<tr><td colspan="5" class="text-muted text-center py-4">{{ __('No conservation treatments found.') }}</td></tr>@endforelse
 </tbody></table></div>
 @endsection

@@ -267,7 +267,7 @@
       @endif
     </div>
     <div class="list-group list-group-flush">
-      @if(\Illuminate\Support\Facades\Route::has('io.rights.manage'))
+      @if(\AhgCore\Services\AclService::check($item, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.manage'))
         <a href="{{ route('io.rights.manage', $item->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-copyright me-1"></i> {{ ($hasExtRights || $activeEmbargo) ? __('Edit rights') : __('Add rights') }}
         </a>
@@ -1045,7 +1045,9 @@
       {{-- Action links --}}
       @auth
         <div class="mt-3 d-flex flex-wrap gap-2">
+          @if(\AhgCore\Services\AclService::check($item, 'update'))
           <a href="{{ route('io.rights.manage', $item->slug) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-copyright me-1"></i>{{ ($premisRights->isNotEmpty() || $extRights || $embargo) ? __('Edit rights') : __('Add rights') }}</a>
+          @endif
           <a href="{{ route('io.rights.export', $item->slug) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-download me-1"></i>{{ __('Export (JSON-LD)') }}</a>
         </div>
       @endauth

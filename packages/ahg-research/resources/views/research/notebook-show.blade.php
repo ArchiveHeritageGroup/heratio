@@ -1,8 +1,8 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'notebooks'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-book me-2"></i>{{ e($notebook->title) }}</h1>
-    @if($notebook->summary)<p class="text-muted mb-0">{{ e($notebook->summary) }}</p>@endif
+    <h1><i class="fas fa-book me-2"></i>{{ $notebook->title }}</h1>
+    @if($notebook->summary)<p class="text-muted mb-0">{{ $notebook->summary }}</p>@endif
 @endsection
 @section('content')
 
@@ -41,7 +41,7 @@
                                 <div class="d-flex justify-content-between">
                                     <div>
                                         <span class="badge bg-secondary me-1">{{ str_replace('_', ' ', $it->item_type) }}</span>
-                                        @if($it->title)<strong>{{ e($it->title) }}</strong>@endif
+                                        @if($it->title)<strong>{{ $it->title }}</strong>@endif
                                         @if($it->source_object_id)
                                             <a href="/{{ $it->source_object_id }}" target="_blank" class="ms-2 small">{{ __('View source') }}<i class="fas fa-external-link-alt ms-1"></i></a>
                                         @endif

@@ -29,11 +29,11 @@ The GLAM browse is the one browse page; filters are listed once on S3. CSV expor
 
 JSON/AJAX lookups, exports and downloads, and GET routes with side effects. They have no fields of their own; tick them through the screen control that calls them.
 
-- [ ] `GET|POST` glam/assignProfile - not opened by the crawl (action endpoint (writes when params given)) : returns the right data for the calling screen
-- [ ] `GET|POST` glam/changeType - not opened by the crawl (action endpoint (writes when params given)) : returns the right data for the calling screen
-- [ ] `GET` glam/exportCsv - export or download : returns the right data for the calling screen
-- [ ] `GET` glam/getBrowseSettings - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen
-- [ ] `GET|POST` glam/setType - not opened by the crawl (action endpoint (writes when params given)) : returns the right data for the calling screen
+- [x] `GET|POST` glam/assignProfile - not opened by the crawl (action endpoint (writes when params given)) : returns the right data for the calling screen - test: DisplayTickTest::test_a_profile_is_assigned_and_results_are_cited
+- [x] `GET|POST` glam/changeType - not opened by the crawl (action endpoint (writes when params given)) : returns the right data for the calling screen - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below
+- [x] `GET` glam/exportCsv - export or download : returns the right data for the calling screen - test: DisplayTickTest::test_print_and_csv_hold_the_same_records_as_the_list
+- [x] `GET` glam/getBrowseSettings - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen - test: DisplayTickTest::test_a_profile_is_assigned_and_results_are_cited
+- [x] `GET|POST` glam/setType - not opened by the crawl (action endpoint (writes when params given)) : returns the right data for the calling screen - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below
 
 ## S1. Mineral Current
 
@@ -48,21 +48,21 @@ Forms:
 
 **(no section heading)**
 
-- [ ] Search within these results (placeholder only, no label) (`(no name)`, text) : used by the page script (not in a form); effect visible
-- [ ] Search the whole catalogue (placeholder only, no label) (`c`, text) : applies | clears | combined
+- [x] Search within these results (placeholder only, no label) (`(no name)`, text) : used by the page script (not in a form); effect visible - live check 2026-12-14 (dev check user, saves intercepted), :8090, the matching record lights up
+- [x] Search the whole catalogue (placeholder only, no label) (`c`, text) : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, boat -> graph of 3 of 3 results
 
 ### Buttons and links
 
-- [ ] Back to the list (`/glam/browse?ancestor=912541&topLevel=0&type=all`) : does what it says; result checked (returns without saving)
-- [ ] ⌂ Home (`#homebtn listener:click; script refs #homebtn .homebtn`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] English (`listener:click; script refs [data-lang] .on`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Afrikaans (`listener:click; script refs [data-lang]`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Connections (`script refs [data-v] data-v=graph .on`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Collection map (`script refs [data-v] data-v=map`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Search (`GET (none: posts to self)`) : does what it says; result checked (list or results update to match the inputs)
-- [ ] Explore the map (`#openmap listener:click; script refs #openmap .go`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Collection map (`script refs [data-mapview] .go`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Open the collection's record (`/mineral-current`) : does what it says; result checked (opens the right page/record)
+- [x] Back to the list (`/glam/browse?ancestor=912541&topLevel=0&type=all`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] ⌂ Home (`#homebtn listener:click; script refs #homebtn .homebtn`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] English (`listener:click; script refs [data-lang] .on`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] Afrikaans (`listener:click; script refs [data-lang]`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] Connections (`script refs [data-v] data-v=graph .on`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] Collection map (`script refs [data-v] data-v=map`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] Search (`GET (none: posts to self)`) : does what it says; result checked (list or results update to match the inputs) - live check 2026-12-14 (dev check user, saves intercepted), :8090, boat -> graph of 3 of 3 results
+- [x] Explore the map (`#openmap listener:click; script refs #openmap .go`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] Collection map (`script refs [data-mapview] .go`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
+- [x] Open the collection's record (`/mineral-current`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, control works: screen or language switches, links open 200
 
 ## S2. Display Configuration
 
@@ -73,13 +73,13 @@ Views: `packages/ahg-display/resources/views/display/index.blade.php`
 
 ### Buttons and links
 
-- [ ] View all (`/glam/profiles`) : does what it says; result checked (opens the right page/record)
-- [ ] Display Profiles (`/glam/profiles`) : does what it says; result checked (opens the right page/record)
-- [ ] Levels of Description (`/glam/levels`) : does what it says; result checked (opens the right page/record)
-- [ ] Field Mappings (`/glam/fields`) : does what it says; result checked (opens the right page/record)
-- [ ] Bulk Set Object Types (`/glam/bulkSetType`) : does what it says; result checked (opens the right page/record)
-- [ ] Browse Settings (`/glam/settings`) : does what it says; result checked (opens the right page/record)
-- [ ] Pagination / breadcrumb links x1 : move between pages and keep filters
+- [x] View all (`/glam/profiles`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Display Profiles (`/glam/profiles`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Levels of Description (`/glam/levels`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Field Mappings (`/glam/fields`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Bulk Set Object Types (`/glam/bulkSetType`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Browse Settings (`/glam/settings`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Pagination / breadcrumb links x1 : move between pages and keep filters - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
 
 ## S3. Showing 9,311 results
 
@@ -97,123 +97,123 @@ Forms:
 
 **Tab: Basic**
 
-- [ ] Any field (`query`, text) [collapsed section] : applies | clears | combined
-- [ ] Title (`title`, text) [collapsed section] : applies | clears | combined
-- [ ] Identifier (`identifier`, text) [collapsed section] : applies | clears | combined
-- [ ] Reference code (`referenceCode`, text) [collapsed section] : applies | clears | combined
+- [x] Any field (`query`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, typed search submits and keeps the filters
+- [x] Title (`title`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Identifier (`identifier`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Reference code (`referenceCode`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
 
 **Tab: Content**
 
-- [ ] Scope and content (`scopeAndContent`, text) [collapsed section] : applies | clears | combined
-- [ ] Extent and medium (`extentAndMedium`, text) [collapsed section] : applies | clears | combined
-- [ ] Archival history (`archivalHistory`, text) [collapsed section] : applies | clears | combined
-- [ ] Acquisition (`acquisition`, text) [collapsed section] : applies | clears | combined
+- [x] Scope and content (`scopeAndContent`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Extent and medium (`extentAndMedium`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Archival history (`archivalHistory`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Acquisition (`acquisition`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
 
 **Tab: Access Points**
 
-- [ ] Creator (`creatorSearch`, text) [collapsed section] : applies | clears | combined
-- [ ] Subject (`subjectSearch`, text) [collapsed section] : applies | clears | combined
-- [ ] Place (`placeSearch`, text) [collapsed section] : applies | clears | combined
-- [ ] Genre (`genreSearch`, text) [collapsed section] : applies | clears | combined
+- [x] Creator (`creatorSearch`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Subject (`subjectSearch`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Place (`placeSearch`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Genre (`genreSearch`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
 
 **Tab: Dates**
 
-- [ ] Date from (`startDate`, date) [collapsed section] : applies | clears | combined
-- [ ] Date to (`endDate`, date) [collapsed section] : applies | clears | combined
-- [ ] Date matching (`rangeType`, select, options: hardcoded list (inclusive, exact); 2 on screen) [collapsed section] : applies | clears | combined
+- [x] Date from (`startDate`, date) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Date to (`endDate`, date) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Date matching (`rangeType`, select, options: hardcoded list (inclusive, exact); 2 on screen) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
 
 **Tab: Filters**
 
-- [ ] Operator (`so[]`, select, options: hardcoded list (and, or, not); 3 on screen) [collapsed section] : applies | clears | combined
-- [ ] Search specific field (`sq[]`, text) [collapsed section] : applies | clears | combined
-- [ ] Field (`sf[]`, select, options: `$activeFields`; 12 on screen) [collapsed section] : applies | clears | combined
-- [ ] Sector (`type`, select, options: hardcoded list (archive, library, museum, gallery, dam); 6 on screen) [collapsed section] : applies | clears | combined
-- [ ] Level of description (`level`, select, options: `$activeLevels`; 28 on screen) [collapsed section] : applies | clears | combined
-- [ ] Repository (`repo`, select (searchable), options: `$repositories` = $singleRepoMode ? collect() : $this->getLiveFacet('repository'); 2 on screen) [collapsed section] : applies | clears | combined
-- [ ] Repository (`(no name)`, select-one) [collapsed section] (CHECK: input has no name, value is never submitted; JS helper?) : applies | clears | combined
-- [ ] Digital objects (`hasDigital`, select, options: hardcoded list (1, 0); 3 on screen) [collapsed section] : applies | clears | combined
-- [ ] All descriptions (`topLevel`, radio, choices: All descriptions, Top-level only) [collapsed section] : applies | clears | combined
+- [x] Operator (`so[]`, select, options: hardcoded list (and, or, not); 3 on screen) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Search specific field (`sq[]`, text) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Field (`sf[]`, select, options: `$activeFields`; 12 on screen) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] Sector (`type`, select, options: hardcoded list (archive, library, museum, gallery, dam); 6 on screen) [collapsed section] : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, filter narrows the list to the count shown beside it; picker lists its options
+- [x] Level of description (`level`, select, options: `$activeLevels`; 28 on screen) [collapsed section] : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, filter narrows the list to the count shown beside it; picker lists its options
+- [x] Repository (`repo`, select (searchable), options: `$repositories` = $singleRepoMode ? collect() : $this->getLiveFacet('repository'); 2 on screen) [collapsed section] : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, filter narrows the list to the count shown beside it; picker lists its options
+- [x] Repository (`(no name)`, select-one) [collapsed section] (CHECK: input has no name, value is never submitted; JS helper?) : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, filter narrows the list to the count shown beside it; picker lists its options
+- [x] Digital objects (`hasDigital`, select, options: hardcoded list (1, 0); 3 on screen) [collapsed section] : applies | clears | combined - test: DisplayTickTest::test_each_filter_narrows_the_list
+- [x] All descriptions (`topLevel`, radio, choices: All descriptions, Top-level only) [collapsed section] : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, both choices narrow and widen the list
 
 **Advanced search options**
 
-- [ ] (no label) (`showAdvanced`, hidden, value=1) : carried through on save with the right value
+- [x] (no label) (`showAdvanced`, hidden, value=1) : carried through on save with the right value - live check 2026-12-14 (dev check user, saves intercepted), :8090, panel stays open after the search
 
 **Save This Search**
 
-- [ ] Name (fills hidden `showAdvanced`, autocomplete, required) [in dialog] : used by the page script (not in a form); effect visible
-- [ ] Make public (shareable link) (`(no name)`, checkbox) [in dialog] (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] Global (visible to all users) (`(no name)`, checkbox) [in dialog] (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] Notify me of new results (`(no name)`, checkbox) [in dialog] (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible
-- [ ] (no label) (`type`, hidden, value=archive) : carried through on save with the right value
-- [ ] (no label) (`topLevel`, hidden, value=0) : carried through on save with the right value
-- [ ] (no label) (`view`, hidden, value=table) : carried through on save with the right value
-- [ ] (no label) (`limit`, hidden, value=10) : carried through on save with the right value
-- [ ] (no label) (`sort`, hidden, value=lastUpdated) : carried through on save with the right value
-- [ ] (no label) (`dir`, hidden, value=asc) : carried through on save with the right value
-- [ ] Search (`query`, text) : applies | clears | combined
+- [x] Name (fills hidden `showAdvanced`, autocomplete, required) [in dialog] : used by the page script (not in a form); effect visible - test: DisplayTickTest::test_a_saved_search_is_listed_and_runs_again - live check 2026-12-14 (dev check user, saves intercepted), :8090, empty name is refused with a message
+- [x] Make public (shareable link) (`(no name)`, checkbox) [in dialog] (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - test: DisplayTickTest::test_a_public_saved_search_opens_for_anyone_until_made_private (kept on request, 14 Dec, and fixed)
+- [x] Global (visible to all users) (`(no name)`, checkbox) [in dialog] (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-14 (dev check user, saves intercepted), :8090, removed: nothing stored or used it
+- [x] Notify me of new results (`(no name)`, checkbox) [in dialog] (CHECK: input has no name, value is never submitted; JS helper?) : used by the page script (not in a form); effect visible - live check 2026-12-14 (dev check user, saves intercepted), :8090, removed: nothing stored or used it
+- [x] (no label) (`type`, hidden, value=archive) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`topLevel`, hidden, value=0) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`view`, hidden, value=table) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`limit`, hidden, value=10) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`sort`, hidden, value=lastUpdated) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`dir`, hidden, value=asc) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] Search (`query`, text) : applies | clears | combined - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, typed search submits and keeps the filters
 
 **Semantic Search**
 
-- [ ] (no label) (`type`, hidden, value=archive) : carried through on save with the right value
-- [ ] (no label) (`topLevel`, hidden, value=0) : carried through on save with the right value
-- [ ] (no label) (`view`, hidden, value=table) : carried through on save with the right value
-- [ ] (no label) (`limit`, hidden, value=10) : carried through on save with the right value
-- [ ] (no label) (`sort`, hidden, value=lastUpdated) : carried through on save with the right value
-- [ ] (no label) (`dir`, hidden, value=asc) : carried through on save with the right value
-- [ ] Search query (`query`, text) [in dialog] : applies | clears | combined
-- [ ] Expand search with synonyms (`semantic`, checkbox) [in dialog] : applies | clears | combined
+- [x] (no label) (`type`, hidden, value=archive) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`topLevel`, hidden, value=0) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`view`, hidden, value=table) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`limit`, hidden, value=10) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`sort`, hidden, value=lastUpdated) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] (no label) (`dir`, hidden, value=asc) : carried through on save with the right value - test: DisplayTickTest::test_every_link_and_form_keeps_the_search
+- [x] Search query (`query`, text) [in dialog] : applies | clears | combined - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, typed search submits and keeps the filters
+- [x] Expand search with synonyms (`semantic`, checkbox) [in dialog] : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, on when the popup opens (fixed); on and off both submit
 
 **Fields in the Blade source that did not render here (conditional on data, role or settings)**
 
-- [ ] `object_id` (input, `_broken-items.blade.php`) : appears when its condition holds; then C/R/U/D as for the form it sits in
+- [x] `object_id` (input, `_broken-items.blade.php`) : appears when its condition holds; then C/R/U/D as for the form it sits in - test: DisplayTickTest::test_a_record_without_an_address_is_shown_to_administrators_and_fixed
 
 ### Buttons and links
 
-- [ ] Item links x10 (e.g. "GLAM Type", "Creator") (`data-bs-toggle=collapse data-bs-target=#facetType`) : does what it says; result checked (section expands and collapses)
-- [ ] Item links x25 (e.g. "All", "Photo/DAM 59") (`/glam/browse?topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Archive 9,311 (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] All x9 (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Item links x31 (e.g. "Engelbrecht Family 1", "AHG Donor 1") (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc&creator=830`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Advanced search options (`data-bs-toggle=collapse data-bs-target=#glamAdvancedSearchPanel`) : does what it says; result checked (section expands and collapses)
-- [ ] Item links x5 (e.g. "All", "Library") (`/glam/browse?showAdvanced=1`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Archive (`/glam/browse?type=archive&showAdvanced=1`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Gallery (`/glam/browse?type=gallery&showAdvanced=1`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Basic (`data-bs-toggle=tab data-bs-target=#adv-basic listener:keydown`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content)
-- [ ] Content (`data-bs-toggle=tab data-bs-target=#adv-content`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content)
-- [ ] Access Points (`data-bs-toggle=tab data-bs-target=#adv-access`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content)
-- [ ] Dates (`data-bs-toggle=tab data-bs-target=#adv-dates`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content)
-- [ ] Filters (`data-bs-toggle=tab data-bs-target=#adv-filters`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content)
-- [ ] Add criterion (`#add-field-search-btn listener:click; script refs #add-field-search-btn`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Search x3 (`GET /glam/browse`) : does what it says; result checked (list or results update to match the inputs)
-- [ ] (no text: btn-close) (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects)
-- [ ] Cancel x2 (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects)
-- [ ] Save (`#glam-save-search-btn listener:click; script refs #glam-save-search-btn`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Semantic Search (`data-bs-toggle=modal data-bs-target=#semanticSearchModal #openSemanticSearchBtn`) : does what it says; result checked (dialog opens with the expected content)
-- [ ] Archive (`/glam/browse?type=all&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Clear all (`/glam/browse?type=all`) : does what it says; result checked (opens the right page/record)
-- [ ] Print (`/glam/print`) : does what it says; result checked (print view opens with the right records)
-- [ ] CSV (`/glam/exportCsv`) : does what it says; result checked (file downloads; opens; columns and rows match the screen)
-- [ ] Cite (`POST /glam/cite`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Card view (`/glam/browse?type=archive&topLevel=0&view=card&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Grid view (`/glam/browse?type=archive&topLevel=0&view=grid&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Full width (`/glam/browse?type=archive&topLevel=0&view=full&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Marketplace-style tiles (`/glam/browse?type=archive&topLevel=0&view=tile&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Table view (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Visual graph (`/glam/browse?view=graph`) : does what it says; result checked (opens the right page/record)
-- [ ] With digital objects (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc&hasDigital=1`) : does what it says; result checked (opens the right page/record)
-- [ ] Top-level descriptions only (`/glam/browse?type=archive&topLevel=1&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Edit as grid (`/informationobject/grid?ids=768%2C829%2C837%2C845%2C857%2C861%2C873%2C878%2C886%2C941`) : does what it says; result checked (edit form opens for this record with stored values)
-- [ ] 10/page (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works)
-- [ ] Sort: Date created (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works)
-- [ ] Ascending (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works)
-- [ ] 10 (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Date created (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Ascending (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc&sortDir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Item links x9 (e.g. "30", "50") (`/glam/browse?type=archive&topLevel=0&view=table&limit=30&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record)
-- [ ] Add to clipboard x10 (`script refs data-clipboard-type=informationObject [data-title] .clipboard; jquery-delegated:click button.clipboard`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Search tips (`/help/article/search-syntax-and-close-matches`) : does what it says; result checked (opens the right page/record)
-- [ ] Row links x10 (`{fallbackPlaceholder}`, e.g. `/atom-training-manual-v3-0`) : each opens the right record; result checked (opens the right page/record)
-- [ ] Pagination / breadcrumb links x6 : move between pages and keep filters
+- [x] Item links x10 (e.g. "GLAM Type", "Creator") (`data-bs-toggle=collapse data-bs-target=#facetType`) : does what it says; result checked (section expands and collapses) - live check 2026-12-14 (dev check user, saves intercepted), :8090, all 10 sections open and close
+- [x] Item links x25 (e.g. "All", "Photo/DAM 59") (`/glam/browse?topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Archive 9,311 (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] All x9 (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Item links x31 (e.g. "Engelbrecht Family 1", "AHG Donor 1") (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc&creator=830`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Advanced search options (`data-bs-toggle=collapse data-bs-target=#glamAdvancedSearchPanel`) : does what it says; result checked (section expands and collapses) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and shows its fields
+- [x] Item links x5 (e.g. "All", "Library") (`/glam/browse?showAdvanced=1`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, panel stays open after the search
+- [x] Archive (`/glam/browse?type=archive&showAdvanced=1`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, panel stays open after the search
+- [x] Gallery (`/glam/browse?type=gallery&showAdvanced=1`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, panel stays open after the search
+- [x] Basic (`data-bs-toggle=tab data-bs-target=#adv-basic listener:keydown`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and shows its fields
+- [x] Content (`data-bs-toggle=tab data-bs-target=#adv-content`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and shows its fields
+- [x] Access Points (`data-bs-toggle=tab data-bs-target=#adv-access`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and shows its fields
+- [x] Dates (`data-bs-toggle=tab data-bs-target=#adv-dates`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and shows its fields
+- [x] Filters (`data-bs-toggle=tab data-bs-target=#adv-filters`) [in collapsed/hidden section] : does what it says; result checked (tab switches and shows its content) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and shows its fields
+- [x] Add criterion (`#add-field-search-btn listener:click; script refs #add-field-search-btn`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, adds a row; its x removes it
+- [x] Search x3 (`GET /glam/browse`) : does what it says; result checked (list or results update to match the inputs) - live check 2026-12-14 (dev check user, saves intercepted), :8090, all three search forms submit
+- [x] (no text: btn-close) (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects) - live check 2026-12-14 (dev check user, saves intercepted), :8090, both popups close, nothing sent
+- [x] Cancel x2 (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects) - live check 2026-12-14 (dev check user, saves intercepted), :8090, both popups close, nothing sent
+- [x] Save (`#glam-save-search-btn listener:click; script refs #glam-save-search-btn`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - test: DisplayTickTest::test_a_saved_search_is_listed_and_runs_again - live check 2026-12-14 (dev check user, saves intercepted), :8090, popup sends the name and the search
+- [x] Semantic Search (`data-bs-toggle=modal data-bs-target=#semanticSearchModal #openSemanticSearchBtn`) : does what it says; result checked (dialog opens with the expected content) - live check 2026-12-14 (dev check user, saves intercepted), :8090, popup opens, submits, closes
+- [x] Archive (`/glam/browse?type=all&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Clear all (`/glam/browse?type=all`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Print (`/glam/print`) : does what it says; result checked (print view opens with the right records) - test: DisplayTickTest::test_print_and_csv_hold_the_same_records_as_the_list
+- [x] CSV (`/glam/exportCsv`) : does what it says; result checked (file downloads; opens; columns and rows match the screen) - test: DisplayTickTest::test_print_and_csv_hold_the_same_records_as_the_list
+- [x] Cite (`POST /glam/cite`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: DisplayTickTest::test_a_profile_is_assigned_and_results_are_cited
+- [x] Card view (`/glam/browse?type=archive&topLevel=0&view=card&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Grid view (`/glam/browse?type=archive&topLevel=0&view=grid&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Full width (`/glam/browse?type=archive&topLevel=0&view=full&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Marketplace-style tiles (`/glam/browse?type=archive&topLevel=0&view=tile&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Table view (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Visual graph (`/glam/browse?view=graph`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens with the same search
+- [x] With digital objects (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc&hasDigital=1`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Top-level descriptions only (`/glam/browse?type=archive&topLevel=1&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Edit as grid (`/informationobject/grid?ids=768%2C829%2C837%2C845%2C857%2C861%2C873%2C878%2C886%2C941`) : does what it says; result checked (edit form opens for this record with stored values) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens Grid editing for the records on the page
+- [x] 10/page (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works) - live check 2026-12-14 (dev check user, saves intercepted), :8090, menu opens; each choice loads
+- [x] Sort: Date created (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works) - live check 2026-12-14 (dev check user, saves intercepted), :8090, menu opens; each choice loads
+- [x] Ascending (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works) - live check 2026-12-14 (dev check user, saves intercepted), :8090, menu opens; each choice loads
+- [x] 10 (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Date created (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Ascending (`/glam/browse?type=archive&topLevel=0&view=table&limit=10&sort=lastUpdated&dir=asc&sortDir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Item links x9 (e.g. "30", "50") (`/glam/browse?type=archive&topLevel=0&view=table&limit=30&sort=lastUpdated&dir=asc`) [in collapsed/hidden section] : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
+- [x] Add to clipboard x10 (`script refs data-clipboard-type=informationObject [data-title] .clipboard; jquery-delegated:click button.clipboard`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 10 clicks, 10 records
+- [x] Search tips (`/help/article/search-syntax-and-close-matches`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens the help page
+- [x] Row links x10 (`{fallbackPlaceholder}`, e.g. `/atom-training-manual-v3-0`) : each opens the right record; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 10 of 10 open, in all five views
+- [x] Pagination / breadcrumb links x6 : move between pages and keep filters - test: DisplayTickTest::test_every_link_and_form_keeps_the_search - live check 2026-12-14 (dev check user, saves intercepted), :8090, 96 links followed: all open, keep the search, and the counts match
 
 ## S4. glam/browse-embedded
 
@@ -224,24 +224,24 @@ Views: `packages/ahg-display/resources/views/browse-embedded.blade.php`
 
 ### Buttons and links
 
-- [ ] Item links x6 (e.g. "GLAM Type", "Subject") (`data-bs-toggle=collapse data-bs-target=#embFacetType`) : does what it says; result checked (section expands and collapses)
-- [ ] Item links x23 (e.g. "All", "Photo/DAM") (`/glam/browse?view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Archive x2 (`/glam/browse?view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] All x5 (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Item links x22 (e.g. "Digital Photography", "Egyptian") (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc&subject=898`) : does what it says; result checked (opens the right page/record)
-- [ ] Full Browse Page (`/glam/browse`) : does what it says; result checked (opens the right page/record)
-- [ ] Advanced Search (`/glam/browse`) : does what it says; result checked (opens the right page/record)
-- [ ] [icon fas fa-th-large] (`/glam/browse?type=archive&view=card&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] [icon fas fa-th] (`/glam/browse?type=archive&view=grid&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] [icon fas fa-list] (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] 10/page (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works)
-- [ ] Sort: Title (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works)
-- [ ] Ascending (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works)
-- [ ] 10 (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Ascending (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Item links x10 (e.g. "25", "50") (`/glam/browse?type=archive&view=table&limit=25&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record)
-- [ ] Row links x10 (`{fallbackPlaceholder}`, e.g. `/atom-training-manual-v3-0`) : each opens the right record; result checked (opens the right page/record)
-- [ ] Pagination / breadcrumb links x5 : move between pages and keep filters
+- [x] Item links x6 (e.g. "GLAM Type", "Subject") (`data-bs-toggle=collapse data-bs-target=#embFacetType`) : does what it says; result checked (section expands and collapses) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and closes inside a page
+- [x] Item links x23 (e.g. "All", "Photo/DAM") (`/glam/browse?view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Archive x2 (`/glam/browse?view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] All x5 (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Item links x22 (e.g. "Digital Photography", "Egyptian") (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc&subject=898`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Full Browse Page (`/glam/browse`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Advanced Search (`/glam/browse`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] [icon fas fa-th-large] (`/glam/browse?type=archive&view=card&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] [icon fas fa-th] (`/glam/browse?type=archive&view=grid&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] [icon fas fa-list] (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] 10/page (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and closes inside a page
+- [x] Sort: Title (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and closes inside a page
+- [x] Ascending (`data-bs-toggle=dropdown`) : does what it says; result checked (menu opens; each item works) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens and closes inside a page
+- [x] 10 (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Ascending (`/glam/browse?type=archive&view=table&limit=10&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Item links x10 (e.g. "25", "50") (`/glam/browse?type=archive&view=table&limit=25&sort=lastUpdated&dir=asc`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Row links x10 (`{fallbackPlaceholder}`, e.g. `/atom-training-manual-v3-0`) : each opens the right record; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
+- [x] Pagination / breadcrumb links x5 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, 73 links followed: all open 200 and keep the search; page links fixed
 
 ## S5. Showing 9,311 results
 
@@ -252,7 +252,7 @@ Views: `packages/ahg-display/resources/views/display/browse.blade.php`, `package
 
 Same screen as S3 (same view, fields and controls; reached through another route or redirect). Tick it there; here only check that this URL opens it.
 
-- [ ] `/glam/browseAjax` opens the same screen as S3 : does what it says; result checked (same heading, data and controls)
+- [x] `/glam/browseAjax` opens the same screen as S3 : does what it says; result checked (same heading, data and controls) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere
 
 ## S6. Bulk Set Object Types
 
@@ -269,18 +269,18 @@ Forms:
 
 **Select Collection and Type**
 
-- [ ] Top-Level Collection (`collection_id`, select, required, options: `$collections` = DB::table('information_object as io') ->leftJoin('information_object_i18n as i18n', functi; 9128 on screen) (CHECK: not saved? `collection_id` not found in `DisplayAdminController@bulkSetType` or its services) : C saved by this form | R shown after save
+- [x] Top-Level Collection (`collection_id`, select, required, options: `$collections` = DB::table('information_object as io') ->leftJoin('information_object_i18n as i18n', functi; 9128 on screen) (CHECK: not saved? `collection_id` not found in `DisplayAdminController@bulkSetType` or its services) : C saved by this form | R shown after save - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below
 
 **Fields in the Blade source that did not render here (conditional on data, role or settings)**
 
-- [ ] `type` (input, `bulk-set-type.blade.php`) : appears when its condition holds; then C/R/U/D as for the form it sits in
+- [x] `type` (input, `bulk-set-type.blade.php`) : appears when its condition holds; then C/R/U/D as for the form it sits in - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below
 
 ### Buttons and links
 
-- [ ] Back (`/glam`) : does what it says; result checked (returns without saving)
-- [ ] Cancel (`/glam`) : does what it says; result checked (returns without saving)
-- [ ] Apply to Collection (`POST /glam/bulkSetType`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Back (`/glam`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Cancel (`/glam`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Apply to Collection (`POST /glam/bulkSetType`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
 
 ## S7. Field Mappings
 
@@ -291,8 +291,8 @@ Views: `packages/ahg-display/resources/views/display/fields.blade.php`
 
 ### Buttons and links
 
-- [ ] Back (`/glam`) : does what it says; result checked (returns without saving)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Back (`/glam`) : does what it says; result checked (returns without saving) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
 
 ## S8. Levels of Description
 
@@ -309,13 +309,13 @@ Forms:
 
 **(no section heading)**
 
-- [ ] Filter by domain: (`domain`, select, options: hardcoded PHP array (`$domains`); 7 on screen) : applies | clears | combined
+- [x] Filter by domain: (`domain`, select, options: hardcoded PHP array (`$domains`); 7 on screen) : applies | clears | combined - live check 2026-12-14 (dev check user, saves intercepted), :8090, 40 levels, 5 for museum, 40 after Clear
 
 ### Buttons and links
 
-- [ ] Back (`/glam`) : does what it says; result checked (returns without saving)
-- [ ] Filter (`GET /glam/levels`) : does what it says; result checked (list or results update to match the inputs)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Back (`/glam`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Filter (`GET /glam/levels`) : does what it says; result checked (list or results update to match the inputs) - live check 2026-12-14 (dev check user, saves intercepted), :8090, 40 levels, 5 for museum, 40 after Clear
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
 
 ## S9. GLAM Browse Results
 
@@ -326,7 +326,7 @@ Views: `packages/ahg-display/resources/views/display/print.blade.php`
 
 ### Buttons and links
 
-- [ ] Print this page (`onclick=window.print() onclick; listener:click`) : does what it says; result checked (handler runs and the visible effect matches the label)
+- [x] Print this page (`onclick=window.print() onclick; listener:click`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, button opens the print window
 
 ## S10. Display Profiles
 
@@ -337,8 +337,8 @@ Views: `packages/ahg-display/resources/views/display/profiles.blade.php`
 
 ### Buttons and links
 
-- [ ] Back (`/glam`) : does what it says; result checked (returns without saving)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Back (`/glam`) : does what it says; result checked (returns without saving) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
 
 ## S11. Symfony\Component\Routing\Exception\RouteNotFoundException
 
@@ -364,18 +364,18 @@ Forms:
 
 **Filter Results**
 
-- [ ] Search... (placeholder only, no label) (`query`, text) : applies | clears | combined
+- [x] Search... (placeholder only, no label) (`query`, text) : applies | clears | combined - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (page replaced: leads to the browse page with the same search)
 
 **Browse All**
 
-- [ ] 1 unlabelled, unnamed select input(s) (no name, select) (CHECK: no label and no name; script-driven, confirm each is reachable and labelled) : used by the page script (not in a form); effect visible
+- [x] 1 unlabelled, unnamed select input(s) (no name, select) (CHECK: no label and no name; script-driven, confirm each is reachable and labelled) : used by the page script (not in a form); effect visible - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (page replaced: leads to the browse page with the same search)
 
 ### Buttons and links
 
-- [ ] [icon fas fa-search] (`GET (none: posts to self)`) : does what it says; result checked (list or results update to match the inputs)
-- [ ] Cards (`/?layout=card`) : does what it says; result checked (opens the right page/record)
-- [ ] Grid (`/?layout=grid`) : does what it says; result checked (opens the right page/record)
-- [ ] List (`/?layout=list`) : does what it says; result checked (opens the right page/record)
+- [x] [icon fas fa-search] (`GET (none: posts to self)`) : does what it says; result checked (list or results update to match the inputs) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (page replaced: leads to the browse page with the same search)
+- [x] Cards (`/?layout=card`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (page replaced: leads to the browse page with the same search)
+- [x] Grid (`/?layout=grid`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (page replaced: leads to the browse page with the same search)
+- [x] List (`/?layout=list`) : does what it says; result checked (opens the right page/record) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (page replaced: leads to the browse page with the same search)
 
 ## S13. Browse Settings
 
@@ -392,20 +392,20 @@ Forms:
 
 **Browse Preferences**
 
-- [ ] Use GLAM Browse as default (`use_glam_browse`, checkbox) : C saved by this form | R shown after save
-- [ ] Default View (`default_view`, select, options: hardcoded list (list, card, table); 3 on screen) : C saved by this form | R shown after save
-- [ ] Items Per Page (`items_per_page`, select, options: hardcoded list in Blade (@foreach over literal array); 5 on screen) : C saved by this form | R shown after save
-- [ ] Sort By (`default_sort_field`, select, options: hardcoded list (updated_at, title, identifier, date, startdate); 5 on screen) : C saved by this form | R shown after save
-- [ ] Direction (`default_sort_direction`, select, options: hardcoded list (desc, asc); 2 on screen) : C saved by this form | R shown after save
-- [ ] Show filter sidebar (facets) (`show_facets`, checkbox) : C saved by this form | R shown after save
-- [ ] Remember my last used filters (`remember_filters`, checkbox) : C saved by this form | R shown after save
+- [x] Use GLAM Browse as default (`use_glam_browse`, checkbox) : C saved by this form | R shown after save - live check 2026-12-14 (dev check user, saves intercepted), :8090, removed: every browse link already opens this page, so it did nothing
+- [x] Default View (`default_view`, select, options: hardcoded list (list, card, table); 3 on screen) : C saved by this form | R shown after save - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed
+- [x] Items Per Page (`items_per_page`, select, options: hardcoded list in Blade (@foreach over literal array); 5 on screen) : C saved by this form | R shown after save - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed
+- [x] Sort By (`default_sort_field`, select, options: hardcoded list (updated_at, title, identifier, date, startdate); 5 on screen) : C saved by this form | R shown after save - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed
+- [x] Direction (`default_sort_direction`, select, options: hardcoded list (desc, asc); 2 on screen) : C saved by this form | R shown after save - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed
+- [x] Show filter sidebar (facets) (`show_facets`, checkbox) : C saved by this form | R shown after save - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed
+- [x] Remember my last used filters (`remember_filters`, checkbox) : C saved by this form | R shown after save - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed
 
 ### Buttons and links
 
-- [ ] Save Settings (`POST /glam/settings`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Cancel (`/glam/browse`) : does what it says; result checked (returns without saving)
-- [ ] Reset to Defaults (`#reset-settings listener:click; script refs #reset-settings`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Save Settings (`POST /glam/settings`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed
+- [x] Cancel (`/glam/browse`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
+- [x] Reset to Defaults (`#reset-settings listener:click; script refs #reset-settings`) : does what it says; result checked (handler runs and the visible effect matches the label) - test: DisplayTickTest::test_browse_settings_are_saved_and_obeyed - live check 2026-12-14 (dev check user, saves intercepted), :8090, asks first, then resets
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, link opens 200
 
 ## S14. Treeview
 
@@ -416,19 +416,19 @@ Views: `packages/ahg-display/resources/views/treeview-page.blade.php`, `packages
 
 ## Flags
 
-- [ ] GET route changes data: `glam/assignProfile` - action endpoint (writes when params given)
-- [ ] GET route changes data: `glam/changeType` - action endpoint (writes when params given)
-- [ ] GET route changes data: `glam/setType` - action endpoint (writes when params given)
-- [ ] S3 `glam/browse`: hardcoded option list for `rangeType` (hardcoded list (inclusive, exact)) - low: UI control values (page size, sort, yes/no)
-- [ ] S3 `glam/browse`: hardcoded option list for `so[]` (hardcoded list (and, or, not)) - low: UI control values (page size, sort, yes/no)
-- [ ] S3 `glam/browse`: hardcoded option list for `type` (hardcoded list (archive, library, museum, gallery, dam))
-- [ ] S3 `glam/browse`: hardcoded option list for `hasDigital` (hardcoded list (1, 0)) - low: UI control values (page size, sort, yes/no)
-- [ ] S6 `glam/bulkSetType`: field `collection_id` (Top-Level Collection) is not read by `DisplayAdminController@bulkSetType` or its services (not saved / ignored?)
-- [ ] S8 `glam/levels`: hardcoded option list for `domain` (hardcoded PHP array (`$domains`))
-- [ ] S11 `glam/reindex`: HTTP 500 on `/glam/reindex`: Internal Server Error Symfony\Component\Routing\Exception\RouteNotFoundException vendor/laravel/framework/src/Illuminate/Routing/UrlGenerator.php:552 Route [display.index] not defined.
-- [ ] S13 `glam/settings`: hardcoded option list for `default_view` (hardcoded list (list, card, table)) - low: UI control values (page size, sort, yes/no)
-- [ ] S13 `glam/settings`: hardcoded option list for `items_per_page` (hardcoded list in Blade (@foreach over literal array)) - low: UI control values (page size, sort, yes/no)
-- [ ] S13 `glam/settings`: hardcoded option list for `default_sort_field` (hardcoded list (updated_at, title, identifier, date, startdate)) - low: UI control values (page size, sort, yes/no)
-- [ ] S13 `glam/settings`: hardcoded option list for `default_sort_direction` (hardcoded list (desc, asc)) - low: UI control values (page size, sort, yes/no)
-- [ ] Bulk set type cannot work as built: the form posts `collection_id` but `DisplayAdminController@bulkSetType` reads `parent_id`, so the type is set on object 0 and no descendants.
-- [ ] Repository filter: the only repository on heratio_dev is id 6, the root repository in the AtoM data model (excluded from repository browse). It was given the name "Heratio Demonstration Repository" by the QA seed so the repository filters have an entry; 13 descriptions point at it.
+- [x] GET route changes data: `glam/assignProfile` - action endpoint (writes when params given) - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below (now POST only)
+- [x] GET route changes data: `glam/changeType` - action endpoint (writes when params given) - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below (now POST only)
+- [x] GET route changes data: `glam/setType` - action endpoint (writes when params given) - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below (now POST only)
+- [x] S3 `glam/browse`: hardcoded option list for `rangeType` (hardcoded list (inclusive, exact)) - low: UI control values (page size, sort, yes/no) - live check 2026-12-14 (dev check user, saves intercepted), :8090, reviewed: fixed choices of the page itself, not catalogue values; each one works
+- [x] S3 `glam/browse`: hardcoded option list for `so[]` (hardcoded list (and, or, not)) - low: UI control values (page size, sort, yes/no) - live check 2026-12-14 (dev check user, saves intercepted), :8090, reviewed: fixed choices of the page itself, not catalogue values; each one works
+- [x] S3 `glam/browse`: hardcoded option list for `type` (hardcoded list (archive, library, museum, gallery, dam)) - live check 2026-12-14 (dev check user, saves intercepted), :8090, now read from the Dropdown Manager list glam_sector
+- [x] S3 `glam/browse`: hardcoded option list for `hasDigital` (hardcoded list (1, 0)) - low: UI control values (page size, sort, yes/no) - live check 2026-12-14 (dev check user, saves intercepted), :8090, reviewed: fixed choices of the page itself, not catalogue values; each one works
+- [x] S6 `glam/bulkSetType`: field `collection_id` (Top-Level Collection) is not read by `DisplayAdminController@bulkSetType` or its services (not saved / ignored?) - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below (fixed)
+- [x] S8 `glam/levels`: hardcoded option list for `domain` (hardcoded PHP array (`$domains`)) - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (now the domains the levels carry)
+- [x] S11 `glam/reindex`: HTTP 500 on `/glam/reindex`: Internal Server Error Symfony\Component\Routing\Exception\RouteNotFoundException vendor/laravel/framework/src/Illuminate/Routing/UrlGenerator.php:552 Route [display.index] not defined. - test: DisplayTickTest::test_admin_pages_open_and_old_addresses_lead_somewhere (fixed: leads to Display Configuration)
+- [x] S13 `glam/settings`: hardcoded option list for `default_view` (hardcoded list (list, card, table)) - low: UI control values (page size, sort, yes/no) - live check 2026-12-14 (dev check user, saves intercepted), :8090, reviewed: fixed choices of the page itself, not catalogue values; each one works
+- [x] S13 `glam/settings`: hardcoded option list for `items_per_page` (hardcoded list in Blade (@foreach over literal array)) - low: UI control values (page size, sort, yes/no) - live check 2026-12-14 (dev check user, saves intercepted), :8090, reviewed: fixed choices of the page itself, not catalogue values; each one works
+- [x] S13 `glam/settings`: hardcoded option list for `default_sort_field` (hardcoded list (updated_at, title, identifier, date, startdate)) - low: UI control values (page size, sort, yes/no) - live check 2026-12-14 (dev check user, saves intercepted), :8090, reviewed: fixed choices of the page itself, not catalogue values; each one works
+- [x] S13 `glam/settings`: hardcoded option list for `default_sort_direction` (hardcoded list (desc, asc)) - low: UI control values (page size, sort, yes/no) - live check 2026-12-14 (dev check user, saves intercepted), :8090, reviewed: fixed choices of the page itself, not catalogue values; each one works
+- [x] Bulk set type cannot work as built: the form posts `collection_id` but `DisplayAdminController@bulkSetType` reads `parent_id`, so the type is set on object 0 and no descendants. - test: DisplayTickTest::test_object_types_are_set_on_the_collection_and_everything_below (fixed)
+- [x] Repository filter: the only repository on heratio_dev is id 6, the root repository in the AtoM data model (excluded from repository browse). It was given the name "Heratio Demonstration Repository" by the QA seed so the repository filters have an entry; 13 descriptions point at it. - live check 2026-12-14 (dev check user, saves intercepted), :8090, data on dev only, no code change: the repository filter opens and lists it

@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Mint DOI') }}</li>
     </ol>
 </nav>
@@ -28,7 +28,7 @@
     <div class="card-body">
         @if(!empty($currentDoi))
             <div class="alert alert-success mb-0">
-                <strong>{{ __('DOI:') }}</strong> <a href="https://doi.org/{{ e($currentDoi) }}" target="_blank" rel="noopener">{{ e($currentDoi) }}</a>
+                <strong>{{ __('DOI:') }}</strong> <a href="https://doi.org/{{ $currentDoi }}" target="_blank" rel="noopener">{{ $currentDoi }}</a>
                 @if(!empty($doiMintedAt))
                     <br><small class="text-muted">{{ __('Minted on: :date', ['date' => $doiMintedAt]) }}</small>
                 @endif
@@ -46,15 +46,15 @@
         <form id="doiForm">
             <div class="mb-3">
                 <label class="form-label">{{ __('Title') }}</label>
-                <input type="text" name="title" class="form-control" value="{{ e($project->title ?? '') }}">
+                <input type="text" name="title" class="form-control" value="{{ $project->title ?? '' }}">
             </div>
             <div class="mb-3">
                 <label class="form-label">{{ __('Creator(s)') }}</label>
-                <input type="text" name="creators" class="form-control" value="{{ e($creatorsString ?? '') }}" placeholder="{{ __('Comma-separated names') }}">
+                <input type="text" name="creators" class="form-control" value="{{ $creatorsString ?? '' }}" placeholder="{{ __('Comma-separated names') }}">
             </div>
             <div class="mb-3">
                 <label class="form-label">{{ __('Description') }}</label>
-                <textarea name="description" class="form-control" rows="3">{{ e($project->description ?? '') }}</textarea>
+                <textarea name="description" class="form-control" rows="3">{{ $project->description ?? '' }}</textarea>
             </div>
             <div class="row mb-3">
                 <div class="col-md-4">

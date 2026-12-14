@@ -30,7 +30,7 @@
               <label for="name" class="form-label">{{ __('Rule Name') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
               <input type="text" class="form-control" id="name" name="name" required
                      autocomplete="off"
-                     value="{{ e($rule->name) }}">
+                     value="{{ $rule->name }}">
             </div>
 
             <div class="mb-3">
@@ -76,7 +76,7 @@
             <div class="mb-3">
               <label for="config_json" class="form-label">{{ __('Configuration (JSON)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
               <textarea class="form-control font-monospace" id="config_json" name="config_json"
-                        rows="4">{{ e($rule->config_json ?? '') }}</textarea>
+                        rows="4">{{ $rule->config_json ?? '' }}</textarea>
               <div class="form-text">{{ __('Optional rule-specific configuration in JSON format') }}</div>
             </div>
 

@@ -1,6 +1,6 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar')@endsection
-@section('title-block')<h1><i class="fas fa-journal-whills me-2"></i>{{ __('Journal Entry') }}</h1><h2>{{ e($entry->title ?: 'Untitled') }}</h2>@endsection
+@section('title-block')<h1><i class="fas fa-journal-whills me-2"></i>{{ __('Journal Entry') }}</h1><h2>{{ $entry->title ?: 'Untitled' }}</h2>@endsection
 @section('content')
 <div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center" style="background:var(--ahg-primary);color:#fff">
@@ -13,7 +13,7 @@
     <div class="card-body">
         <form method="POST">
             @csrf
-            <div class="mb-3"><label class="form-label">{{ __('Title') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="text" class="form-control" name="title" value="{{ e($entry->title ?? '') }}"></div>
+            <div class="mb-3"><label class="form-label">{{ __('Title') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="text" class="form-control" name="title" value="{{ $entry->title ?? '' }}"></div>
             <div class="mb-3"><label class="form-label">{{ __('Content') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><textarea class="form-control" name="content" rows="10">{!! e($entry->content ?? '') !!}</textarea></div>
             <div class="row">
                 <div class="col-md-4">
@@ -22,7 +22,7 @@
                         <select name="project_id" class="form-select">
                             <option value="">{{ __('None') }}</option>
                             @foreach($projects as $p)
-                                <option value="{{ $p->id }}" {{ ($entry->project_id ?? '') == $p->id ? 'selected' : '' }}>{{ e($p->title) }}</option>
+                                <option value="{{ $p->id }}" {{ ($entry->project_id ?? '') == $p->id ? 'selected' : '' }}>{{ $p->title }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -61,7 +61,7 @@
             </div>
             <div class="mb-3">
                 <label class="form-label">{{ __('Tags') }}</label>
-                <input type="text" class="form-control" name="tags" value="{{ e($entry->tags ?? '') }}" placeholder="{{ __('Comma-separated') }}">
+                <input type="text" class="form-control" name="tags" value="{{ $entry->tags ?? '' }}" placeholder="{{ __('Comma-separated') }}">
             </div>
             @if($entry->related_entity_type ?? null)
             <div class="mb-3">

@@ -48,8 +48,8 @@
               $color = $matchColors[$pair['match_type']] ?? 'secondary';
             @endphp
             <tr>
-              <td>{{ e($pair['actor_a_name']) }}</td>
-              <td>{{ e($pair['actor_b_name']) }}</td>
+              <td>{{ $pair['actor_a_name'] }}</td>
+              <td>{{ $pair['actor_b_name'] }}</td>
               <td class="text-center">
                 <strong>{{ number_format($pair['score'] * 100, 1) }}%</strong>
               </td>

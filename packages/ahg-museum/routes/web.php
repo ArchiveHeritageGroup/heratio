@@ -26,7 +26,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/museum/reports/style-period', [MuseumController::class, 'reportStylePeriod'])->name('museum.report-style-period');
     Route::get('/museum/reports/materials', [MuseumController::class, 'reportMaterials'])->name('museum.report-materials');
     Route::get('/museum/{slug}/condition-report', [MuseumController::class, 'conditionReport'])->name('museum.condition-report')->where('slug', '(?!dashboard|reports|quality-dashboard|cidoc-export|authority|browse|add|store)[a-z0-9][a-z0-9-]*');
-    Route::get('/museum/{slug}/getty-links', [MuseumController::class, 'gettyLinks'])->name('museum.getty-links')->where('slug', '(?!dashboard|reports|quality-dashboard|cidoc-export|authority|browse|add|store)[a-z0-9][a-z0-9-]*');
     Route::get('/museum/{slug}/grap-dashboard', [MuseumController::class, 'grapDashboard'])->name('museum.grap-dashboard')->where('slug', '(?!dashboard|reports|quality-dashboard|cidoc-export|authority|browse|add|store)[a-z0-9][a-z0-9-]*');
     Route::get('/museum/{slug}/loan-dashboard', [MuseumController::class, 'loanDashboard'])->name('museum.loan-dashboard')->where('slug', '(?!dashboard|reports|quality-dashboard|cidoc-export|authority|browse|add|store)[a-z0-9][a-z0-9-]*');
     Route::get('/museum/{slug}/multi-upload', [MuseumController::class, 'multiFileUpload'])->name('museum.multi-upload')->where('slug', '(?!dashboard|reports|quality-dashboard|cidoc-export|authority|browse|add|store)[a-z0-9][a-z0-9-]*');

@@ -22,7 +22,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Replication Pack') }}</li>
     </ol>
 </nav>
@@ -44,7 +44,7 @@
                 @php $s = $summary[$sec['key']] ?? ['label' => $sec['key'], 'available' => false, 'count' => 0]; @endphp
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <span>
-                        <i class="fas {{ $sec['icon'] }} text-muted me-2"></i>{{ e($s['label'] ?? '') }}
+                        <i class="fas {{ $sec['icon'] }} text-muted me-2"></i>{{ $s['label'] ?? '' }}
                         @if(!empty($s['links']))<span class="text-muted small ms-2">{{ trans_choice(':n claim link|:n claim links', (int) $s['links'], ['n' => (int) $s['links']]) }}</span>@endif
                         @if(!empty($s['evidence']))<span class="text-muted small ms-2">{{ trans_choice(':n evidence row|:n evidence rows', (int) $s['evidence'], ['n' => (int) $s['evidence']]) }}</span>@endif
                     </span>
@@ -100,7 +100,7 @@
             <thead><tr><th>{{ __('Built at') }}</th></tr></thead>
             <tbody>
                 @foreach($recent as $r)
-                    <tr><td class="text-muted small">{{ e($r->built_at ?? '') }}</td></tr>
+                    <tr><td class="text-muted small">{{ $r->built_at ?? '' }}</td></tr>
                 @endforeach
             </tbody>
         </table>

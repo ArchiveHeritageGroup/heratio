@@ -181,7 +181,7 @@
                 onsubmit="return confirm('Are you sure you want to revoke this clearance?');">
             @csrf
             <input type="hidden" name="user_id" value="{{ $targetUser->id }}">
-            <input type="hidden" name="action_type" value="revoke"></form>
+            <input type="hidden" name="_revoke" value="1"></form>
 @endif
 
       </div>

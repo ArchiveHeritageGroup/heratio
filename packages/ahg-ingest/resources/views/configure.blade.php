@@ -9,16 +9,16 @@
   Heratio is free software under the GNU AGPL v3.
 --}}
 @extends('theme::layouts.1col')
-@section('title', $session ? 'Edit Ingest Configuration' : 'New Ingest')
+@section('title', $isNew ? __('New Ingest') : __('Edit Ingest Configuration'))
 
 @section('content')
-<h1>{{ $session ? 'Edit Ingest Configuration' : 'New Ingest' }}</h1>
+<h1>{{ $isNew ? __('New Ingest') : __('Edit Ingest Configuration') }}</h1>
 
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ url('/admin') }}">{{ __('Admin') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('ingest.index') }}">{{ __('Ingestion Manager') }}</a></li>
-        <li class="breadcrumb-item active">{{ $session ? 'Edit Configuration' : 'New Ingest' }}</li>
+        <li class="breadcrumb-item active">{{ $isNew ? __('New Ingest') : __('Edit Configuration') }}</li>
     </ol>
 </nav>
 
@@ -38,10 +38,10 @@
 </div>
 
 @php
-    $sectorVal = $session->sector ?? 'archive';
-    $standardVal = $session->standard ?? 'isadg';
-    $placementVal = $session->parent_placement ?? 'top_level';
-    $entityTypeVal = $session->entity_type ?? 'description';
+    $sectorVal = old('sector', $session->sector ?? 'archive');
+    $standardVal = old('standard', $session->standard ?? 'isadg');
+    $placementVal = old('parent_placement', $session->parent_placement ?? 'top_level');
+    $entityTypeVal = old('entity_type', $session->entity_type ?? 'description');
 @endphp
 
 <form method="POST" action="{{ route('ingest.configure', $session->id ?? null) }}">
@@ -56,16 +56,16 @@
                     <div class="mb-3">
                         <label for="title" class="form-label">{{ __('Session Title') }}</label>
                         <input type="text" class="form-control" id="title" name="title"
-                               value="{{ e($session->title ?? '') }}" placeholder="{{ __('e.g. Annual Report Collection 2024') }}">
+                               value="{{ old('title', $session->title ?? '') }}" maxlength="500" placeholder="{{ __('e.g. Annual Report Collection 2024') }}">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Record Type') }} <span class="text-danger">*</span></label>
-                        <div class="btn-group w-100" role="group">
+                        <span class="form-label d-block" id="entity-type-label">{{ __('Record Type') }} <span class="text-danger">*</span></span>
+                        <div class="btn-group w-100" role="group" aria-labelledby="entity-type-label">
                             <input type="radio" class="btn-check" name="entity_type" id="entity_type_description"
                                    value="description" @checked($entityTypeVal === 'description')>
                             <label class="btn btn-outline-primary" for="entity_type_description">
-                                <i class="fas fa-archive me-1"></i>{{ __('Archival Descriptions') }}
+                                <i class="fas fa-archive me-1" aria-hidden="true"></i>{{ __('Descriptions and objects') }}
                             </label>
                             <input type="radio" class="btn-check" name="entity_type" id="entity_type_accession"
                                    value="accession" @checked($entityTypeVal === 'accession')>
@@ -73,14 +73,14 @@
                                 <i class="fas fa-clipboard-list me-1"></i>{{ __('Accessions') }}
                             </label>
                         </div>
-                        <small class="text-muted">{{ __('Choose whether to import archival descriptions or accession records') }}</small>
+                        <small class="text-muted">{{ __('Choose whether to import descriptions (archive, library, museum, gallery) or accession records') }}</small>
                     </div>
 
                     <div class="row" id="sector-standard-row">
                         <div class="col-md-6 mb-3">
                             <label for="sector" class="form-label">{{ __('Sector') }} <span class="text-danger">*</span></label>
                             <select class="form-select" id="sector" name="sector">
-                                @foreach(['archive' => 'Archive', 'museum' => 'Museum', 'library' => 'Library', 'gallery' => 'Gallery', 'dam' => 'DAM'] as $val => $label)
+                                @foreach($vocab['sectors'] as $val => $label)
                                     <option value="{{ $val }}" @selected($sectorVal === $val)>{{ $label }}</option>
                                 @endforeach
                             </select>
@@ -88,27 +88,19 @@
                         <div class="col-md-6 mb-3">
                             <label for="standard" class="form-label">{{ __('Descriptive Standard') }} <span class="text-danger">*</span></label>
                             <select class="form-select" id="standard" name="standard">
-                                @foreach([
-                                    'isadg' => ['label' => 'ISAD(G)', 'sectors' => 'archive,library'],
-                                    'dc' => ['label' => 'Dublin Core', 'sectors' => 'archive,library,museum,gallery,dam'],
-                                    'rad' => ['label' => 'RAD', 'sectors' => 'archive'],
-                                    'dacs' => ['label' => 'DACS', 'sectors' => 'archive'],
-                                    'mods' => ['label' => 'MODS', 'sectors' => 'library'],
-                                    'spectrum' => ['label' => 'Museum procedures', 'sectors' => 'museum'],
-                                    'cco' => ['label' => 'CCO', 'sectors' => 'gallery'],
-                                ] as $val => $info)
-                                    <option value="{{ $val }}" data-sectors="{{ $info['sectors'] }}" @selected($standardVal === $val)>{{ $info['label'] }}</option>
+                                @foreach($vocab['standards'] as $val => $label)
+                                    <option value="{{ $val }}" data-sectors="{{ \AhgIngest\Services\IngestVocabulary::STANDARD_SECTORS[$val] ?? '' }}" @selected($standardVal === $val)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-3" data-descriptions-only>
                         <label for="repository_id" class="form-label">{{ __('Repository') }}</label>
                         <select class="form-select" id="repository_id" name="repository_id">
                             <option value="">{{ __('- Select repository -') }}</option>
                             @foreach($repositories as $repo)
-                                <option value="{{ $repo->id }}" @selected(($session->repository_id ?? '') == $repo->id)>{{ e($repo->name) }}</option>
+                                <option value="{{ $repo->id }}" @selected(old('repository_id', $session->repository_id ?? '') == $repo->id)>{{ $repo->name !== null && trim($repo->name) !== '' ? $repo->name : __('Untitled repository (#:id)', ['id' => $repo->id]) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -117,13 +109,14 @@
                         $pubVal = json_decode((string) ($session->config ?? ''), true)['publication_status'] ?? 'draft';
                         $mayPublish = \AhgCore\Services\AclService::hasPermission(auth()->id(), 'publish');
                     @endphp
-                    <div class="mb-3">
+                    <div class="mb-3" data-descriptions-only>
                         <label for="publication_status" class="form-label">{{ __('Publication status of the imported records') }}</label>
                         <select class="form-select" id="publication_status" name="publication_status">
-                            <option value="draft" @selected($pubVal !== 'published')>{{ __('Draft (staff only)') }}</option>
-                            @if($mayPublish)
-                                <option value="published" @selected($pubVal === 'published')>{{ __('Published (visible to the public)') }}</option>
-                            @endif
+                            @foreach($vocab['publication'] as $val => $label)
+                                @if($val === 'draft' || $mayPublish)
+                                    <option value="{{ $val }}" @selected($val === 'published' ? $pubVal === 'published' : $pubVal !== 'published')>{{ $label }}</option>
+                                @endif
+                            @endforeach
                         </select>
                         <small class="text-muted">{{ __('Gallery and museum imports create gallery artworks or museum objects with their artist, medium, dimensions and dates, as the editor does.') }}</small>
                     </div>
@@ -135,7 +128,7 @@
                 <div class="card-header"><h5 class="mb-0"><i class="fas fa-sitemap me-2"></i>{{ __('Hierarchy Placement') }}</h5></div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Where should imported records be placed?') }}</label>
+                        <p class="form-label">{{ __('Where should imported records be placed?') }}</p>
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="radio" name="parent_placement" id="placement_top" value="top_level" @checked($placementVal === 'top_level')>
                             <label class="form-check-label" for="placement_top">{{ __('Top-level (directly under root)') }}</label>
@@ -150,28 +143,28 @@
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="parent_placement" id="placement_csv" value="csv_hierarchy" @checked($placementVal === 'csv_hierarchy')>
-                            <label class="form-check-label" for="placement_csv">{{ __('Use hierarchy from CSV (legacyId/parentId)') }}</label>
+                            <label class="form-check-label" for="placement_csv">{{ __('Use hierarchy from the file (legacyId / parentId, or the nesting of an EAD file)') }}</label>
                         </div>
                     </div>
 
                     <div id="existing-parent-panel" class="mb-3" style="display:none;">
-                        <label for="parent_search" class="form-label">{{ __('Search for parent record') }}</label>
-                        <input type="text" class="form-control" id="parent_search" placeholder="{{ __('Type to search...') }}" autocomplete="off">
-                        <input type="hidden" name="parent_id" id="parent_id" value="{{ $session->parent_id ?? '' }}">
+                        <label for="parent_search" class="form-label">{{ __('Search for parent record') }} <span class="text-danger" id="parent-required">*</span></label>
+                        <input type="text" class="form-control" id="parent_search" value="{{ old('parent_search', $parentTitle ?? '') }}" name="parent_search" placeholder="{{ __('Type to search...') }}" autocomplete="off">
+                        <div class="form-text" id="parent-help"></div>
+                        @error('parent_id')<div class="text-danger small">{{ $message }}</div>@enderror
+                        <input type="hidden" name="parent_id" id="parent_id" value="{{ old('parent_id', $session->parent_id ?? '') }}">
                         <div id="parent_results" class="list-group mt-1"></div>
                     </div>
 
                     <div id="new-parent-panel" style="display:none;">
                         <div class="mb-3">
                             <label for="new_parent_title" class="form-label">{{ __('New parent title') }}</label>
-                            <input type="text" class="form-control" id="new_parent_title" name="new_parent_title" value="{{ e($session->new_parent_title ?? '') }}">
+                            <input type="text" class="form-control" id="new_parent_title" name="new_parent_title" maxlength="500" value="{{ old('new_parent_title', $session->new_parent_title ?? '') }}">
                         </div>
                         <div class="mb-3">
                             <label for="new_parent_level" class="form-label">{{ __('Level of description') }}</label>
                             <select class="form-select" id="new_parent_level" name="new_parent_level">
-                                @foreach(['Fonds', 'Collection', 'Series', 'Subfonds'] as $lvl)
-                                    <option value="{{ $lvl }}" @selected(($session->new_parent_level ?? 'Fonds') === $lvl)>{{ $lvl }}</option>
-                                @endforeach
+                                @include('ahg-core::components.dropdown-options', ['options' => $vocab['levels'], 'selected' => old('new_parent_level', $session->new_parent_level ?? \AhgIngest\Services\IngestVocabulary::defaultParentLevel())])
                             </select>
                         </div>
                     </div>
@@ -187,6 +180,7 @@
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="output_create_records" name="output_create_records" value="1" @checked($session->output_create_records ?? true)>
                         <label class="form-check-label" for="output_create_records">{{ __('Create records') }}</label>
+                        <small class="text-muted d-block">{{ __('Off: the file is checked and reported on, and nothing is created.') }}</small>
                     </div>
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="output_generate_sip" name="output_generate_sip" value="1" @checked($session->output_generate_sip ?? false)>
@@ -288,7 +282,7 @@
                     <small class="text-muted d-block ms-4">{{ __('Detect & match faces') }}</small>
                 </div>
                 @endif
-                @if($processingAvailable['translate'] ?? false)
+                @if($processingAvailable['normalize'] ?? false)
                 <div class="col-md-3 mb-2">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="process_normalize" name="process_normalize" value="1" @checked($session->process_normalize ?? false)>
@@ -296,6 +290,8 @@
                     </div>
                     <small class="text-muted d-block ms-4">{{ __('Create an open-format preservation copy (TIFF/PDF-A/WAV...)') }}</small>
                 </div>
+                @endif
+                @if($processingAvailable['translate'] ?? false)
                 <div class="col-md-3 mb-2">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="process_translate" name="process_translate" value="1" @checked($session->process_translate ?? false)>
@@ -328,7 +324,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function togglePanels() {
         var val = document.querySelector('input[name="parent_placement"]:checked').value;
-        existingPanel.style.display = val === 'existing' ? '' : 'none';
+        // With the hierarchy from the file, the record chosen here is the one
+        // rows without a parent of their own go under.
+        existingPanel.style.display = (val === 'existing' || val === 'csv_hierarchy') ? '' : 'none';
+        document.getElementById('parent-required').style.display = val === 'existing' ? '' : 'none';
+        document.getElementById('parent-help').textContent = val === 'csv_hierarchy' ? @js(__('Optional. Rows without a parent of their own go under this record.')) : '';
         newPanel.style.display = val === 'new' ? '' : 'none';
     }
     radios.forEach(function(r) { r.addEventListener('change', togglePanels); });
@@ -344,10 +344,10 @@ document.addEventListener('DOMContentLoaded', function() {
         var val = document.querySelector('input[name="entity_type"]:checked').value;
         sectorStandardRow.style.display = val === 'accession' ? 'none' : '';
         hierarchyCard.style.display = val === 'accession' ? 'none' : '';
-        if (val === 'accession') sectorSel.value = 'archive';
+        document.querySelectorAll('[data-descriptions-only]').forEach(function(el) { el.style.display = val === 'accession' ? 'none' : ''; });
+        if (val === 'accession') { sectorSel.value = 'archive'; sectorSel.dispatchEvent(new Event('change')); }
     }
     entityRadios.forEach(function(r) { r.addEventListener('change', toggleEntityType); });
-    toggleEntityType();
 
     // Filter standards by sector
     var standardSel = document.getElementById('standard');
@@ -368,6 +368,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     sectorSel.addEventListener('change', filterStandards);
     filterStandards();
+    toggleEntityType();
 
     // Parent search autocomplete
     var searchInput = document.getElementById('parent_search');
@@ -376,6 +377,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var debounce;
     searchInput.addEventListener('input', function() {
         clearTimeout(debounce);
+        parentIdInput.value = ''; // only a record picked from the list counts
         var q = this.value.trim();
         if (q.length < 2) { resultsDiv.innerHTML = ''; return; }
         debounce = setTimeout(function() {

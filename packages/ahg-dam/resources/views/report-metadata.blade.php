@@ -24,7 +24,7 @@
     <tbody>
       @forelse($rows as $r)
       <tr>
-        <td><strong>{{ e($r->name ?? '-') }}</strong></td>
+        <td><strong>{{ $r->name ?? '-' }}</strong></td>
         <td><code>{{ $r->mime_type ?? '-' }}</code></td>
         <td class="text-end">@php $b=$r->byte_size??0;$u=['B','KB','MB','GB'];$p=floor(($b?log($b):0)/log(1024));echo round($b/pow(1024,min($p,3)),1).' '.$u[min($p,3)]; @endphp</td>
         <td>{{ $r->created_at ? \Carbon\Carbon::parse($r->created_at)->format('Y-m-d') : '-' }}</td>

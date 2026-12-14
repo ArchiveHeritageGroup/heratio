@@ -29,10 +29,10 @@ namespace AhgReports\Controllers;
 
 use AhgCore\Constants\TermId;
 use AhgCore\Support\GlobalSettings;
+use AhgReports\Services\RecordNames;
 use AhgReports\Services\ReportService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -42,61 +42,28 @@ class ReportController extends Controller
 {
     private ReportService $service;
 
-    /** Guard so the Blade precompiler is registered at most once per request. */
-    private static bool $extraFiltersPrecompilerRegistered = false;
-
     public function __construct(ReportService $service)
     {
         $this->service = $service;
     }
 
     /**
-     * #1289: report-recent.blade.php / report-taxonomy.blade.php build their
-     * sidebar filter HTML as a single-quoted PHP string assigned to the
-     * @include(...) 'extraFilters' key. That string embeds {{ __('Label') }}
-     * Blade echo tags. Blade compiles those tags wherever they appear in the
-     * template text - including inside the string literal - turning each into
-     * a <?php echo e(__('Label')); ?> island that prematurely closes the
-     * surrounding @include PHP block and produces a fatal compile error:
-     * "syntax error, unexpected identifier ... expecting ]".
-     *
-     * The blades are under .locked-paths so we fix it from the controller: a
-     * narrow Blade precompiler resolves the {{ __('...') }} tags that live
-     * inside an 'extraFilters' => '...' literal to their already-translated
-     * literal text BEFORE compilation, leaving the PHP string intact and
-     * preserving the i18n labels. Scoped to the two affected templates only;
-     * all other Blade compilation is untouched.
+     * The report's own fields from the address. A value that is not a date or
+     * is malformed is dropped instead of reaching the query, where it gave a
+     * server error. A report with a default date window gets it only when the
+     * date fields are absent: an emptied field means "no limit".
      */
-    private function registerExtraFiltersPrecompiler(): void
+    private function filters(Request $request, array $keys, ?string $report = null): array
     {
-        if (self::$extraFiltersPrecompilerRegistered) {
-            return;
-        }
-        self::$extraFiltersPrecompilerRegistered = true;
-
-        Blade::prepareStringsForCompilationUsing(function (string $template): string {
-            if (! str_contains($template, "'extraFilters' => '")) {
-                return $template;
+        $params = array_filter($request->only($keys), fn ($v) => $v === null || is_scalar($v));
+        foreach (array_intersect(['dateStart', 'dateEnd', 'date_from', 'date_to'], array_keys($params)) as $k) {
+            $d = \DateTime::createFromFormat('!Y-m-d', (string) $params[$k]);
+            if ($params[$k] !== null && (! $d || $d->format('Y-m-d') !== $params[$k])) {
+                unset($params[$k]);
             }
+        }
 
-            // Only rewrite {{ __('...') }} echo tags that fall within the
-            // single-quoted extraFilters literal (between "=> '" and the
-            // terminating "',"). Resolve each to its translated text so the
-            // label still honours the active locale.
-            return preg_replace_callback(
-                "/('extraFilters' => ')(.*?)(',\\s*\\])/s",
-                function (array $m): string {
-                    $body = preg_replace_callback(
-                        "/\\{\\{\\s*__\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*\\)\\s*\\}\\}/",
-                        fn (array $t): string => (string) __(stripslashes($t[1])),
-                        $m[2]
-                    );
-
-                    return $m[1] . $body . $m[3];
-                },
-                $template
-            );
-        });
+        return $params + ($report ? $this->service->defaultWindow($report) : []);
     }
 
     // ── #113 generate_reports_as_pub_user ──────────────────────────────
@@ -181,7 +148,7 @@ class ReportController extends Controller
     public function accessions(Request $request)
     {
         if ($this->pubUserMode()) return $this->pubUserNoAccess('Accessions Report');
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page']);
+        $params = $this->filters($request, ['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page'], 'accessions');
         $data = $this->service->reportAccessions($params);
         $cultures = $this->service->getAvailableCultures();
 
@@ -196,7 +163,7 @@ class ReportController extends Controller
 
     public function descriptions(Request $request)
     {
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'dateOf', 'level', 'publicationStatus', 'limit', 'page']);
+        $params = $this->filters($request, ['culture', 'dateStart', 'dateEnd', 'dateOf', 'level', 'publicationStatus', 'limit', 'page'], 'descriptions');
         // #113: pub_user mode forces the publication-status filter to PUBLISHED
         // regardless of any operator-supplied value. Anonymous visitors only
         // see published descriptions, so this is the report's pub-user view.
@@ -204,23 +171,24 @@ class ReportController extends Controller
             $params['publicationStatus'] = TermId::PUBLICATION_STATUS_PUBLISHED;
         }
         $data = $this->service->reportDescriptions($params);
-        $levels = $this->service->getLevelsOfDescription();
+        $levels = $this->service->getLevelsOfDescription(app()->getLocale());
+        $statuses = $this->service->getPublicationStatuses(app()->getLocale());
 
         if ($request->query('export') === 'csv') {
             return $this->service->exportReport('descriptions', $params);
         }
 
         return view('ahg-reports::report-descriptions', array_merge($data, [
-            'params' => $params, 'levels' => $levels,
+            'params' => $params, 'levels' => $levels, 'statuses' => $statuses,
         ]));
     }
 
     public function authorities(Request $request)
     {
         if ($this->pubUserMode()) return $this->pubUserNoAccess('Authorities Report');
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'dateOf', 'entityType', 'limit', 'page']);
+        $params = $this->filters($request, ['culture', 'dateStart', 'dateEnd', 'dateOf', 'entityType', 'limit', 'page'], 'authorities');
         $data = $this->service->reportAuthorities($params);
-        $entityTypes = $this->service->getEntityTypes();
+        $entityTypes = $this->service->getEntityTypes(app()->getLocale());
 
         if ($request->query('export') === 'csv') {
             return $this->service->exportReport('authorities', $params);
@@ -234,7 +202,7 @@ class ReportController extends Controller
     public function donors(Request $request)
     {
         if ($this->pubUserMode()) return $this->pubUserNoAccess('Donors Report');
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page']);
+        $params = $this->filters($request, ['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page'], 'donors');
         $data = $this->service->reportDonors($params);
 
         if ($request->query('export') === 'csv') {
@@ -247,7 +215,7 @@ class ReportController extends Controller
     public function repositories(Request $request)
     {
         if ($this->pubUserMode()) return $this->pubUserNoAccess('Repositories Report');
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page']);
+        $params = $this->filters($request, ['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page'], 'repositories');
         $data = $this->service->reportRepositories($params);
 
         if ($request->query('export') === 'csv') {
@@ -260,7 +228,7 @@ class ReportController extends Controller
     public function storage(Request $request)
     {
         if ($this->pubUserMode()) return $this->pubUserNoAccess('Physical Storage Report');
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page']);
+        $params = $this->filters($request, ['culture', 'dateStart', 'dateEnd', 'dateOf', 'limit', 'page'], 'storage');
         $data = $this->service->reportPhysicalStorage($params);
 
         if ($request->query('export') === 'csv') {
@@ -273,12 +241,13 @@ class ReportController extends Controller
     public function activity(Request $request)
     {
         if ($this->pubUserMode()) return $this->pubUserNoAccess('User Activity Report');
-        $params = $request->only(['dateStart', 'dateEnd', 'actionUser', 'userAction', 'limit', 'page']);
+        $params = $this->filters($request, ['dateStart', 'dateEnd', 'actionUser', 'userAction', 'limit', 'page'], 'activity');
         $data = $this->service->reportUserActivity($params);
         $users = $this->service->getAuditUsers();
+        $actions = $this->service->getAuditActions();
 
         return view('ahg-reports::report-activity', array_merge($data, [
-            'params' => $params, 'users' => $users,
+            'params' => $params, 'users' => $users, 'actions' => $actions,
         ]));
     }
 
@@ -292,231 +261,65 @@ class ReportController extends Controller
         // operator who wants "what recently went public" is better served by
         // the GLAM browse with a date-sort.
         if ($this->pubUserMode()) return $this->pubUserNoAccess('Recent Updates Report');
-        $params = $request->only(['dateStart', 'dateEnd', 'className', 'limit', 'page']);
+        $params = $this->filters($request, ['dateStart', 'dateEnd', 'dateOf', 'className', 'limit', 'page'], 'recent');
         $data = $this->service->reportUpdates($params);
 
-        $this->registerExtraFiltersPrecompiler();
-
-        return view('ahg-reports::report-recent', array_merge($data, ['params' => $params]));
+        return view('ahg-reports::report-recent', array_merge($data, [
+            'params' => $params, 'classOptions' => $this->service->recentClassOptions(),
+        ]));
     }
 
     public function taxonomy(Request $request)
     {
-        $params = $request->only(['dateStart', 'dateEnd', 'sort', 'limit', 'page']);
+        $params = $this->filters($request, ['dateStart', 'dateEnd', 'dateOf', 'sort', 'limit', 'page']);
         $data = $this->service->reportTaxonomies($params);
-
-        $this->registerExtraFiltersPrecompiler();
 
         return view('ahg-reports::report-taxonomy', array_merge($data, ['params' => $params]));
     }
 
+    /**
+     * Spatial analysis export (PSIS reportSpatialAnalysis): the form posts its
+     * options; Preview shows ten rows, Export CSV / Export JSON download every
+     * matching row. The query lives in SpatialAnalysisExport.
+     */
     public function spatialAnalysis(Request $request)
     {
-        $culture = $request->input('culture', 'en');
-        $place = $request->input('place', []);
-        $level = $request->input('level');
-        $subjects = $request->input('subjects', '');
-        $topLevelOnly = $request->boolean('topLevelOnly');
-        $requireCoordinates = $request->boolean('requireCoordinates', true);
-        $export = $request->input('export');
+        $export = app(\AhgReports\Services\SpatialAnalysisExport::class);
+        $culture = app()->getLocale();
+        $submitted = $request->isMethod('post');
+        $options = $submitted ? $export->optionsFrom($request) : null;
 
-        // Build query for records with coordinate data
-        $query = DB::table('information_object as io')->tap(fn ($q) => \AhgCore\Support\TenantScope::apply($q, 'io.repository_id'))
-            ->join('object as o', 'io.id', '=', 'o.id')
-            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-            ->leftJoin('property as plat', function ($join) {
-                $join->on('io.id', '=', 'plat.object_id')
-                    ->where('plat.name', 'like', '%latitude%');
-            })
-            ->leftJoin('property as plng', function ($join) {
-                $join->on('io.id', '=', 'plng.object_id')
-                    ->where('plng.name', 'like', '%longitude%');
-            })
-            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as lod', 'io.level_of_description_id', $culture))
-            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ri', 'io.repository_id', $culture))
-            ->select([
-                'io.id',
-                'io.identifier',
-                I18nFallback::col('ioi', 'title', 'title'),
-                DB::raw('plat.source_culture as latitude'),
-                DB::raw('plng.source_culture as longitude'),
-                I18nFallback::col('lod', 'name', 'level_of_description'),
-                I18nFallback::col('ri', 'authorized_form_of_name', 'repository'),
-            ]);
+        if ($submitted && $request->input('export')) {
+            $result = $export->export($options);
+            if ($result['rows'] === []) {
+                $active = $export->activeFilters($options);
 
-        if ($requireCoordinates) {
-            $query->whereNotNull('plat.id')->whereNotNull('plng.id');
-        }
-
-        if ($topLevelOnly) {
-            $query->whereNull('io.parent_id');
-        }
-
-        // Filter by level of description (taxonomy 34)
-        if ($level) {
-            $query->where('io.level_of_description_id', $level);
-        }
-
-        // Filter by place (taxonomy 42)
-        if (!empty($place)) {
-            $placeIds = is_array($place) ? $place : [$place];
-            $query->whereExists(function ($sub) use ($placeIds) {
-                $sub->select(DB::raw(1))
-                    ->from('object_term_relation as otr')
-                    ->join('term as t', 'otr.term_id', '=', 't.id')
-                    ->whereColumn('otr.object_id', 'io.id')
-                    ->where('t.taxonomy_id', 42)
-                    ->whereIn('otr.term_id', $placeIds);
-            });
-        }
-
-        // Filter by subject terms (freetext, comma-separated)
-        if ($subjects) {
-            $subjectList = array_filter(array_map('trim', explode(',', $subjects)));
-            if (!empty($subjectList)) {
-                $query->whereExists(function ($sub) use ($subjectList, $culture) {
-                    $sub->select(DB::raw(1))
-                        ->from('object_term_relation as otr')
-                        ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as sti', 'otr.term_id', $culture, required: true))
-                        ->whereColumn('otr.object_id', 'io.id')
-                        ->where(function ($q) use ($subjectList) {
-                            foreach ($subjectList as $term) {
-                                $q->orWhere(I18nFallback::col('sti', 'name'), 'like', '%' . $term . '%');
-                            }
-                        });
-                });
+                return redirect()->route('reports.spatial')->withInput()->with('error', $active
+                    ? __('No records matched. These filters were applied: :filters. Clear them and try again.', ['filters' => implode('; ', $active)])
+                    : __('No records matched, and no filters were applied: the chosen coordinate source holds no data here.'));
             }
+            if ($request->query('format') === 'json') {
+                return response()->json($result)->header('Content-Disposition', 'attachment; filename="spatial-analysis-export.json"');
+            }
+
+            return app(\AhgReports\Services\ReportExporter::class)->csv($result['headers'], $result['rows'], 'spatial-analysis-export.csv');
         }
 
-        // Place terms for multiselect
-        $placeTerms = DB::table('term')
+        $term = fn (int $taxonomy) => DB::table('term')
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $culture, required: true))
-            ->where('term.taxonomy_id', 42)
+            ->where('term.taxonomy_id', $taxonomy)
             ->orderBy(I18nFallback::col('term_i18n', 'name'))
-            ->select('term.id', I18nFallback::col('term_i18n', 'name', 'name'))
-            ->get();
-
-        // Levels of description for dropdown
-        $levels = DB::table('term')
-            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $culture, required: true))
-            ->where('term.taxonomy_id', 34)
-            ->orderBy(I18nFallback::col('term_i18n', 'name'))
-            ->select('term.id', I18nFallback::col('term_i18n', 'name', 'name'))
-            ->get();
-
-        // Handle exports
-        if ($request->isMethod('post') && $export === 'csv') {
-            $results = $query->get();
-            return new StreamedResponse(function () use ($results) {
-                $handle = fopen('php://output', 'w');
-                fputcsv($handle, ['ID', 'Identifier', 'Title', 'Latitude', 'Longitude', 'Level', 'Repository', 'Place']);
-                foreach ($results as $row) {
-                    fputcsv($handle, [
-                        $row->id,
-                        $row->identifier,
-                        $row->title,
-                        $row->latitude,
-                        $row->longitude,
-                        $row->level_of_description,
-                        $row->repository,
-                        '',
-                    ]);
-                }
-                fclose($handle);
-            }, 200, [
-                'Content-Type' => 'text/csv',
-                'Content-Disposition' => 'attachment; filename="spatial-analysis-export.csv"',
-            ]);
-        }
-
-        if ($request->isMethod('post') && $export === 'json') {
-            $results = $query->get();
-            return response()->json([
-                'type' => 'FeatureCollection',
-                'features' => $results->map(function ($row) {
-                    return [
-                        'type' => 'Feature',
-                        'properties' => [
-                            'id' => $row->id,
-                            'identifier' => $row->identifier,
-                            'title' => $row->title,
-                            'level' => $row->level_of_description,
-                            'repository' => $row->repository,
-                        ],
-                        'geometry' => [
-                            'type' => 'Point',
-                            'coordinates' => [(float) $row->longitude, (float) $row->latitude],
-                        ],
-                    ];
-                })->values(),
-            ]);
-        }
-
-        // Preview: limit to 10 records
-        $preview = $query->limit(10)->get();
-        $totalCount = (clone $query)->getCountForPagination();
-
-        $params = $request->only(['culture', 'place', 'level', 'subjects', 'topLevelOnly', 'requireCoordinates']);
-
-        // PSIS-compatible variables for the clone view
-        $coordinateSources = [
-            'property' => 'Property Table (custom fields)',
-            'nmmz_site' => 'NMMZ Archaeological Site Table',
-            'dam_metadata' => 'DAM IPTC Metadata (from images)',
-            'contact_info' => 'Repository Contact Information',
-        ];
-
-        $defaultPaintedTerms = "brush painted\nfinger painted\npainted\npaint\npigment\nochre\nSan painting\nrock painting";
-        $defaultEngravedTerms = "engraving\nengraved\npecking\npecked\nincising\nincised\nscratched\nabraded\nKhoekhoen\nKhoi\ngeometric";
-
-        // availablePlaces keyed by name => name (PSIS uses name as the option value)
-        $availablePlaces = $placeTerms->pluck('name', 'id')->toArray();
-        $availableLevels = $levels->pluck('name', 'id')->toArray();
-
-        // previewData (PSIS format) - only populated on explicit preview request
-        $previewData = null;
-        if ($request->input('preview')) {
-            $headers = [
-                'reference_code' => 'Reference Code',
-                'site_name' => 'Site Name',
-                'latitude' => 'Latitude',
-                'longitude' => 'Longitude',
-                'place_country' => 'Country',
-                'is_painted' => 'Painted',
-                'is_engraved' => 'Engraved',
-                'subjects_concatenated' => 'Subjects',
-            ];
-            $rows = $preview->map(function ($row) {
-                return [
-                    'reference_code' => $row->identifier,
-                    'site_name' => $row->title,
-                    'latitude' => $row->latitude,
-                    'longitude' => $row->longitude,
-                    'place_country' => '',
-                    'is_painted' => 'FALSE',
-                    'is_engraved' => 'FALSE',
-                    'subjects_concatenated' => '',
-                ];
-            })->all();
-            $previewData = [
-                'count' => count($rows),
-                'headers' => $headers,
-                'rows' => $rows,
-            ];
-        }
+            ->get(['term.id', I18nFallback::col('term_i18n', 'name', 'name')])->pluck('name', 'id')->all();
 
         return view('ahg-reports::report-spatial', [
-            'preview' => $preview,
-            'totalCount' => $totalCount,
-            'params' => $params,
-            'placeTerms' => $placeTerms,
-            'levels' => $levels,
-            'coordinateSources' => $coordinateSources,
-            'availablePlaces' => $availablePlaces,
-            'availableLevels' => $availableLevels,
-            'defaultPaintedTerms' => $defaultPaintedTerms,
-            'defaultEngravedTerms' => $defaultEngravedTerms,
-            'previewData' => $previewData,
+            'coordinateSources' => $export->sources(),
+            // Places in use only, as PSIS lists them.
+            'availablePlaces' => array_intersect_key($term(42), array_flip(DB::table('object_term_relation as otr')
+                ->join('term as t', 't.id', '=', 'otr.term_id')->where('t.taxonomy_id', 42)->distinct()->pluck('otr.term_id')->all())),
+            'availableLevels' => $term(34),
+            'defaultPaintedTerms' => implode("\n", \AhgReports\Services\SpatialAnalysisExport::PAINTED_TERMS),
+            'defaultEngravedTerms' => implode("\n", \AhgReports\Services\SpatialAnalysisExport::ENGRAVED_TERMS),
+            'previewData' => $submitted && $request->input('preview') ? $export->export($options, 10) : null,
         ]);
     }
 
@@ -529,48 +332,30 @@ class ReportController extends Controller
     }
 
     /**
-     * Browse reports with strong room / location filters.
+     * Browse reports: physical storage by strong room and location
+     * (?action=search), and the strong room list as CSV (?export=strongrooms).
      */
     public function browse(Request $request)
     {
-        $strongrooms = [];
-        $locations = [];
+        $svc = app(\AhgReports\Services\StorageBrowseReport::class);
+        $strongroom = $request->query('dropd');
+        $location = $request->query('dropl');
+        if ($request->query('export') === 'strongrooms') {
+            $rows = $svc->query($strongroom, $location)->cursor()->map(fn ($r) => (array) $r);
 
-        try {
-            if (Schema::hasTable('physical_object_i18n')) {
-                // Strong rooms from physical object names (boxes/vaults)
-                $strongrooms = DB::table('physical_object_i18n')
-                    ->select('name')
-                    ->whereNotNull('name')
-                    ->where('name', '!=', '')
-                    ->distinct()
-                    ->orderBy('name')
-                    ->pluck('name')
-                    ->toArray();
-
-                // Locations from the location field
-                $locations = DB::table('physical_object_i18n')
-                    ->select('location')
-                    ->whereNotNull('location')
-                    ->where('location', '!=', '')
-                    ->distinct()
-                    ->orderBy('location')
-                    ->pluck('location')
-                    ->toArray();
-            }
-        } catch (\Exception $e) {
-            // ignore
+            return app(\AhgReports\Services\ReportExporter::class)->csv($svc::exportHeadings(), $rows, 'strongrooms.csv');
         }
+        $results = $request->query('action') === 'search'
+            ? $svc->query($strongroom, $location)->paginate(50)->withQueryString()
+            : null;
 
-        return view('ahg-reports::browse', compact('strongrooms', 'locations'));
+        return view('ahg-reports::browse', $svc->choices() + ['results' => $results]);
     }
 
-    /**
-     * Browse / publish preservation items.
-     */
+    /** Descriptions still in draft, each linked to its record, where it is reviewed and published. */
     public function browsePublish(Request $request)
     {
-        $items = collect();
+        $items = app(\AhgReports\Services\StorageBrowseReport::class)->drafts();
 
         return view('ahg-reports::browse-publish', compact('items'));
     }
@@ -582,22 +367,12 @@ class ReportController extends Controller
     {
         $objectType = $request->input('objectType');
 
-        if ($objectType) {
-            $routeMap = [
-                'accession' => 'reports.report-accession',
-                'informationObject' => 'reports.report-information-object',
-                'authorityRecord' => 'reports.report-authority-record',
-                'donor' => 'reports.report-donor',
-                'physical_storage' => 'reports.report-physical-storage',
-                'repository' => 'reports.report-repository',
-            ];
-
-            if (isset($routeMap[$objectType])) {
-                return redirect()->route($routeMap[$objectType]);
-            }
+        $routeMap = \AhgReports\Services\ReportService::SELECT_ROUTES;
+        if (is_string($objectType) && isset($routeMap[$objectType])) {
+            return redirect()->route($routeMap[$objectType]);
         }
 
-        return view('ahg-reports::report-select');
+        return view('ahg-reports::report-select', ['typeOptions' => $this->service->selectTypeOptions()]);
     }
 
     // The listing reports (P5). Each page shows one query from
@@ -606,67 +381,67 @@ class ReportController extends Controller
 
     public function report(Request $request)
     {
-        return $this->listing($request, 'report', 'report', ['reportName' => __('Records by type')]);
+        return $this->listing($request, 'report', __('Records by type'), 'fa-chart-bar', 'report');
     }
 
     public function reportAccess(Request $request)
     {
-        return $this->listing($request, 'access', 'report-access');
+        return $this->listing($request, 'access', __('Browse Access Items'), 'fa-key');
     }
 
     public function reportAccession(Request $request)
     {
-        return $this->listing($request, 'accession', 'report-accession');
+        return $this->listing($request, 'accession', __('Accession Report (Audit)'), 'fa-inbox');
     }
 
     public function reportAuthorityRecord(Request $request)
     {
-        return $this->listing($request, 'authority-record', 'report-authority-record');
+        return $this->listing($request, 'authority-record', __('Authority Record Report'), 'fa-users');
     }
 
     public function reportDonor(Request $request)
     {
-        return $this->listing($request, 'donor', 'report-donor');
+        return $this->listing($request, 'donor', __('Donor Report'), 'fa-hand-holding-heart');
     }
 
     public function reportInformationObject(Request $request)
     {
-        return $this->listing($request, 'information-object', 'report-information-object');
+        return $this->listing($request, 'information-object', __('Archival Description Report'), 'fa-file-alt');
     }
 
     public function reportPhysicalStorage(Request $request)
     {
-        return $this->listing($request, 'physical-storage', 'report-physical-storage');
+        return $this->listing($request, 'physical-storage', __('Physical Storage Report'), 'fa-box');
     }
 
     public function reportRepository(Request $request)
     {
-        return $this->listing($request, 'repository', 'report-repository');
+        return $this->listing($request, 'repository', __('Repository Report'), 'fa-university');
     }
 
     public function reportSpatialAnalysis(Request $request)
     {
-        return $this->listing($request, 'spatial-analysis', 'report-spatial-analysis');
+        return $this->listing($request, 'spatial-analysis', __('Spatial Analysis Report'), 'fa-map-marker-alt');
     }
 
     public function reportTaxonomyAudit(Request $request)
     {
-        return $this->listing($request, 'taxonomy-audit', 'report-taxonomy-audit');
+        return $this->listing($request, 'taxonomy-audit', __('Taxonomy Report'), 'fa-tags');
     }
 
     public function reportUpdates(Request $request)
     {
-        return $this->listing($request, 'updates', 'report-updates');
+        return $this->listing($request, 'updates', __('Updates Report'), 'fa-clock');
     }
 
     public function reportUser(Request $request)
     {
-        return $this->listing($request, 'user', 'report-user');
+        return $this->listing($request, 'user', __('User Activity Report'), 'fa-user');
     }
 
-    private function listing(Request $request, string $report, string $view, array $extra = [])
+    private function listing(Request $request, string $report, string $title, string $icon, string $view = 'listing')
     {
-        $params = $request->only(['culture', 'dateStart', 'dateEnd', 'date_from', 'date_to']);
+        $params = $this->filters($request, ['culture', 'dateStart', 'dateEnd', 'date_from', 'date_to']);
         ['headings' => $headings, 'query' => $query] = app(\AhgReports\Services\ListingReports::class)->get($report, $params);
         $format = (string) $request->query('export');
         if (in_array($format, ['csv', 'xlsx', 'pdf'], true)) {
@@ -676,113 +451,90 @@ class ReportController extends Controller
                 }
             })();
 
-            return app(\AhgReports\Services\ReportExporter::class)->download($format, $extra['reportName'] ?? $report.'-report', $headings, $rows);
+            return app(\AhgReports\Services\ReportExporter::class)->download($format, $title, $headings, $rows);
         }
         $results = $query->paginate(min(100, max(10, (int) $request->input('limit', 25))))->withQueryString();
 
-        return view('ahg-reports::'.$view, $extra + [
+        return view('ahg-reports::'.$view, [
+            'title' => $title,
+            'reportName' => $title,
+            'icon' => $icon,
+            'cultures' => $this->service->getAvailableCultures(),
             'results' => $report === 'report' ? $results->items() : $results,
             'records' => $results,
             'columns' => array_values($headings),
         ]);
     }
 
-    /**
-     * Audit: Actor records.
-     */
+    // The audit reports: changes to one kind of record, from the audit log.
+    // The types are the names the log is written with: this system's own, and
+    // the class names of entries that came over with a migrated catalogue.
+
     public function auditActor(Request $request)
     {
-        $records = $this->getAuditRecords($request, ['actor', 'actor_i18n']);
-        return view('ahg-reports::audit-actor', compact('records'));
+        return $this->audit($request, __('Audit Actor / Authority Record'), 'fa-user', ['actor', 'QubitActor']);
     }
 
-    /**
-     * Audit: Archival descriptions.
-     */
     public function auditDescription(Request $request)
     {
-        $records = $this->getAuditRecords($request, ['information_object', 'information_object_i18n']);
-        return view('ahg-reports::audit-archival-description', compact('records'));
+        return $this->audit($request, __('Audit Archival Description'), 'fa-file-alt', ['information_object', 'museum_object', 'library_item', 'gallery_artwork', 'dam_asset', 'QubitInformationObject', 'MuseumObject', 'LibraryItem', 'GalleryWork']);
     }
 
-    /**
-     * Audit: Donors.
-     */
     public function auditDonor(Request $request)
     {
-        $records = $this->getAuditRecords($request, ['donor']);
-        return view('ahg-reports::audit-donor', compact('records'));
+        return $this->audit($request, __('Audit Donor'), 'fa-hand-holding-heart', ['donor', 'QubitDonor']);
     }
 
-    /**
-     * Audit: Permissions.
-     */
     public function auditPermissions(Request $request)
     {
-        $records = $this->getAuditRecords($request, ['acl_permission', 'acl_group', 'acl_user_group']);
-        return view('ahg-reports::audit-permissions', compact('records'));
+        return $this->audit($request, __('Audit Permissions'), 'fa-user-lock', ['acl_permission', 'acl_group', 'acl_user_group', 'QubitAclGroup', 'QubitAclPermission']);
     }
 
-    /**
-     * Audit: Physical storage.
-     */
     public function auditPhysicalStorage(Request $request)
     {
-        $records = $this->getAuditRecords($request, ['physical_object', 'physical_object_i18n']);
-        return view('ahg-reports::audit-physical-storage', compact('records'));
+        return $this->audit($request, __('Audit Physical Storage'), 'fa-box', ['physical_object', 'QubitPhysicalObject']);
     }
 
-    /**
-     * Audit: Repository.
-     */
     public function auditRepository(Request $request)
     {
-        $records = $this->getAuditRecords($request, ['repository', 'repository_i18n']);
-        return view('ahg-reports::audit-repository', compact('records'));
+        return $this->audit($request, __('Audit Repository'), 'fa-university', ['repository', 'QubitRepository']);
     }
 
-    /**
-     * Audit: Taxonomy.
-     */
     public function auditTaxonomy(Request $request)
     {
-        $records = $this->getAuditRecords($request, ['term', 'term_i18n', 'taxonomy']);
-        return view('ahg-reports::audit-taxonomy', compact('records'));
+        return $this->audit($request, __('Audit Taxonomy'), 'fa-tags', ['term', 'taxonomy', 'QubitTerm', 'QubitTaxonomy']);
     }
 
-    /**
-     * Helper: get audit trail records for given DB tables.
-     */
-    private function getAuditRecords(Request $request, array $tables)
+    private function audit(Request $request, string $title, string $icon, array $types)
     {
-        try {
-            if (!Schema::hasTable('ahg_audit_log')) {
-                return collect();
-            }
+        $params = $this->filters($request, ['dateStart', 'dateEnd', 'limit']);
+        $records = DB::table('ahg_audit_log')
+            ->whereIn('entity_type', $types)
+            ->when($params['dateStart'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', $d.' 00:00:00'))
+            ->when($params['dateEnd'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', $d.' 23:59:59'))
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate(min(100, max(10, (int) ($params['limit'] ?? 25))), ['id', 'username', 'action', 'created_at as action_date_time',
+                'entity_id as record_id', 'entity_type as db_table', 'entity_title', 'changed_fields', 'metadata'])
+            ->withQueryString();
 
-            $query = DB::table('ahg_audit_log')
-                ->whereIn('entity_type', $tables)
-                ->select(
-                    'id',
-                    'username',
-                    'action',
-                    'created_at as action_date_time',
-                    'entity_id as record_id',
-                    'entity_type as db_table',
-                    'metadata as db_query'
-                );
+        // A permission entry's number is a group's or a user's, not a record's.
+        $names = in_array('acl_permission', $types, true) ? [] : RecordNames::for($records->pluck('record_id'));
+        $records->getCollection()->transform(function ($r) use ($names) {
+            $details = (array) (json_decode((string) $r->metadata, true)['details'] ?? []);
+            $data = (array) ($details['after'] ?? []) + (array) ($details['before'] ?? []);
+            $record = $names[(int) $r->record_id] ?? null;
+            $r->name = $record->name ?? $r->entity_title ?? $data['title'] ?? $data['authorized_form_of_name'] ?? $data['name'] ?? null;
+            $r->identifier = $record->identifier ?? null;
+            $r->url = $record->url ?? null;
+            $changed = $details['changed_fields'] ?? json_decode((string) $r->changed_fields, true) ?: [];
+            $r->details = $changed
+                ? __('Changed: :fields', ['fields' => implode(', ', array_map(fn ($f) => str_replace('_', ' ', (string) $f), array_filter($changed, 'is_scalar')))])
+                : (string) ($details['path'] ?? '');
 
-            if ($request->filled('dateStart')) {
-                $query->where('created_at', '>=', $request->input('dateStart'));
-            }
-            if ($request->filled('dateEnd')) {
-                $query->where('created_at', '<=', $request->input('dateEnd'));
-            }
+            return $r;
+        });
 
-            return $query->orderByDesc('created_at')->paginate((int) $request->input('limit', 25));
-        } catch (\Exception $e) {
-            return collect();
-        }
+        return view('ahg-reports::audit', compact('records', 'title', 'icon'));
     }
 
     public function checksumsIntegrity()

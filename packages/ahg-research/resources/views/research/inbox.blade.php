@@ -165,16 +165,16 @@
                             @endif
                         </div>
                         @if($item->title)
-                            <h6 class="mb-1">{{ e($item->title) }}</h6>
+                            <h6 class="mb-1">{{ $item->title }}</h6>
                         @endif
                         @if($item->body)
-                            <p class="mb-1 text-body-secondary">{{ e(Str::limit($item->body, 240)) }}</p>
+                            <p class="mb-1 text-body-secondary">{{ Str::limit($item->body, 240) }}</p>
                         @endif
                         @if($item->source_url)
-                            <p class="mb-1 small"><i class="fas fa-link me-1 text-muted"></i><a href="{{ $item->source_url }}" target="_blank" rel="noopener noreferrer">{{ e(Str::limit($item->source_url, 80)) }}</a></p>
+                            <p class="mb-1 small"><i class="fas fa-link me-1 text-muted"></i><a href="{{ $item->source_url }}" target="_blank" rel="noopener noreferrer">{{ Str::limit($item->source_url, 80) }}</a></p>
                         @endif
                         @if($item->attachment_path)
-                            <p class="mb-1 small text-muted"><i class="fas fa-paperclip me-1"></i>{{ e(basename($item->attachment_path)) }}</p>
+                            <p class="mb-1 small text-muted"><i class="fas fa-paperclip me-1"></i>{{ basename($item->attachment_path) }}</p>
                         @endif
                         <small class="text-muted"><i class="far fa-clock me-1"></i>{{ $item->captured_at ?? $item->created_at ?? '' }}</small>
                     </div>
@@ -212,7 +212,7 @@
                                 <select name="project_id" class="form-select form-select-sm" required>
                                     <option value="">{{ __('Choose a project...') }}</option>
                                     @foreach($projects as $p)
-                                        <option value="{{ $p->id }}" @selected($item->project_id == $p->id)>{{ e($p->title ?? ('Project #'.$p->id)) }}</option>
+                                        <option value="{{ $p->id }}" @selected($item->project_id == $p->id)>{{ $p->title ?? ('Project #'.$p->id) }}</option>
                                     @endforeach
                                 </select>
                             </div>

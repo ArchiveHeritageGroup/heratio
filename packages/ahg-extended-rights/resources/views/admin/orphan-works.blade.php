@@ -1,6 +1,6 @@
 @extends('theme::layouts.2col')
 
-@section('title', 'Orphan Works Due Diligence')
+@section('title', __('Orphan Works Due Diligence'))
 @section('body-class', 'admin rights-admin orphan-works')
 
 @section('sidebar')
@@ -23,12 +23,10 @@
       <div class="btn-group" role="group">
         <a href="{{ route('ext-rights-admin.orphan-works', ['status' => 'all']) }}"
            class="btn btn-{{ ($status ?? 'all') === 'all' ? 'dark' : 'outline-dark' }}">{{ __('All') }}</a>
-        <a href="{{ route('ext-rights-admin.orphan-works', ['status' => 'in_progress']) }}"
-           class="btn btn-{{ ($status ?? '') === 'in_progress' ? 'warning' : 'outline-warning' }}">{{ __('In Progress') }}</a>
-        <a href="{{ route('ext-rights-admin.orphan-works', ['status' => 'completed']) }}"
-           class="btn btn-{{ ($status ?? '') === 'completed' ? 'success' : 'outline-success' }}">{{ __('Completed') }}</a>
-        <a href="{{ route('ext-rights-admin.orphan-works', ['status' => 'rights_holder_found']) }}"
-           class="btn btn-{{ ($status ?? '') === 'rights_holder_found' ? 'info' : 'outline-info' }}">{{ __('Rights Holder Found') }}</a>
+        @foreach($formOptions['orphan_work_status_options'] as $value => $label)
+        <a href="{{ route('ext-rights-admin.orphan-works', ['status' => $value]) }}"
+           class="btn btn-{{ $status === $value ? 'primary' : 'outline-primary' }}">{{ $label }}</a>
+        @endforeach
       </div>
     </div>
   </div>
@@ -51,11 +49,9 @@
           @forelse($orphanWorks as $work)
           <tr>
             <td>
-              <a href="{{ $work->slug ? url($work->slug) : '#' }}">
-                {{ $work->object_title ?: 'ID: ' . $work->object_id }}
-              </a>
+              @if($work->slug)<a href="{{ url($work->slug) }}">{{ $work->object_title ?: 'ID: ' . $work->object_id }}</a>@else{{ $work->object_title ?: 'ID: ' . $work->object_id }}@endif
             </td>
-            <td>{{ ucfirst(str_replace('_', ' ', $work->work_type ?? '')) }}</td>
+            <td>{{ $formOptions['work_type_options'][$work->work_type] ?? ucfirst(str_replace('_', ' ', (string) $work->work_type)) }}</td>
             <td>{{ $work->search_started_date ? \Carbon\Carbon::parse($work->search_started_date)->format('d M Y') : '-' }}</td>
             <td>
               @php
@@ -63,14 +59,10 @@
                   'in_progress' => 'warning', 'completed' => 'success', 'rights_holder_found' => 'info', 'abandoned' => 'secondary', default => 'light'
                 };
               @endphp
-              <span class="badge bg-{{ $statusColor }}">{{ ucfirst(str_replace('_', ' ', $work->status ?? '')) }}</span>
+              <span class="badge bg-{{ $statusColor }}">{{ $formOptions['orphan_work_status_options'][$work->status] ?? ucfirst(str_replace('_', ' ', (string) $work->status)) }}</span>
             </td>
             <td>
-              @php
-                $stepCount = \Illuminate\Support\Facades\Schema::hasTable('rights_orphan_search_step')
-                    ? \Illuminate\Support\Facades\DB::table('rights_orphan_search_step')->where('orphan_work_id', $work->id)->count() : 0;
-              @endphp
-              <span class="badge bg-secondary">{{ $stepCount }}</span>
+              <span class="badge bg-secondary">{{ $work->step_count }}</span>
             </td>
             <td>
               <div class="btn-group btn-group-sm">
@@ -78,10 +70,10 @@
                   <i class="fas fa-edit"></i>
                 </a>
                 @if(($work->status ?? '') === 'in_progress')
-                <a href="{{ route('ext-rights-admin.complete-orphan-search', $work->id) }}" class="btn btn-outline-success" title="{{ __('Mark Complete') }}"
-                   onclick="return confirm('Mark this search as complete?');">
-                  <i class="fas fa-check"></i>
-                </a>
+                <form method="POST" action="{{ route('ext-rights-admin.complete-orphan-search', $work->id) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Mark this search as complete?')) }})">
+                  @csrf
+                  <button type="submit" class="btn btn-sm btn-outline-success" title="{{ __('Mark Complete') }}" aria-label="{{ __('Mark Complete') }}"><i class="fas fa-check"></i></button>
+                </form>
                 @endif
               </div>
             </td>
@@ -95,6 +87,7 @@
       </table>
     </div>
   </div>
+  <div class="mt-3">{{ $orphanWorks->links() }}</div>
 
   {{-- Info Panel --}}
   <div class="card mt-4">

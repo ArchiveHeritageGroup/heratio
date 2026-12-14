@@ -12,7 +12,7 @@
 --}}
 @extends('theme::layouts.1col')
 
-@section('title', 'Map & Enrich')
+@section('title', __('Map & Enrich'))
 
 @section('content')
 @php
@@ -25,8 +25,8 @@
     $isDirectoryImport = $isDirectoryImport ?? false;
     $rowCount = $rowCount ?? 0;
     $fieldGroups = $fieldGroups ?? [];
-    $vocabularies = $vocabularies ?? [];
-    $requiredFields = $requiredFields ?? [];
+    $saved = $saved ?? [];
+    $counterOn = !empty($saved['_enable_counter']);
 @endphp
 
 <h1>{{ __('Map & Enrich') }}</h1>
@@ -34,7 +34,7 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('ingest.index') }}">{{ __('Ingestion Manager') }}</a></li>
-        <li class="breadcrumb-item">{{ $session->title ?? ('Session #' . ($session->id ?? '')) }}</li>
+        <li class="breadcrumb-item">{{ ($session->title ?? '') ?: __('Session #:id', ['id' => $session->id ?? '']) }}</li>
         <li class="breadcrumb-item active" aria-current="page">{{ __('Map & Enrich') }}</li>
     </ol>
 </nav>
@@ -63,7 +63,6 @@
         <i class="fas fa-folder-open me-2"></i>
         <strong>{{ __(':count files found in directory. Enter metadata to apply to all records.', ['count' => $rowCount]) }}</strong>
         {{ __('Individual titles are generated from filenames.') }}
-        <span class="text-danger ms-2">*</span> {{ __('= Required') }}
     </div>
 
     <div class="row">
@@ -75,24 +74,24 @@
                 </div>
                 <div class="card-body">
                     <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="enable_counter" name="metadata[_enable_counter]" value="1">
+                        <input class="form-check-input" type="checkbox" id="enable_counter" name="metadata[_enable_counter]" value="1" @checked($counterOn)>
                         <label class="form-check-label" for="enable_counter">
                             <strong>{{ __('Add sequential counter to identifiers') }}</strong>
                         </label>
                     </div>
-                    <div id="counter-options" style="display:none;">
+                    <div id="counter-options" style="{{ $counterOn ? '' : 'display:none;' }}">
                         <div class="row">
                             <div class="col-md-4 mb-2">
-                                <label class="form-label small">{{ __('Prefix') }}</label>
-                                <input type="text" class="form-control form-control-sm" name="metadata[_counter_prefix]" placeholder="{{ __('e.g. OBJ-') }}">
+                                <label class="form-label small" for="counter_prefix">{{ __('Prefix') }}</label>
+                                <input type="text" class="form-control form-control-sm" id="counter_prefix" maxlength="100" name="metadata[_counter_prefix]" value="{{ $saved['_counter_prefix'] ?? '' }}" placeholder="{{ __('e.g. OBJ-') }}">
                             </div>
                             <div class="col-md-4 mb-2">
-                                <label class="form-label small">{{ __('Start Number') }}</label>
-                                <input type="number" class="form-control form-control-sm" name="metadata[_counter_start]" value="1" min="1">
+                                <label class="form-label small" for="counter_start">{{ __('Start Number') }}</label>
+                                <input type="number" class="form-control form-control-sm" id="counter_start" name="metadata[_counter_start]" value="{{ $saved['_counter_start'] ?? 1 }}" min="1">
                             </div>
                             <div class="col-md-4 mb-2">
-                                <label class="form-label small">{{ __('Padding (digits)') }}</label>
-                                <input type="number" class="form-control form-control-sm" name="metadata[_counter_padding]" value="4" min="1" max="10">
+                                <label class="form-label small" for="counter_padding">{{ __('Padding (digits)') }}</label>
+                                <input type="number" class="form-control form-control-sm" id="counter_padding" name="metadata[_counter_padding]" value="{{ $saved['_counter_padding'] ?? 4 }}" min="1" max="10">
                             </div>
                         </div>
                         <small class="text-muted">{{ __('Preview:') }} <code id="counter-preview">OBJ-0001, OBJ-0002, ...</code></small>
@@ -108,28 +107,24 @@
                 <div class="card-body">
                     @foreach(($group['fields'] ?? []) as $fieldName => $fieldDef)
                         @php
-                            $isRequired = !empty($fieldDef['required']);
-                            $vocabKey = $fieldDef['vocabulary'] ?? null;
-                            $vocabOptions = ($vocabKey && isset($vocabularies[$vocabKey])) ? $vocabularies[$vocabKey]['values'] : ($fieldDef['options'] ?? []);
-                            $vocabLabel = ($vocabKey && isset($vocabularies[$vocabKey])) ? $vocabularies[$vocabKey]['label'] : '';
+                            $fieldValue = $saved[$fieldName] ?? '';
+                            $fieldOptions = $fieldDef['options'] ?? [];
                         @endphp
                         <div class="mb-3">
                             <label class="form-label" for="meta_{{ $fieldName }}">
                                 {{ $fieldDef['label'] ?? $fieldName }}
-                                @if($isRequired)<span class="text-danger">*</span>@endif
-                                @if($vocabLabel)<small class="text-muted ms-1">({{ $vocabLabel }})</small>@endif
                             </label>
-                            @if(($fieldDef['type'] ?? '') === 'select' && !empty($vocabOptions))
+                            @if(($fieldDef['type'] ?? '') === 'select')
                                 <select class="form-select" id="meta_{{ $fieldName }}" name="metadata[{{ $fieldName }}]">
                                     <option value="">{{ __('- Select -') }}</option>
-                                    @foreach($vocabOptions as $opt)
-                                        <option value="{{ $opt }}" {{ ($fieldName === 'levelOfDescription' && $opt === 'Item') ? 'selected' : '' }}>{{ $opt }}</option>
+                                    @foreach($fieldOptions as $opt)
+                                        <option value="{{ $opt }}" @selected($fieldValue === $opt)>{{ $opt }}</option>
                                     @endforeach
                                 </select>
                             @elseif(($fieldDef['type'] ?? '') === 'textarea')
-                                <textarea class="form-control" id="meta_{{ $fieldName }}" name="metadata[{{ $fieldName }}]" rows="3"></textarea>
+                                <textarea class="form-control" id="meta_{{ $fieldName }}" name="metadata[{{ $fieldName }}]" rows="3">{{ $fieldValue }}</textarea>
                             @else
-                                <input type="text" class="form-control" id="meta_{{ $fieldName }}" name="metadata[{{ $fieldName }}]">
+                                <input type="text" class="form-control" id="meta_{{ $fieldName }}" name="metadata[{{ $fieldName }}]" value="{{ $fieldValue }}">
                             @endif
                             @if(!empty($fieldDef['help']))
                                 <small class="text-muted">{{ $fieldDef['help'] }}</small>
@@ -147,7 +142,7 @@
                     <h5 class="mb-0"><i class="fas fa-eye me-2"></i>{{ __('Files Preview') }}</h5>
                 </div>
                 <div class="card-body">
-                    @if(!empty($sampleRows))
+                    @if(count($sampleRows) > 0)
                         @foreach($sampleRows as $i => $sr)
                             <div class="mb-2 p-2 border rounded">
                                 <small class="text-muted">{{ __('Row :number', ['number' => $sr->row_number ?? '']) }}</small>
@@ -185,7 +180,7 @@
             <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
         </a>
         <button type="submit" class="btn btn-primary">
-            {{ html_entity_decode(__('Apply Metadata &amp; Validate')) }} <i class="fas fa-arrow-right ms-1"></i>
+            {{ __('Apply Metadata & Validate') }} <i class="fas fa-arrow-right ms-1"></i>
         </button>
     </div>
 </form>
@@ -193,14 +188,14 @@
 @else
 {{-- CSV Import: Column Mapping --}}
 
-@if(!empty($savedProfiles))
+@if(count($savedProfiles) > 0)
 <div class="card mb-3">
     <div class="card-body py-2">
         <form method="post" action="{{ route('ingest.map', ['id' => $session->id ?? 0]) }}" class="d-flex align-items-center">
             @csrf
             <input type="hidden" name="form_action" value="load_profile">
-            <label class="form-label mb-0 me-2 text-nowrap">{{ __('Load saved profile:') }}</label>
-            <select class="form-select form-select-sm me-2" name="mapping_profile_id" style="max-width: 300px;">
+            <label class="form-label mb-0 me-2 text-nowrap" for="mapping_profile_id">{{ __('Load saved profile:') }}</label>
+            <select class="form-select form-select-sm me-2" id="mapping_profile_id" required name="mapping_profile_id" style="max-width: 300px;">
                 <option value="">{{ __('- Select -') }}</option>
                 @foreach($savedProfiles as $p)
                     <option value="{{ $p->id }}">{{ $p->name }} ({{ $p->target_type }})</option>
@@ -248,7 +243,7 @@
                                     <tr class="{{ $confClass }}">
                                         <td><code>{{ $map->source_column ?? '' }}</code></td>
                                         <td>
-                                            <select class="form-select form-select-sm" name="target_field[{{ $map->id }}]">
+                                            <select class="form-select form-select-sm" name="target_field[{{ $map->id }}]" aria-label="{{ __('Target field for :column', ['column' => $map->source_column]) }}">
                                                 <option value="">{{ __('- unmapped -') }}</option>
                                                 @foreach($targetFields as $tf)
                                                     <option value="{{ $tf }}" {{ ($map->target_field ?? '') === $tf ? 'selected' : '' }}>{{ $targetLabels[$tf] ?? $tf }}</option>
@@ -259,19 +254,19 @@
                                             <input type="text" class="form-control form-control-sm"
                                                    name="default_value[{{ $map->id }}]"
                                                    value="{{ $map->default_value ?? '' }}"
-                                                   placeholder="{{ __('default') }}">
+                                                   placeholder="{{ __('default') }}" aria-label="{{ __('Default for :column', ['column' => $map->source_column]) }}">
                                         </td>
                                         <td>
-                                            <select class="form-select form-select-sm" name="transform[{{ $map->id }}]">
+                                            <select class="form-select form-select-sm" name="transform[{{ $map->id }}]" aria-label="{{ __('Transform for :column', ['column' => $map->source_column]) }}">
                                                 <option value="">{{ __('None') }}</option>
-                                                @foreach(['trim', 'uppercase', 'lowercase', 'titlecase', 'date_iso', 'strip_html'] as $t)
-                                                    <option value="{{ $t }}" {{ ($map->transform ?? '') === $t ? 'selected' : '' }}>{{ $t }}</option>
+                                                @foreach(\AhgIngest\Services\IngestService::transforms() as $t => $tLabel)
+                                                    <option value="{{ $t }}" {{ ($map->transform ?? '') === $t ? 'selected' : '' }}>{{ $tLabel }}</option>
                                                 @endforeach
                                             </select>
                                         </td>
                                         <td class="text-center">
                                             <input type="checkbox" class="form-check-input"
-                                                   name="is_ignored[{{ $map->id }}]" value="1"
+                                                   name="is_ignored[{{ $map->id }}]" value="1" aria-label="{{ __('Ignore :column', ['column' => $map->source_column]) }}"
                                                    {{ !empty($map->is_ignored) ? 'checked' : '' }}>
                                         </td>
                                     </tr>
@@ -289,7 +284,7 @@
                     <h5 class="mb-0"><i class="fas fa-eye me-2"></i>{{ __('Data Preview') }}</h5>
                 </div>
                 <div class="card-body">
-                    @if(!empty($sampleRows))
+                    @if(count($sampleRows) > 0)
                         @foreach($sampleRows as $i => $sr)
                             <div class="mb-2 p-2 border rounded {{ $i === 0 ? 'border-primary' : '' }}">
                                 <small class="text-muted">{{ __('Row :number', ['number' => $sr->row_number ?? '']) }}</small>
@@ -314,10 +309,8 @@
                     <h5 class="mb-0"><i class="fas fa-link me-2"></i>{{ __('Digital Object Matching') }}</h5>
                 </div>
                 <div class="card-body">
-                    <select class="form-select form-select-sm" name="do_match_strategy">
-                        <option value="filename">{{ __('Match by filename') }}</option>
-                        <option value="legacyId">{{ __('Match by legacyId') }}</option>
-                        <option value="title">{{ __('Match by title') }}</option>
+                    <select class="form-select form-select-sm" name="do_match_strategy" aria-label="{{ __('Digital object matching') }}">
+                        @include('ahg-core::components.dropdown-options', ['options' => $matchStrategies ?? [], 'selected' => $matchStrategy ?? 'filename'])
                     </select>
                     <small class="text-muted">{{ __('How to match digital objects from ZIP to CSV rows') }}</small>
                 </div>
@@ -366,7 +359,7 @@
             <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
         </a>
         <button type="submit" class="btn btn-primary">
-            {{ html_entity_decode(__('Save Mappings &amp; Validate')) }} <i class="fas fa-arrow-right ms-1"></i>
+            {{ __('Save Mappings & Validate') }} <i class="fas fa-arrow-right ms-1"></i>
         </button>
     </div>
 </form>
@@ -404,6 +397,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (prefixEl) prefixEl.addEventListener('input', updatePreview);
     if (startEl) startEl.addEventListener('input', updatePreview);
     if (padEl) padEl.addEventListener('input', updatePreview);
+    updatePreview();
 });
 </script>
 @endif

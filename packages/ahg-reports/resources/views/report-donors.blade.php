@@ -15,23 +15,23 @@
   <div class="card-body">
     <form method="get" action="{{ route('reports.donors') }}">
       <div class="mb-3">
-        <label class="form-label">{{ __('Date start') }}</label>
-        <input type="date" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
+        <label class="form-label" for="rep-dateStart">{{ __('Date start') }}</label>
+        <input type="date" id="rep-dateStart" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Date end') }}</label>
-        <input type="date" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
+        <label class="form-label" for="rep-dateEnd">{{ __('Date end') }}</label>
+        <input type="date" id="rep-dateEnd" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Results per page') }}</label>
-        <select name="limit" class="form-select form-select-sm">
-          @foreach([25, 50, 100, 500] as $lim)
+        <label class="form-label" for="rep-limit">{{ __('Results per page') }}</label>
+        <select id="rep-limit" name="limit" class="form-select form-select-sm">
+          @foreach([10, 20, 50, 100] as $lim)
             <option value="{{ $lim }}" {{ ($params['limit'] ?? 20) == $lim ? 'selected' : '' }}>{{ $lim }}</option>
           @endforeach
         </select>
       </div>
       <button type="submit" class="btn btn-primary btn-sm w-100 mb-2"><i class="fas fa-search me-1"></i>{{ __('Search') }}</button>
-      <button type="button" onclick="exportTableToCSV()" class="btn btn-success btn-sm w-100">
+      <button type="submit" name="export" value="csv" class="btn btn-success btn-sm w-100">
         <i class="fas fa-download me-1"></i>{{ __('Export CSV') }}
       </button>
     </form>
@@ -65,7 +65,7 @@
       <tbody>
         @foreach($results as $item)
         <tr>
-          <td>{{ $item->authorized_form_of_name ?? '-' }}</td>
+          <td>@if($item->slug)<a href="{{ url('/donor/'.$item->slug) }}">{{ $item->authorized_form_of_name ?: __('[Untitled]') }}</a>@else{{ $item->authorized_form_of_name ?? '-' }}@endif</td>
           <td>{{ $item->email ?? '-' }}</td>
           <td>{{ $item->telephone ?? '-' }}</td>
           <td>{{ $item->city ?? '-' }}</td>
@@ -82,23 +82,4 @@
   <div class="alert alert-warning">{{ __('No results found. Use the filter options to search for donors.') }}</div>
 @endif
 
-<script>
-function exportTableToCSV() {
-  var table = document.getElementById('reportTable');
-  var csv = [];
-  var rows = table.querySelectorAll('tr');
-  for (var i = 0; i < rows.length; i++) {
-    var row = [], cols = rows[i].querySelectorAll('td, th');
-    for (var j = 0; j < cols.length; j++) {
-      if (cols[j].style.display !== 'none') { row.push('"' + cols[j].innerText.replace(/"/g, '""') + '"'); }
-    }
-    csv.push(row.join(','));
-  }
-  var blob = new Blob([csv.join('\n')], {type: 'text/csv'});
-  var link = document.createElement('a');
-  link.download = 'donor_report_' + new Date().getTime() + '.csv';
-  link.href = URL.createObjectURL(blob);
-  link.style.display = 'none'; document.body.appendChild(link); link.click(); document.body.removeChild(link);
-}
-</script>
 @endsection

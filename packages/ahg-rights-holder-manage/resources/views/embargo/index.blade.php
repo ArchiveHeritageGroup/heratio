@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Embargo Management')
+@section('title', __('Embargo Management'))
 @section('body-class', 'embargo index')
 
 @section('title-block')
@@ -16,7 +16,7 @@
       <ul class="mb-0">
         @foreach($expiringEmbargoes->take(5) as $embargo)
           <li>
-            <a href="{{ route('embargo.show', $embargo->id) }}">{{ __('Object #:id', ['id' => $embargo->object_id]) }}</a>
+            <a href="{{ route('embargo.show', $embargo->id) }}">{{ $embargo->object_title ?: '#'.$embargo->object_id }}</a>
             - {{ __('Expires: :date', ['date' => $embargo->end_date]) }}
             @if(isset($embargo->days_remaining))
               ({{ __(':count days', ['count' => $embargo->days_remaining]) }})
@@ -48,15 +48,15 @@
           <tbody>
             @foreach($activeEmbargoes as $embargo)
               <tr>
-                <td>#{{ $embargo->object_id }}</td>
+                <td>@if($embargo->slug)<a href="{{ url('/'.$embargo->slug) }}">{{ $embargo->object_title ?: '#'.$embargo->object_id }}</a>@else{{ $embargo->object_title ?: '#'.$embargo->object_id }}@endif</td>
                 <td>
                   <span class="badge bg-{{ ($embargo->embargo_type ?? 'full') === 'full' ? 'danger' : 'warning' }}">
-                    {{ ucfirst(str_replace('_', ' ', $embargo->embargo_type ?? 'full')) }}
+                    {{ $formOptions['embargo_type_options'][$embargo->embargo_type] ?? ucfirst(str_replace('_', ' ', (string) $embargo->embargo_type)) }}
                   </span>
                 </td>
                 <td>{{ $embargo->start_date ?? '-' }}</td>
                 <td>
-                  @if($embargo->is_perpetual ?? false)
+                  @if(! $embargo->end_date)
                     <span class="text-danger">{{ __('Perpetual') }}</span>
                   @elseif($embargo->end_date ?? null)
                     {{ $embargo->end_date }}
@@ -64,7 +64,7 @@
                     -
                   @endif
                 </td>
-                <td>{{ $embargo->reason ?? '-' }}</td>
+                <td>{{ $embargo->reason ? ($formOptions['embargo_reason_options'][$embargo->reason] ?? $embargo->reason) : '-' }}</td>
                 <td>
                   <a href="{{ route('embargo.show', $embargo->id) }}" class="btn btn-sm atom-btn-white">{{ __('View') }}</a>
                 </td>
@@ -72,9 +72,23 @@
             @endforeach
           </tbody>
         </table>
+        <div class="p-3">{{ $activeEmbargoes->links() }}</div>
       @else
         <p class="text-muted text-center py-4">{{ __('No active embargoes.') }}</p>
       @endif
     </div>
   </div>
+
+  @if($pendingEmbargoes->isNotEmpty())
+  <div class="card mt-4">
+    <div class="card-header" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
+      <h4 class="mb-0">{{ __('Embargoes waiting for their start date') }}</h4>
+    </div>
+    <ul class="list-group list-group-flush">
+      @foreach($pendingEmbargoes as $embargo)
+        <li class="list-group-item"><a href="{{ route('embargo.show', $embargo->id) }}">{{ $embargo->object_title ?: '#'.$embargo->object_id }}</a> - {{ __('Starts: :date', ['date' => $embargo->start_date]) }}</li>
+      @endforeach
+    </ul>
+  </div>
+  @endif
 @endsection

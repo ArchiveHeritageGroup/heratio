@@ -86,7 +86,7 @@ $isPreview = $isPreview ?? false;
                 @if (view()->exists('ahg-landing-page::blocks.' . $templateName))
                   @include('ahg-landing-page::blocks.' . $templateName, ['block' => $block, 'config' => $config, 'data' => $data])
                 @else
-                  <div class="alert alert-warning">{{ __('Block template not found: :value1', ['value1' => e($rawBlock->machine_name)]) }}</div>
+                  <div class="alert alert-warning">{{ __('Block template not found: :value1', ['value1' => $rawBlock->machine_name]) }}</div>
                 @endif
               </div>
             </div>
@@ -131,7 +131,7 @@ $isPreview = $isPreview ?? false;
         @if (view()->exists('ahg-landing-page::blocks.' . $templateName))
           @include('ahg-landing-page::blocks.' . $templateName, ['block' => $block, 'config' => $config, 'data' => $data])
         @else
-          <div class="alert alert-warning">{{ __('Block template not found: :value1', ['value1' => e($rawBlock->machine_name)]) }}</div>
+          <div class="alert alert-warning">{{ __('Block template not found: :value1', ['value1' => $rawBlock->machine_name]) }}</div>
         @endif
         @if ($rawBlock->machine_name !== 'hero_banner' && $containerClass !== 'fluid')
         </div>

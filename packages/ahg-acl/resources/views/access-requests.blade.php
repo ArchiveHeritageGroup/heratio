@@ -308,8 +308,8 @@
                       -
                     @endif
                   </td>
-                  <td><small>{{ e($log->actor_username ?: '-') }}</small></td>
-                  <td><small class="text-muted">{{ e($log->details ?: '') }}</small></td>
+                  <td><small>{{ $log->actor_username ?: '-' }}</small></td>
+                  <td><small class="text-muted">{{ $log->details ?: '' }}</small></td>
                 </tr>
               @endforeach
             </tbody>

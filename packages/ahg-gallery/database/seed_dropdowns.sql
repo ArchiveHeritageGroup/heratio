@@ -53,3 +53,12 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('gallery_venue_security_level', 'Gallery venue security level', 'forms_metadata', 'standard', 'Standard', 20, 1, 1, NULL, NOW(), NOW()),
   ('gallery_venue_security_level', 'Gallery venue security level', 'forms_metadata', 'high', 'High', 30, 0, 1, NULL, NOW(), NOW()),
   ('gallery_venue_security_level', 'Gallery venue security level', 'forms_metadata', 'maximum', 'Maximum', 40, 0, 1, NULL, NOW(), NOW());
+
+-- Gallery artist type (gallery_artist.artist_type). The artist form offered a
+-- hard-coded list of practices here; the column holds these four codes (Dec 2026).
+INSERT IGNORE INTO `ahg_dropdown`
+  (`taxonomy`, `taxonomy_label`, `taxonomy_section`, `code`, `label`, `sort_order`, `is_default`, `is_active`, `metadata`, `created_at`, `updated_at`) VALUES
+  ('artist_type', 'Artist Type', 'people', 'individual', 'Individual', 10, 1, 1, NULL, NOW(), NOW()),
+  ('artist_type', 'Artist Type', 'people', 'collective', 'Collective', 20, 0, 1, NULL, NOW(), NOW()),
+  ('artist_type', 'Artist Type', 'people', 'studio', 'Studio', 30, 0, 1, NULL, NOW(), NOW()),
+  ('artist_type', 'Artist Type', 'people', 'anonymous', 'Anonymous', 40, 0, 1, NULL, NOW(), NOW());

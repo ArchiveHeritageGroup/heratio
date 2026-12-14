@@ -120,10 +120,10 @@
                 <td><span class="badge bg-{{ match($item->status ?? '') { 'pending' => 'warning', 'accepted' => 'success', 'rejected' => 'danger', 'modified' => 'info', default => 'secondary' } }}">{{ __(ucfirst(str_replace('_', ' ', $item->status ?? 'pending'))) }}</span></td>
                 <td>
                     <div class="btn-group btn-group-sm">
-                        <button class="btn btn-outline-secondary preview-btn" data-id="{{ (int) $item->result_id }}" data-data="{{ e($item->data_json ?? '{}') }}" title="{{ __('Preview') }}"><i class="fas fa-eye"></i></button>
+                        <button class="btn btn-outline-secondary preview-btn" data-id="{{ (int) $item->result_id }}" data-data="{{ $item->data_json ?? '{}' }}" title="{{ __('Preview') }}"><i class="fas fa-eye"></i></button>
                         @if(($item->status ?? '') === 'pending')
                         <button class="btn btn-success validate-btn" data-id="{{ (int) $item->result_id }}" data-action="accept" title="{{ __('Accept') }}"><i class="fas fa-check"></i></button>
-                        <button class="btn btn-warning modify-btn" data-id="{{ (int) $item->result_id }}" data-data="{{ e($item->data_json ?? '{}') }}" title="{{ __('Edit & Accept') }}"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-warning modify-btn" data-id="{{ (int) $item->result_id }}" data-data="{{ $item->data_json ?? '{}' }}" title="{{ __('Edit & Accept') }}"><i class="fas fa-edit"></i></button>
                         <button class="btn btn-danger validate-btn" data-id="{{ (int) $item->result_id }}" data-action="reject" title="{{ __('Reject') }}"><i class="fas fa-times"></i></button>
                         @endif
                     </div>

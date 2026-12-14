@@ -11,7 +11,7 @@
       <div class="card-header bg-dark text-white">{{ __('By Style') }}</div>
       <ul class="list-group list-group-flush">
         @forelse($byStyle as $s)
-        <li class="list-group-item d-flex justify-content-between">{{ e($s->style ?? '') }} <span class="badge bg-primary">{{ $s->count ?? 0 }}</span></li>
+        <li class="list-group-item d-flex justify-content-between">{{ $s->style ?? '' }} <span class="badge bg-primary">{{ $s->count ?? 0 }}</span></li>
         @empty
         <li class="list-group-item text-muted">{{ __('No styles recorded') }}</li>
         @endforelse
@@ -23,7 +23,7 @@
       <div class="card-header bg-dark text-white">{{ __('By Period') }}</div>
       <ul class="list-group list-group-flush">
         @forelse($byPeriod as $p)
-        <li class="list-group-item d-flex justify-content-between">{{ e($p->period ?? '') }} <span class="badge bg-primary">{{ $p->count ?? 0 }}</span></li>
+        <li class="list-group-item d-flex justify-content-between">{{ $p->period ?? '' }} <span class="badge bg-primary">{{ $p->count ?? 0 }}</span></li>
         @empty
         <li class="list-group-item text-muted">{{ __('No periods recorded') }}</li>
         @endforelse

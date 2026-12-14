@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Research Team') }}</li>
     </ol>
 </nav>
@@ -55,7 +55,7 @@
             <div class="d-flex flex-wrap gap-2">
                 @foreach($summary['leads'] as $lead)
                 <a href="{{ route('research.team.show', [$project->id ?? 0, $lead['id']]) }}" class="text-decoration-none">
-                    <span class="badge bg-warning text-dark border"><i class="fas fa-star me-1"></i>{{ e($lead['name']) }} <span class="text-muted">&middot; {{ e($lead['role_label']) }}</span></span>
+                    <span class="badge bg-warning text-dark border"><i class="fas fa-star me-1"></i>{{ $lead['name'] }} <span class="text-muted">&middot; {{ $lead['role_label'] }}</span></span>
                 </a>
                 @endforeach
             </div>
@@ -66,13 +66,13 @@
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By role') }}</div>
                 @foreach($summary['by_role'] as $r)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($r['label']) }} <span class="badge bg-secondary ms-1">{{ $r['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $r['label'] }} <span class="badge bg-secondary ms-1">{{ $r['count'] }}</span></span>
                 @endforeach
             </div>
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By status') }}</div>
                 @foreach($summary['by_status'] as $s)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($s['label']) }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $s['label'] }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
                 @endforeach
             </div>
         </div>
@@ -108,20 +108,20 @@
             @endphp
             <tr>
                 <td>
-                    <a href="{{ route('research.team.show', [$project->id ?? 0, $m['id']]) }}">{{ e($m['person_name']) }}</a>
+                    <a href="{{ route('research.team.show', [$project->id ?? 0, $m['id']]) }}">{{ $m['person_name'] }}</a>
                     @if($m['is_lead'])<span class="badge bg-warning text-dark border ms-1"><i class="fas fa-star me-1"></i>{{ __('Lead') }}</span>@endif
-                    @if($m['email'] !== '')<div class="text-muted small">{{ e($m['email']) }}</div>@endif
+                    @if($m['email'] !== '')<div class="text-muted small">{{ $m['email'] }}</div>@endif
                 </td>
-                <td><span class="text-muted small">{{ e($roleOptions[$m['role']] ?? ucfirst(str_replace('_',' ',$m['role']))) }}</span></td>
-                <td class="small">{{ $m['affiliation'] !== '' ? e($m['affiliation']) : '-' }}</td>
+                <td><span class="text-muted small">{{ $roleOptions[$m['role']] ?? ucfirst(str_replace('_',' ',$m['role'])) }}</span></td>
+                <td class="small">{{ $m['affiliation'] !== '' ? $m['affiliation'] : '-' }}</td>
                 <td class="small">
                     @if($orcidUrl)
-                        <a href="{{ $orcidUrl }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-orcid text-success me-1"></i>{{ e($m['orcid']) }}</a>
+                        <a href="{{ $orcidUrl }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-orcid text-success me-1"></i>{{ $m['orcid'] }}</a>
                     @else
                         <span class="text-muted">-</span>
                     @endif
                 </td>
-                <td><span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span></td>
+                <td><span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span></td>
                 <td class="text-end">
                     <a href="{{ route('research.team.edit', [$project->id ?? 0, $m['id']]) }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-pen me-1"></i>{{ __('Edit') }}</a>
                     <a href="{{ route('research.team.show', [$project->id ?? 0, $m['id']]) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>

@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use AhgHeritageManage\Support\TimelinePeriodLabel;
 use AhgCore\Support\I18nFallback;
+use AhgHeritageManage\Services\HeritageDiscoveryPageService;
 
 /**
  * public heritage discovery pages: landing, search, timeline, creators, explore, knowledge graph, trending, collections, entities and leaderboard
@@ -46,16 +47,13 @@ class HeritageController extends HeritageControllerBase
      */
     public function landing()
     {
-        $culture = 'en';
+        $culture = app()->getLocale();
 
         // --- Hero Images (from heritage_hero_slide table) ---
         $heroImages = [];
         try {
             if (Schema::hasTable('heritage_hero_slide')) {
-                $heroImages = DB::table('heritage_hero_slide')
-                    ->where('is_enabled', 1)
-                    ->orderBy('display_order')
-                    ->get()
+                $heroImages = \AhgHeritageManage\Services\HeritagePortalAdminService::currentSlides()
                     ->map(fn ($row) => (array) $row)
                     ->toArray();
             }
@@ -82,7 +80,8 @@ class HeritageController extends HeritageControllerBase
         if (is_string($suggestedSearches)) {
             $suggestedSearches = json_decode($suggestedSearches, true) ?: [];
         }
-        $primaryColor = $config->primary_color ?? '#0d6efd';
+        // The "Statistics" switch: counts of what a visitor can open.
+        $stats = ($config->show_stats ?? 0) ? \Illuminate\Support\Facades\Cache::remember('heritage.landing.stats', 600, fn () => app(HeritageDiscoveryPageService::class)->publicCounts()) : [];
 
         // --- Curated Collections ---
         $curatedCollections = $this->getCuratedCollections($culture, 12);
@@ -90,25 +89,7 @@ class HeritageController extends HeritageControllerBase
         // --- Creators ---
         $creators = collect();
         try {
-            $creators = DB::table('actor')
-                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'actor.id', $culture))
-                ->leftJoin('slug', function ($join) {
-                    $join->on('actor.id', '=', 'slug.object_id');
-                })
-                ->leftJoin('relation', 'actor.id', '=', 'relation.object_id')
-                ->select('actor.id', 'slug.slug', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'))
-                ->selectRaw('COUNT(relation.id) as item_count')
-                ->whereNotNull(I18nFallback::col('actor_i18n', 'authorized_form_of_name'))
-                ->where(I18nFallback::col('actor_i18n', 'authorized_form_of_name'), '!=', '')
-                // Only creators with a resolvable slug; the landing view builds
-                // route('actor.show', ['slug' => ...]) which throws a
-                // UrlGenerationException when the slug is null/empty (#1290).
-                ->whereNotNull('slug.slug')
-                ->where('slug.slug', '!=', '')
-                ->groupBy('actor.id', 'slug.slug', I18nFallback::col('actor_i18n', 'authorized_form_of_name'))
-                ->orderByDesc('item_count')
-                ->limit(10)
-                ->get();
+            $creators = app(HeritageDiscoveryPageService::class)->actorItems()->orderByDesc('item_count')->orderBy('name')->limit(10)->get();
         } catch (\Exception $e) {
             $creators = collect();
         }
@@ -165,6 +146,7 @@ class HeritageController extends HeritageControllerBase
                 ->where('pub_status.status_id', 160) // Published only
                 ->whereNotNull('digital_object.id')
                 ->where('information_object.id', '!=', 1)
+                ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'information_object.id'))
                 ->orderByDesc('object.created_at')
                 ->limit(12)
                 ->get();
@@ -205,7 +187,7 @@ class HeritageController extends HeritageControllerBase
             'subtext',
             'searchPlaceholder',
             'suggestedSearches',
-            'primaryColor',
+            'stats',
             'curatedCollections',
             'creators',
             'timelinePeriods',
@@ -294,7 +276,7 @@ class HeritageController extends HeritageControllerBase
      */
     public function timeline(Request $request)
     {
-        $culture = 'en';
+        $culture = app()->getLocale();
         $periods = collect();
 
         try {
@@ -326,7 +308,7 @@ class HeritageController extends HeritageControllerBase
      */
     public function timelinePeriod(Request $request, int $period_id)
     {
-        $culture = 'en';
+        $culture = app()->getLocale();
         $page = max(1, (int) $request->input('page', 1));
         $limit = 24;
         $offset = ($page - 1) * $limit;
@@ -361,7 +343,8 @@ class HeritageController extends HeritageControllerBase
                                 ->where('pub.type_id', '=', 158);
                         })
                         ->where('pub.status_id', 160)
-                        ->where('io.id', '!=', 1);
+                        ->where('io.id', '!=', 1)
+                        ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'));
 
                     // Filter by event dates within period range
                     if (Schema::hasTable('event')) {
@@ -414,29 +397,13 @@ class HeritageController extends HeritageControllerBase
     public function creatorsAutocomplete(Request $request)
     {
         $query = trim($request->input('q', ''));
-        $culture = 'en';
         $results = [];
 
         if (strlen($query) >= 2) {
             try {
-                $creators = DB::table('actor as a')
-                    ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'a.id', $culture, required: true))
-                    ->join('slug as s', 'a.id', '=', 's.object_id')
-                    ->leftJoin('relation as r', function ($join) {
-                        $join->on('a.id', '=', 'r.object_id');
-                    })
-                    ->where(I18nFallback::col('ai', 'authorized_form_of_name'), 'LIKE', "%{$query}%")
-                    ->where('a.id', '!=', 3) // Exclude root actor
-                    ->select(
-                        'a.id',
-                        I18nFallback::col('ai', 'authorized_form_of_name', 'name'),
-                        's.slug',
-                        DB::raw('COUNT(DISTINCT r.id) as item_count')
-                    )
-                    ->groupBy('a.id', I18nFallback::col('ai', 'authorized_form_of_name'), 's.slug')
-                    ->orderByRaw('COUNT(DISTINCT r.id) DESC')
-                    ->limit(15)
-                    ->get();
+                $creators = app(HeritageDiscoveryPageService::class)->actorItems()
+                    ->where(I18nFallback::col('ai', 'authorized_form_of_name'), 'LIKE', '%'.addcslashes($query, '%_\\').'%')
+                    ->orderByDesc('item_count')->limit(15)->get();
 
                 foreach ($creators as $creator) {
                     $results[] = [
@@ -459,80 +426,39 @@ class HeritageController extends HeritageControllerBase
      */
     public function explore(Request $request)
     {
+        if ($category = $request->query('category')) {
+            return redirect()->route('heritage.explore-category', ['category' => $category] + $request->only('page'));
+        }
+
         return redirect()->route('informationobject.browse', $request->query());
     }
 
     /**
-     * Explore a specific category.
+     * Explore one category: names (terms or people) with record counts, each
+     * linking to the heritage search. Ported from the PSIS DiscoveryService;
+     * the old code read query_type/query_value, columns the table does not
+     * have, and handed the view objects where it reads arrays (HTTP 500).
      */
     public function exploreCategory(Request $request, string $category)
     {
-        $culture = 'en';
-        $page = max(1, (int) $request->input('page', 1));
-        $limit = 24;
-        $offset = ($page - 1) * $limit;
-
-        $categories = collect();
-        $currentCategory = null;
-        $items = collect();
-        $totalItems = 0;
-
-        try {
-            if (Schema::hasTable('heritage_explore_category')) {
-                $categories = DB::table('heritage_explore_category')
-                    ->where('is_enabled', 1)
-                    ->orderBy('display_order')
-                    ->get();
-
-                $currentCategory = DB::table('heritage_explore_category')
-                    ->where('code', $category)
-                    ->where('is_enabled', 1)
-                    ->first();
-
-                if ($currentCategory && $currentCategory->query_type === 'taxonomy') {
-                    $baseQuery = DB::table('information_object as io')
-                        ->join('object_term_relation as otr', 'io.id', '=', 'otr.object_id')
-                        ->join('term_i18n as ti', function ($join) use ($culture) {
-                            $join->on('otr.term_id', '=', 'ti.id')
-                                ->where('ti.culture', '=', $culture);
-                        })
-                        ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-                        ->leftJoin('slug as s', 'io.id', '=', 's.object_id')
-                        ->join('status as pub', function ($join) {
-                            $join->on('io.id', '=', 'pub.object_id')
-                                ->where('pub.type_id', '=', 158);
-                        })
-                        ->where('pub.status_id', 160)
-                        ->where('io.id', '!=', 1);
-
-                    if ($currentCategory->query_value) {
-                        $baseQuery->where('ti.name', $currentCategory->query_value);
-                    }
-
-                    $totalItems = (clone $baseQuery)->distinct('io.id')->count('io.id');
-
-                    $items = $baseQuery
-                        ->select('io.id', I18nFallback::col('ioi', 'title', 'title'), 's.slug')
-                        ->distinct()
-                        ->offset($offset)
-                        ->limit($limit)
-                        ->get();
-                }
-            }
-        } catch (\Exception $e) {
-            // Fallback
+        $svc = app(HeritageDiscoveryPageService::class);
+        $current = $svc->category($category);
+        abort_unless($current, 404);
+        // Time is browsed on the timeline, trending on the GLAM browse.
+        $elsewhere = ['field' => 'heritage.timeline', 'custom' => 'heritage.trending'][$current['source_type'] ?? ''] ?? null;
+        if ($elsewhere) {
+            return redirect()->route($elsewhere);
         }
-
-        $totalPages = $totalItems > 0 ? (int) ceil($totalItems / $limit) : 1;
+        $page = max(1, (int) $request->input('page', 1));
+        $result = $svc->categoryItems($current, $page);
 
         return view('ahg-heritage-manage::explore', [
-            'categories' => $categories,
-            'currentCategory' => $currentCategory,
-            'items' => $items,
-            'totalItems' => $totalItems,
+            'categories' => $svc->categories(),
+            'currentCategory' => $current,
+            'items' => $result['items'],
+            'totalItems' => $result['total'],
             'page' => $page,
-            'totalPages' => $totalPages,
-            'category' => $category,
+            'totalPages' => max(1, (int) ceil($result['total'] / 24)),
         ]);
     }
 
@@ -546,10 +472,10 @@ class HeritageController extends HeritageControllerBase
 
         try {
             if (Schema::hasTable('heritage_entity_graph_node')) {
-                $stats['total_nodes'] = DB::table('heritage_entity_graph_node')->count();
+                $stats['total_nodes'] = HeritageDiscoveryPageService::nodes()->count();
                 $stats['total_edges'] = Schema::hasTable('heritage_entity_graph_edge')
                     ? DB::table('heritage_entity_graph_edge')->count() : 0;
-                $stats['by_type'] = DB::table('heritage_entity_graph_node')
+                $stats['by_type'] = HeritageDiscoveryPageService::nodes()
                     ->select('entity_type', DB::raw('COUNT(*) as count'))
                     ->groupBy('entity_type')
                     ->pluck('count', 'entity_type')
@@ -583,18 +509,21 @@ class HeritageController extends HeritageControllerBase
 
         try {
             if (Schema::hasTable('heritage_entity_graph_node')) {
-                $nodeQuery = DB::table('heritage_entity_graph_node')
+                $nodeQuery = HeritageDiscoveryPageService::nodes()
                     ->where('occurrence_count', '>=', $filters['min_occurrences']);
 
                 if ($filters['entity_type']) {
                     $nodeQuery->where('entity_type', $filters['entity_type']);
+                }
+                if ($focus = (int) $request->input('focus')) {
+                    $nodeQuery->whereIn('n.id', HeritageDiscoveryPageService::related($focus, 60)->pluck('n.id')->push($focus)->all());
                 }
                 if ($filters['search']) {
                     $nodeQuery->where('canonical_value', 'LIKE', '%' . $filters['search'] . '%');
                 }
 
                 $nodes = $nodeQuery
-                    ->select('id', 'entity_type', 'canonical_value as value', 'display_label as label', 'occurrence_count')
+                    ->select('n.id', 'entity_type', 'canonical_value as value', 'display_label as label', 'occurrence_count')
                     ->orderByDesc('occurrence_count')
                     ->limit($limit)
                     ->get()
@@ -612,7 +541,7 @@ class HeritageController extends HeritageControllerBase
                 }
 
                 $stats = [
-                    'total_nodes' => DB::table('heritage_entity_graph_node')->count(),
+                    'total_nodes' => HeritageDiscoveryPageService::nodes()->count(),
                     'total_edges' => Schema::hasTable('heritage_entity_graph_edge')
                         ? DB::table('heritage_entity_graph_edge')->count() : 0,
                     'displayed_nodes' => count($nodes),
@@ -656,135 +585,48 @@ class HeritageController extends HeritageControllerBase
     // Public heritage pages
     // ──────────────────────────────────────────────────────────────────────
 
-    public function collections() { return view('ahg-heritage-manage::collections', ['items' => collect()]); }
-
-    /**
-     * Single collection detail page.
-     */
-    public function collectionDetail(int $id)
+    /** Featured collections; each card links to the collection itself. */
+    public function collections()
     {
-        $culture = 'en';
-        $collection = null;
+        $svc = app(HeritageDiscoveryPageService::class);
 
-        try {
-            if (Schema::hasTable('heritage_featured_collection')) {
-                $fc = DB::table('heritage_featured_collection')
-                    ->where('id', $id)
-                    ->where('is_enabled', 1)
-                    ->first();
-
-                if ($fc) {
-                    if ($fc->source_type === 'iiif' && Schema::hasTable('iiif_collection')) {
-                        $source = DB::table('iiif_collection as c')
-                            ->leftJoin('iiif_collection_i18n as ci', function ($join) use ($culture) {
-                                $join->on('c.id', '=', 'ci.collection_id')
-                                    ->where('ci.culture', '=', $culture);
-                            })
-                            ->where('c.id', $fc->source_id)
-                            ->select('c.*', DB::raw('COALESCE(ci.name, c.name) as display_name'), DB::raw('COALESCE(ci.description, c.description) as display_description'))
-                            ->first();
-
-                        $items = $source ? DB::table('iiif_collection_item')
-                            ->where('collection_id', $source->id)
-                            ->orderBy('sort_order')
-                            ->get() : collect();
-
-                        $collection = (object) [
-                            'featured' => $fc,
-                            'source' => $source,
-                            'type' => 'iiif',
-                            'items' => $items,
-                        ];
-                    } else {
-                        $source = DB::table('information_object as io')
-                            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-                            ->leftJoin('slug as s', 'io.id', '=', 's.object_id')
-                            ->where('io.id', $fc->source_id)
-                            ->select('io.*', I18nFallback::col('ioi', 'title', 'title'), I18nFallback::col('ioi', 'scope_and_content', 'description'), 's.slug')
-                            ->first();
-
-                        $collection = (object) [
-                            'featured' => $fc,
-                            'source' => $source,
-                            'type' => 'archival',
-                            'items' => collect(),
-                        ];
-                    }
-                }
-            }
-        } catch (\Exception $e) {
-            // Fallback
-        }
-
-        if (!$collection) {
-            abort(404);
-        }
-
-        return view('ahg-heritage-manage::collection-detail', ['collection' => $collection]);
-    }
-
-    /**
-     * Entity page by type and value (knowledge graph).
-     */
-    public function entityByTypeValue(string $type, string $value)
-    {
-        $value = urldecode($value);
-        $entity = null;
-        $relatedEntities = collect();
-        $objects = collect();
-
-        try {
-            if (Schema::hasTable('heritage_entity_graph_node')) {
-                $entity = DB::table('heritage_entity_graph_node')
-                    ->where('entity_type', $type)
-                    ->where('canonical_value', $value)
-                    ->first();
-
-                if ($entity && Schema::hasTable('heritage_entity_graph_edge')) {
-                    $relatedEntities = DB::table('heritage_entity_graph_edge as e')
-                        ->join('heritage_entity_graph_node as n', function ($join) use ($entity) {
-                            $join->on(DB::raw("CASE WHEN e.source_node_id = {$entity->id} THEN e.target_node_id ELSE e.source_node_id END"), '=', 'n.id');
-                        })
-                        ->where(function ($q) use ($entity) {
-                            $q->where('e.source_node_id', $entity->id)
-                              ->orWhere('e.target_node_id', $entity->id);
-                        })
-                        ->select('n.*', 'e.relationship_type as relation_type', 'e.weight')
-                        ->orderByDesc('e.weight')
-                        ->limit(20)
-                        ->get();
-                }
-
-                if ($entity && Schema::hasTable('heritage_entity_graph_mention')) {
-                    $objects = DB::table('heritage_entity_graph_mention as m')
-                        ->join('information_object_i18n as ioi', function ($join) {
-                            $join->on('m.object_id', '=', 'ioi.id')
-                                ->where('ioi.culture', '=', 'en');
-                        })
-                        ->leftJoin('slug as s', 'm.object_id', '=', 's.object_id')
-                        ->where('m.node_id', $entity->id)
-                        ->select('m.object_id', 'ioi.title', 's.slug', 'm.context_snippet', 'm.confidence')
-                        ->orderByDesc('m.confidence')
-                        ->limit(20)
-                        ->get();
-                }
-            }
-        } catch (\Exception $e) {
-            // Fallback
-        }
-
-        if (!$entity) {
-            abort(404);
-        }
-
-        return view('ahg-heritage-manage::entity', [
-            'entity' => $entity,
-            'relatedEntities' => $relatedEntities,
-            'objects' => $objects,
+        return view('ahg-heritage-manage::collections', [
+            'collections' => $svc->collectionCards($this->getCuratedCollections(app()->getLocale(), 20)),
         ]);
     }
 
-    public function entity(int $id) { return view('ahg-heritage-manage::entity', ['items' => collect()]); }
+    /**
+     * /heritage/collection/{id}: there is no single-collection page (none in
+     * PSIS either; the view this rendered never existed, HTTP 500). Send the
+     * visitor to the featured collection itself.
+     */
+    public function collectionDetail(int $id)
+    {
+        $url = app(HeritageDiscoveryPageService::class)->featuredTarget($id);
+        abort_unless($url, 404);
+
+        return redirect()->to($url);
+    }
+
+    /** Entity page by type and value (knowledge graph). */
+    public function entityByTypeValue(string $type, string $value)
+    {
+        $svc = app(HeritageDiscoveryPageService::class);
+        $node = $svc->nodeByTypeValue($type, urldecode($value));
+        abort_unless($node, 404);
+
+        return view('ahg-heritage-manage::entity', $svc->entityPage($node));
+    }
+
+    /** Entity page by knowledge-graph node id. */
+    public function entity(int $id)
+    {
+        $svc = app(HeritageDiscoveryPageService::class);
+        $node = $svc->nodeById($id);
+        abort_unless($node, 404);
+
+        return view('ahg-heritage-manage::entity', $svc->entityPage($node));
+    }
 
     public function landingError() { return view('ahg-heritage-manage::landing-error'); }
 
@@ -818,5 +660,16 @@ class HeritageController extends HeritageControllerBase
         return $config;
     }
 
-    public function leaderboard() { return view('ahg-heritage-manage::leaderboard', ['items' => collect()]); }
+    /** Contributor leaderboard, all time or for the last week or month. */
+    public function leaderboard(Request $request)
+    {
+        $svc = app(\AhgHeritageManage\Services\HeritageContributionService::class);
+        $period = in_array($request->query('period'), ['week', 'month'], true) ? $request->query('period') : '';
+
+        return view('ahg-heritage-manage::leaderboard', [
+            'leaderboard' => $svc->leaderboard($period),
+            'stats' => $svc->stats(),
+            'period' => $period,
+        ]);
+    }
 }

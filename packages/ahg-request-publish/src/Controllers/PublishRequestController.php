@@ -34,6 +34,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification as LaravelNotification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use AhgCore\Services\DisclosureGate;
+use AhgCore\Services\TermProtocolGate;
 use AhgCore\Support\I18nFallback;
 
 class PublishRequestController extends Controller
@@ -50,6 +52,26 @@ class PublishRequestController extends Controller
     public const TABLE = 'ahg_publish_request';
 
     public const DROPDOWN_TAXONOMY = 'publish_request_status';
+
+    /** The request form the record page's "Request to Publish" button opens. */
+    public function form(string $slug)
+    {
+        $id = (int) DB::table('slug')->join('information_object', 'information_object.id', '=', 'slug.object_id')
+            ->where('slug.slug', $slug)->value('slug.object_id');
+        // Same gates as the record page: a withheld record is not confirmed to exist.
+        abort_if($id === 0 || (Auth::guest() && ! DisclosureGate::isPublished($id)), 404);
+        if (class_exists(\AhgIcip\Services\IcipAccessService::class)) {
+            app(\AhgIcip\Services\IcipAccessService::class)->enforce($id);
+        }
+        abort_unless(TermProtocolGate::allowsRecord($id), 404);
+
+        $titles = DB::table('information_object_i18n')->where('id', $id)->whereNotNull('title')->pluck('title', 'culture');
+
+        return view('ahg-request-publish::form', [
+            'id' => $id, 'slug' => $slug,
+            'title' => $titles[app()->getLocale()] ?? $titles->first() ?? $slug,
+        ]);
+    }
 
     /**
      * Submit a new publish-request. Public, CSRF-exempt (see VerifyCsrfToken

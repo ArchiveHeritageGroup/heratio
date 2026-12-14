@@ -2,7 +2,7 @@
 <html lang="{{ ahg_html_lang() }}">
 <head>
     <meta charset="utf-8">
-    <title>{{ e($report->title) }}</title>
+    <title>{{ $report->title }}</title>
     <style>
         body { font-family: 'Georgia', 'Times New Roman', serif; margin: 40px; color: #333; line-height: 1.6; }
         h1 { font-size: 1.8rem; border-bottom: 3px double #333; padding-bottom: 10px; }
@@ -33,7 +33,7 @@
         </button>
     </div>
 
-    <h1>{{ e($report->title) }}</h1>
+    <h1>{{ $report->title }}</h1>
     <div class="meta">
         <span class="status status-{{ $report->status ?? 'draft' }}">{{ ucwords(str_replace('_', ' ', $report->status ?? 'draft')) }}</span>
         @if($report->template_type ?? null)
@@ -41,7 +41,7 @@
         @endif
         <br>
         @if($report->description ?? null)
-            {{ e($report->description) }}<br>
+            {{ $report->description }}<br>
         @endif
         {{ __('Author: :name', ['name' => ($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '')]) }}<br>
         {{ __('Date: :date', ['date' => date('F j, Y')]) }}
@@ -51,7 +51,7 @@
     <h2>{{ __('Table of Contents') }}</h2>
     <ol style="font-size:0.9rem;">
         @foreach($report->sections as $s)
-            <li><a href="#section-{{ $s->id }}" style="text-decoration:none; color:#333;">{{ e($s->title ?: ucfirst($s->section_type ?? __('Section'))) }}</a></li>
+            <li><a href="#section-{{ $s->id }}" style="text-decoration:none; color:#333;">{{ $s->title ?: ucfirst($s->section_type ?? __('Section')) }}</a></li>
         @endforeach
     </ol>
     @endif
@@ -59,7 +59,7 @@
     @if(!empty($report->sections))
         @foreach($report->sections as $s)
         <div class="section" id="section-{{ $s->id }}">
-            <div class="section-title">{{ e($s->title ?: ucfirst($s->section_type ?? __('Section'))) }}</div>
+            <div class="section-title">{{ $s->title ?: ucfirst($s->section_type ?? __('Section')) }}</div>
             @if($s->section_type ?? null)
                 <div class="section-type">{{ $s->section_type }}</div>
             @endif

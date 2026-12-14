@@ -12,7 +12,7 @@
 --}}
 @extends('theme::layouts.1col')
 
-@section('title', 'Upload Files')
+@section('title', __('Upload Files'))
 
 @section('content')
 @php
@@ -20,6 +20,7 @@
     $files = $files ?? [];
     $spEnabled = class_exists(\AhgSharePoint\Services\SharePointBrowserService::class);
     $spTenants = $spTenants ?? [];
+    $isAccessions = ($session->entity_type ?? '') === 'accession';
 @endphp
 
 <h1>{{ __('Upload Files') }}</h1>
@@ -27,7 +28,7 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('ingest.index') }}">{{ __('Ingestion Manager') }}</a></li>
-        <li class="breadcrumb-item">{{ $session->title ?? ('Session #' . ($session->id ?? '')) }}</li>
+        <li class="breadcrumb-item">{{ ($session->title ?? '') ?: __('Session #:id', ['id' => $session->id ?? '']) }}</li>
         <li class="breadcrumb-item active" aria-current="page">{{ __('Upload') }}</li>
     </ol>
 </nav>
@@ -94,14 +95,16 @@
                                 <div id="file-info" class="alert alert-info" style="display:none;"></div>
                             </div>
 
+                            @if($mayUseServerFolder ?? false)
                             <hr>
 
                             <div class="mb-3">
                                 <label for="directory_path" class="form-label">{{ __('Or enter a server directory path') }}</label>
-                                <input type="text" class="form-control" id="directory_path" name="directory_path"
+                                <input type="text" class="form-control" id="directory_path" name="directory_path" value="{{ old('directory_path') }}"
                                        placeholder="{{ __('/path/to/files/on/server') }}">
-                                <small class="text-muted">{{ __('For large batches, point to a directory on the server instead of uploading') }}</small>
+                                <small class="text-muted">{{ __('For large batches, point to a directory on the server instead of uploading. The files are copied; the originals stay where they are.') }}</small>
                             </div>
+                            @endif
                         </div>
                     </div>
 
@@ -110,14 +113,14 @@
                             <h5 class="mb-0"><i class="fas fa-folder-open me-2"></i>{{ __('Select a local folder') }}</h5>
                         </div>
                         <div class="card-body">
-                            <p class="text-muted small mb-2">{{ __('Upload every file in a folder from your computer. One record is created per file (the filename becomes the title); add shared metadata on the next step.') }}</p>
-                            <input type="file" class="form-control" id="folder_files" name="folder_files[]" webkitdirectory directory multiple>
+                            <p class="text-muted small mb-2" id="folder-help">{{ __('Upload every file in a folder from your computer. One record is created per file (the filename becomes the title); add shared metadata on the next step.') }}</p>
+                            <input type="file" class="form-control" id="folder_files" aria-label="{{ __('Select a local folder') }}" aria-describedby="folder-help" name="folder_files[]" webkitdirectory directory multiple>
                             <div id="folder-info" class="alert alert-success mt-2" style="display:none;"></div>
 
                             <div class="mt-3">
                                 <label for="folder_provenance" class="form-label small mb-1">{{ __('Source / donor / acquisition (optional)') }}</label>
                                 <textarea class="form-control" id="folder_provenance" name="folder_provenance" rows="2"
-                                          placeholder="{{ __('e.g. Donated by the Smith family, 2026; transferred from the regional office.') }}"></textarea>
+                                          placeholder="{{ __('e.g. Donated by the Smith family, 2026; transferred from the regional office.') }}">{{ old('folder_provenance') }}</textarea>
                                 <div class="form-text">{{ __('Recorded as a custodial provenance entry on every record in this batch (chain-of-custody / where these files came from).') }}</div>
                             </div>
                         </div>
@@ -127,8 +130,11 @@
                         <a href="{{ route('ingest.configure', ['id' => $session->id ?? 0]) }}" class="btn btn-outline-secondary">
                             <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
                         </a>
+                        @if(collect($files)->where('status', 'parsed')->isNotEmpty())
+                        <a href="{{ route('ingest.map', ['id' => $session->id ?? 0]) }}" class="btn btn-outline-primary">{{ __('Continue with the files already uploaded') }}</a>
+                        @endif
                         <button type="submit" class="btn btn-primary" id="btn-upload">
-                            {{ html_entity_decode(__('Upload &amp; Continue')) }} <i class="fas fa-arrow-right ms-1"></i>
+                            {{ __('Upload & Continue') }} <i class="fas fa-arrow-right ms-1"></i>
                         </button>
                     </div>
                 </form>
@@ -147,20 +153,21 @@
                 </div>
                 @endif
 
+                @unless($isAccessions)
                 {{-- #1328 Resumable / chunked upload for large (>1GB) single files
                      (TIFF/JP2/video/3D). Sends the file in small chunks so it is not
                      bounded by post_max_size, resumes after an interruption, and on
-                     completion is ingested into this session's target record. --}}
+                     completion becomes a new record. --}}
                 <div class="card mb-4 border-primary">
                     <div class="card-header d-flex align-items-center">
                         <h5 class="mb-0"><i class="fas fa-server me-2"></i>{{ __('Large file (resumable upload)') }}</h5>
                     </div>
                     <div class="card-body">
-                        <p class="text-muted small mb-3">{{ __('For a single large digital object that exceeds the normal upload limit. The file is sent in chunks and can resume after a dropped connection; when finished it is ingested into this session\'s target record.') }}</p>
+                        <p class="text-muted small mb-3">{{ __('For a single large digital object that exceeds the normal upload limit. The file is sent in chunks and can resume after a dropped connection; when finished it becomes a new record, named after the file.') }}</p>
                         <div id="rz-drop" class="border border-2 border-dashed rounded p-4 text-center mb-3">
                             <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
                             <p class="mb-1">{{ __('Choose a large file') }}</p>
-                            <input type="file" class="form-control mt-2" id="rz-file">
+                            <input type="file" class="form-control mt-2" id="rz-file" aria-label="{{ __('Choose a large file') }}">
                         </div>
                         <div id="rz-progress-wrap" class="mb-2" style="display:none;">
                             <div class="d-flex justify-content-between small">
@@ -176,6 +183,7 @@
                         </button>
                     </div>
                 </div>
+                @endunless
             </div>
 
             @if($spEnabled)
@@ -249,15 +257,22 @@
                 <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>{{ __('Session Info') }}</h5>
             </div>
             <div class="card-body">
+                @php
+                    $sectorName = \AhgIngest\Services\IngestVocabulary::sectors()[$session->sector ?? ''] ?? ucfirst($session->sector ?? '');
+                @endphp
                 <ul class="list-unstyled mb-0">
-                    <li><strong>{{ __('Sector:') }}</strong> {{ ucfirst($session->sector ?? '') }}</li>
-                    <li><strong>{{ __('Standard:') }}</strong> {{ strtoupper($session->standard ?? '') }}</li>
-                    <li><strong>{{ __('Placement:') }}</strong> {{ ucfirst(str_replace('_', ' ', $session->parent_placement ?? '')) }}</li>
+                    @if($isAccessions)
+                    <li><strong>{{ __('Record Type') }}:</strong> {{ __('Accessions') }}</li>
+                    @else
+                    <li><strong>{{ __('Sector:') }}</strong> {{ $sectorName }}</li>
+                    <li><strong>{{ __('Standard:') }}</strong> {{ \AhgIngest\Services\IngestVocabulary::standards()[$session->standard ?? ''] ?? '' }}</li>
+                    <li><strong>{{ __('Placement:') }}</strong> {{ ['top_level' => __('Top-level (directly under root)'), 'existing' => __('Under an existing record'), 'new' => __('Create a new parent record'), 'csv_hierarchy' => __('Hierarchy from the file')][$session->parent_placement ?? 'top_level'] ?? '' }}</li>
+                    @endif
                 </ul>
             </div>
         </div>
 
-        @if(!empty($files))
+        @if(count($files ?? []) > 0)
         <div class="card mb-4">
             <div class="card-header">
                 <h5 class="mb-0"><i class="fas fa-file me-2"></i>{{ __('Uploaded Files') }}</h5>
@@ -269,7 +284,8 @@
                             <i class="fas fa-file-{{ ($f->file_type ?? '') === 'csv' ? 'csv' : (($f->file_type ?? '') === 'zip' ? 'archive' : (($f->file_type ?? '') === 'sharepoint' ? 'cloud' : 'code')) }} me-1"></i>
                             <small>{{ $f->original_name ?? '' }}</small>
                         </div>
-                        <small class="text-muted">{{ ($f->row_count ?? 0) ? ($f->row_count . ' rows') : '' }}</small>
+                        @if(($f->status ?? '') === 'error')<small class="text-danger">{{ $f->error_message ?: __('The file could not be read.') }}</small>@endif
+                        <small class="text-muted">{{ ($f->row_count ?? 0) ? __(':n rows', ['n' => $f->row_count]) : '' }}</small>
                     </div>
                 @endforeach
             </div>
@@ -281,14 +297,14 @@
                 <h5 class="mb-0"><i class="fas fa-download me-2"></i>{{ __('Templates') }}</h5>
             </div>
             <div class="card-body">
-                <a href="{{ route('ingest.template', ['sector' => $session->sector ?? 'archive']) }}"
+                <a href="{{ route('ingest.template', ['sector' => $isAccessions ? 'accession' : ($session->sector ?: 'archive')]) }}"
                    class="btn btn-outline-secondary btn-sm w-100">
-                    <i class="fas fa-download me-1"></i>{{ __('Download CSV template for :sector', ['sector' => ucfirst($session->sector ?? '')]) }}
+                    <i class="fas fa-download me-1"></i>{{ __('Download CSV template for :sector', ['sector' => $isAccessions ? __('Accessions') : $sectorName]) }}
                 </a>
-                @if(in_array($session->sector ?? '', ['gallery', 'museum'], true))
+                @if(! $isAccessions && in_array($session->sector ?? '', ['gallery', 'museum'], true))
                     <a href="{{ route('ingest.template', ['sector' => $session->sector, 'format' => 'xlsx']) }}"
                        class="btn btn-outline-secondary btn-sm w-100 mt-2">
-                        <i class="fas fa-file-excel me-1"></i>{{ __('Download Excel template for :sector', ['sector' => ucfirst($session->sector)]) }}
+                        <i class="fas fa-file-excel me-1"></i>{{ __('Download Excel template for :sector', ['sector' => $sectorName]) }}
                     </a>
                 @endif
             </div>
@@ -312,14 +328,14 @@ document.addEventListener('DOMContentLoaded', function() {
         dropZone.addEventListener('drop', function(e) {
             if (e.dataTransfer.files.length > 0) { fileInput.files = e.dataTransfer.files; showFileInfo(e.dataTransfer.files[0]); }
         });
-        dropZone.addEventListener('click', function() { fileInput.click(); });
+        dropZone.addEventListener('click', function(e) { if (e.target !== fileInput) fileInput.click(); });
         fileInput.addEventListener('change', function() { if (this.files.length > 0) showFileInfo(this.files[0]); });
     }
 
     function showFileInfo(file) {
         var size = (file.size / 1024 / 1024).toFixed(2);
         fileInfo.style.display = '';
-        fileInfo.innerHTML = '<strong>' + file.name + '</strong> (' + size + ' MB)';
+        fileInfo.textContent = file.name + ' (' + size + ' MB)';
     }
 
     var folderInput = document.getElementById('folder_files');
@@ -331,7 +347,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 var total = 0;
                 for (var i = 0; i < this.files.length; i++) { total += this.files[i].size; }
                 folderInfo.style.display = '';
-                folderInfo.innerHTML = '<strong>' + n + '</strong> file(s) selected (' + (total / 1024 / 1024).toFixed(2) + ' MB total). One record will be created per file.';
+                folderInfo.textContent = @js(__(':n files selected (:mb MB). One record will be created per file.')).replace(':n', n).replace(':mb', (total / 1024 / 1024).toFixed(2));
             } else {
                 folderInfo.style.display = 'none';
             }
@@ -350,6 +366,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var spSelectedCount = document.getElementById('sp-selected-count');
     if (!spTenant) return;
 
+    var spFailed = @js(__('SharePoint did not answer. Check the connection in Settings.'));
     function fetchSP(params) {
         var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
         return fetch(browseUrl + (browseUrl.indexOf('?') === -1 ? '?' : '&') + qs, {
@@ -359,9 +376,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function loadSites() {
-        spSite.innerHTML = '<option value="">{{ __('- Loading sites... -') }}</option>';
+        spSite.innerHTML = '<option value="">' + escapeHtml(@js(__('- Loading sites... -'))) + '</option>';
         fetchSP({ op: 'sites', tenant_id: spTenant.value }).then(function (json) {
-            spSite.innerHTML = '<option value="">- Select site -</option>';
+            spSite.innerHTML = '<option value="">' + escapeHtml(@js(__('- Select site -'))) + '</option>';
             (json.sites || []).forEach(function (s) {
                 var o = document.createElement('option');
                 o.value = s.id;
@@ -369,15 +386,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 o.textContent = s.displayName;
                 spSite.appendChild(o);
             });
-        }).catch(function (e) { spSite.innerHTML = '<option value="">' + e.message + '</option>'; });
+        }).catch(function () { spSite.innerHTML = '<option value="">' + escapeHtml(spFailed) + '</option>'; });
     }
 
     function loadDrives() {
         if (!spSite.value) { spDrive.disabled = true; return; }
         spDrive.disabled = true;
-        spDrive.innerHTML = '<option value="">- Loading drives... -</option>';
+        spDrive.innerHTML = '<option value="">' + escapeHtml(@js(__('- Loading drives... -'))) + '</option>';
         fetchSP({ op: 'drives', tenant_id: spTenant.value, site_id: spSite.value }).then(function (json) {
-            spDrive.innerHTML = '<option value="">- Select drive -</option>';
+            spDrive.innerHTML = '<option value="">' + escapeHtml(@js(__('- Select drive -'))) + '</option>';
             (json.drives || []).forEach(function (d) {
                 var o = document.createElement('option');
                 o.value = d.id;
@@ -386,18 +403,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 spDrive.appendChild(o);
             });
             spDrive.disabled = false;
-        });
+        }).catch(function () { spDrive.innerHTML = '<option value="">' + escapeHtml(spFailed) + '</option>'; });
     }
 
+    var spItemNo = 0;
     function renderChildren(parentEl, items) {
         parentEl.innerHTML = '';
-        if (!items.length) { parentEl.innerHTML = '<small class="text-muted">- empty -</small>'; return; }
+        if (!items.length) { parentEl.innerHTML = '<small class="text-muted">' + escapeHtml(@js(__('- empty -'))) + '</small>'; return; }
         var ul = document.createElement('ul');
         ul.style.listStyle = 'none'; ul.style.paddingLeft = '1rem';
         items.forEach(function (it) {
             var li = document.createElement('li'); li.style.marginBottom = '4px';
             if (it.isFolder) {
-                var caret = document.createElement('span'); caret.textContent = '▶';
+                var caret = document.createElement('button'); caret.type = 'button'; caret.className = 'btn btn-link btn-sm p-0'; caret.textContent = '▶';
+                caret.setAttribute('aria-label', it.name); caret.setAttribute('aria-expanded', 'false');
                 caret.style.cursor = 'pointer'; caret.style.marginRight = '6px';
                 var label = document.createElement('span');
                 label.innerHTML = '<i class="fas fa-folder text-warning me-1"></i><strong>' + escapeHtml(it.name) + '</strong>';
@@ -405,21 +424,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 caret.addEventListener('click', function () {
                     if (childWrap.style.display === 'none') {
                         if (!childWrap.dataset.loaded) {
-                            childWrap.innerHTML = '<small class="text-muted">loading...</small>';
+                            childWrap.innerHTML = '<small class="text-muted">' + escapeHtml(@js(__('Loading...'))) + '</small>';
                             fetchSP({ op: 'children', tenant_id: spTenant.value, drive_id: spDrive.value, item_id: it.id }).then(function (json) {
                                 renderChildren(childWrap, json.items || []);
                                 childWrap.dataset.loaded = '1';
-                            });
+                            }).catch(function () { childWrap.textContent = spFailed; });
                         }
-                        childWrap.style.display = ''; caret.textContent = '▼';
-                    } else { childWrap.style.display = 'none'; caret.textContent = '▶'; }
+                        childWrap.style.display = ''; caret.textContent = '▼'; caret.setAttribute('aria-expanded', 'true');
+                    } else { childWrap.style.display = 'none'; caret.textContent = '▶'; caret.setAttribute('aria-expanded', 'false'); }
                 });
                 li.appendChild(caret); li.appendChild(label); li.appendChild(childWrap);
             } else {
                 var cb = document.createElement('input');
                 cb.type = 'checkbox'; cb.name = 'sp_item_ids[]'; cb.value = it.id; cb.className = 'sp-item-cb me-2';
                 cb.dataset.name = it.name; cb.dataset.size = it.size; cb.dataset.etag = it.etag || '';
-                var lbl = document.createElement('label');
+                cb.id = 'sp-item-' + (++spItemNo);
+                var lbl = document.createElement('label'); lbl.htmlFor = cb.id;
                 lbl.innerHTML = '<i class="fas fa-file text-secondary me-1"></i>' + escapeHtml(it.name) +
                     ' <small class="text-muted">(' + formatBytes(it.size) + ')</small>';
                 li.appendChild(cb); li.appendChild(lbl);
@@ -437,14 +457,14 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!spDrive.value) return;
         spDriveIdHidden.value = spDrive.value;
         spDriveNameHidden.value = spDrive.options[spDrive.selectedIndex].dataset.name || '';
-        spTree.innerHTML = '<small class="text-muted">loading...</small>';
+        spTree.innerHTML = '<small class="text-muted">' + escapeHtml(@js(__('Loading...'))) + '</small>';
         fetchSP({ op: 'children', tenant_id: spTenant.value, drive_id: spDrive.value, item_id: 'root' }).then(function (json) {
             renderChildren(spTree, json.items || []);
-        });
+        }).catch(function () { spTree.textContent = spFailed; });
     });
     spTree.addEventListener('change', function () {
         var n = spTree.querySelectorAll('input.sp-item-cb:checked').length;
-        spSelectedCount.textContent = n + ' file(s) selected';
+        spSelectedCount.textContent = @js(__(':n files selected')).replace(':n', n);
         spImportBtn.disabled = (n === 0);
     });
 
@@ -494,7 +514,16 @@ document.addEventListener('DOMContentLoaded', function() {
             try { var r = await post(base, makeFd()); if (r.ok) { return; } } catch (e) {}
             await new Promise(function (res) { setTimeout(res, 800 * (t + 1)); });
         }
-        throw new Error('A chunk failed to upload.');
+        throw new Error(@js(__('A part of the file could not be sent. Start again to resume.')));
+    }
+
+    function showResult(kind, text, url) {
+        var d = document.createElement('div');
+        d.className = 'alert alert-' + kind + ' mt-2';
+        d.setAttribute('role', 'status');
+        d.textContent = text + ' ';
+        if (url) { var a = document.createElement('a'); a.href = url; a.textContent = @js(__('Open the record')); d.appendChild(a); }
+        resultEl.replaceChildren(d);
     }
 
     function setPct(p) { var v = Math.round(p * 100); bar.style.width = v + '%'; pctEl.textContent = v + '%'; }
@@ -516,7 +545,7 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             for (var i = 0; i < total; i++) {
                 if (done.indexOf(i) !== -1) { setPct((i + 1) / total); continue; }
-                statusEl.textContent = 'Uploading chunk ' + (i + 1) + ' of ' + total + '...';
+                statusEl.textContent = @js(__('Sending part :n of :total...')).replace(':n', i + 1).replace(':total', total);
                 var blob = file.slice(i * CHUNK, Math.min((i + 1) * CHUNK, file.size));
                 var idx = i;
                 await postRetry(function () {
@@ -529,7 +558,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }, 3);
                 setPct((i + 1) / total);
             }
-            statusEl.textContent = 'Assembling and ingesting...';
+            statusEl.textContent = @js(__('Putting the file together...'));
             var fd = new FormData();
             fd.append('upload_id', u.id);
             fd.append('file_name', file.name);
@@ -539,17 +568,15 @@ document.addEventListener('DOMContentLoaded', function() {
             if (cr.ok && cj.ok) {
                 localStorage.removeItem(u.key);
                 bar.className = 'progress-bar bg-success';
-                statusEl.textContent = 'Done';
-                resultEl.innerHTML = '<div class="alert alert-success mt-2">' +
-                    'File uploaded and ingested (record #' + (cj.io_id || '?') + ').</div>';
+                statusEl.textContent = @js(__('Done'));
+                showResult('success', @js(__('File uploaded.')), cj.url);
             } else {
-                throw new Error((cj && cj.error) ? cj.error : 'The upload could not be completed.');
+                throw new Error((cj && cj.error) ? cj.error : @js(__('The upload could not be completed.')));
             }
         } catch (e) {
             bar.className = 'progress-bar bg-danger';
-            statusEl.textContent = 'Failed';
-            resultEl.innerHTML = '<div class="alert alert-danger mt-2">' + (e.message || 'Upload failed.') +
-                ' Select the same file and start again to resume.</div>';
+            statusEl.textContent = @js(__('Failed'));
+            showResult('danger', (e.message || '') + ' ' + @js(__('Select the same file and start again to resume.')), null);
             fileEl.disabled = false; startBtn.disabled = false;
         }
     });

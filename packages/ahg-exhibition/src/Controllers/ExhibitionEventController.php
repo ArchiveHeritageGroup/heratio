@@ -62,7 +62,7 @@ class ExhibitionEventController extends Controller
         return view('ahg-exhibition::exhibition-space.openings', [
             'space' => $space,
             'events' => $events,
-            'statuses' => ExhibitionEventService::STATUSES,
+            'statuses' => \AhgExhibition\Services\ExhibitionVocabulary::openingStatuses(),
             'rsvpsByEvent' => $rsvpsByEvent,
         ]);
     }
@@ -372,8 +372,9 @@ class ExhibitionEventController extends Controller
     /**
      * Public: bind a ticket to the live walkthrough.
      *
-     * Resolves the event by public token, takes the ticket code from `?t=` (the
-     * public page passes the session-held ticket through) or, failing that, from
+     * POST only: it changes the session. Resolves the event by public token, takes
+     * the ticket code from the posted `t` (the public page's Join form carries the
+     * session-held ticket) or, failing that, from
      * the session itself. joinEvent() validates the join window + the ticket; on
      * success we stash the verified attendee (display name + ticket + event token)
      * in the session so the walkthrough can auto-identify them in its presence
@@ -382,6 +383,14 @@ class ExhibitionEventController extends Controller
      *
      * No auth: attendees are unauthenticated ticket holders.
      */
+    public function joinLink(string $token)
+    {
+        // An old GET join link (?t=...) no longer joins by itself: it opens the
+        // opening page with the ticket, where the Join button posts.
+        return redirect()->route('exhibition-space.opening-public', ['token' => $token])
+            ->with('ticket', trim((string) request()->query('t', '')) ?: session('ticket'));
+    }
+
     public function join(Request $request, string $token)
     {
         $event = $this->events->getByToken($token);
@@ -393,7 +402,7 @@ class ExhibitionEventController extends Controller
             abort(404);
         }
 
-        $ticketCode = trim((string) ($request->query('t') ?? session('ticket') ?? ''));
+        $ticketCode = trim((string) ($request->input('t') ?? session('ticket') ?? ''));
 
         $result = $this->events->joinEvent($event, $ticketCode);
         if (! $result['ok']) {

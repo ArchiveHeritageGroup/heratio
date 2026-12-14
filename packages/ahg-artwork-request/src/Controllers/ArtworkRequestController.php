@@ -216,13 +216,17 @@ class ArtworkRequestController extends Controller
             $requestId = (int) $request->input('request_id');
             $decisions = (array) $request->input('decision', []);
 
-            Requests::decide(
+            $decided = Requests::decide(
                 $requestId,
                 $decisions,
                 $request->input('review_notes'),
                 auth()->id(),
                 $request->input('decision_channel', 'system')
             );
+
+            if (! $decided) {
+                return redirect()->route('artwork-request.review')->with('error', __('No such request.'));
+            }
 
             return redirect()->route('artwork-request.review')
                 ->with('success', __('Decision recorded and the requester notified.'));

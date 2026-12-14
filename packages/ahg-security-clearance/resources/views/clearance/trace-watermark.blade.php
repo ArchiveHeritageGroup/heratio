@@ -38,12 +38,12 @@
     <div class="card-body">
       @if($traceResult)
         <table class="table">
-          <tr><th>{{ __('User') }}</th><td>{{ e($traceResult->username ?? '') }}</td></tr>
-          <tr><th>{{ __('Email') }}</th><td>{{ e($traceResult->email ?? '') }}</td></tr>
-          <tr><th>{{ __('Object') }}</th><td>{{ e($traceResult->object_title ?? '') }}</td></tr>
+          <tr><th>{{ __('User') }}</th><td>{{ $traceResult->username ?? '' }}</td></tr>
+          <tr><th>{{ __('Email') }}</th><td>{{ $traceResult->email ?? '' }}</td></tr>
+          <tr><th>{{ __('Object') }}</th><td>{{ $traceResult->object_title ?? '' }}</td></tr>
           <tr><th>{{ __('Downloaded At') }}</th><td>{{ $traceResult->downloaded_at ?? '' }}</td></tr>
-          <tr><th>{{ __('IP Address') }}</th><td>{{ e($traceResult->ip_address ?? '') }}</td></tr>
-          <tr><th>{{ __('Watermark Type') }}</th><td>{{ e($traceResult->watermark_type ?? '') }}</td></tr>
+          <tr><th>{{ __('IP Address') }}</th><td>{{ $traceResult->ip_address ?? '' }}</td></tr>
+          <tr><th>{{ __('Watermark Type') }}</th><td>{{ $traceResult->watermark_type ?? '' }}</td></tr>
         </table>
       @else
         <div class="alert alert-warning">{{ __('No matching watermark code found.') }}</div>

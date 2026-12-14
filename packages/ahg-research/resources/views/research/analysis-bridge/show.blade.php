@@ -18,16 +18,16 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.analysis.index', $project->id ?? 0) }}">{{ __('Analysis Bridge') }}</a></li>
-        <li class="breadcrumb-item active">{{ e(\Illuminate\Support\Str::limit($result->title ?? __('Result'), 40)) }}</li>
+        <li class="breadcrumb-item active">{{ \Illuminate\Support\Str::limit($result->title ?? __('Result'), 40) }}</li>
     </ol>
 </nav>
 
 
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h1 class="h3 mb-1">{{ e($result->title ?? __('Untitled result')) }}</h1>
+        <h1 class="h3 mb-1">{{ $result->title ?? __('Untitled result') }}</h1>
         <span class="badge bg-{{ $typeBadges[$result->result_type] ?? 'secondary' }}">{{ __($resultTypes[$result->result_type] ?? $result->result_type) }}</span>
     </div>
     <div class="d-flex gap-2">
@@ -42,13 +42,13 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">{{ __('Source data') }}</dt>
-            <dd class="col-sm-9">{{ e($result->source_data_ref ?? '') ?: '-' }}</dd>
+            <dd class="col-sm-9">{{ ($result->source_data_ref ?? '') ?: '-' }}</dd>
 
             <dt class="col-sm-3">{{ __('Source data version') }}</dt>
-            <dd class="col-sm-9">{{ e($result->source_data_version ?? '') ?: '-' }}</dd>
+            <dd class="col-sm-9">{{ ($result->source_data_version ?? '') ?: '-' }}</dd>
 
             <dt class="col-sm-3">{{ __('Method') }}</dt>
-            <dd class="col-sm-9">{{ e($result->method ?? '') ?: '-' }}</dd>
+            <dd class="col-sm-9">{{ ($result->method ?? '') ?: '-' }}</dd>
 
             <dt class="col-sm-3">{{ __('Code / notebook') }}</dt>
             <dd class="col-sm-9">
@@ -56,9 +56,9 @@
                 @if($codeRef === '')
                     -
                 @elseif(\Illuminate\Support\Str::startsWith($codeRef, ['http://', 'https://']))
-                    <a href="{{ e($codeRef) }}" target="_blank" rel="noopener noreferrer">{{ e($codeRef) }}</a>
+                    <a href="{{ $codeRef }}" target="_blank" rel="noopener noreferrer">{{ $codeRef }}</a>
                 @else
-                    <code>{{ e($codeRef) }}</code>
+                    <code>{{ $codeRef }}</code>
                 @endif
             </dd>
 
@@ -66,7 +66,7 @@
             <dd class="col-sm-9">{{ $result->generated_at ? \Illuminate\Support\Carbon::parse($result->generated_at)->format('Y-m-d') : '-' }}</dd>
 
             <dt class="col-sm-3">{{ __('Researcher decision') }}</dt>
-            <dd class="col-sm-9">{{ e($result->researcher_decision ?? '') ?: '-' }}</dd>
+            <dd class="col-sm-9">{{ ($result->researcher_decision ?? '') ?: '-' }}</dd>
 
             <dt class="col-sm-3">{{ __('Artifact') }}</dt>
             <dd class="col-sm-9">
@@ -98,7 +98,7 @@
             <div class="row g-3">
                 <div class="col-md-8">
                     <label class="form-label">{{ __('Title') }} <span class="text-danger">*</span></label>
-                    <input type="text" name="title" class="form-control" maxlength="500" value="{{ e($result->title ?? '') }}" required>
+                    <input type="text" name="title" class="form-control" maxlength="500" value="{{ $result->title ?? '' }}" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">{{ __('Result type') }}</label>
@@ -110,15 +110,15 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">{{ __('Source data') }}</label>
-                    <input type="text" name="source_data_ref" class="form-control" maxlength="1000" value="{{ e($result->source_data_ref ?? '') }}">
+                    <input type="text" name="source_data_ref" class="form-control" maxlength="1000" value="{{ $result->source_data_ref ?? '' }}">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">{{ __('Source data version') }}</label>
-                    <input type="text" name="source_data_version" class="form-control" maxlength="120" value="{{ e($result->source_data_version ?? '') }}">
+                    <input type="text" name="source_data_version" class="form-control" maxlength="120" value="{{ $result->source_data_version ?? '' }}">
                 </div>
                 <div class="col-md-8">
                     <label class="form-label">{{ __('Method') }}</label>
-                    <input type="text" name="method" class="form-control" maxlength="5000" value="{{ e($result->method ?? '') }}">
+                    <input type="text" name="method" class="form-control" maxlength="5000" value="{{ $result->method ?? '' }}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">{{ __('Generated at') }}</label>
@@ -126,7 +126,7 @@
                 </div>
                 <div class="col-md-8">
                     <label class="form-label">{{ __('Code / notebook reference') }}</label>
-                    <input type="text" name="code_ref" class="form-control" maxlength="1000" value="{{ e($result->code_ref ?? '') }}">
+                    <input type="text" name="code_ref" class="form-control" maxlength="1000" value="{{ $result->code_ref ?? '' }}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">{{ __('Replace artifact') }}</label>
@@ -134,7 +134,7 @@
                 </div>
                 <div class="col-12">
                     <label class="form-label">{{ __('Researcher decision') }}</label>
-                    <textarea name="researcher_decision" class="form-control" rows="2">{{ e($result->researcher_decision ?? '') }}</textarea>
+                    <textarea name="researcher_decision" class="form-control" rows="2">{{ $result->researcher_decision ?? '' }}</textarea>
                 </div>
             </div>
             <div class="mt-3 d-flex justify-content-between">
@@ -166,9 +166,9 @@
                     <li class="list-group-item d-flex justify-content-between align-items-start px-0">
                         <div>
                             <span class="badge bg-{{ $relBadges[$l->relationship] ?? 'secondary' }} me-2">{{ __($relationships[$l->relationship] ?? $l->relationship) }}</span>
-                            <a href="{{ route('research.claims.show', [$project->id, $l->assertion_id]) }}">{{ e(\Illuminate\Support\Str::limit($l->claim_label ?? ('Claim #' . $l->assertion_id), 110)) }}</a>
-                            @if(!empty($l->claim_status))<span class="badge bg-light text-dark ms-1">{{ e($l->claim_status) }}</span>@endif
-                            @if(!empty($l->note))<div class="small text-muted mt-1">{{ e($l->note) }}</div>@endif
+                            <a href="{{ route('research.claims.show', [$project->id, $l->assertion_id]) }}">{{ \Illuminate\Support\Str::limit($l->claim_label ?? ('Claim #' . $l->assertion_id), 110) }}</a>
+                            @if(!empty($l->claim_status))<span class="badge bg-light text-dark ms-1">{{ $l->claim_status }}</span>@endif
+                            @if(!empty($l->note))<div class="small text-muted mt-1">{{ $l->note }}</div>@endif
                         </div>
                         <form method="POST" action="{{ route('research.analysis.unlink', [$project->id, $result->id, $l->id]) }}" class="d-inline">
                             @csrf
@@ -189,7 +189,7 @@
                     <select name="assertion_id" class="form-select form-select-sm" required>
                         <option value="">{{ __('Select a claim') }}</option>
                         @foreach($claims as $c)
-                            <option value="{{ $c->id }}">{{ e(\Illuminate\Support\Str::limit($c->label, 90)) }}</option>
+                            <option value="{{ $c->id }}">{{ \Illuminate\Support\Str::limit($c->label, 90) }}</option>
                         @endforeach
                     </select>
                 </div>

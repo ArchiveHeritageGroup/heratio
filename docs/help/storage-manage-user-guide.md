@@ -27,7 +27,7 @@ Together these answer the everyday questions: "where is this record kept?", "whe
 - Link a storage container to one or many archival descriptions, and view linked accessions.
 - A per-container box list showing the holdings inside, with built-up reference codes, dates, and the collection each item belongs to.
 - A holdings report exported as CSV (name, type, location) for the whole storage register.
-- Strongroom CRUD with capacity tracking in linear metres, shelves, boxes, or cubic metres.
+- Strongroom CRUD with capacity tracking in units managed in the Dropdown Manager (linear metres, shelves, boxes or cubic metres by default).
 - Strongroom occupancy view: which containers are assigned, how much each consumes, and how much capacity remains.
 - Assign or unassign a container to a strongroom directly from the storage edit form.
 
@@ -77,7 +77,7 @@ The history is permanent and cannot be edited. If a move was recorded wrongly, r
 ### Browse and search physical storage
 
 1. Go to **`/physicalobject/browse`**.
-2. Use the inline search box to filter by name, and the column headers to sort by Name or Location.
+2. Use the inline search box to filter by name, and the column headers to sort by Name or Location. Click a header again to reverse the order.
 3. Click any row to open the storage object's show page, which lists its type, location, linked archival descriptions, and linked accessions.
 
 ### Add a new storage container or location
@@ -88,6 +88,10 @@ The history is permanent and cannot be edited. If a move was recorded wrongly, r
 4. Optionally assign the container to a strongroom and record the capacity it uses (see below).
 5. Save. You are taken to the new container's show page.
 
+The numbers are checked when you save: sizes, capacities and linear metres cannot be negative, humidity is 0 to 100, and Used capacity cannot be more than Total capacity (since 8 December 2026; before then a used figure above the total failed with a server error). On the show page, Status, Security level and the capacity unit read as their names in the Dropdown Manager (for example "Under Maintenance") instead of the stored code, and the Environmental & Security card appears as soon as any one of its fields is filled in, including only a maximum temperature, a humidity range or access restrictions.
+
+Clearing Building to Shelf on the edit form does not take a box out of the storage location tree: the form shows its place in the tree again. To take a box out of storage, use **Move** and tick **Remove from storage**.
+
 ### Edit or delete a container
 
 1. Open the container, then go to **`/physicalobject/{slug}/edit`** to change any field. Editing requires sign-in and update permission.
@@ -96,7 +100,7 @@ The history is permanent and cannot be edited. If a move was recorded wrongly, r
 ### Link containers to archival descriptions
 
 1. From an archival description, open the link page at **`/physicalobject/link-to/{slug}`**.
-2. Either link an existing container by searching for it, or create a new container inline with its type, location, and coordinates in one step.
+2. Either link an existing container by searching for it, or create a new container inline with its type, location, and coordinates in one step. Pick the container from the suggestions before you press **Link**, and give a new container a name: since 8 December 2026 both are required (a new container with no name used to be saved with an empty web address). The container search finds names in any interface language.
 3. Linked containers appear in a table; use the unlink action (**`/physicalobject/unlink/{relationId}`**) to remove a link without deleting the container.
 
 Since 8 December 2026 a link between a record and a container is stored the standard way (the "has physical object" relation, container to record), the same link the gallery and museum pages and the container labels read. Links made before then were stored the other way round under a different relation type; Heratio still reads and unlinks those, so nothing needs redoing by hand.
@@ -112,7 +116,7 @@ Since 8 December 2026 a link between a record and a container is stored the stan
 ### Manage strongrooms
 
 1. Go to **`/strongroom/browse`** to see all strongrooms with their used and remaining capacity and occupant counts. Use the search box to filter by name or location description.
-2. Add a strongroom at **`/strongroom/add`**: give it a name, an optional location description, a capacity value, a capacity unit (linear metres, shelves, boxes, or cubic metres), and notes.
+2. Add a strongroom at **`/strongroom/add`**: give it a name, an optional location description, a capacity value, a capacity unit (from the Dropdown Manager, see Configuration), and notes.
 3. Open a strongroom at **`/strongroom/{slug}`** to see its occupants, total used capacity, and remaining capacity.
 4. Edit at **`/strongroom/{slug}/edit`**; delete at **`/strongroom/{slug}/delete`** (administrator only). A strongroom with occupants cannot be deleted until they are moved out.
 
@@ -126,7 +130,7 @@ Since 8 December 2026 a link between a record and a container is stored the stan
 - **Storage location types** come from the Dropdown Manager taxonomy `storage_location_type` at **`/admin/dropdowns`** (building, floor, room, aisle, bay, rack, shelf, container, storage unit by default). Add the levels your building actually has, and they appear in the location forms. Capacity units for locations come from the `storage_capacity_unit` taxonomy (boxes, files, folders, items, volumes, linear metres by default). Before 8 December 2026 the location form read a taxonomy that nothing filled, so the Capacity unit list was empty.
 - **Permissions on locations and moves**: reading needs a sign-in, creating, editing and moving need update permission, and deleting a location needs administrator access. The whole storage surface is staff-only, so an anonymous visitor cannot map your building.
 - **Container and location types** are not hardcoded. They are drawn from the controlled taxonomies and managed in the **Dropdown Manager at `/admin/dropdowns`**. Add or rename storage-container types there and they appear automatically in the storage and link-to forms - never edit option lists in code.
-- **Strongroom capacity units** are fixed to four values: linear metres, shelves, boxes, and cubic metres. Each strongroom is set to one of these when created or edited.
+- **Strongroom capacity units** come from the Dropdown Manager taxonomy `strongroom_capacity_unit` at **`/admin/dropdowns`** (linear meters, shelves, boxes and cubic meters by default, the values strongrooms have always stored). Add a unit there and it is offered on the strongroom form. A unit you switch off is no longer offered for new strongrooms, but a strongroom that already has it keeps it and still shows it on its edit form. Before 8 December 2026 the four units were fixed in the code.
 - **Permissions** follow the standard access model. Browsing and viewing are open; creating and editing require sign-in plus the matching create/update permission; deleting requires administrator access.
 - **Climate controlled** on a container can now be switched off as well as on. Before 8 December 2026 unticking it and saving left it ticked.
 - **Strongroom feature availability**: if the strongroom tables have not been installed, the storage forms simply hide the strongroom assignment controls and continue to work for plain container management.

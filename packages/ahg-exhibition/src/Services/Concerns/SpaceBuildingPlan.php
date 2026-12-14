@@ -422,6 +422,7 @@ trait SpaceBuildingPlan
             return false;
         }
         DB::table('ahg_exhibition_placement')->where('exhibition_space_id', $roomId)->delete();
+        DB::table('ahg_exhibition_furniture')->where('exhibition_space_id', $roomId)->delete();
 
         return DB::table('ahg_exhibition_space')->where('id', $roomId)->delete() > 0;
     }

@@ -27,7 +27,7 @@
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
     <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title ?? '') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title ?? '' }}</a></li>
     <li class="breadcrumb-item active">{{ __('Decision Log') }}</li>
   </ol>
 </nav>
@@ -74,15 +74,15 @@
           <span class="badge mb-1" style="background-color: {{ $meta['color'] }};">
             <i class="fas fa-{{ $meta['icon'] }} me-1"></i>{{ $meta['label'] }}
           </span>
-          <div class="fw-bold">{{ e($entry->summary) }}</div>
+          <div class="fw-bold">{{ $entry->summary }}</div>
           @if(!empty($entry->reason))
-            <div class="text-muted mt-1" style="white-space: pre-line;">{{ e($entry->reason) }}</div>
+            <div class="text-muted mt-1" style="white-space: pre-line;">{{ $entry->reason }}</div>
           @endif
           @if(!empty($entry->related_ref))
-            <div class="small mt-1"><i class="fas fa-link me-1 text-muted"></i><span class="text-muted">{{ __('Related') }}:</span> {{ e($entry->related_ref) }}</div>
+            <div class="small mt-1"><i class="fas fa-link me-1 text-muted"></i><span class="text-muted">{{ __('Related') }}:</span> {{ $entry->related_ref }}</div>
           @endif
           <div class="small text-muted mt-2">
-            <i class="fas fa-user me-1"></i>{{ e($entry->decided_by ?: __('Unknown')) }}
+            <i class="fas fa-user me-1"></i>{{ $entry->decided_by ?: __('Unknown') }}
             @if($when)
               <span class="mx-1">&middot;</span>
               <i class="fas fa-clock me-1"></i>{{ \Carbon\Carbon::parse($when)->format('j M Y, H:i') }}

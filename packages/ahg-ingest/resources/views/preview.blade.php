@@ -12,7 +12,7 @@
 --}}
 @extends('theme::layouts.1col')
 
-@section('title', 'Preview & Approve')
+@section('title', __('Preview & Approve'))
 
 @section('content')
 @php
@@ -35,15 +35,15 @@
                 }
                 $hasChildren = !empty($node['children']);
                 $html .= '<li class="mb-1">';
-                $html .= '<div class="d-flex align-items-center tree-node" data-row="' . (int) ($node['row_number'] ?? 0) . '" style="cursor:pointer;">';
+                $html .= '<div class="d-flex align-items-center">';
                 if ($hasChildren) {
-                    $html .= '<i class="fas fa-caret-down me-1 tree-toggle"></i>';
+                    $html .= '<button type="button" class="bg-transparent border-0 p-0 me-1 tree-toggle" aria-expanded="true" aria-label="' . e(__('Show or hide what is under :title', ['title' => $node['title'] ?? ''])) . '"><i class="fas fa-caret-down" aria-hidden="true"></i></button>';
                 } else {
                     $html .= '<i class="fas fa-file me-1 text-muted" style="width:14px"></i>';
                 }
-                $html .= '<span class="' . $cls . '">';
+                $html .= '<button type="button" class="bg-transparent border-0 p-0 text-start text-decoration-underline tree-node ' . $cls . '" data-row="' . (int) ($node['row_number'] ?? 0) . '">';
                 $html .= htmlspecialchars((string) ($node['title'] ?? ''));
-                $html .= '</span>';
+                $html .= '</button>';
                 if (!empty($node['level'])) {
                     $html .= ' <small class="badge bg-secondary ms-1">' . htmlspecialchars((string) $node['level']) . '</small>';
                 }
@@ -67,7 +67,7 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('ingest.index') }}">{{ __('Ingestion Manager') }}</a></li>
-        <li class="breadcrumb-item">{{ $session->title ?? ('Session #' . ($session->id ?? '')) }}</li>
+        <li class="breadcrumb-item">{{ ($session->title ?? '') ?: __('Session #:id', ['id' => $session->id ?? '']) }}</li>
         <li class="breadcrumb-item active" aria-current="page">{{ __('Preview') }}</li>
     </ol>
 </nav>
@@ -86,6 +86,11 @@
         <div class="progress-bar" style="width: 75%"></div>
     </div>
 </div>
+
+@php $pvAccession = ($session->entity_type ?? '') === 'accession'; @endphp
+@if((int) ($session->output_create_records ?? 1) !== 1)
+<div class="alert alert-warning">{{ __('"Create records" is off on the Configure step: this import is only checked, and nothing will be created.') }}</div>
+@endif
 
 {{-- Summary --}}
 <div class="row mb-4">
@@ -108,8 +113,8 @@
     <div class="col-md-4">
         <div class="card text-center">
             <div class="card-body">
-                <h3 class="mb-0">{{ ucfirst($session->sector ?? '') }}</h3>
-                <small class="text-muted">{{ strtoupper($session->standard ?? '') }}</small>
+                <h3 class="mb-0">{{ $pvAccession ? __('Accessions') : (\AhgIngest\Services\IngestVocabulary::sectors()[$session->sector ?? ''] ?? '') }}</h3>
+                <small class="text-muted">{{ $pvAccession ? '' : (\AhgIngest\Services\IngestVocabulary::standards()[$session->standard ?? ''] ?? '') }}</small>
             </div>
         </div>
     </div>
@@ -118,10 +123,24 @@
 {{-- Rows: what each record will hold, and the problems found at validation --}}
 @php
     $previewRows = $previewRows ?? [];
-    $pvSector = $session ? \AhgIngest\Services\SectorImportFields::sectorOf($session) : null;
-    $pvCols = $pvSector
+    $pvSector = $session && ! $pvAccession ? \AhgIngest\Services\SectorImportFields::sectorOf($session) : null;
+    $labels = $labels ?? [];
+    $pvCols = $pvAccession
+        ? array_intersect_key($labels, array_flip(['accessionNumber', 'title', 'acquisitionDate', 'donorName']))
+        : ($pvSector
         ? array_intersect_key(\AhgIngest\Services\SectorImportFields::labels($pvSector), array_flip(['object_number', 'title', 'creator', 'creation_date_display', 'materials_display', 'dimensions_display']))
-        : ['identifier' => __('Identifier'), 'title' => __('Title'), 'levelOfDescription' => __('Level'), 'creationDates' => __('Dates')];
+        : ['identifier' => __('Identifier'), 'title' => __('Title'), 'levelOfDescription' => __('Level'), 'creationDates' => __('Dates')]);
+    // Everything a row holds, for the Record Details panel.
+    $pvDetails = [];
+    foreach ($previewRows as $pr) {
+        $pairs = [];
+        foreach ($pr->fields as $f => $v) {
+            if (is_scalar($v) && trim((string) $v) !== '' && isset($labels[$f])) {
+                $pairs[] = [$labels[$f], $f === 'digitalObjectPath' ? basename((string) $v) : \Illuminate\Support\Str::limit((string) $v, 600)];
+            }
+        }
+        $pvDetails[$pr->row_number] = ['title' => $pr->title, 'pairs' => $pairs, 'problems' => $pr->problems];
+    }
 @endphp
 @if(!empty($previewRows))
 <div class="card mb-4">
@@ -148,11 +167,14 @@
                         <tr class="{{ $pr->valid ? '' : 'table-danger' }}">
                             <td>#{{ $pr->row_number }}</td>
                             @foreach(array_keys($pvCols) as $col)
-                                <td>{{ is_scalar($pr->fields[$col] ?? null) ? $pr->fields[$col] : '' }}</td>
+                                <td>{{ is_scalar($pr->fields[$col] ?? null) ? $pr->fields[$col] : ($col === 'title' ? $pr->title : '') }}</td>
                             @endforeach
                             <td>
                                 @if($pr->valid)
                                     <span class="badge bg-success">{{ __('Ready') }}</span>
+                                    @foreach($pr->problems as $problem)
+                                        <div class="small text-muted">{{ $problem }}</div>
+                                    @endforeach
                                 @else
                                     <span class="badge bg-danger">{{ __('Not imported') }}</span>
                                     @foreach($pr->problems as $problem)
@@ -200,7 +222,7 @@
             </div>
         </div>
 
-        @if(!empty($session->output_generate_sip) || !empty($session->output_generate_dip))
+        @if(!empty($session->output_generate_sip) || !empty($session->output_generate_aip) || !empty($session->output_generate_dip))
         <div class="card mb-4">
             <div class="card-header">
                 <h5 class="mb-0"><i class="fas fa-box me-2"></i>{{ __('Package Estimates') }}</h5>
@@ -209,13 +231,19 @@
                 @if(!empty($session->output_generate_sip))
                     <div class="d-flex justify-content-between mb-2">
                         <span>{{ __('SIP Package') }}</span>
-                        <span class="badge bg-secondary">{{ __(':count objects', ['count' => $rowCount]) }}</span>
+                        <span class="badge bg-secondary">{{ __(':count objects', ['count' => $doCount]) }}</span>
+                    </div>
+                @endif
+                @if(!empty($session->output_generate_aip))
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{{ __('AIP Package') }}</span>
+                        <span class="badge bg-secondary">{{ __(':count objects', ['count' => $doCount]) }}</span>
                     </div>
                 @endif
                 @if(!empty($session->output_generate_dip))
                     <div class="d-flex justify-content-between">
                         <span>{{ __('DIP Package') }}</span>
-                        <span class="badge bg-secondary">{{ __(':count objects', ['count' => $rowCount]) }}</span>
+                        <span class="badge bg-secondary">{{ __(':count objects', ['count' => $doCount]) }}</span>
                     </div>
                 @endif
             </div>
@@ -233,17 +261,18 @@
         </button>
     </form>
     <div>
-        <a href="{{ route('ingest.index') }}"
-           class="btn btn-outline-danger me-2"
-           onclick="return confirm('Cancel this ingest?')">
-            <i class="fas fa-times me-1"></i>{{ __('Cancel') }}
-        </a>
+        <form method="post" action="{{ route('ingest.cancel', ['id' => $session->id ?? 0]) }}" class="d-inline" onsubmit="return confirm(@js(__('Cancel this ingest session?')))">
+            @csrf
+            <button type="submit" class="btn btn-outline-danger me-2">
+                <i class="fas fa-times me-1" aria-hidden="true"></i>{{ __('Cancel') }}
+            </button>
+        </form>
         <form method="post" action="{{ route('ingest.preview', ['id' => $session->id ?? 0]) }}" class="d-inline">
             @csrf
             <input type="hidden" name="form_action" value="approve">
             <button type="submit" class="btn btn-success"
-                    onclick="return confirm('This will create records in Heratio. Proceed?')">
-                <i class="fas fa-check me-1"></i>{{ html_entity_decode(__('Approve &amp; Commit')) }}
+                    @disabled($rowCount < 1)>
+                <i class="fas fa-check me-1" aria-hidden="true"></i>{{ __('Approve & Commit') }}
                 ({{ __(':count records', ['count' => $rowCount]) }})
             </button>
         </form>
@@ -256,13 +285,37 @@ document.addEventListener('DOMContentLoaded', function() {
         icon.addEventListener('click', function(e) {
             e.stopPropagation();
             var li = this.closest('li');
+            var caret = this.querySelector('i');
             var children = li.querySelector('.tree-children');
             if (children) {
                 var hidden = children.style.display === 'none';
                 children.style.display = hidden ? 'block' : 'none';
-                this.classList.toggle('fa-caret-down', hidden);
-                this.classList.toggle('fa-caret-right', !hidden);
+                this.setAttribute('aria-expanded', hidden ? 'true' : 'false');
+                caret.classList.toggle('fa-caret-down', hidden);
+                caret.classList.toggle('fa-caret-right', !hidden);
             }
+        });
+    });
+
+    // Record Details: what the chosen row holds.
+    var details = @json($pvDetails);
+    var panel = document.getElementById('detail-content');
+    document.querySelectorAll('.tree-node').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var d = details[this.dataset.row];
+            panel.replaceChildren();
+            if (!d) { panel.textContent = @js(__('Only the first 200 rows are shown here.')); return; }
+            var h = document.createElement('h6');
+            h.textContent = '#' + this.dataset.row + ' ' + d.title;
+            var dl = document.createElement('dl');
+            dl.className = 'small mb-0';
+            d.pairs.forEach(function(p) {
+                var dt = document.createElement('dt'), dd = document.createElement('dd');
+                dt.textContent = p[0]; dd.textContent = p[1];
+                dl.append(dt, dd);
+            });
+            panel.append(h, dl);
+            d.problems.forEach(function(t) { var p = document.createElement('p'); p.className = 'small text-danger mb-0'; p.textContent = t; panel.append(p); });
         });
     });
 
@@ -273,8 +326,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 el.style.display = 'block';
             });
             document.querySelectorAll('.tree-toggle').forEach(function(el) {
-                el.classList.remove('fa-caret-right');
-                el.classList.add('fa-caret-down');
+                el.setAttribute('aria-expanded', 'true');
+                el.querySelector('i').classList.replace('fa-caret-right', 'fa-caret-down');
             });
         });
     }

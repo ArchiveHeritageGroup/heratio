@@ -31,7 +31,8 @@ class IngestAiStepsTest extends TestCase
         Queue::fake();
         $this->root = sys_get_temp_dir().'/ahg-ingest-ai-'.uniqid();
         mkdir($this->root.'/staging', 0777, true);
-        config(['heratio.uploads_path' => $this->root]);
+        // The session's user is no administrator, so the folder is one named for imports.
+        config(['heratio.uploads_path' => $this->root, 'heratio.ingest.source_dirs' => [$this->root.'/staging']]);
     }
 
     protected function tearDown(): void
@@ -79,7 +80,7 @@ class IngestAiStepsTest extends TestCase
 
         $this->assertSame(0, $res['created']);
         $this->assertSame(1, $res['errors']);
-        $this->assertStringContainsString('Virus scan detected threat', (string) DB::table('ingest_job')->where('session_id', $id)->value('error_log'));
+        $this->assertStringContainsString('The virus scan found a threat', (string) DB::table('ingest_job')->where('session_id', $id)->value('error_log'));
     }
 
     public function test_ocr_is_queued_for_the_attached_image(): void

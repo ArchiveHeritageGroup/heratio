@@ -1,7 +1,7 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'projects'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-flask me-2"></i>{{ __('Studio') }} - {{ e($project->title) }}</h1>
+    <h1><i class="fas fa-flask me-2"></i>{{ __('Studio') }} - {{ $project->title }}</h1>
     <p class="text-muted mb-0">{{ __('Generate grounded research artefacts from this project\'s evidence sets.') }}</p>
 @endsection
 @section('content')
@@ -39,8 +39,8 @@
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" name="source_object_ids[]" value="{{ (int) $src->object_id }}" id="src_{{ (int) $src->object_id }}">
                                             <label class="form-check-label" for="src_{{ (int) $src->object_id }}">
-                                                <span class="badge bg-secondary me-1">{{ e($src->collection_name) }}</span>
-                                                {{ e($src->title ?? ('IO #' . $src->object_id)) }}
+                                                <span class="badge bg-secondary me-1">{{ $src->collection_name }}</span>
+                                                {{ $src->title ?? ('IO #' . $src->object_id) }}
                                             </label>
                                         </div>
                                     @endforeach
@@ -84,7 +84,7 @@
                             <li class="list-group-item d-flex justify-content-between align-items-start">
                                 <div>
                                     <a href="{{ route('research.studioShow', ['projectId' => $project->id, 'artefactId' => $a->id]) }}" class="fw-semibold text-decoration-none">
-                                        {{ e($a->title ?: $supportedTypes[$a->output_type] ?? $a->output_type) }}
+                                        {{ $a->title ?: $supportedTypes[$a->output_type] ?? $a->output_type }}
                                     </a>
                                     <br>
                                     <small class="text-muted">

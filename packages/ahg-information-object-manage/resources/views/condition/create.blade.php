@@ -38,9 +38,8 @@
           <div class="col-md-4">
             <label for="context" class="form-label">{{ __('Context') }}</label>
             <select class="form-select" id="context" name="context">
-              <option value="">{{ __('-- Select --') }}</option>
               @foreach($contextOptions as $code => $label)
-                <option value="{{ $code }}" @selected(old('context') === (string) $code)>{{ $label }}</option>
+                <option value="{{ $code }}" @selected((string) old('context', 'routine') === (string) $code)>{{ $label }}</option>
               @endforeach
             </select>
           </div>
@@ -71,9 +70,8 @@
           <div class="col-md-4">
             <label for="priority" class="form-label">{{ __('Treatment Priority') }}</label>
             <select class="form-select" id="priority" name="priority">
-              <option value="">{{ __('-- Select --') }}</option>
               @foreach($priorityOptions as $code => $label)
-                <option value="{{ $code }}" @selected(old('priority') === (string) $code)>{{ $label }}</option>
+                <option value="{{ $code }}" @selected((string) old('priority', 'normal') === (string) $code)>{{ $label }}</option>
               @endforeach
             </select>
           </div>
@@ -87,32 +85,34 @@
       </div>
       <div class="card-body">
         <div id="damage-rows">
+          @foreach(array_values((array) old('damage_type', [''])) as $i => $oldType)
           <div class="row g-2 mb-2 damage-row">
             <div class="col-md-3">
-              <select class="form-select form-select-sm" name="damage_type[]">
+              <select class="form-select form-select-sm" name="damage_type[]" aria-label="{{ __('Damage type') }}">
                 <option value="">{{ __('-- Damage type --') }}</option>
                 @foreach($damageTypes as $code => $label)
-                  <option value="{{ $code }}">{{ $label }}</option>
+                  <option value="{{ $code }}" @selected((string) $oldType === (string) $code)>{{ $label }}</option>
                 @endforeach
               </select>
             </div>
             <div class="col-md-2">
-              <input type="text" class="form-control form-control-sm" name="damage_location[]" placeholder="{{ __('Location') }}">
+              <input type="text" class="form-control form-control-sm" name="damage_location[]" value="{{ old("damage_location.$i") }}" maxlength="100" placeholder="{{ __('Location') }}" aria-label="{{ __('Damage location') }}">
             </div>
             <div class="col-md-2">
-              <select class="form-select form-select-sm" name="damage_severity[]">
+              <select class="form-select form-select-sm" name="damage_severity[]" aria-label="{{ __('Damage severity') }}">
                 @foreach($severityOptions as $code => $label)
-                  <option value="{{ $code }}" @selected($code === 'minor')>{{ $label }}</option>
+                  <option value="{{ $code }}" @selected((string) old("damage_severity.$i", array_key_first($severityOptions)) === (string) $code)>{{ $label }}</option>
                 @endforeach
               </select>
             </div>
             <div class="col-md-4">
-              <input type="text" class="form-control form-control-sm" name="damage_description[]" placeholder="{{ __('Description') }}">
+              <input type="text" class="form-control form-control-sm" name="damage_description[]" value="{{ old("damage_description.$i") }}" maxlength="2000" placeholder="{{ __('Description') }}" aria-label="{{ __('Damage description') }}">
             </div>
             <div class="col-md-1">
-              <button type="button" class="btn btn-sm btn-outline-danger remove-damage" style="display:none;"><i class="fas fa-times"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-danger remove-damage" aria-label="{{ __('Remove this damage') }}" title="{{ __('Remove this damage') }}" @if($i === 0) style="display:none;" @endif><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
           </div>
+          @endforeach
         </div>
         <button type="button" class="btn btn-sm atom-btn-white mt-1" id="add-damage"><i class="fas fa-plus me-1"></i>{{ __('Add Damage') }}</button>
       </div>
@@ -171,7 +171,8 @@ document.addEventListener('DOMContentLoaded', function() {
     var rows = document.getElementById('damage-rows');
     var first = rows.querySelector('.damage-row');
     var clone = first.cloneNode(true);
-    clone.querySelectorAll('input, select').forEach(function(el) { el.value = ''; });
+    clone.querySelectorAll('input').forEach(function(el) { el.value = ''; });
+    clone.querySelectorAll('select').forEach(function(el) { el.selectedIndex = 0; });
     clone.querySelector('.remove-damage').style.display = '';
     rows.appendChild(clone);
   });

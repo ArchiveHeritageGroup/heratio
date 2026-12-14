@@ -259,19 +259,19 @@ class AccessionService
                 ->get();
         };
 
-        // Event types for accession events (taxonomy 40)
-        $eventTypes = $termLookup(40);
-
-        // Alternative identifier types (taxonomy 66)
-        $altIdentifierTypes = $termLookup(66);
-
+        // eventTypes (40) types the ISAD Date(s) rows; accessionEventTypes (83)
+        // types the Event(s) rows, which store accession_event.type_id from 83:
+        // offering 40 there left a migrated event's type unselected, so the next
+        // save dropped the event. Alternative identifier types are 82 (66 is
+        // the deaccession scope taxonomy).
         return [
             'acquisitionTypes' => $termLookup(63),
             'processingPriorities' => $termLookup(64),
             'processingStatuses' => $termLookup(65),
             'resourceTypes' => $termLookup(62),
-            'eventTypes' => $eventTypes,
-            'altIdentifierTypes' => $altIdentifierTypes,
+            'eventTypes' => $termLookup(40),
+            'accessionEventTypes' => $termLookup(83),
+            'altIdentifierTypes' => $termLookup(82),
         ];
     }
 
@@ -483,6 +483,13 @@ class AccessionService
             if (! empty($deaccessionIds)) {
                 DB::table('deaccession_i18n')->whereIn('id', $deaccessionIds)->delete();
                 DB::table('deaccession')->whereIn('id', $deaccessionIds)->delete();
+                DB::table('slug')->whereIn('object_id', $deaccessionIds)->delete();
+                DB::table('object')->whereIn('id', $deaccessionIds)->delete();
+            }
+            // What the intake screens recorded on this accession.
+            foreach (['accession_appraisal', 'accession_attachment', 'accession_container', 'accession_intake_checklist',
+                'accession_rights', 'accession_timeline', 'accession_valuation_history', 'accession_v2'] as $table) {
+                DB::table($table)->where('accession_id', $id)->delete();
             }
 
             // 2. Delete relations (donor link, etc.)
@@ -508,6 +515,7 @@ class AccessionService
             DB::table('slug')->where('object_id', $id)->delete();
             DB::table('object')->where('id', $id)->delete();
         });
+        \Illuminate\Support\Facades\File::deleteDirectory((new AccessionIntakeService($this->culture))->attachmentDir($id));
     }
 
     /**
@@ -710,6 +718,7 @@ class AccessionService
                 'other_name.id',
                 'other_name.type_id',
                 I18nFallback::col('other_name_i18n', 'name', 'identifier'),
+                I18nFallback::col('other_name_i18n', 'note', 'note'),
                 DB::raw("(SELECT ti.name FROM term_i18n ti WHERE ti.id = other_name.type_id AND ti.culture = '{$this->culture}' LIMIT 1) as label"),
             ])
             ->get();

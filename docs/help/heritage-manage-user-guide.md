@@ -69,6 +69,8 @@ From an asset, use the dedicated entry screens:
 3. Choose a **movement type**: revaluation, impairment, reversal, or disposal, and enter the values, valuation date, valuer, method, and reason.
 4. On save, the ledger applies the standard's recognition split automatically. A revaluation surplus posts to OCI; a decrease or impairment first reduces any accumulated OCI surplus for that asset, then the balance hits profit and loss; reversals recycle through profit and loss first; on disposal any residual surplus transfers to retained earnings. Each row records whether it was posted to OCI, P&L, or Reserve, and is written to the audit trail when available.
 
+The form only saves when the figures for that type are there: the previous and new value for a revaluation, the amount for an impairment or reversal, and the proceeds and carrying amount for a disposal. The asset, the linked record and the valuer must exist. The figures you typed are kept with the reason, so the ledger shows how each posting was worked out.
+
 ### Manage the valuer registry
 
 1. Go to **Administration -> Valuer Registry** (`/admin/heritage/valuers`).
@@ -82,6 +84,22 @@ From an asset, use the dedicated entry screens:
 - **Treasury Report** (`/heritage/grap/national-treasury-report`) builds the disclosure dataset (capitalised and non-capitalised assets, current carrying amount, last valuation) and supports status and standard filters.
 
 This compliance pack is the per-market module for jurisdictions that report against GRAP 103. Other markets use the standard configured for them.
+
+### Set up the public Heritage page
+
+**Landing Config** (`/heritage/admin/config`) holds the welcome text in each language, the background effect, the seconds between pictures, and switches for the Explore, Featured Stories, Community Activity, Recently Added and Statistics sections. A section that is switched off is not shown. Colours come from the site theme (**Settings, Themes**).
+
+**Hero Slides** (`/heritage/admin/hero-slides`) are the pictures at the top. The title, subtitle, description, button and credit you enter are shown over the picture. Leave the duration empty to use the general setting. A button address starts with `/`, `#` or `https://`. Slides with dates only show between those dates.
+
+Visitors only ever see published records that are not restricted, and only the creators of those records. The statistics count the same records.
+
+### Contributions from the public
+
+People contribute with an ordinary site account. **Create Account** on the Heritage pages opens the site's own sign-up when that is allowed, and otherwise the sign-in page. On a record they choose Transcription, Identification, Context, Correction, Translation or Tags and fill in the form. Staff see every answer in the **Review Queue** and approve or reject it. A contributor only sees the state of their own contributions.
+
+### The knowledge graph
+
+`/heritage/graph` draws the people, places and other names found in public records. Pick a type, search for a name, or raise the minimum number of mentions to thin it out. Click a point to see its records. **View in Graph** on a name's page opens the graph around that name.
 
 ### View reports
 

@@ -6,10 +6,10 @@ subtitle: "Step-by-step test of the demo on heratio.org, with expected results a
 | Field | Value |
 |---|---|
 | Author | Heratio development (for Dr Johan Pieterse) |
-| Version | 1.0 |
+| Version | 1.1 |
 | Status | For testing |
-| Date | 8 December 2026 |
-| Platform | https://heratio.org, Heratio 1.172.13 |
+| Date | 8 December 2026 (for the demo on Wednesday 9 December, 08:30) |
+| Platform | https://heratio.org, Heratio 1.172.24 |
 | Sign in as | louise@theahg.co.za (demo administrator, password shown on the login page) |
 | Classification | Internal |
 
@@ -23,7 +23,7 @@ Work through the steps in order; each builds on the one before. For every check,
 
 | Item | Where |
 |---|---|
-| Artwork "Fragments of a Silent City" (GALLERY-DEMO-01): valued ZAR 185,000, in the exhibition | Gallery > Browse |
+| Artwork "Fragments of a Silent City" (GALLERY-DEMO-01): valued ZAR 185,000, in the exhibition, provenance entry, rights and an active embargo (so visitors who are not signed in see "page not found" for it) | Gallery > Browse |
 | Five artworks with valuations, total ZAR 801,000 | Gallery dashboard |
 | Outgoing loan to "Provincial Art Museum (demo)", on loan; incoming loan from "Private collection (demo)", approved | Loans |
 | Exhibition "Campus Collection Highlights", open, 5 artworks in 2 rooms | Exhibitions |
@@ -38,7 +38,8 @@ Work through the steps in order; each builds on the one before. For every check,
 |---|---|---|---|---|
 | 1.1 | Sign in as louise@ | Home page with "louise" top right; no red error banner | [ ] | [ ] |
 | 1.2 | Browse > Gallery (or /gallery/browse) | List of gallery artworks with thumbnails and a results count | [ ] | [ ] |
-| 1.3 | Open "Fragments of a Silent City" | Record page: work type, identifier GALLERY-DEMO-01, creator, image | [ ] | [ ] |
+| 1.3 | Open "Fragments of a Silent City" | Record page: work type, identifier GALLERY-DEMO-01, creator, image; buttons at the bottom read Edit, Delete, Rename, Add new, More | [ ] | [ ] |
+| 1.3a | Click More | Menu lists Publication status, Link physical storage, Print label, Import digital objects, Condition reports | [ ] | [ ] |
 | 1.4 | Click the image and zoom in | Deep-zoom viewer opens; zooming stays sharp | [ ] | [ ] |
 
 : Step 1
@@ -66,6 +67,9 @@ Work through the steps in order; each builds on the one before. For every check,
 | 3.1 | Open "Fragments of a Silent City" | "Exhibited in" shows Campus Collection Highlights with dates, venue, status | [ ] | [ ] |
 | 3.2 | Same page: Valuations | Current value ZAR 185,000 on 2026-08-07, A. Appraiser (demo), Insurance; "Add valuation" button is normal size | [ ] | [ ] |
 | 3.3 | Open "Beyond the Horizon" (GALLERY-DEMO-06, in the outgoing loan; "Silent Dialogue (II)" is too) and scroll to Loans | Loans panel shows the loan number, Loan out, Provincial Art Museum (demo), dates, On loan | [ ] | [ ] |
+| 3.4 | On "Fragments of a Silent City", Loans panel: click Loan out (do not save) | New loan form opens as an outgoing gallery loan with this artwork already added | [ ] | [ ] |
+| 3.5 | Same page: Provenance & Chain of Custody | The provenance entry (owner, type, dates, place) with an Edit provenance chain button | [ ] | [ ] |
+| 3.6 | Same page: Rights (under Provenance) | Rights information, TK labels and the embargo shown on the page, with Edit rights, Edit embargo and Export rights (JSON-LD) buttons; no Rights or Provenance card in the sidebar | [ ] | [ ] |
 
 : Step 3
 
@@ -87,7 +91,7 @@ Work through the steps in order; each builds on the one before. For every check,
 | # | Action | Expected result | Pass | Fail |
 |---|---|---|---|---|
 | 5.1 | Gallery dashboard > Loans | Loans list filtered to gallery; the outgoing and incoming demo loans, marked Outgoing / Incoming | [ ] | [ ] |
-| 5.2 | New loan: type Outgoing (lending), partner "TEST museum", dates; Save | Loan created with a GAL-LO-... number, status draft | [ ] | [ ] |
+| 5.2 | New loan (or Loan out from the artwork page): type Outgoing (lending), partner "TEST museum", dates; Save | Loan created with a GAL-LO-... number, status draft | [ ] | [ ] |
 | 5.3 | Add "TEST painting edited" to the loan | Artwork listed on the loan | [ ] | [ ] |
 | 5.4 | Move the status step by step to On loan | Each step accepted; history shows every change | [ ] | [ ] |
 | 5.5 | Open the artwork | Loans panel shows the TEST loan, Out, On loan | [ ] | [ ] |
@@ -126,7 +130,7 @@ Work through the steps in order; each builds on the one before. For every check,
 
 | # | Action | Expected result | Pass | Fail |
 |---|---|---|---|---|
-| 8.1 | On "TEST painting edited": Condition reports > new report; rating and damage type from the lists; notes | Report saved; rating and notes shown | [ ] | [ ] |
+| 8.1 | On "TEST painting edited": More > Condition reports > new report; rating and damage type from the lists; notes | Report saved; rating and notes shown | [ ] | [ ] |
 | 8.2 | Upload a photo to the report | Photo shows on this report (not another) | [ ] | [ ] |
 | 8.3 | Condition list; filter by rating | The report appears; filter works | [ ] | [ ] |
 | 8.4 | Open the printable report | Report with rating, damage and photo | [ ] | [ ] |
@@ -137,7 +141,9 @@ Work through the steps in order; each builds on the one before. For every check,
 
 | # | Action | Expected result | Pass | Fail |
 |---|---|---|---|---|
-| 9.1 | On "Fragments of a Silent City": Print label | Label with title, identifier and a barcode drawn by the system (no outside image) | [ ] | [ ] |
+| 9.1 | On "Fragments of a Silent City": More > Print label | Label with title, identifier and a barcode drawn by the system (no outside image) | [ ] | [ ] |
+| 9.1a | On the label page: Download PNG | An image file of the label opens (title, identifier, barcode), not an empty file | [ ] | [ ] |
+| 9.1b | On "TEST painting edited": More > Link physical storage; pick a container; save | Artwork page shows it under Physical storage | [ ] | [ ] |
 | 9.2 | Assign a barcode: enter "TEST-BC-001"; save | Barcode listed; label now prints TEST-BC-001 | [ ] | [ ] |
 | 9.3 | Storage > Scan; type GALLERY-DEMO-01, Enter | Artwork shown with its current location (Gallery Store, NWU demo box) | [ ] | [ ] |
 | 9.4 | Then type LOC-1, Enter | "Location confirmed" | [ ] | [ ] |
@@ -196,11 +202,11 @@ Work through the steps in order; each builds on the one before. For every check,
 
 | # | Action | Expected result | Pass | Fail |
 |---|---|---|---|---|
-| 14.1 | On "TEST painting edited": sidebar Rights > Add extended rights | Full rights editor | [ ] | [ ] |
-| 14.2 | Basis, rights statement, holder (pick from list), start and end dates, acts, a TK label; Save | Saved; every value shows on View rights | [ ] | [ ] |
+| 14.1 | On "TEST painting edited": Rights section (under Provenance) > Add rights | Full rights editor | [ ] | [ ] |
+| 14.2 | Basis, rights statement, holder (pick from list), start and end dates, acts, a TK label; Save | Saved; every value shows in the Rights section on the artwork page | [ ] | [ ] |
 | 14.3 | Edit; change only the note; Save | Dates, holder and basis unchanged | [ ] | [ ] |
-| 14.4 | Add an embargo with reason and notes | Embargo badge on the artwork; reason and notes kept separately | [ ] | [ ] |
-| 14.5 | Release the embargo; delete the rights record | Badge gone; record removed | [ ] | [ ] |
+| 14.4 | Rights section > Add embargo, with reason and notes | Embargo shown in the Rights section; reason and notes kept separately; signed out, the artwork now shows "page not found" | [ ] | [ ] |
+| 14.5 | Release the embargo; delete the rights record | Embargo and rights gone from the Rights section | [ ] | [ ] |
 
 : Step 14
 
@@ -214,6 +220,16 @@ Work through the steps in order; each builds on the one before. For every check,
 | 15.4 | Delete the custom field definition | Field gone from the form and the record page | [ ] | [ ] |
 
 : Step 15
+
+# Step 16. Publishing (what visitors see)
+
+| # | Action | Expected result | Pass | Fail |
+|---|---|---|---|---|
+| 16.1 | On "TEST painting edited": More > Publication status | Page shows its current status (Draft for a new artwork); if it has no level of description, a Level of description list with Item chosen | [ ] | [ ] |
+| 16.2 | Choose Published; Update | Back on the artwork; signed out (or in a private window) the artwork opens for visitors | [ ] | [ ] |
+| 16.3 | Set it back to Draft | Signed out, the artwork shows "page not found" again | [ ] | [ ] |
+
+: Step 16
 
 # Clean-up after testing
 

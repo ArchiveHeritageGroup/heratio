@@ -7,13 +7,13 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-4">{{ __('Name') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->first_name ?? '') }} {{ e($researcher->last_name ?? '') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->first_name ?? '' }} {{ $researcher->last_name ?? '' }}</dd>
 
             <dt class="col-sm-4">{{ __('Email') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->email ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->email ?? '-' }}</dd>
 
             <dt class="col-sm-4">{{ __('Institution') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->institution ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->institution ?? '-' }}</dd>
 
             <dt class="col-sm-4">{{ __('Researcher ID') }}</dt>
             <dd class="col-sm-8">#{{ $researcher->id }}</dd>

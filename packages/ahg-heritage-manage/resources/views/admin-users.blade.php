@@ -20,10 +20,10 @@ $pages = $userData['pages'] ?? 1;
       <div class="card-body">
         <form method="get" class="row g-3">
           <div class="col-md-5">
-            <input type="text" class="form-control" name="search" placeholder="{{ __('Search by username or email...') }}" value="{{ request('search', '') }}">
+            <input type="text" class="form-control" name="search" aria-label="{{ __('Search') }}" placeholder="{{ __('Search by username or email...') }}" value="{{ request('search', '') }}">
           </div>
           <div class="col-md-4">
-            <select class="form-select" name="trust_level">
+            <select class="form-select" name="trust_level" aria-label="{{ __('Trust Level') }}">
               <option value="">{{ __('All Trust Levels') }}</option>
               @foreach($trustLevels ?? [] as $level)
               <option value="{{ $level->code }}" {{ request('trust_level') === $level->code ? 'selected' : '' }}>{{ $level->name }}</option>

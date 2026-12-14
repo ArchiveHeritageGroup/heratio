@@ -6,13 +6,13 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('accession.browse') }}">{{ __('Accessions') }}</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('accession.show', $accession->slug ?? '') }}">{{ e($accession->identifier ?? '') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('accession.show', $accession->slug ?? '') }}">{{ $accession->identifier ?? '' }}</a></li>
     <li class="breadcrumb-item active">{{ __('Deaccession') }}</li>
   </ol>
 </nav>
 
 <h1 class="h3 mb-1"><i class="fas fa-box-open me-2"></i>{{ __('Record deaccession') }}</h1>
-<p class="text-muted">{{ e($accession->title ?? '') }}</p>
+<p class="text-muted">{{ $accession->title ?? '' }}</p>
 
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 @if($errors->any())
@@ -81,15 +81,19 @@
             <th>{{ __('Date') }}</th>
             <th>{{ __('Scope') }}</th>
             <th>{{ __('Reason') }}</th>
+            <th>{{ __('Extent') }}</th>
+            <th>{{ __('Description') }}</th>
           </tr>
         </thead>
         <tbody>
           @foreach($deaccessions as $d)
             <tr>
-              <td>{{ e($d->identifier ?? '') }}</td>
+              <td>{{ $d->identifier ?? '' }}</td>
               <td>{{ $d->date ?? '' }}</td>
-              <td>{{ e($scopes[$d->scope_id] ?? '') }}</td>
-              <td>{{ \Illuminate\Support\Str::limit($d->reason ?? '', 60) }}</td>
+              <td>{{ $scopes[$d->scope_id] ?? '' }}</td>
+              <td>{{ $d->reason }}</td>
+              <td>{{ $d->extent }}</td>
+              <td>{{ $d->description }}</td>
             </tr>
           @endforeach
         </tbody>

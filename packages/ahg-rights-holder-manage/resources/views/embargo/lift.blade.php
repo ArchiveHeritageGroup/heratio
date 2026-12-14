@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Lift Embargo')
+@section('title', __('Lift Embargo'))
 @section('body-class', 'embargo lift')
 
 @section('title-block')
@@ -25,7 +25,7 @@
     <div class="card-body">
       <div class="row mb-3">
         <div class="col-md-4"><strong>{{ __('Embargo Type:') }}</strong></div>
-        <div class="col-md-8">{{ ucfirst(str_replace('_', ' ', $embargo->embargo_type ?? 'full')) }}</div>
+        <div class="col-md-8">{{ $formOptions['embargo_type_options'][$embargo->embargo_type] ?? ucfirst(str_replace('_', ' ', (string) $embargo->embargo_type)) }}</div>
       </div>
       <div class="row mb-3">
         <div class="col-md-4"><strong>{{ __('Start Date:') }}</strong></div>
@@ -46,7 +46,7 @@
   </div>
 
   <section class="actions mb-3 nav gap-2" style="background-color:#495057;border-radius:.375rem;padding:1rem;">
-    <a href="{{ url()->previous() }}" class="btn atom-btn-outline-light">{{ __('Cancel') }}</a>
+    <a href="{{ route('embargo.show', $embargo->id) }}" class="btn atom-btn-outline-light">{{ __('Cancel') }}</a>
     <button type="submit" class="btn atom-btn-white"><i class="fas fa-unlock me-1"></i> {{ __('Lift Embargo') }}</button>
   </section>
 </form>

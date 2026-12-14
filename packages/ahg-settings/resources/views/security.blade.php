@@ -28,7 +28,7 @@
             <div class="accordion-body">
               <div class="mb-3">
                 <label class="form-label">{{ __('Limit admin IP addresses') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="limit_admin_ip" class="form-control" value="{{ e($settings['limit_admin_ip']) }}">
+                <input type="text" name="limit_admin_ip" class="form-control" value="{{ $settings['limit_admin_ip'] }}">
                 <small class="text-muted">{{ __('Comma-separated list of IPs allowed to access admin pages. Leave blank to allow all.') }}</small>
               </div>
               <div class="mb-3">

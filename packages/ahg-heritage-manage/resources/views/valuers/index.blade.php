@@ -17,9 +17,9 @@
     @endif
 
     <form method="get" class="row g-2 mb-3">
-      <div class="col-md-6"><input type="search" name="q" value="{{ $q ?? '' }}" class="form-control" placeholder="{{ __('Search name, credential, body, accreditation') }}"></div>
+      <div class="col-md-6"><input type="search" name="q" aria-label="{{ __('Search') }}" value="{{ $q ?? '' }}" class="form-control" placeholder="{{ __('Search name, credential, body, accreditation') }}"></div>
       <div class="col-md-3">
-        <select name="active" class="form-select">
+        <select name="active" aria-label="{{ __('Status') }}" class="form-select">
           <option value="">{{ __('All') }}</option>
           <option value="1" {{ request('active') === '1' ? 'selected' : '' }}>{{ __('Active') }}</option>
           <option value="0" {{ request('active') === '0' ? 'selected' : '' }}>{{ __('Inactive') }}</option>

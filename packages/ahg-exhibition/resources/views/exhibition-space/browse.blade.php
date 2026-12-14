@@ -65,11 +65,11 @@
           @foreach($pager as $row)
             <tr>
               <td><a href="{{ route('exhibition-space.show', ['slug' => $row->slug]) }}">{{ $row->name }}</a></td>
-              <td><span class="badge bg-secondary">{{ ucwords(str_replace('_', ' ', $row->space_type)) }}</span></td>
+              <td><span class="badge bg-secondary">{{ __(\AhgExhibition\Services\ExhibitionVocabulary::spaceTypes()[$row->space_type] ?? ucwords(str_replace('_', ' ', $row->space_type))) }}</span></td>
               <td>{{ trim($row->building.($row->floor ? ' · '.$row->floor : '')) ?: '-' }}</td>
               <td>
                 @if($row->capacity_value !== null)
-                  {{ (float) $row->capacity_value }} {{ __(\AhgExhibition\Services\ExhibitionSpaceService::CAPACITY_UNITS[$row->capacity_unit] ?? $row->capacity_unit) }}
+                  {{ (float) $row->capacity_value }} {{ __(\AhgExhibition\Services\ExhibitionVocabulary::capacityUnits()[$row->capacity_unit] ?? $row->capacity_unit) }}
                 @else
                   <span class="text-muted small">-</span>
                 @endif

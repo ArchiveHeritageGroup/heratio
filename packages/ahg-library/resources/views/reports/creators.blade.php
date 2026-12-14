@@ -24,7 +24,7 @@
     <thead class="table-dark"><tr><th>{{ __('Name') }}</th><th class="text-end">{{ __('Items') }}</th></tr></thead>
     <tbody>
       @forelse($creators as $c)
-      <tr><td><strong>{{ e($c->name ?? '') }}</strong></td><td class="text-end"><span class="badge bg-primary">{{ $c->work_count ?? 0 }}</span></td></tr>
+      <tr><td><strong>{{ $c->name ?? '' }}</strong></td><td class="text-end"><span class="badge bg-primary">{{ $c->work_count ?? 0 }}</span></td></tr>
       @empty
       <tr><td colspan="2" class="text-muted text-center py-3">{{ __('No creators.') }}</td></tr>
       @endforelse

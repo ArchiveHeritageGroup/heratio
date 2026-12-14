@@ -31,6 +31,14 @@ It is built for public audiences, exhibitions, and teaching, where the goal is t
 
 ---
 
+## Managing the stages
+
+Staff manage reconstructions at `/exhibition-space/reconstructions/manage`.
+
+- **Order** - type a number in the Order box of each stage and choose **Save order**. The lowest number plays first.
+- **Image** - upload a picture, or give its address. The address can be a full web address or a path on this site that starts with `/`.
+- **Remove** - removing a reconstruction also deletes its stages and the pictures uploaded for them. The record and the exhibition space stay.
+
 ## Good to know
 
 - The montage is the lead-in; the walkthrough is the destination. You can always skip ahead to explore the model directly once the context has been set.

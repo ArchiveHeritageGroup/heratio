@@ -15,11 +15,11 @@
 
 <div class="card mb-4">
   <div class="card-header">
-    <h5 class="mb-0">{{ e($compartment->name ?? '') }}</h5>
+    <h5 class="mb-0">{{ $compartment->name ?? '' }}</h5>
   </div>
   <div class="card-body">
     @if($compartment->description ?? null)
-    <p>{{ e($compartment->description) }}</p>
+    <p>{{ $compartment->description }}</p>
     @endif
     <p>
       <strong>{{ __('Requires Briefing:') }}</strong>
@@ -54,9 +54,9 @@
         <tr>
           <td>
             <a href="{{ route('acl.view-classification', ['id' => $user->user_id]) }}">
-              {{ e($user->username) }}
+              {{ $user->username }}
             </a>
-            <br><small class="text-muted">{{ e($user->email ?? '') }}</small>
+            <br><small class="text-muted">{{ $user->email ?? '' }}</small>
           </td>
           <td>{{ $user->granted_date ?? '' }}</td>
           <td>
@@ -73,13 +73,13 @@
             @if($user->briefing_date ?? null)
               {{ $user->briefing_date }}
               @if($user->briefing_reference ?? null)
-              <br><small>{{ e($user->briefing_reference) }}</small>
+              <br><small>{{ $user->briefing_reference }}</small>
               @endif
             @else
               <span class="text-muted">-</span>
             @endif
           </td>
-          <td>{{ e($user->granted_by_name ?? '-') }}</td>
+          <td>{{ $user->granted_by_name ?? '-' }}</td>
           <td>
             <form action="{{ route('acl.set-clearance') }}" method="POST" style="display:inline;"
                   onsubmit="return confirm('Revoke access for this user?');">

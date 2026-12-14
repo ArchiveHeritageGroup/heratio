@@ -12,10 +12,10 @@
     <tbody>
       @forelse($items as $h)
       <tr>
-        <td><strong>{{ e($h->title ?? '-') }}</strong></td>
+        <td><strong>{{ $h->title ?? '-' }}</strong></td>
         <td><span class="badge bg-secondary">{{ $h->type ?? '-' }}</span></td>
-        <td>{{ e($h->model_name ?? '-') }}</td>
-        <td>{{ e($h->object_title ?? '-') }}</td>
+        <td>{{ $h->model_name ?? '-' }}</td>
+        <td>{{ $h->object_title ?? '-' }}</td>
         <td><code>{{ $h->position_x ?? '?' }}, {{ $h->position_y ?? '?' }}, {{ $h->position_z ?? '?' }}</code></td>
         <td class="text-center">@if($h->is_visible ?? true)<i class="fas fa-check text-success"></i>@else<i class="fas fa-times text-muted"></i>@endif</td>
       </tr>

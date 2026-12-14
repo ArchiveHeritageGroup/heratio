@@ -54,7 +54,7 @@
                     <ul class="list-group list-group-flush">
                         @foreach($data['top_researchers'] as $r)
                             <li class="list-group-item d-flex justify-content-between">
-                                <span>{{ e(trim(($r->first_name ?? '') . ' ' . ($r->last_name ?? ''))) ?: ('#' . $r->researcher_id) }} <small class="text-muted">{{ e($r->email) }}</small></span>
+                                <span>{{ trim(($r->first_name ?? '') . ' ' . ($r->last_name ?? '')) ?: ('#' . $r->researcher_id) }} <small class="text-muted">{{ $r->email }}</small></span>
                                 <span class="badge bg-primary">{{ $r->n }}</span>
                             </li>
                         @endforeach
@@ -74,7 +74,7 @@
                     <ul class="list-group list-group-flush">
                         @foreach($data['popular_descriptions'] as $d)
                             <li class="list-group-item d-flex justify-content-between">
-                                <span>{{ e($d->entity_title ?? ('IO #' . $d->entity_id)) }}</span>
+                                <span>{{ $d->entity_title ?? ('IO #' . $d->entity_id) }}</span>
                                 <span class="badge bg-info">{{ $d->n }}</span>
                             </li>
                         @endforeach
@@ -94,7 +94,7 @@
                     <ul class="list-group list-group-flush">
                         @foreach($data['popular_collections'] as $c)
                             <li class="list-group-item d-flex justify-content-between">
-                                <span>{{ e($c->name ?? ('Collection #' . $c->collection_id)) }}</span>
+                                <span>{{ $c->name ?? ('Collection #' . $c->collection_id) }}</span>
                                 <span class="badge bg-warning text-dark">{{ $c->n }}</span>
                             </li>
                         @endforeach
@@ -114,7 +114,7 @@
                     <ul class="list-group list-group-flush">
                         @foreach($data['search_terms'] as $t)
                             <li class="list-group-item d-flex justify-content-between">
-                                <code>{{ e($t->term) }}</code>
+                                <code>{{ $t->term }}</code>
                                 <span class="badge bg-secondary">{{ $t->n }}</span>
                             </li>
                         @endforeach

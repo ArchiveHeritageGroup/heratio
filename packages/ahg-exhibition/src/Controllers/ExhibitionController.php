@@ -26,7 +26,9 @@
 namespace AhgExhibition\Controllers;
 
 use AhgExhibition\Services\ExhibitionMediaService;
+use AhgExhibition\Services\ExhibitionObjectDetailsService;
 use AhgExhibition\Services\ExhibitionService;
+use AhgExhibition\Services\ExhibitionVenueService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -96,8 +98,9 @@ class ExhibitionController extends Controller
         $statuses = $this->service->getStatusesWithColors();
         $mediaUsages = $this->media()->getMediaUsages();
         $exhibition->media = $this->media()->getMedia((int) $exhibition->id);
+        $venue = (new ExhibitionVenueService)->find((int) ($exhibition->venue_id ?? 0));
 
-        return view('ahg-exhibition::show', compact('exhibition', 'validTransitions', 'statuses', 'mediaUsages'));
+        return view('ahg-exhibition::show', compact('exhibition', 'validTransitions', 'statuses', 'mediaUsages', 'venue'));
     }
 
     /**
@@ -119,6 +122,23 @@ class ExhibitionController extends Controller
 
         return response()->json(['success' => true]);
     }
+
+    /**
+     * Planning, results, insurance and sponsor columns (the "More details"
+     * part of the form). They existed in the table with no screen.
+     */
+    private const DETAIL_RULES = [
+        'planning_start_date' => 'nullable|date',
+        'preparation_start_date' => 'nullable|date',
+        'installation_start_date' => 'nullable|date',
+        'actual_closing_date' => 'nullable|date',
+        'actual_cost' => 'nullable|numeric|min:0|max:9999999999',
+        'actual_visitors' => 'nullable|integer|min:0',
+        'total_insurance_value' => 'nullable|numeric|min:0|max:9999999999999',
+        'insurance_provider' => 'nullable|string|max:255',
+        'insurance_policy_number' => 'nullable|string|max:100',
+        'sponsored_by' => 'nullable|string|max:65535',
+    ];
 
     /**
      * Form fields shared by add and edit, validated against the real
@@ -152,7 +172,7 @@ class ExhibitionController extends Controller
             'expected_visitors' => 'nullable|integer|min:0',
             'admission_fee' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string|max:65535',
-        ]);
+        ] + self::DETAIL_RULES);
         $data['is_free_admission'] = $request->boolean('is_free_admission') ? 1 : 0;
         // The form has one currency; admission is charged in it too (the column
         // otherwise keeps its install default whatever the budget currency is).
@@ -176,10 +196,10 @@ class ExhibitionController extends Controller
         $statuses = $this->service->getStatuses();
 
         $currencies = $this->service->getCurrencies();
-        $venues = $this->service->getVenues();
+        $venues = (new ExhibitionVenueService)->forPicker();
 
         if ($request->isMethod('post')) {
-            $id = $this->service->create($this->formData($request) + ['created_by' => auth()->id()]);
+            $id =$this->service->create($this->formData($request) + ['created_by' => auth()->id()]);
 
             return redirect()->route('exhibition.show', $id)->with('notice', __('Exhibition created'));
         }
@@ -196,7 +216,7 @@ class ExhibitionController extends Controller
         $statuses = $this->service->getStatuses();
 
         $currencies = $this->service->getCurrencies();
-        $venues = $this->service->getVenues();
+        $venues = (new ExhibitionVenueService)->forPicker((int) ($exhibition->venue_id ?? 0));
 
         if ($request->isMethod('post')) {
             $this->service->update($id, $this->formData($request) + ['updated_by' => auth()->id()]);
@@ -223,7 +243,9 @@ class ExhibitionController extends Controller
         abort_unless($exhibition, 404);
 
         $objectStatuses = $this->service->getObjectStatuses();
-
+        $details = new ExhibitionObjectDetailsService;
+        $detailChoices = $details->choices($exhibition->objects);
+        $loanLabels = $details->loanLabels($exhibition->objects->pluck('loan_id')->all());
         // The section buttons filter the table (they only changed the button colour before).
         $currentSection = (string) $request->query('section', '');
         $allObjectCount = $exhibition->objects->count();
@@ -231,7 +253,7 @@ class ExhibitionController extends Controller
             $exhibition->objects = $exhibition->objects->where('section_id', (int) $currentSection)->values();
         }
 
-        return view('ahg-exhibition::objects', compact('exhibition', 'objectStatuses', 'currentSection', 'allObjectCount'));
+        return view('ahg-exhibition::objects', compact('exhibition', 'objectStatuses', 'detailChoices', 'loanLabels', 'currentSection', 'allObjectCount'));
     }
 
     public function objectList(int $id)
@@ -297,11 +319,13 @@ class ExhibitionController extends Controller
      */
     public function storeStorylineStop(Request $request, int $exhibitionId, int $storylineId)
     {
-        abort_unless($this->service->get($exhibitionId), 404);
-        abort_unless($this->service->getStoryline($storylineId), 404);
+        // The storyline must be this exhibition's, and the object one placed in it
+        // (any exhibition's object was accepted before, as the edit form already refused).
+        $this->requireStoryline($exhibitionId, $storylineId);
 
         $data = $request->validate([
-            'exhibition_object_id'   => 'required|integer|exists:exhibition_object,id',
+            'exhibition_object_id'   => ['required', 'integer', Rule::exists('exhibition_object', 'id')->where('exhibition_id', $exhibitionId)
+                ->where(fn ($q) => \AhgExhibition\Services\ExhibitionPlacements::onlyCurrent($q))],
             'title'                  => 'required|string|max:255',
             'narrative_text'         => 'nullable|string|max:65535',
             'audio_duration_seconds' => 'nullable|integer|min:0',
@@ -440,6 +464,9 @@ class ExhibitionController extends Controller
                 $update['lender_institution'] = null;
             }
         }
+        $ioId = (int) \Illuminate\Support\Facades\DB::table('exhibition_object')->where('id', $objectId)->where('exhibition_id', $id)->value('information_object_id');
+        abort_unless($ioId > 0, 404);
+        $update += (new ExhibitionObjectDetailsService)->fromRequest($request, $ioId);
         if ($update !== []) {
             $this->service->updateObject($id, $objectId, $update);
         }
@@ -748,19 +775,14 @@ class ExhibitionController extends Controller
     }
 
     /**
-     * Handle POST actions for exhibitions.
+     * Delete the exhibition (Delete button on its page). Its objects, sections,
+     * storylines, events, checklists and images go with it; loans and 3D space
+     * placements that pointed at it are kept and unlinked.
      */
-    public function post(Request $request)
+    public function destroy(int $id)
     {
-        $action = $request->get('action');
-        $id = (int) $request->get('id');
+        abort_unless((new \AhgExhibition\Services\ExhibitionDeletionService)->delete($id), 404, __('Exhibition not found'));
 
-        if ($action === 'delete' && $id) {
-            $this->service->delete($id);
-
-            return redirect()->route('exhibition.index')->with('notice', __('Exhibition deleted.'));
-        }
-
-        return redirect()->back()->with('error', __('Invalid action.'));
+        return redirect()->route('exhibition.index')->with('notice', __('Exhibition deleted.'));
     }
 }

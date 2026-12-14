@@ -116,9 +116,9 @@
                   @foreach($recent as $sub)
                   <tr class="cursor-pointer" onclick="window.location='{{ route('researcher.submission.view', ['id' => $sub->id]) }}'">
                     <td>
-                      <strong>{{ e($sub->title) }}</strong>
+                      <strong>{{ $sub->title }}</strong>
                       @if($isAdmin && !empty($sub->user_name))
-                        <br><small class="text-muted">{{ e($sub->user_name) }}</small>
+                        <br><small class="text-muted">{{ $sub->user_name }}</small>
                       @endif
                     </td>
                     <td>
@@ -162,9 +162,9 @@
           <h6 class="mb-0"><i class="bi bi-person-badge me-2"></i>{{ __('Researcher Profile') }}</h6>
         </div>
         <div class="card-body py-2">
-          <strong>{{ e($researcherProfile->first_name . ' ' . $researcherProfile->last_name) }}</strong>
+          <strong>{{ $researcherProfile->first_name . ' ' . $researcherProfile->last_name }}</strong>
           @if(!empty($researcherProfile->institution))
-            <br><small class="text-muted">{{ e($researcherProfile->institution) }}</small>
+            <br><small class="text-muted">{{ $researcherProfile->institution }}</small>
           @endif
           <span class="badge bg-{{ $researcherProfile->status === 'approved' ? 'success' : 'warning' }} ms-1">{{ ucfirst($researcherProfile->status) }}</span>
           <div class="mt-2">
@@ -188,7 +188,7 @@
           <div class="list-group-item py-2">
             <div class="d-flex justify-content-between align-items-start">
               <div>
-                <strong class="small">{{ e($proj->title) }}</strong>
+                <strong class="small">{{ $proj->title }}</strong>
                 @php
                   $projStatusColors = ['active' => 'success', 'planning' => 'info', 'on_hold' => 'warning', 'completed' => 'secondary'];
                   $pc = $projStatusColors[$proj->status] ?? 'secondary';
@@ -217,7 +217,7 @@
           <div class="list-group-item py-2">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <strong class="small">{{ e($col->name) }}</strong>
+                <strong class="small">{{ $col->name }}</strong>
                 <br><small class="text-muted">{{ __(':value1 item:value2', ['value1' => $col->item_count, 'value2' => $col->item_count !== 1 ? 's' : '']) }}</small>
               </div>
               @if($col->item_count > 0)
@@ -243,9 +243,9 @@
           @foreach($annotations as $ann)
           <div class="list-group-item py-2">
             <small>
-              <strong>{{ e($ann->title ?? $ann->annotation_type) }}</strong>
+              <strong>{{ $ann->title ?? $ann->annotation_type }}</strong>
               @if(!empty($ann->object_title))
-                <br><span class="text-muted">on: {{ e($ann->object_title) }}</span>
+                <br><span class="text-muted">on: {{ $ann->object_title }}</span>
               @endif
               <br><span class="text-muted">{{ date('d M Y', strtotime($ann->created_at)) }}</span>
             </small>

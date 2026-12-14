@@ -1,6 +1,6 @@
 @extends('theme::layouts.2col')
 
-@section('title', 'Embargo Management')
+@section('title', __('Embargo Management'))
 @section('body-class', 'admin rights-admin embargoes')
 
 @section('sidebar')
@@ -23,6 +23,8 @@
       <div class="btn-group" role="group">
         <a href="{{ route('ext-rights-admin.embargoes', ['status' => 'active']) }}"
            class="btn btn-{{ ($status ?? 'active') === 'active' ? 'primary' : 'outline-primary' }}">{{ __('Active') }}</a>
+        <a href="{{ route('ext-rights-admin.embargoes', ['status' => 'pending']) }}"
+           class="btn btn-{{ ($status ?? '') === 'pending' ? 'info' : 'outline-info' }}">{{ __('Pending') }}</a>
         <a href="{{ route('ext-rights-admin.embargoes', ['status' => 'lifted']) }}"
            class="btn btn-{{ ($status ?? '') === 'lifted' ? 'success' : 'outline-success' }}">{{ __('Lifted') }}</a>
         <a href="{{ route('ext-rights-admin.embargoes', ['status' => 'expired']) }}"
@@ -52,23 +54,21 @@
           @forelse($embargoes as $embargo)
           <tr>
             <td>
-              <a href="{{ $embargo->slug ? url($embargo->slug) : '#' }}">
-                {{ $embargo->object_title ?: 'ID: ' . $embargo->object_id }}
-              </a>
+              @if($embargo->slug)<a href="{{ url($embargo->slug) }}">{{ $embargo->object_title ?: 'ID: ' . $embargo->object_id }}</a>@else{{ $embargo->object_title ?: 'ID: ' . $embargo->object_id }}@endif
             </td>
             <td>
               @php
                 $typeColor = match($embargo->embargo_type ?? 'full') {
-                  'full' => 'danger', 'metadata_only' => 'warning', 'digital_only' => 'info', 'partial' => 'secondary', default => 'light'
+                  'full' => 'danger', 'metadata_only' => 'warning', 'digital_object' => 'info', 'partial' => 'secondary', default => 'light'
                 };
               @endphp
-              <span class="badge bg-{{ $typeColor }}">{{ ucfirst(str_replace('_', ' ', $embargo->embargo_type ?? '')) }}</span>
+              <span class="badge bg-{{ $typeColor }}">{{ $formOptions['embargo_type_options'][$embargo->embargo_type] ?? ucfirst(str_replace('_', ' ', (string) $embargo->embargo_type)) }}</span>
             </td>
-            <td>{{ ucfirst(str_replace('_', ' ', $embargo->reason ?? '')) }}</td>
+            <td>{{ $formOptions['embargo_reason_options'][$embargo->reason] ?? ucfirst(str_replace('_', ' ', (string) $embargo->reason)) }}</td>
             <td>{{ $embargo->start_date ? \Carbon\Carbon::parse($embargo->start_date)->format('d M Y') : '-' }}</td>
             <td>
               @if($embargo->end_date)
-                @php $daysLeft = (int) now()->diffInDays(\Carbon\Carbon::parse($embargo->end_date), false); @endphp
+                @php $daysLeft = (int) now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($embargo->end_date), false); @endphp
                 <span class="{{ $daysLeft <= 30 && $daysLeft > 0 ? 'text-danger fw-bold' : '' }}">
                   {{ \Carbon\Carbon::parse($embargo->end_date)->format('d M Y') }}
                 </span>
@@ -85,14 +85,14 @@
                   'active' => 'warning', 'lifted' => 'success', 'expired' => 'secondary', 'extended' => 'info', default => 'light'
                 };
               @endphp
-              <span class="badge bg-{{ $statusColor }}">{{ ucfirst($embargo->status ?? '') }}</span>
+              <span class="badge bg-{{ $statusColor }}">{{ $formOptions['embargo_status_options'][$embargo->status] ?? ucfirst(str_replace('_', ' ', (string) $embargo->status)) }}</span>
             </td>
             <td>
               <div class="btn-group btn-group-sm">
                 <a href="{{ route('ext-rights-admin.embargo-edit', $embargo->id) }}" class="btn btn-outline-secondary" title="{{ __('Edit') }}">
                   <i class="fas fa-edit"></i>
                 </a>
-                @if(($embargo->status ?? '') === 'active')
+                @if(! in_array($embargo->status, ['lifted', 'expired'], true))
                 <button type="button" class="btn btn-outline-success" title="{{ __('Lift') }}"
                         data-bs-toggle="modal" data-bs-target="#liftModal{{ $embargo->id }}">
                   <i class="fas fa-unlock"></i>
@@ -117,8 +117,8 @@
                       <div class="modal-body">
                         <p>{{ __('Are you sure you want to lift this embargo?') }}</p>
                         <div class="mb-3">
-                          <label class="form-label">{{ __('Reason for lifting') }}</label>
-                          <textarea name="lift_reason" class="form-control" rows="3"></textarea>
+                          <label class="form-label" for="lift_reason_{{ $embargo->id }}">{{ __('Reason for lifting') }}</label>
+                          <textarea name="lift_reason" id="lift_reason_{{ $embargo->id }}" class="form-control" rows="3"></textarea>
                         </div>
                       </div>
                       <div class="modal-footer">
@@ -142,14 +142,14 @@
                       </div>
                       <div class="modal-body">
                         <div class="mb-3">
-                          <label class="form-label">{{ __('New End Date') }}</label>
-                          <input type="date" name="new_end_date" class="form-control" required
-                                 min="{{ date('Y-m-d') }}"
+                          <label class="form-label" for="new_end_date_{{ $embargo->id }}">{{ __('New End Date') }}</label>
+                          <input type="date" name="new_end_date" id="new_end_date_{{ $embargo->id }}" class="form-control" required
+                                 min="{{ date('Y-m-d', strtotime('+1 day')) }}"
                                  value="{{ $embargo->end_date ? \Carbon\Carbon::parse($embargo->end_date)->addYear()->format('Y-m-d') : \Carbon\Carbon::now()->addYear()->format('Y-m-d') }}">
                         </div>
                         <div class="mb-3">
-                          <label class="form-label">{{ __('Reason for extension') }}</label>
-                          <textarea name="extend_reason" class="form-control" rows="3"></textarea>
+                          <label class="form-label" for="extend_reason_{{ $embargo->id }}">{{ __('Reason for extension') }}</label>
+                          <textarea name="extend_reason" id="extend_reason_{{ $embargo->id }}" class="form-control" rows="3"></textarea>
                         </div>
                       </div>
                       <div class="modal-footer">
@@ -171,4 +171,5 @@
       </table>
     </div>
   </div>
+  <div class="mt-3">{{ $embargoes->links() }}</div>
 @endsection

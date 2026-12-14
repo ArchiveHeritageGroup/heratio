@@ -29,10 +29,10 @@
             <div class="card-header"><h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>{{ __('Source Info') }}</h6></div>
             <div class="card-body">
                 <dl class="row mb-0 small">
-                    <dt class="col-sm-4">{{ __('Title') }}</dt><dd class="col-sm-8">{{ e($source->title ?? 'N/A') }}</dd>
-                    <dt class="col-sm-4">{{ __('Type') }}</dt><dd class="col-sm-8">{{ e($source->source_type ?? 'N/A') }}</dd>
-                    <dt class="col-sm-4">{{ __('Date') }}</dt><dd class="col-sm-8">{{ e($source->date ?? 'N/A') }}</dd>
-                    <dt class="col-sm-4">{{ __('Repository') }}</dt><dd class="col-sm-8">{{ e($source->repository ?? 'N/A') }}</dd>
+                    <dt class="col-sm-4">{{ __('Title') }}</dt><dd class="col-sm-8">{{ $source->title ?? 'N/A' }}</dd>
+                    <dt class="col-sm-4">{{ __('Type') }}</dt><dd class="col-sm-8">{{ $source->source_type ?? 'N/A' }}</dd>
+                    <dt class="col-sm-4">{{ __('Date') }}</dt><dd class="col-sm-8">{{ $source->date ?? 'N/A' }}</dd>
+                    <dt class="col-sm-4">{{ __('Repository') }}</dt><dd class="col-sm-8">{{ $source->repository ?? 'N/A' }}</dd>
                 </dl>
             </div>
         </div>
@@ -40,7 +40,7 @@
             <div class="card-header"><h6 class="mb-0"><i class="fas fa-sticky-note me-2"></i>{{ __('Notes') }}</h6></div>
             <div class="card-body">
                 <form method="POST">@csrf
-                    <textarea name="notes" class="form-control mb-2" rows="4">{{ e($notes ?? '') }}</textarea>
+                    <textarea name="notes" class="form-control mb-2" rows="4">{{ $notes ?? '' }}</textarea>
                     <button type="submit" class="btn btn-sm atom-btn-white"><i class="fas fa-save me-1"></i>{{ __('Save Notes') }}</button>
                 </form>
             </div>
@@ -48,7 +48,7 @@
         <div class="card">
             <div class="card-header"><h6 class="mb-0"><i class="fas fa-tags me-2"></i>{{ __('Tags') }}</h6></div>
             <div class="card-body">
-                @foreach($tags ?? [] as $tag)<span class="badge bg-light text-dark me-1 mb-1">{{ e($tag) }}</span>@endforeach
+                @foreach($tags ?? [] as $tag)<span class="badge bg-light text-dark me-1 mb-1">{{ $tag }}</span>@endforeach
                 @if(empty($tags))<span class="text-muted small">{{ __('No tags') }}</span>@endif
             </div>
         </div>

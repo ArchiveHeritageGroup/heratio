@@ -55,13 +55,13 @@
                     <div class="mb-3">
                       <label for="setting-{{ $setting->id }}" class="form-label">{{ $label }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                       <input type="number" class="form-control" name="settings[{{ $setting->id }}]"
-                             id="setting-{{ $setting->id }}" value="{{ e($val) }}" style="max-width: 300px;">
+                             id="setting-{{ $setting->id }}" value="{{ $val }}" style="max-width: 300px;">
                     </div>
                   @else
                     <div class="mb-3">
                       <label for="setting-{{ $setting->id }}" class="form-label">{{ $label }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                       <input type="text" class="form-control" name="settings[{{ $setting->id }}]"
-                             id="setting-{{ $setting->id }}" value="{{ e($val) }}">
+                             id="setting-{{ $setting->id }}" value="{{ $val }}">
                     </div>
                   @endif
                 @endforeach

@@ -12,7 +12,7 @@ $displayTitle = !empty($customTitle) ? $customTitle : $siteTitle;
 @endphp
 
 <header class="landing-header {{ $sticky ? 'sticky-top' : '' }}"
-        style="background-color: {{ e($bgColor) }};">
+        style="background-color: {{ $bgColor }};">
   <div class="container">
     <div class="d-flex justify-content-between align-items-center py-3">
 
@@ -34,7 +34,7 @@ $displayTitle = !empty($customTitle) ? $customTitle : $siteTitle;
 
         @if ($showTitle)
           <a href="/" class="text-decoration-none">
-            <h1 class="h4 mb-0 text-dark">{{ e($displayTitle) }}</h1>
+            <h1 class="h4 mb-0 text-dark">{{ $displayTitle }}</h1>
           </a>
         @endif
       </div>

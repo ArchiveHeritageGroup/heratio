@@ -6,7 +6,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Extraction Jobs') }}</li>
     </ol>
 </nav>
@@ -48,7 +48,7 @@
                 $pct = ($j->total_items ?? 0) > 0 ? round((($j->processed_items ?? 0) / $j->total_items) * 100) : 0;
             @endphp
             <tr data-job-id="{{ $j->id }}" data-status="{{ $j->status ?? '' }}">
-                <td><span class="badge bg-light text-dark">{{ e($j->extraction_type ?? '') }}</span></td>
+                <td><span class="badge bg-light text-dark">{{ $j->extraction_type ?? '' }}</span></td>
                 <td><span class="badge bg-{{ match($j->status ?? '') { 'queued' => 'secondary', 'running' => 'primary', 'completed' => 'success', 'failed' => 'danger', default => 'dark' } }} job-status">{{ __(ucfirst(str_replace('_', ' ', $j->status ?? ''))) }}</span></td>
                 <td>
                     <div class="progress" style="height: 20px;">

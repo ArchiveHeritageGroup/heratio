@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Add Embargo')
+@section('title', __('Add Embargo'))
 @section('body-class', 'embargo add')
 
 @section('title-block')
@@ -24,7 +24,7 @@
           <label for="embargo_type" class="form-label">{{ __('Embargo Type') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
           <select name="embargo_type" id="embargo_type" class="form-select" required>
             @foreach($embargoTypes as $value => $label)
-              <option value="{{ $value }}">{{ __($label) }}</option>
+              <option value="{{ $value }}" @selected(old('embargo_type') === (string) $value)>{{ $label }}</option>
             @endforeach
           </select>
         </div>
@@ -33,16 +33,16 @@
       <div class="row">
         <div class="col-md-4 mb-3">
           <label for="start_date" class="form-label">{{ __('Start Date') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
-          <input type="date" name="start_date" id="start_date" class="form-control" required value="{{ date('Y-m-d') }}">
+          <input type="date" name="start_date" id="start_date" class="form-control" required value="{{ old('start_date', date('Y-m-d')) }}">
         </div>
         <div class="col-md-4 mb-3">
           <label for="end_date" class="form-label">{{ __('End Date') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-          <input type="date" name="end_date" id="end_date" class="form-control">
+          <input type="date" name="end_date" id="end_date" class="form-control" value="{{ old('end_date') }}">
           <small class="text-muted">{{ __('Leave blank for perpetual embargo') }}</small>
         </div>
         <div class="col-md-4 mb-3 d-flex align-items-end">
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="is_perpetual" value="1" id="is_perpetual">
+            <input class="form-check-input" type="checkbox" name="is_perpetual" value="1" id="is_perpetual" @checked(old('is_perpetual'))>
             <label class="form-check-label" for="is_perpetual">{{ __('Perpetual (no end date)') }} <span class="badge bg-secondary ms-1">{{ __('Recommended') }}</span></label>
           </div>
         </div>
@@ -50,17 +50,17 @@
 
       <div class="mb-3">
         <label for="reason" class="form-label">{{ __('Reason') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <input type="text" name="reason" id="reason" class="form-control" placeholder="{{ __('e.g., Donor restriction, Privacy concerns, Legal hold') }}">
+        <input type="text" name="reason" id="reason" class="form-control" value="{{ old('reason') }}" placeholder="{{ __('e.g., Donor restriction, Privacy concerns, Legal hold') }}">
       </div>
 
       <div class="mb-3">
         <label for="public_message" class="form-label">{{ __('Public Message') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <textarea name="public_message" id="public_message" class="form-control" rows="2" placeholder="{{ __('Message displayed to users when they encounter this embargo') }}"></textarea>
+        <textarea name="public_message" id="public_message" class="form-control" rows="2" placeholder="{{ __('Message displayed to users when they encounter this embargo') }}">{{ old('public_message') }}</textarea>
       </div>
 
       <div class="mb-3">
         <label for="notes" class="form-label">{{ __('Internal Notes') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <textarea name="notes" id="notes" class="form-control" rows="3"></textarea>
+        <textarea name="notes" id="notes" class="form-control" rows="3">{{ old('notes') }}</textarea>
       </div>
     </div>
   </div>
@@ -73,10 +73,10 @@
     <div class="card-body">
       @if(($descendantCount ?? 0) > 0)
         <div class="form-check mb-3">
-          <input class="form-check-input" type="checkbox" name="apply_to_children" value="1" id="apply_to_children">
+          <input class="form-check-input" type="checkbox" name="apply_to_children" value="1" id="apply_to_children" @checked(old('apply_to_children'))>
           <label class="form-check-label" for="apply_to_children">
             <strong>{{ __('Apply to all descendants') }}</strong>
-            <span class="badge bg-info ms-2">{{ $descendantCount }} {{ $descendantCount === 1 ? 'record' : 'records' }}</span>
+            <span class="badge bg-info ms-2">{{ $descendantCount }} {{ $descendantCount === 1 ? __('record') : __('records') }}</span>
           </label>
           <div class="form-text text-muted">{{ __('This will create the same embargo on all child records below this item in the hierarchy.') }}</div>
         </div>
@@ -96,20 +96,20 @@
     </div>
     <div class="card-body">
       <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" name="notify_on_expiry" value="1" id="notify_on_expiry" checked>
+        <input class="form-check-input" type="checkbox" name="notify_on_expiry" value="1" id="notify_on_expiry" @checked(session()->hasOldInput() ? old('notify_on_expiry') : true)>
         <label class="form-check-label" for="notify_on_expiry">{{ __('Send notification before expiry') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
       </div>
       <div class="row">
         <div class="col-md-4">
           <label for="notify_days_before" class="form-label">{{ __('Notify days before expiry') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-          <input type="number" name="notify_days_before" id="notify_days_before" class="form-control" value="30" min="1" max="365">
+          <input type="number" name="notify_days_before" id="notify_days_before" class="form-control" value="{{ old('notify_days_before', 30) }}" min="1" max="365">
         </div>
       </div>
     </div>
   </div>
 
   <section class="actions mb-3 nav gap-2" style="background-color:#495057;border-radius:.375rem;padding:1rem;">
-    <a href="{{ url()->previous() }}" class="btn atom-btn-outline-light">{{ __('Cancel') }}</a>
+    <a href="{{ $resource->slug ? url('/'.$resource->slug) : route('embargo.index') }}" class="btn atom-btn-outline-light">{{ __('Cancel') }}</a>
     <button type="submit" class="btn atom-btn-outline-danger"><i class="fas fa-lock me-1"></i> {{ __('Create Embargo') }}</button>
   </section>
 </form>

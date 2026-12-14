@@ -52,11 +52,12 @@
     <div class="card-body">
       <div class="row g-2 align-items-end">
         <div class="col-md-3">
-          <label class="form-label">{{ __('Risk Level') }}</label>
-          <select name="level" class="form-select form-select-sm">
+          <label for="level" class="form-label">{{ __('Risk Level') }}</label>
+          <select id="level" name="level" class="form-select form-select-sm">
             <option value="all" {{ $level === 'all' ? 'selected' : '' }}>{{ __('All At-Risk (Poor + Critical)') }}</option>
-            <option value="poor" {{ $level === 'poor' ? 'selected' : '' }}>{{ __('Poor only') }}</option>
-            <option value="critical" {{ $level === 'critical' ? 'selected' : '' }}>{{ __('Critical only') }}</option>
+            @foreach($levels as $code => $label)
+              <option value="{{ $code }}" @selected($level === $code)>{{ $label }}</option>
+            @endforeach
           </select>
         </div>
         <div class="col-md-2">
@@ -88,12 +89,12 @@
               <td>{{ \Illuminate\Support\Str::limit($check->object_title ?? 'Untitled', 40) }}</td>
               <td>
                 <span class="badge bg-{{ $check->overall_condition === 'critical' ? 'danger' : 'warning text-dark' }}">
-                  {{ ucfirst($check->overall_condition ?? '') }}
+                  {{ \AhgCondition\Services\ConditionService::ratingLabel($check->overall_condition) }}
                 </span>
               </td>
               <td>{{ $check->check_date ?? '' }}</td>
               <td>{{ $check->checked_by ?? '' }}</td>
-              <td>{{ \Illuminate\Support\Str::limit($check->notes ?? '', 60) }}</td>
+              <td>{{ \Illuminate\Support\Str::limit(($check->condition_note ?? '') ?: ($check->condition_notes ?? ''), 60) }}</td>
               <td>
                 <a href="{{ url('/condition/' . $check->id . '/view') }}" class="btn btn-sm btn-outline-primary" title="{{ __('View') }}">
                   <i class="fas fa-eye"></i>

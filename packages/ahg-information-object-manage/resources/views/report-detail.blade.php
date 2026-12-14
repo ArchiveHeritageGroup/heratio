@@ -60,15 +60,15 @@
                 <tbody>
                   @foreach($items as $item)
                     <tr>
-                      <td><small>{{ e($item->identifier ?? '') }}</small></td>
+                      <td><small>{{ $item->identifier ?? '' }}</small></td>
                       <td>
                         @if($item->slug ?? null)
-                          <a href="{{ url('/' . $item->slug) }}">{{ e($item->title ?? __('Untitled')) }}</a>
+                          <a href="{{ url('/' . $item->slug) }}">{{ $item->title ?? __('Untitled') }}</a>
                         @else
-                          {{ e($item->title ?? __('Untitled')) }}
+                          {{ $item->title ?? __('Untitled') }}
                         @endif
                       </td>
-                      <td><small class="text-muted">{{ e(\Illuminate\Support\Str::limit($item->scope_and_content ?? '', 150)) }}</small></td>
+                      <td><small class="text-muted">{{ \Illuminate\Support\Str::limit($item->scope_and_content ?? '', 150) }}</small></td>
                     </tr>
                   @endforeach
                 </tbody>
@@ -100,9 +100,9 @@
                 <tbody>
                   @foreach($items as $item)
                     <tr>
-                      <td>{{ e($item->name ?? '') }}</td>
-                      <td>{{ e($item->type ?? '') }}</td>
-                      <td>{{ e($item->location ?? '') }}</td>
+                      <td>{{ $item->name ?? '' }}</td>
+                      <td>{{ $item->type ?? '' }}</td>
+                      <td>{{ $item->location ?? '' }}</td>
                     </tr>
                   @endforeach
                 </tbody>
@@ -120,9 +120,9 @@
           @foreach($items as $item)
             <div class="card mb-3 box-label-card" style="border:2px solid #333;">
               <div class="card-body text-center py-4">
-                <h3 class="mb-2">{{ e($item->name ?? '') }}</h3>
-                <p class="mb-1 text-muted">{{ e($item->location ?? '') }}</p>
-                <p class="mb-0"><small>{{ e($io->title ?? '') }}</small></p>
+                <h3 class="mb-2">{{ $item->name ?? '' }}</h3>
+                <p class="mb-1 text-muted">{{ $item->location ?? '' }}</p>
+                <p class="mb-0"><small>{{ $io->title ?? '' }}</small></p>
               </div>
             </div>
           @endforeach

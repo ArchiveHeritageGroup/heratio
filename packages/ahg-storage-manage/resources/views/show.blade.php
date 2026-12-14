@@ -169,7 +169,7 @@
                   {{ __(':value1% used', ['value1' => $percent]) }}
                 </div>
               </div>
-              <p class="text-muted mb-0">{{ __('Unit: :value1', ['value1' => $extendedData['capacity_unit'] ?? 'items']) }}</p>
+              <p class="text-muted mb-0">{{ __('Unit: :value1', ['value1' => __($capacityUnitOptions[$extendedData['capacity_unit'] ?? ''] ?? ($extendedData['capacity_unit'] ?? 'items'))]) }}</p>
             @endif
 
             @if(!empty($extendedData['total_linear_metres']))
@@ -207,7 +207,7 @@
         @endif
 
         {{-- Environmental & Security --}}
-        @if(!empty($extendedData['climate_controlled']) || !empty($extendedData['security_level']) || !empty($extendedData['temperature_min']))
+        @if(collect(['climate_controlled', 'security_level', 'temperature_min', 'temperature_max', 'humidity_min', 'humidity_max', 'access_restrictions'])->contains(fn ($f) => isset($extendedData[$f]) && $extendedData[$f] !== '' && $extendedData[$f] !== 0 && $extendedData[$f] !== '0'))
         <div class="card mb-4">
           <div class="card-header">
             <h5 class="mb-0"><i class="fas fa-shield-alt me-2"></i>{{ __('Environmental & Security') }}</h5>
@@ -231,7 +231,7 @@
 
               @if(!empty($extendedData['security_level']))
                 <dt class="col-sm-4">{{ __('Security Level') }}</dt>
-                <dd class="col-sm-8"><span class="badge bg-danger">{{ ucfirst($extendedData['security_level']) }}</span></dd>
+                <dd class="col-sm-8"><span class="badge bg-danger">{{ __($securityLevelOptions[$extendedData['security_level']] ?? ucfirst($extendedData['security_level'])) }}</span></dd>
               @endif
 
               @if(!empty($extendedData['access_restrictions']))
@@ -276,7 +276,7 @@
               default => 'bg-primary',
             };
           @endphp
-          <span class="badge {{ $statusBadge }} fs-5 p-2">{{ ucfirst($extendedData['status']) }}</span>
+          <span class="badge {{ $statusBadge }} fs-5 p-2">{{ __($storageStatusOptions[$extendedData['status']] ?? ucfirst($extendedData['status'])) }}</span>
         </div>
       </div>
       @endif

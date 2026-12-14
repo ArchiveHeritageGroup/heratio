@@ -33,17 +33,18 @@
             @foreach($savedSearches as $s)
                 <tr>
                     <td>
-                        <strong>{{ e($s->name) }}</strong>
-                        @if($s->description ?? null)<br><small class="text-muted">{{ e($s->description) }}</small>@endif
+                        <strong>{{ $s->name }}</strong>
+                        @if($s->is_public ?? 0)<br><a class="small" href="{{ route('research.savedSearches.run', $s->id) }}"><i class="fas fa-link me-1"></i>{{ __('Public link') }}</a>@endif
+                        @if($s->description ?? null)<br><small class="text-muted">{{ $s->description }}</small>@endif
                     </td>
                     <td>
                         @if($s->citation_id ?? null)
-                            <code class="small">{{ e($s->citation_id) }}</code>
+                            <code class="small">{{ $s->citation_id }}</code>
                         @else
                             <small class="text-muted">-</small>
                         @endif
                     </td>
-                    <td><code class="small">{{ e(\Illuminate\Support\Str::limit($s->search_query, 40)) }}</code></td>
+                    <td><code class="small">{{ \Illuminate\Support\Str::limit($s->search_query, 40) }}</code></td>
                     <td>
                         @if(isset($s->last_result_count) && $s->last_result_count !== null)
                             <span class="badge bg-secondary">{{ __(':count results', ['count' => (int) $s->last_result_count]) }}</span>
@@ -63,6 +64,11 @@
                             <a href="{{ $runUrl }}" class="btn btn-outline-primary" title="{{ __('Run search') }}"><i class="fas fa-search"></i></a>
                             <button class="btn btn-outline-info diff-btn" data-id="{{ (int) $s->id }}" title="{{ __('Diff results') }}"><i class="fas fa-exchange-alt"></i></button>
                             <button class="btn btn-outline-success snapshot-btn" data-id="{{ (int) $s->id }}" title="{{ __('Snapshot current results') }}"><i class="fas fa-camera"></i></button>
+                            <form method="POST" action="{{ route('research.savedSearches.public', $s->id) }}" class="d-inline">
+                                @csrf
+                                @php $publicLabel = ($s->is_public ?? 0) ? __('Make private') : __('Make public (shareable link)'); @endphp
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ $publicLabel }}" aria-label="{{ $publicLabel }}"><i class="fas {{ ($s->is_public ?? 0) ? 'fa-lock' : 'fa-link' }}"></i></button>
+                            </form>
                             <form method="POST" action="{{ route('research.savedSearches.destroy', $s->id) }}" class="d-inline" onsubmit="return confirm('Delete this saved search?')">
                                 @csrf
                                 @method('DELETE')

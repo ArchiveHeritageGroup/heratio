@@ -43,7 +43,7 @@
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
     <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title ?? '') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title ?? '' }}</a></li>
     <li class="breadcrumb-item active">{{ __('Memory') }}</li>
   </ol>
 </nav>
@@ -72,10 +72,10 @@
             <span class="badge mb-1" style="background-color: {{ $meta['color'] }};">
               <i class="fas fa-{{ $meta['icon'] }} me-1"></i>{{ $meta['label'] }}
             </span>
-            <span class="badge bg-light text-dark border ms-1">{{ e($s['origin']) }}</span>
-            <div class="fw-bold">{{ e($s['title']) }}</div>
+            <span class="badge bg-light text-dark border ms-1">{{ $s['origin'] }}</span>
+            <div class="fw-bold">{{ $s['title'] }}</div>
             @if(!empty($s['body']))
-              <div class="text-muted small mt-1" style="white-space: pre-line;">{{ e(\Illuminate\Support\Str::limit($s['body'], 240)) }}</div>
+              <div class="text-muted small mt-1" style="white-space: pre-line;">{{ \Illuminate\Support\Str::limit($s['body'], 240) }}</div>
             @endif
           </div>
           <form method="POST" action="{{ route('research.memory.accept', $project->id) }}" class="d-inline">
@@ -107,15 +107,15 @@
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
               <div class="flex-grow-1">
                 <span class="badge mb-1" style="background-color: {{ $sMeta['color'] }};">{{ $sMeta['label'] }}</span>
-                <div class="fw-bold">{{ e($item->title) }}</div>
+                <div class="fw-bold">{{ $item->title }}</div>
                 @if(!empty($item->body))
-                  <div class="text-muted mt-1" style="white-space: pre-line;">{{ e($item->body) }}</div>
+                  <div class="text-muted mt-1" style="white-space: pre-line;">{{ $item->body }}</div>
                 @endif
                 @if(!empty($item->source_ref))
-                  <div class="small mt-1"><i class="fas fa-link me-1 text-muted"></i><span class="text-muted">{{ __('Source') }}:</span> {{ e($item->source_ref) }}</div>
+                  <div class="small mt-1"><i class="fas fa-link me-1 text-muted"></i><span class="text-muted">{{ __('Source') }}:</span> {{ $item->source_ref }}</div>
                 @endif
                 <div class="small text-muted mt-2">
-                  @if(!empty($item->created_by))<i class="fas fa-user me-1"></i>{{ e($item->created_by) }}@endif
+                  @if(!empty($item->created_by))<i class="fas fa-user me-1"></i>{{ $item->created_by }}@endif
                   @php $when = $item->updated_at ?? $item->created_at ?? null; @endphp
                   @if($when)
                     <span class="mx-1">&middot;</span>

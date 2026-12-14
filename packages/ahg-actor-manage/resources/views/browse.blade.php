@@ -305,41 +305,50 @@
 
             <h5>{{ __('Find results with:') }}</h5>
             <div class="criteria mb-4">
-              {{-- First criterion row --}}
-              <div class="criterion row align-items-center" id="criterion-0">
+              {{-- The site script adds, removes and renumbers these rows; with more than one it drops the last, blank one.
+                   It also leaves out any box with an empty value attribute, typed in or not: never print one. --}}
+              @php
+                $fieldOptions = [
+                  '' => __('Any field'),
+                  'authorizedFormOfName' => __('Authorized form of name'),
+                  'parallelNames' => __('Parallel form(s) of name'),
+                  'otherNames' => __('Other name(s)'),
+                  'datesOfExistence' => __('Dates of existence'),
+                  'history' => __('History'),
+                  'places' => __('Places'),
+                  'legalStatus' => __('Legal status'),
+                  'generalContext' => __('General context'),
+                  'descriptionIdentifier' => __('Description identifier'),
+                  'institutionResponsibleIdentifier' => __('Institution identifier'),
+                  'sources' => __('Sources'),
+                ];
+                $criteria = [];
+                for ($c = 0; $c < 10; $c++) {
+                    if (trim((string) ($params["sq{$c}"] ?? '')) !== '') {
+                        $criteria[] = [$params["so{$c}"] ?? 'and', $params["sq{$c}"], $params["sf{$c}"] ?? ''];
+                    }
+                }
+                $criteria[] = ['and', '', ''];
+              @endphp
+              @foreach($criteria as $c => [$cBool, $cText, $cField])
+              <div class="criterion row align-items-center">
                 <div class="col-xl-auto mb-3 adv-search-boolean">
-                  <select class="form-select" name="so0" aria-label="{{ __('Boolean') }}">
-                    <option value="and" {{ ($params['so0'] ?? '') === 'and' ? 'selected' : '' }}>{{ __('and') }}</option>
-                    <option value="or" {{ ($params['so0'] ?? '') === 'or' ? 'selected' : '' }}>or</option>
-                    <option value="not" {{ ($params['so0'] ?? '') === 'not' ? 'selected' : '' }}>{{ __('not') }}</option>
+                  <select class="form-select" name="so{{ $c }}" aria-label="{{ __('Boolean') }}">
+                    <option value="and" @selected($cBool === 'and')>{{ __('and') }}</option>
+                    <option value="or" @selected($cBool === 'or')>{{ __('or') }}</option>
+                    <option value="not" @selected($cBool === 'not')>{{ __('not') }}</option>
                   </select>
                 </div>
                 <div class="col-xl-auto flex-grow-1 mb-3">
-                  <input class="form-control" type="text" aria-label="{{ __('Search') }}" placeholder="{{ __('Search') }}" name="sq0" value="{{ $params['sq0'] ?? '' }}">
+                  <input class="form-control" type="text" aria-label="{{ __('Search') }}" placeholder="{{ __('Search') }}" name="sq{{ $c }}" @if($cText !== '') value="{{ $cText }}" @endif>
                 </div>
                 <div class="col-xl-auto mb-3 text-center">
-                  <span class="form-text">in</span>
+                  <span class="form-text">{{ __('in') }}</span>
                 </div>
                 <div class="col-xl-auto mb-3">
-                  @php
-                    $fieldOptions = [
-                      '' => 'Any field',
-                      'authorizedFormOfName' => 'Authorized form of name',
-                      'parallelNames' => 'Parallel form(s) of name',
-                      'otherNames' => 'Other name(s)',
-                      'datesOfExistence' => 'Dates of existence',
-                      'history' => 'History',
-                      'places' => 'Places',
-                      'legalStatus' => 'Legal status',
-                      'generalContext' => 'General context',
-                      'descriptionIdentifier' => 'Description identifier',
-                      'institutionResponsibleIdentifier' => 'Institution identifier',
-                      'sources' => 'Sources',
-                    ];
-                  @endphp
-                  <select class="form-select" name="sf0">
+                  <select class="form-select" name="sf{{ $c }}" aria-label="{{ __('Field') }}">
                     @foreach($fieldOptions as $val => $label)
-                      <option value="{{ $val }}" {{ ($params['sf0'] ?? '') === $val ? 'selected' : '' }}>{{ $label }}</option>
+                      <option value="{{ $val }}" @selected($cField === $val)>{{ $label }}</option>
                     @endforeach
                   </select>
                 </div>
@@ -349,44 +358,14 @@
                   </a>
                 </div>
               </div>
-
-              {{-- Template for additional criteria (cloned via JS) --}}
-              <template id="criterion-template">
-                <div class="criterion row align-items-center">
-                  <div class="col-xl-auto mb-3 adv-search-boolean">
-                    <select class="form-select" aria-label="{{ __('Boolean') }}">
-                      <option value="and">{{ __('and') }}</option>
-                      <option value="or">or</option>
-                      <option value="not">{{ __('not') }}</option>
-                    </select>
-                  </div>
-                  <div class="col-xl-auto flex-grow-1 mb-3">
-                    <input class="form-control" type="text" aria-label="{{ __('Search') }}" placeholder="{{ __('Search') }}">
-                  </div>
-                  <div class="col-xl-auto mb-3 text-center">
-                    <span class="form-text">in</span>
-                  </div>
-                  <div class="col-xl-auto mb-3">
-                    <select class="form-select">
-                      @foreach($fieldOptions as $val => $label)
-                        <option value="{{ $val }}">{{ $label }}</option>
-                      @endforeach
-                    </select>
-                  </div>
-                  <div class="col-xl-auto mb-3">
-                    <a href="#" class="delete-criterion" aria-label="{{ __('Delete criterion') }}">
-                      <i aria-hidden="true" class="fas fa-times text-muted"></i>
-                    </a>
-                  </div>
-                </div>
-              </template>
+              @endforeach
 
               <div class="add-new-criteria mb-3">
                 <a id="add-criterion-dropdown-menu" class="btn atom-btn-white dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ __('Add new criteria') }}</a>
                 <ul class="dropdown-menu mt-2" aria-labelledby="add-criterion-dropdown-menu">
-                  <li><a class="dropdown-item add-criterion" href="#" data-bool="and">{{ __('And') }}</a></li>
-                  <li><a class="dropdown-item add-criterion" href="#" data-bool="or">{{ __('Or') }}</a></li>
-                  <li><a class="dropdown-item add-criterion" href="#" data-bool="not">{{ __('Not') }}</a></li>
+                  <li><a class="dropdown-item" href="#" id="add-criterion-and">{{ __('And') }}</a></li>
+                  <li><a class="dropdown-item" href="#" id="add-criterion-or">{{ __('Or') }}</a></li>
+                  <li><a class="dropdown-item" href="#" id="add-criterion-not">{{ __('Not') }}</a></li>
                 </ul>
               </div>
             </div>
@@ -454,21 +433,27 @@
                   <label class="form-label" for="relatedType">{{ __('Relationship') }}</label>
                   <select name="relatedType" class="form-select" id="relatedType">
                     <option value=""></option>
-                    <option value="159" {{ ($params['relatedType'] ?? '') === '159' ? 'selected' : '' }}>{{ __('Draft') }}</option>
-                    <option value="160" {{ ($params['relatedType'] ?? '') === '160' ? 'selected' : '' }}>{{ __('Published') }}</option>
+                    @php $typeIds = $relationTypes->pluck('id')->all(); @endphp
+                    @foreach($relationTypes as $cat)
+                      @continue(in_array($cat->parent_id, $typeIds))
+                      <option value="{{ $cat->id }}" @selected((int) ($params['relatedType'] ?? 0) === (int) $cat->id)>{{ ucfirst($cat->name) }}</option>
+                      @foreach($relationTypes->where('parent_id', $cat->id) as $type)
+                        <option value="{{ $type->id }}" @selected((int) ($params['relatedType'] ?? 0) === (int) $type->id)>- {{ $type->name }}</option>
+                      @endforeach
+                    @endforeach
                   </select>
                 </div>
               </div>
               <div class="col-md-9">
                 <div class="mb-3">
                   <label class="form-label" for="relatedAuthority">{{ __('Related Authority record') }}</label>
-                  <input type="text" class="form-control" name="relatedAuthority" id="relatedAuthority" value="{{ $params['relatedAuthority'] ?? '' }}" placeholder="{{ __('Type to search authority records...') }}">
+                  <input type="text" class="form-control" name="relatedAuthority" id="relatedAuthority" @if(!empty($params['relatedAuthority'])) value="{{ $params['relatedAuthority'] }}" @endif placeholder="{{ __('Type to search authority records...') }}">
                 </div>
               </div>
             </div>
 
             <ul class="actions mb-1 nav gap-2 justify-content-center">
-              <li><input type="button" class="btn atom-btn-outline-danger reset" value="Reset"></li>
+              <li><input type="button" class="btn atom-btn-outline-danger reset" value="{{ __('Reset') }}"></li>
               <li><input type="submit" class="btn atom-btn-outline-light" value="Search"></li>
             </ul>
           </form>
@@ -609,61 +594,4 @@
 
 @section('after-content')
   @include('ahg-core::components.pager', ['pager' => $pager])
-
-  <script>
-    (function() {
-      // Advanced search: add/remove criteria
-      var criteriaContainer = document.querySelector('.criteria');
-      var template = document.getElementById('criterion-template');
-      var criterionIdx = 1;
-
-      document.querySelectorAll('.add-criterion').forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          if (!template) return;
-          var clone = template.content.cloneNode(true);
-          var row = clone.querySelector('.criterion');
-          var selects = row.querySelectorAll('select');
-          var input = row.querySelector('input[type="text"]');
-          if (selects[0]) { selects[0].name = 'so' + criterionIdx; selects[0].value = btn.dataset.bool || 'and'; }
-          if (input) input.name = 'sq' + criterionIdx;
-          if (selects[1]) selects[1].name = 'sf' + criterionIdx;
-          criterionIdx++;
-          var addBtn = document.querySelector('.add-new-criteria');
-          if (addBtn) addBtn.parentNode.insertBefore(row, addBtn);
-          bindDeleteButtons();
-        });
-      });
-
-      function bindDeleteButtons() {
-        document.querySelectorAll('.delete-criterion').forEach(function(btn) {
-          btn.onclick = function(e) {
-            e.preventDefault();
-            var row = btn.closest('.criterion');
-            if (row && document.querySelectorAll('.criterion').length > 1) {
-              row.remove();
-            } else if (row) {
-              var input = row.querySelector('input[type="text"]');
-              if (input) input.value = '';
-            }
-          };
-        });
-      }
-      bindDeleteButtons();
-
-      // Reset button
-      var resetBtn = document.querySelector('.reset');
-      if (resetBtn) {
-        resetBtn.addEventListener('click', function() {
-          var form = resetBtn.closest('form');
-          if (form) {
-            form.querySelectorAll('input[type="text"]').forEach(function(i) { i.value = ''; });
-            form.querySelectorAll('select').forEach(function(s) { s.selectedIndex = 0; });
-            var extra = form.querySelectorAll('.criterion');
-            for (var i = extra.length - 1; i > 0; i--) extra[i].remove();
-          }
-        });
-      }
-    })();
-  </script>
 @endsection

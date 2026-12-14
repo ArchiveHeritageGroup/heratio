@@ -67,7 +67,7 @@
             <tr>
               <td>
                 <span class="badge" style="background-color: {{ $level->color }}">
-                  {{ e($level->name) }}
+                  {{ $level->name }}
                 </span>
               </td>
               <td>{{ $level->count }}</td>
@@ -101,7 +101,7 @@
             <tr>
               <td>
                 <span class="badge" style="background-color: {{ $level->color }}">
-                  {{ e($level->name) }}
+                  {{ $level->name }}
                 </span>
               </td>
               <td>{{ $level->count }}</td>
@@ -135,8 +135,8 @@
       <tbody>
         @foreach($pendingRequests as $req)
         <tr class="{{ in_array($req->priority ?? '', ['urgent', 'immediate']) ? 'table-warning' : '' }}">
-          <td>{{ e($req->username) }}</td>
-          <td>{{ e($req->object_title ?? '-') }}</td>
+          <td>{{ $req->username }}</td>
+          <td>{{ $req->object_title ?? '-' }}</td>
           <td>{{ ucfirst(str_replace('_', ' ', $req->request_type)) }}</td>
           <td>
             <span class="badge bg-{{ ($req->priority ?? '') === 'immediate' ? 'danger' : (($req->priority ?? '') === 'urgent' ? 'warning' : 'secondary') }}">
@@ -178,10 +178,10 @@
       <tbody>
         @foreach($expiringClearances as $exp)
         <tr class="{{ $exp->days_remaining <= 7 ? 'table-danger' : ($exp->days_remaining <= 14 ? 'table-warning' : '') }}">
-          <td>{{ e($exp->username) }}</td>
+          <td>{{ $exp->username }}</td>
           <td>
             <span class="badge" style="background-color: {{ $exp->color ?? '#666' }}">
-              {{ e($exp->clearance_name) }}
+              {{ $exp->clearance_name }}
             </span>
           </td>
           <td>{{ $exp->expires_at }}</td>
@@ -225,9 +225,9 @@
       <tbody>
         @foreach($dueDeclassifications as $dec)
         <tr>
-          <td>{{ e($dec->title ?? $dec->identifier ?? 'ID: ' . $dec->object_id) }}</td>
-          <td>{{ e($dec->from_classification) }}</td>
-          <td>{{ e($dec->to_classification ?? __('Public')) }}</td>
+          <td>{{ $dec->title ?? $dec->identifier ?? 'ID: ' . $dec->object_id }}</td>
+          <td>{{ $dec->from_classification }}</td>
+          <td>{{ $dec->to_classification ?? __('Public') }}</td>
           <td>{{ $dec->scheduled_date }}</td>
         </tr>
         @endforeach

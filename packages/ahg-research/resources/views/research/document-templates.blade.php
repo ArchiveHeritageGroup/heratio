@@ -27,17 +27,17 @@
     <div class="col-md-4 mb-3">
         <div class="card h-100">
             <div class="card-body">
-                <h5>{{ e($t->name) }}</h5>
-                <span class="badge bg-light text-dark">{{ e($t->document_type) }}</span>
-                <p class="text-muted small mt-2">{{ e($t->description ?? '') }}</p>
+                <h5>{{ $t->name }}</h5>
+                <span class="badge bg-light text-dark">{{ $t->document_type }}</span>
+                <p class="text-muted small mt-2">{{ $t->description ?? '' }}</p>
             </div>
             <div class="card-footer">
                 <button class="btn btn-sm btn-outline-secondary edit-template-btn"
                     data-id="{{ (int) $t->id }}"
-                    data-name="{{ e($t->name) }}"
-                    data-type="{{ e($t->document_type) }}"
-                    data-description="{{ e($t->description ?? '') }}"
-                    data-fields="{{ e($t->fields_json ?? '[]') }}">{{ __('Edit') }}</button>
+                    data-name="{{ $t->name }}"
+                    data-type="{{ $t->document_type }}"
+                    data-description="{{ $t->description ?? '' }}"
+                    data-fields="{{ $t->fields_json ?? '[]' }}">{{ __('Edit') }}</button>
             </div>
         </div>
     </div>

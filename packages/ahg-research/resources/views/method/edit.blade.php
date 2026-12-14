@@ -23,7 +23,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.method.index', $project->id ?? 0) }}">{{ __('Method Studio') }}</a></li>
         <li class="breadcrumb-item active">{{ __('Edit') }}</li>
     </ol>
@@ -41,8 +41,8 @@
         <div>
             <h1 class="h2 mb-1"><i class="fas fa-drafting-compass text-primary me-2"></i>{{ __('Method Protocol') }}</h1>
             @if(!empty($template))
-                <span class="badge bg-light text-dark border">{{ e($template['name']) }}</span>
-                @if(!empty($template['discipline']))<span class="text-muted small ms-1">{{ e($template['discipline']) }}</span>@endif
+                <span class="badge bg-light text-dark border">{{ $template['name'] }}</span>
+                @if(!empty($template['discipline']))<span class="text-muted small ms-1">{{ $template['discipline'] }}</span>@endif
             @endif
         </div>
         <div class="d-flex gap-2">
@@ -57,13 +57,13 @@
             <div class="row g-3">
                 <div class="col-md-8">
                     <label class="form-label">{{ __('Protocol title') }} <span class="text-danger">*</span></label>
-                    <input type="text" name="title" class="form-control" maxlength="255" required value="{{ e($protocol['title'] ?? '') }}" autocomplete="off">
+                    <input type="text" name="title" class="form-control" maxlength="255" required value="{{ $protocol['title'] ?? '' }}" autocomplete="off">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">{{ __('Status') }}</label>
                     <select name="status" class="form-select">
                         @foreach($statusOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected($currentStatus === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected($currentStatus === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -75,14 +75,14 @@
     @foreach($areas as $key => $area)
     <div class="card mb-3">
         <div class="card-header">
-            <strong>{{ e($area['label'] ?? $key) }}</strong>
+            <strong>{{ $area['label'] ?? $key }}</strong>
         </div>
         <div class="card-body">
             @if(!empty($area['prompt']))
-                <p class="text-muted small mb-2"><i class="fas fa-info-circle me-1"></i>{{ e($area['prompt']) }}</p>
+                <p class="text-muted small mb-2"><i class="fas fa-info-circle me-1"></i>{{ $area['prompt'] }}</p>
             @endif
-            <textarea name="fields[{{ e($key) }}]" class="form-control" rows="4"
-                placeholder="{{ e($area['placeholder'] ?? '') }}">{{ $fields[$key] ?? '' }}</textarea>
+            <textarea name="fields[{{ $key }}]" class="form-control" rows="4"
+                placeholder="{{ $area['placeholder'] ?? '' }}">{{ $fields[$key] ?? '' }}</textarea>
         </div>
     </div>
     @endforeach

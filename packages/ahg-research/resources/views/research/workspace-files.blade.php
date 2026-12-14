@@ -32,7 +32,7 @@
 </div>
 
 @if(!empty($workspace))
-    <p class="text-muted mb-3"><i class="bi bi-collection me-1"></i>{{ e($workspace->name ?? ('Workspace #' . $workspaceId)) }}</p>
+    <p class="text-muted mb-3"><i class="bi bi-collection me-1"></i>{{ $workspace->name ?? ('Workspace #' . $workspaceId) }}</p>
 @endif
 
 {{-- Storage usage bar --}}
@@ -125,9 +125,9 @@
             <tbody>
             @foreach($files as $file)
                 <tr>
-                    <td><i class="bi bi-file-earmark me-1 text-muted"></i>{{ e($file->file_name) }}</td>
+                    <td><i class="bi bi-file-earmark me-1 text-muted"></i>{{ $file->file_name }}</td>
                     <td>{{ $humanBytes($file->file_size) }}</td>
-                    <td><span class="text-muted small">{{ e($file->mime_type ?: '-') }}</span></td>
+                    <td><span class="text-muted small">{{ $file->mime_type ?: '-' }}</span></td>
                     <td>{{ $file->created_at ? date('M j, Y H:i', strtotime($file->created_at)) : '-' }}</td>
                     <td class="text-end">
                         <a href="{{ route('research.workspace.files.download', [$workspaceId, $file->id]) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Download') }}"><i class="fas fa-download"></i></a>

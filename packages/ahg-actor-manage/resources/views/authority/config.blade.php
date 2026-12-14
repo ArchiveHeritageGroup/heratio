@@ -6,11 +6,15 @@
 @section('content')
 
 @php
+  if (! function_exists('cfgVal')) {
   function cfgVal($cfg, $key, $default = '') {
     return isset($cfg[$key]) ? ($cfg[$key]->config_value ?? $default) : $default;
   }
+  }
+  if (! function_exists('cfgChecked')) {
   function cfgChecked($cfg, $key) {
     return cfgVal($cfg, $key, '0') === '1' ? 'checked' : '';
+  }
   }
 @endphp
 
@@ -114,7 +118,7 @@
       <div class="mb-3">
         <label class="form-label">{{ __('Minimum confidence threshold') }}</label>
         <input type="number" name="config[ner_auto_stub_threshold]" class="form-control" style="max-width:200px"
-               value="{{ e(cfgVal($config, 'ner_auto_stub_threshold', '0.85')) }}"
+               value="{{ cfgVal($config, 'ner_auto_stub_threshold', '0.85') }}"
                min="0" max="1" step="0.05">
       </div>
     </div>
@@ -137,7 +141,7 @@
       <div class="mb-3">
         <label class="form-label">{{ __('Deduplication threshold (0-1)') }}</label>
         <input type="number" name="config[dedup_threshold]" class="form-control" style="max-width:200px"
-               value="{{ e(cfgVal($config, 'dedup_threshold', '0.80')) }}"
+               value="{{ cfgVal($config, 'dedup_threshold', '0.80') }}"
                min="0" max="1" step="0.05">
       </div>
     </div>

@@ -110,8 +110,14 @@ class BrowseCriteriaService
             $col = self::I18N_FIELDS[$field];
             $q->whereExists(fn ($s) => $s->select(DB::raw(1))->from('information_object_i18n as ioi_c')
                 ->whereRaw('ioi_c.id = io.id')->where('ioi_c.'.$col, 'like', $like));
-        } elseif ($field === 'identifier' || $field === 'referenceCode') {
+        } elseif ($field === 'identifier') {
             $q->where('io.identifier', 'like', $like);
+        } elseif ($field === 'referenceCode') {
+            // A book's ISBN / ISSN is its reference code (the label the form shows for the library sector).
+            $q->where(fn ($w) => $w->where('io.identifier', 'like', $like)
+                ->orWhereExists(fn ($s) => $s->select(DB::raw(1))->from('library_item as li_c')
+                    ->whereRaw('li_c.information_object_id = io.id')
+                    ->where(fn ($y) => $y->where('li_c.isbn', 'like', $like)->orWhere('li_c.issn', 'like', $like))));
         } elseif (isset(self::TAXONOMY_FIELDS[$field])) {
             $tax = self::TAXONOMY_FIELDS[$field];
             $q->whereExists(fn ($s) => $s->select(DB::raw(1))->from('object_term_relation as otr_c')

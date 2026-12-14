@@ -1,6 +1,6 @@
 @extends('theme::layouts.2col')
 
-@section('title', isset($orphanWork) ? 'Edit Orphan Work Search' : 'New Orphan Work Search')
+@section('title', isset($orphanWork) ? __('Edit Orphan Work Search') : __('New Orphan Work Search'))
 @section('body-class', 'admin rights-admin orphan-work-edit')
 
 @section('sidebar')
@@ -10,7 +10,7 @@
 @section('title-block')
   <h1 class="mb-0">
     <i class="fas fa-search me-2"></i>
-    {{ isset($orphanWork) ? 'Orphan Work Due Diligence' : 'New Orphan Work Search' }}
+    {{ isset($orphanWork) ? __('Orphan Work Due Diligence') : __('New Orphan Work Search') }}
   </h1>
 @endsection
 
@@ -27,14 +27,14 @@
           <div class="card-body">
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Object ID') }} <span class="text-danger">*</span></label>
-                <input type="number" name="object_id" class="form-control" required
+                <label class="form-label" for="er_object_id">{{ __('Object ID') }} <span class="text-danger">*</span></label>
+                <input type="number" name="object_id" id="er_object_id" class="form-control" required
                        value="{{ old('object_id', $orphanWork->object_id ?? request('object_id', '')) }}"
                        {{ isset($orphanWork) ? 'readonly' : '' }}>
               </div>
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Work Type') }} <span class="text-danger">*</span></label>
-                <select name="work_type" class="form-select" required>
+                <label class="form-label" for="er_work_type">{{ __('Work Type') }} <span class="text-danger">*</span></label>
+                <select name="work_type" id="er_work_type" class="form-select" required>
                   @foreach($formOptions['work_type_options'] as $value => $label)
                   <option value="{{ $value }}" {{ (old('work_type', $orphanWork->work_type ?? '')) === $value ? 'selected' : '' }}>
                     {{ $label }}
@@ -45,26 +45,34 @@
             </div>
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Search Jurisdiction') }}</label>
-                <input type="text" name="search_jurisdiction" class="form-control"
-                       value="{{ old('search_jurisdiction', $orphanWork->search_jurisdiction ?? 'ZA') }}" placeholder="{{ __('ISO 3166-1 alpha-2') }}">
+                <label class="form-label" for="er_search_jurisdiction">{{ __('Search Jurisdiction') }}</label>
+                <input type="text" name="search_jurisdiction" id="er_search_jurisdiction" class="form-control"
+                       value="{{ old('search_jurisdiction', $orphanWork->search_jurisdiction ?? '') }}" maxlength="10" placeholder="{{ __('Two-letter country code') }}">
               </div>
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Proposed Fee (if any)') }}</label>
-                <div class="input-group">
-                  <span class="input-group-text">R</span>
-                  <input type="number" name="proposed_fee" class="form-control" step="0.01"
-                         value="{{ old('proposed_fee', $orphanWork->proposed_fee ?? '') }}">
-                </div>
+                <label class="form-label" for="er_proposed_fee">{{ __('Proposed Fee (if any)') }}</label>
+                <input type="number" name="proposed_fee" id="er_proposed_fee" class="form-control" step="0.01" min="0"
+                       value="{{ old('proposed_fee', $orphanWork->proposed_fee ?? '') }}">
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="er_search_started_date">{{ __('Search Started') }}</label>
+                <input type="date" name="search_started_date" id="er_search_started_date" class="form-control" max="{{ date('Y-m-d') }}"
+                       value="{{ old('search_started_date', substr((string) ($orphanWork->search_started_date ?? date('Y-m-d')), 0, 10)) }}">
               </div>
             </div>
             <div class="mb-3">
-              <label class="form-label">{{ __('Intended Use') }}</label>
-              <textarea name="intended_use" class="form-control" rows="3">{{ old('intended_use', $orphanWork->intended_use ?? '') }}</textarea>
+              <label class="form-label" for="er_contact_response">{{ __('Contact response') }}</label>
+              <textarea name="contact_response" id="er_contact_response" class="form-control" rows="2" placeholder="{{ __('Any reply from a possible rights holder') }}">{{ old('contact_response', $orphanWork->contact_response ?? '') }}</textarea>
             </div>
             <div class="mb-3">
-              <label class="form-label">{{ __('Notes') }}</label>
-              <textarea name="notes" class="form-control" rows="3">{{ old('notes', $orphanWork->notes ?? '') }}</textarea>
+              <label class="form-label" for="er_intended_use">{{ __('Intended Use') }}</label>
+              <textarea name="intended_use" id="er_intended_use" class="form-control" rows="3">{{ old('intended_use', $orphanWork->intended_use ?? '') }}</textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="er_notes">{{ __('Notes') }}</label>
+              <textarea name="notes" id="er_notes" class="form-control" rows="3">{{ old('notes', $orphanWork->notes ?? '') }}</textarea>
             </div>
           </div>
         </div>
@@ -94,10 +102,10 @@
               <tr>
                 <td>{{ \Carbon\Carbon::parse($step->search_date)->format('d M Y') }}</td>
                 <td>
-                  <strong>{{ ucfirst(str_replace('_', ' ', $step->source_type)) }}</strong>
+                  <strong>{{ $formOptions['search_source_options'][$step->source_type] ?? ucfirst(str_replace('_', ' ', (string) $step->source_type)) }}</strong>
                   <br><small>{{ $step->source_name }}</small>
                   @if($step->source_url)
-                    <br><a href="{{ $step->source_url }}" target="_blank" class="small">
+                    <br><a href="{{ $step->source_url }}" target="_blank" rel="noopener" class="small">
                       <i class="fas fa-external-link-alt"></i> {{ __('Link') }}
                     </a>
                   @endif
@@ -106,11 +114,11 @@
                 <td>
                   @if($step->results_found)
                     <span class="badge bg-success">{{ __('Found') }}</span>
-                    @if($step->results_description)
-                      <br><small>{{ $step->results_description }}</small>
-                    @endif
                   @else
                     <span class="badge bg-secondary">{{ __('No results') }}</span>
+                  @endif
+                  @if($step->results_description)
+                    <br><small>{{ $step->results_description }}</small>
                   @endif
                 </td>
               </tr>
@@ -139,7 +147,7 @@
               'in_progress' => 'warning', 'completed' => 'success', 'rights_holder_found' => 'info', 'abandoned' => 'secondary', default => 'light'
             };
           @endphp
-          <p><span class="badge bg-{{ $statusColor }} fs-6">{{ ucfirst(str_replace('_', ' ', $orphanWork->status ?? '')) }}</span></p>
+          <p><span class="badge bg-{{ $statusColor }} fs-6">{{ $formOptions['orphan_work_status_options'][$orphanWork->status] ?? ucfirst(str_replace('_', ' ', (string) $orphanWork->status)) }}</span></p>
 
           <dl class="mb-0">
             <dt>{{ __('Search Started') }}</dt>
@@ -152,16 +160,15 @@
 
           @if(($orphanWork->status ?? '') === 'in_progress')
           <hr>
-          <a href="{{ route('ext-rights-admin.complete-orphan-search', $orphanWork->id) }}"
-             class="btn btn-success btn-sm w-100 mb-2"
-             onclick="return confirm('Mark search as complete (no rights holder found)?');">
-            <i class="fas fa-check me-1"></i>{{ __('Complete Search') }}
-          </a>
-          <a href="{{ route('ext-rights-admin.complete-orphan-search', ['id' => $orphanWork->id, 'rights_holder_found' => 1]) }}"
-             class="btn btn-info btn-sm w-100"
-             onclick="return confirm('Mark as rights holder found?');">
-            <i class="fas fa-user-check me-1"></i>{{ __('Rights Holder Found') }}
-          </a>
+          <form method="POST" action="{{ route('ext-rights-admin.complete-orphan-search', $orphanWork->id) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Mark search as complete (no rights holder found)?')) }})">
+            @csrf
+            <button type="submit" class="btn btn-success btn-sm w-100 mb-2"><i class="fas fa-check me-1"></i>{{ __('Complete Search') }}</button>
+          </form>
+          <form method="POST" action="{{ route('ext-rights-admin.complete-orphan-search', $orphanWork->id) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Mark as rights holder found?')) }})">
+            @csrf
+            <input type="hidden" name="rights_holder_found" value="1">
+            <button type="submit" class="btn btn-info btn-sm w-100"><i class="fas fa-user-check me-1"></i>{{ __('Rights Holder Found') }}</button>
+          </form>
           @endif
         </div>
       </div>
@@ -184,11 +191,9 @@
       </div>
     </div>
   </div>
-@endsection
 
 @if(isset($orphanWork))
 {{-- Add Step Modal --}}
-@push('modals')
 <div class="modal fade" id="addStepModal" tabindex="-1">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
@@ -201,39 +206,39 @@
         <div class="modal-body">
           <div class="row">
             <div class="col-md-6 mb-3">
-              <label class="form-label">{{ __('Source Type') }} <span class="text-danger">*</span></label>
-              <select name="source_type" class="form-select" required>
+              <label class="form-label" for="er_source_type">{{ __('Source Type') }} <span class="text-danger">*</span></label>
+              <select name="source_type" id="er_source_type" class="form-select" required>
                 @foreach($formOptions['search_source_options'] as $value => $label)
-                <option value="{{ $value }}">{{ $label }}</option>
+                <option value="{{ $value }}" @selected(old('source_type') === $value)>{{ $label }}</option>
                 @endforeach
               </select>
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label">{{ __('Search Date') }} <span class="text-danger">*</span></label>
-              <input type="date" name="search_date" class="form-control" required value="{{ date('Y-m-d') }}">
+              <label class="form-label" for="er_search_date">{{ __('Search Date') }} <span class="text-danger">*</span></label>
+              <input type="date" name="search_date" id="er_search_date" class="form-control" required max="{{ date('Y-m-d') }}" value="{{ old('search_date', date('Y-m-d')) }}">
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Source Name') }} <span class="text-danger">*</span></label>
-            <input type="text" name="source_name" class="form-control" required placeholder="{{ __('e.g., DALRO, SAMRO, National Library') }}">
+            <label class="form-label" for="er_source_name">{{ __('Source Name') }} <span class="text-danger">*</span></label>
+            <input type="text" name="source_name" id="er_source_name" class="form-control" required maxlength="255" value="{{ old('source_name') }}" placeholder="{{ __('e.g., a collecting society or the national library') }}">
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Source URL') }}</label>
-            <input type="url" name="source_url" class="form-control" placeholder="{{ __('https://...') }}">
+            <label class="form-label" for="er_source_url">{{ __('Source URL') }}</label>
+            <input type="url" name="source_url" id="er_source_url" class="form-control" value="{{ old('source_url') }}" placeholder="{{ __('https://...') }}">
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Search Terms Used') }}</label>
-            <input type="text" name="search_terms" class="form-control" placeholder="{{ __('Keywords, names, titles searched') }}">
+            <label class="form-label" for="er_search_terms">{{ __('Search Terms Used') }}</label>
+            <input type="text" name="search_terms" id="er_search_terms" class="form-control" value="{{ old('search_terms') }}" placeholder="{{ __('Keywords, names, titles searched') }}">
           </div>
           <div class="mb-3">
             <div class="form-check">
-              <input type="checkbox" name="results_found" class="form-check-input" id="results_found" value="1">
+              <input type="checkbox" name="results_found" class="form-check-input" id="results_found" value="1" @checked(old('results_found'))>
               <label class="form-check-label" for="results_found">{{ __('Results found') }}</label>
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Results Description') }}</label>
-            <textarea name="results_description" class="form-control" rows="3" placeholder="{{ __('Describe what was found or document negative result') }}"></textarea>
+            <label class="form-label" for="er_results_description">{{ __('Results Description') }}</label>
+            <textarea name="results_description" id="er_results_description" class="form-control" rows="3" placeholder="{{ __('Describe what was found or document negative result') }}">{{ old('results_description') }}</textarea>
           </div>
         </div>
         <div class="modal-footer">
@@ -244,5 +249,5 @@
     </div>
   </div>
 </div>
-@endpush
 @endif
+@endsection

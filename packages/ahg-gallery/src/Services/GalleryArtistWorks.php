@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * The artworks shown on a gallery artist's page: gallery artworks whose creation
  * event names the artist's authority record (gallery_artist.actor_id). Artists
  * without an authority record fall back to matching
- * museum_metadata.creator_identity on the name. Visitors see published artworks
+ * the artist named on the artwork. Visitors see published artworks
  * only. The page used to match on the name alone, so an artist linked to an
  * authority record showed no artworks.
  */
@@ -30,7 +30,7 @@ class GalleryArtistWorks
             ->when($artist->actor_id,
                 fn ($q) => $q->whereIn('io.id', DB::table('event')->where('actor_id', $artist->actor_id)
                     ->where('type_id', TermId::EVENT_TYPE_CREATION)->select('object_id')),
-                fn ($q) => $q->where('mm.creator_identity', 'like', '%'.$artist->display_name.'%'))
+                fn ($q) => $q->whereRaw(GalleryArtistIndex::ARTIST_NAME.' LIKE ?', ['%'.$artist->display_name.'%']))
             ->when(! MediaProtection::isStaff(), fn ($q) => $q->whereExists(function ($s) {
                 $s->from('status as pub_st')->whereColumn('pub_st.object_id', 'io.id')
                     ->where('pub_st.type_id', 158)->where('pub_st.status_id', 160);

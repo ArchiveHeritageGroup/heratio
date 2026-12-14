@@ -105,7 +105,7 @@
             @if (!empty($query) && empty($results))
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle me-1"></i>
-                    {{ __('No matches found for "') }}<strong>{{ e($query) }}</strong>{{ __('".
+                    {{ __('No matches found for "') }}<strong>{{ $query }}</strong>{{ __('".
                     Try a different query or check if documents have been indexed.') }}
                 </div>
             @endif
@@ -114,7 +114,7 @@
                 <div class="alert alert-success mb-3">
                     {{ __('Found') }} <strong>{{ $totalMatches }}</strong> {{ __('matching node(s) across') }}
                     <strong>{{ count($results) }}</strong> {{ __('indexed record(s) for
-                    "') }}<strong>{{ e($query) }}</strong>".
+                    "') }}<strong>{{ $query }}</strong>".
                 </div>
             @endif
 

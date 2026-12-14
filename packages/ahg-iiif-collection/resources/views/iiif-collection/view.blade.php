@@ -177,7 +177,7 @@ foreach ($collection->items as $item) {
 
                 @if($collection->viewing_hint)
                 <dt>{{ __('Viewing Hint') }}</dt>
-                <dd><code>{{ e($collection->viewing_hint) }}</code></dd>
+                <dd><code>{{ $collection->viewing_hint }}</code></dd>
                 @endif
 
                 <dt>IIIF URI</dt>
@@ -194,24 +194,24 @@ foreach ($collection->items as $item) {
         <li class="breadcrumb-item"><a href="{{ route('iiif-collection.index') }}">{{ __('Collections') }}</a></li>
         @foreach($breadcrumbs as $bc)
             @if($bc->id === $collection->id)
-            <li class="breadcrumb-item active">{{ e($bc->display_name) }}</li>
+            <li class="breadcrumb-item active">{{ $bc->display_name }}</li>
             @else
-            <li class="breadcrumb-item"><a href="{{ route('iiif-collection.view', $bc->id) }}">{{ e($bc->display_name) }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('iiif-collection.view', $bc->id) }}">{{ $bc->display_name }}</a></li>
             @endif
         @endforeach
     </ol>
 </nav>
-<h1><i class="fas fa-layer-group me-2"></i>{{ e($collection->display_name) }}</h1>
+<h1><i class="fas fa-layer-group me-2"></i>{{ $collection->display_name }}</h1>
 @endsection
 
 @section('content')
 <div class="iiif-collection-view">
     @if($collection->display_description)
-    <div class="lead mb-4">{{ e($collection->display_description) }}</div>
+    <div class="lead mb-4">{{ $collection->display_description }}</div>
     @endif
 
     @if($collection->attribution)
-    <p class="text-muted"><strong>{{ __('Attribution:') }}</strong> {{ e($collection->attribution) }}</p>
+    <p class="text-muted"><strong>{{ __('Attribution:') }}</strong> {{ $collection->attribution }}</p>
     @endif
 
     @if($warningCount > 0)
@@ -237,7 +237,7 @@ foreach ($collection->items as $item) {
                         <div class="card-body">
                             <h6 class="card-title">
                                 <a href="{{ route('iiif-collection.view', $sub->id) }}">
-                                    <i class="fas fa-folder me-1"></i>{{ e($sub->display_name) }}
+                                    <i class="fas fa-folder me-1"></i>{{ $sub->display_name }}
                                 </a>
                             </h6>
                             <span class="badge bg-secondary">{{ __(':count items', ['count' => $sub->item_count]) }}</span>
@@ -297,18 +297,18 @@ foreach ($collection->items as $item) {
                             <td>
                                 @if($item->slug)
                                 <a href="{{ url('/' . $item->slug) }}">
-                                    {{ e($item->label ?: $item->object_title ?: 'Untitled') }}
+                                    {{ $item->label ?: $item->object_title ?: 'Untitled' }}
                                 </a>
                                 @elseif($item->manifest_uri)
-                                <a href="{{ e($item->manifest_uri) }}" target="_blank">
-                                    {{ e($item->label ?: 'External Manifest') }}
+                                <a href="{{ $item->manifest_uri }}" target="_blank">
+                                    {{ $item->label ?: 'External Manifest' }}
                                     <i class="fas fa-external-link-alt ms-1 small"></i>
                                 </a>
                                 @else
-                                {{ e($item->label ?: 'Untitled') }}
+                                {{ $item->label ?: 'Untitled' }}
                                 @endif
                             </td>
-                            <td><code>{{ e($item->identifier ?: '-') }}</code></td>
+                            <td><code>{{ $item->identifier ?: '-' }}</code></td>
                             <td>
                                 @if($item->item_type === 'collection')
                                 <span class="badge bg-info">{{ __('Collection') }}</span>
@@ -344,7 +344,7 @@ foreach ($collection->items as $item) {
                                             <i class="fas fa-check me-1"></i>{{ __('OK') }}
                                         </span>
                                     @else
-                                        <span class="badge bg-warning text-dark" title="{{ e($status['warning']) }}">
+                                        <span class="badge bg-warning text-dark" title="{{ $status['warning'] }}">
                                             <i class="fas fa-exclamation-triangle me-1"></i>{{ __('No preview') }}
                                         </span>
                                     @endif

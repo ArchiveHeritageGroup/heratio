@@ -11,7 +11,7 @@
     <thead class="table-dark"><tr><th>{{ __('Creator') }}</th><th>{{ __('Role') }}</th><th>{{ __('Attribution') }}</th><th>{{ __('School') }}</th><th class="text-end">{{ __('Objects') }}</th></tr></thead>
     <tbody>
       @forelse($creators as $c)
-      <tr><td><strong>{{ e($c->creator_name ?? '-') }}</strong></td><td>{{ e($c->creator_role ?? '-') }}</td><td>{{ e($c->attribution ?? '-') }}</td><td>{{ e($c->school ?? '-') }}</td><td class="text-end"><span class="badge bg-primary">{{ $c->object_count ?? 0 }}</span></td></tr>
+      <tr><td><strong>{{ $c->creator_name ?? '-' }}</strong></td><td>{{ $c->creator_role ?? '-' }}</td><td>{{ $c->attribution ? __($qualifiers[$c->attribution] ?? $c->attribution) : '-' }}</td><td>{{ $c->school_name ?: '-' }}</td><td class="text-end"><span class="badge bg-primary">{{ $c->object_count ?? 0 }}</span></td></tr>
       @empty
       <tr><td colspan="5" class="text-muted text-center py-4">{{ __('No creators found.') }}</td></tr>
       @endforelse

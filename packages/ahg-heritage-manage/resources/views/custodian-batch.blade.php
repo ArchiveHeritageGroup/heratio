@@ -52,7 +52,7 @@ $total = $jobData['total'] ?? 0;
           <td><div class="progress" style="height:20px"><div class="progress-bar" style="width:{{ $progress }}%">{{ $progress }}%</div></div><small class="text-muted">{{ __(':processed/:total items', ['processed' => $job->processed_items, 'total' => $job->total_items]) }}</small></td>
           <td><span class="badge bg-{{ $color }}">{{ ucfirst($job->status) }}</span>@if($job->failed_items > 0)<br><small class="text-danger">{{ __(':count failed', ['count' => $job->failed_items]) }}</small>@endif</td>
                 <td><small>{{ date('M d, H:i', strtotime($job->created_at)) }}</small></td>
-                <td class="text-end"><a href="#" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>
+                <td class="text-end"><a href="{{ route('job.show', $job->id) }}" class="btn btn-sm btn-outline-primary" title="{{ __('View job') }}" aria-label="{{ __('View job') }}"><i class="fas fa-eye"></i></a></td>
               </tr>
               @endforeach
             </tbody>

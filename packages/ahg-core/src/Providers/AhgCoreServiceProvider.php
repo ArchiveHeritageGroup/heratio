@@ -113,6 +113,13 @@ class AhgCoreServiceProvider extends ServiceProvider
         // databases where the table already exists.
         $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
 
+        // Withheld records (embargo, protocol, classification) at every address that names one.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Routing\Events\RouteMatched::class, function ($e) {
+            if (\AhgCore\Http\Middleware\WithheldRecordGuard::appliesTo($e->route)) {
+                $e->route->middleware(\AhgCore\Http\Middleware\WithheldRecordGuard::class);
+            }
+        });
+
         // Afrikaans relative times: the date library's own Afrikaans says
         // "1 sekond gelede"; the singular is "sekonde".
         // Applied after each locale switch: switching reloads the library's own file.

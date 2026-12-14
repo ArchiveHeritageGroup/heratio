@@ -11,7 +11,7 @@
       <a href="{{ route('actor.dashboard') }}">{{ __('Authority Dashboard') }}</a>
     </li>
     <li class="breadcrumb-item">
-      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ e($actor->name ?? '') }}</a>
+      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ $actor->name ?? '' }}</a>
     </li>
     <li class="breadcrumb-item active">{{ __('Split') }}</li>
   </ol>

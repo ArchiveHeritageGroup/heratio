@@ -14,13 +14,13 @@
         @php $ac = match($entry->action ?? '') { 'create' => 'success', 'update' => 'warning', 'delete' => 'danger', default => 'secondary' }; @endphp
         <table class="table table-bordered mb-0">
           <tr><th style="width:30%;">{{ __('Date/Time') }}</th><td>{{ $entry->created_at ?? '' }}</td></tr>
-          <tr><th>{{ __('User') }}</th><td>{{ e($entry->user_name ?? __('System')) }}</td></tr>
+          <tr><th>{{ __('User') }}</th><td>{{ $entry->user_name ?? __('System') }}</td></tr>
           <tr><th>{{ __('Action') }}</th><td><span class="badge bg-{{ $ac }}">{{ ucfirst($entry->action ?? '') }}</span></td></tr>
           <tr><th>{{ __('Table') }}</th><td><code>{{ $entry->table_name ?? '' }}</code></td></tr>
           <tr><th>{{ __('Record ID') }}</th><td>#{{ $entry->record_id ?? '' }}</td></tr>
           @if($entry->field_name ?? false)<tr><th>{{ __('Field') }}</th><td><code>{{ $entry->field_name }}</code></td></tr>@endif
           <tr><th>{{ __('IP Address') }}</th><td>{{ $entry->ip_address ?? 'N/A' }}</td></tr>
-          <tr><th>{{ __('Description') }}</th><td>{{ e($entry->action_description ?? 'N/A') }}</td></tr>
+          <tr><th>{{ __('Description') }}</th><td>{{ $entry->action_description ?? 'N/A' }}</td></tr>
         </table>
       </div>
     </div>
@@ -33,11 +33,11 @@
           <div class="row">
             <div class="col-6">
               <label class="text-muted">{{ __('Old Value') }}</label>
-              <div class="bg-light border rounded p-2"><pre class="mb-0 text-danger">{{ e($entry->old_value ?? '(empty)') }}</pre></div>
+              <div class="bg-light border rounded p-2"><pre class="mb-0 text-danger">{{ $entry->old_value ?? '(empty)' }}</pre></div>
             </div>
             <div class="col-6">
               <label class="text-muted">{{ __('New Value') }}</label>
-              <div class="bg-light border rounded p-2"><pre class="mb-0 text-success">{{ e($entry->new_value ?? '(empty)') }}</pre></div>
+              <div class="bg-light border rounded p-2"><pre class="mb-0 text-success">{{ $entry->new_value ?? '(empty)' }}</pre></div>
             </div>
           </div>
         </div>
@@ -53,8 +53,8 @@
               @foreach($changes as $field => $change)
                 <tr>
                   <td><code>{{ $field }}</code></td>
-                  <td class="text-danger small">{{ e(Str::limit((string)($change['old'] ?? ''), 50)) }}</td>
-                  <td class="text-success small">{{ e(Str::limit((string)($change['new'] ?? ''), 50)) }}</td>
+                  <td class="text-danger small">{{ Str::limit((string)($change['old'] ?? ''), 50) }}</td>
+                  <td class="text-success small">{{ Str::limit((string)($change['new'] ?? ''), 50) }}</td>
                 </tr>
               @endforeach
             </tbody>

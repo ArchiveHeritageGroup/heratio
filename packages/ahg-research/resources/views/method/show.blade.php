@@ -19,18 +19,18 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="d-print-none">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.method.index', $project->id ?? 0) }}">{{ __('Method Studio') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($proto['title'] ?? __('Protocol')) }}</li>
+        <li class="breadcrumb-item active">{{ $proto['title'] ?? __('Protocol') }}</li>
     </ol>
 </nav>
 
 <div class="d-flex justify-content-between align-items-start mb-4">
     <div>
-        <h1 class="h2 mb-1">{{ e($proto['title'] ?? __('Method Protocol')) }}</h1>
+        <h1 class="h2 mb-1">{{ $proto['title'] ?? __('Method Protocol') }}</h1>
         <div>
-            @if($tmpl)<span class="badge bg-light text-dark border">{{ e($tmpl['name']) }}</span>@endif
-            @if($tmpl && !empty($tmpl['discipline']))<span class="text-muted small ms-1">{{ e($tmpl['discipline']) }}</span>@endif
+            @if($tmpl)<span class="badge bg-light text-dark border">{{ $tmpl['name'] }}</span>@endif
+            @if($tmpl && !empty($tmpl['discipline']))<span class="text-muted small ms-1">{{ $tmpl['discipline'] }}</span>@endif
             <span class="badge bg-{{ $badge }} ms-1">{{ ucfirst(str_replace('_',' ', $st)) }}</span>
         </div>
     </div>
@@ -54,10 +54,10 @@
 
     @foreach($areas as $area)
     <div class="card mb-3">
-        <div class="card-header"><strong>{{ e($area['label'] ?? '') }}</strong></div>
+        <div class="card-header"><strong>{{ $area['label'] ?? '' }}</strong></div>
         <div class="card-body">
             @if(!empty($area['prompt']))
-                <p class="text-muted small fst-italic mb-2">{{ e($area['prompt']) }}</p>
+                <p class="text-muted small fst-italic mb-2">{{ $area['prompt'] }}</p>
             @endif
             @if(trim($area['answer'] ?? '') !== '')
                 <div style="white-space:pre-wrap;">{{ $area['answer'] }}</div>

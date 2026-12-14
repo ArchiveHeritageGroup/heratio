@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Research Funding') }}</li>
     </ol>
 </nav>
@@ -56,7 +56,7 @@
                 @foreach($summary['by_currency'] as $c)
                 <div class="col-sm-6 col-lg-4">
                     <div class="border rounded p-2 d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold">{{ e($c['currency']) }} {{ number_format((float) $c['amount'], 2) }}</span>
+                        <span class="fw-semibold">{{ $c['currency'] }} {{ number_format((float) $c['amount'], 2) }}</span>
                         <span class="badge bg-secondary">{{ $c['count'] }} {{ trans_choice('award|awards', $c['count']) }}</span>
                     </div>
                 </div>
@@ -70,13 +70,13 @@
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By status') }}</div>
                 @foreach($summary['by_status'] as $s)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($s['label']) }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $s['label'] }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
                 @endforeach
             </div>
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By funder type') }}</div>
                 @foreach($summary['by_type'] as $t)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($t['label']) }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $t['label'] }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
                 @endforeach
             </div>
         </div>
@@ -112,24 +112,24 @@
             @endphp
             <tr>
                 <td>
-                    <a href="{{ route('research.funding.show', [$project->id ?? 0, $r['id']]) }}">{{ e($r['title']) }}</a>
-                    <div class="text-muted small">{{ e($r['funder_name']) }}@if($r['award_reference'] !== '') &middot; {{ e($r['award_reference']) }}@endif</div>
+                    <a href="{{ route('research.funding.show', [$project->id ?? 0, $r['id']]) }}">{{ $r['title'] }}</a>
+                    <div class="text-muted small">{{ $r['funder_name'] }}@if($r['award_reference'] !== '') &middot; {{ $r['award_reference'] }}@endif</div>
                 </td>
-                <td><span class="text-muted small">{{ e($typeOptions[$r['funder_type']] ?? ucfirst(str_replace('_',' ',$r['funder_type']))) }}</span></td>
+                <td><span class="text-muted small">{{ $typeOptions[$r['funder_type']] ?? ucfirst(str_replace('_',' ',$r['funder_type'])) }}</span></td>
                 <td class="text-end">
                     @if($r['amount'] !== '')
-                        <span class="fw-semibold">{{ e($r['currency']) }} {{ number_format((float) $r['amount'], 2) }}</span>
+                        <span class="fw-semibold">{{ $r['currency'] }} {{ number_format((float) $r['amount'], 2) }}</span>
                     @else
                         <span class="text-muted">-</span>
                     @endif
                 </td>
                 <td>
-                    <span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span>
+                    <span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span>
                     @if($isActive)<span class="badge bg-success-subtle text-success border border-success ms-1">{{ __('Active now') }}</span>@endif
                 </td>
                 <td class="small">
                     @if($r['start_date'] !== '' || $r['end_date'] !== '')
-                        {{ e($r['start_date'] !== '' ? $r['start_date'] : '?') }} - {{ e($r['end_date'] !== '' ? $r['end_date'] : '?') }}
+                        {{ $r['start_date'] !== '' ? $r['start_date'] : '?' }} - {{ $r['end_date'] !== '' ? $r['end_date'] : '?' }}
                     @else
                         <span class="text-muted">-</span>
                     @endif

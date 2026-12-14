@@ -31,13 +31,13 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.index') }}">{{ __('Vendor Management') }}</a></li>
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.list') }}">{{ __('Vendors') }}</a></li>
-            <li class="breadcrumb-item active">{{ e($vendor->name) }}</li>
+            <li class="breadcrumb-item active">{{ $vendor->name }}</li>
         </ol>
     </nav>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h2">
-            <i class="fas fa-building me-2"></i>{{ e($vendor->name) }}
+            <i class="fas fa-building me-2"></i>{{ $vendor->name }}
             @php
             $statusColors = ['active' => 'success', 'inactive' => 'secondary', 'suspended' => 'danger', 'pending_approval' => 'warning'];
             @endphp
@@ -68,7 +68,7 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                             <table class="table table-sm">
                                 <tr>
                                     <th width="40%">{{ __('Vendor Code') }}</th>
-                                    <td><code>{{ e($vendor->vendor_code) }}</code></td>
+                                    <td><code>{{ $vendor->vendor_code }}</code></td>
                                 </tr>
                                 <tr>
                                     <th>{{ __('Type') }}</th>
@@ -76,11 +76,11 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                                 </tr>
                                 <tr>
                                     <th>{{ __('Registration #') }}</th>
-                                    <td>{{ e($vendor->registration_number ?? '-') }}</td>
+                                    <td>{{ $vendor->registration_number ?? '-' }}</td>
                                 </tr>
                                 <tr>
                                     <th>{{ __('VAT Number') }}</th>
-                                    <td>{{ e($vendor->vat_number ?? '-') }}</td>
+                                    <td>{{ $vendor->vat_number ?? '-' }}</td>
                                 </tr>
                             </table>
                         </div>
@@ -88,17 +88,17 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                             <table class="table table-sm">
                                 <tr>
                                     <th width="40%">{{ __('Phone') }}</th>
-                                    <td>{{ e($vendor->phone ?? '-') }}</td>
+                                    <td>{{ $vendor->phone ?? '-' }}</td>
                                 </tr>
                                 <tr>
                                     <th>{{ __('Alt. Phone') }}</th>
-                                    <td>{{ e($vendor->phone_alt ?? '-') }}</td>
+                                    <td>{{ $vendor->phone_alt ?? '-' }}</td>
                                 </tr>
                                 <tr>
                                     <th>{{ __('Email') }}</th>
                                     <td>
                                         @if ($vendor->email)
-                                        <a href="mailto:{{ $vendor->email }}">{{ e($vendor->email) }}</a>
+                                        <a href="mailto:{{ $vendor->email }}">{{ $vendor->email }}</a>
                                         @else - @endif
                                     </td>
                                 </tr>
@@ -106,7 +106,7 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                                     <th>{{ __('Website') }}</th>
                                     <td>
                                         @if ($vendor->website)
-                                        <a href="{{ $vendor->website }}" target="_blank">{{ e($vendor->website) }}</a>
+                                        <a href="{{ $vendor->website }}" target="_blank">{{ $vendor->website }}</a>
                                         @else - @endif
                                     </td>
                                 </tr>
@@ -118,9 +118,9 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                     <div class="mt-3">
                         <strong>{{ __('Address:') }}</strong><br>
                         {!! nl2br(e($vendor->street_address)) !!}<br>
-                        {{ e($vendor->city ?? '') }}@if (!empty($vendor->province)), {{ e($vendor->province) }}@endif
-                        @if (!empty($vendor->postal_code)) {{ e($vendor->postal_code) }}@endif<br>
-                        {{ e($vendor->country ?? '') }}
+                        {{ $vendor->city ?? '' }}@if (!empty($vendor->province)), {{ $vendor->province }}@endif
+                        @if (!empty($vendor->postal_code)) {{ $vendor->postal_code }}@endif<br>
+                        {{ $vendor->country ?? '' }}
                     </div>
                     @endif
                 </div>
@@ -135,7 +135,7 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                     @if ($services && (is_array($services) ? count($services) > 0 : $services->count() > 0))
                     <div class="d-flex flex-wrap gap-2">
                         @foreach ($services as $service)
-                        <span class="badge bg-primary">{{ e(is_object($service) ? ($service->service_name ?? $service->name ?? '') : ($service['name'] ?? '')) }}</span>
+                        <span class="badge bg-primary">{{ is_object($service) ? ($service->service_name ?? $service->name ?? '') : ($service['name'] ?? '') }}</span>
                         @endforeach
                     </div>
                     @else
@@ -172,12 +172,12 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                             <tbody>
                                 @foreach ($contacts as $contact)
                                 <tr>
-                                    <td><strong>{{ e($contact->name ?? $contact->contact_name ?? '') }}</strong></td>
-                                    <td>{{ e($contact->position ?? '-') }}</td>
-                                    <td>{{ e($contact->phone ?? $contact->mobile ?? '-') }}</td>
+                                    <td><strong>{{ $contact->name ?? $contact->contact_name ?? '' }}</strong></td>
+                                    <td>{{ $contact->position ?? '-' }}</td>
+                                    <td>{{ $contact->phone ?? $contact->mobile ?? '-' }}</td>
                                     <td>
                                         @if (!empty($contact->email))
-                                        <a href="mailto:{{ $contact->email }}">{{ e($contact->email) }}</a>
+                                        <a href="mailto:{{ $contact->email }}">{{ $contact->email }}</a>
                                         @else - @endif
                                     </td>
                                     <td>
@@ -239,10 +239,10 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                                 <tr>
                                     <td>
                                         <a href="{{ route('ahgvendor.view-transaction', ['id' => $trans->id]) }}">
-                                            {{ e($trans->transaction_number) }}
+                                            {{ $trans->transaction_number }}
                                         </a>
                                     </td>
-                                    <td>{{ e($trans->service_name ?? '-') }}</td>
+                                    <td>{{ $trans->service_name ?? '-' }}</td>
                                     <td>{{ $trans->request_date ? \Carbon\Carbon::parse($trans->request_date)->format('j M Y') : '-' }}</td>
                                     <td>
                                         @php
@@ -316,11 +316,11 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                     <table class="table table-sm mb-0">
                         <tr>
                             <th>{{ __('Provider') }}</th>
-                            <td>{{ e($vendor->insurance_provider ?? '-') }}</td>
+                            <td>{{ $vendor->insurance_provider ?? '-' }}</td>
                         </tr>
                         <tr>
                             <th>{{ __('Policy #') }}</th>
-                            <td>{{ e($vendor->insurance_policy_number ?? '-') }}</td>
+                            <td>{{ $vendor->insurance_policy_number ?? '-' }}</td>
                         </tr>
                         <tr>
                             <th>{{ __('Expiry') }}</th>
@@ -359,19 +359,19 @@ $statsArr = is_object($stats ?? null) ? (array) $stats : ($stats ?? []);
                     <table class="table table-sm mb-0">
                         <tr>
                             <th>{{ __('Bank') }}</th>
-                            <td>{{ e($vendor->bank_name) }}</td>
+                            <td>{{ $vendor->bank_name }}</td>
                         </tr>
                         <tr>
                             <th>{{ __('Branch') }}</th>
-                            <td>{{ e($vendor->bank_branch ?? '-') }}</td>
+                            <td>{{ $vendor->bank_branch ?? '-' }}</td>
                         </tr>
                         <tr>
                             <th>{{ __('Account #') }}</th>
-                            <td>{{ e($vendor->bank_account_number ?? '-') }}</td>
+                            <td>{{ $vendor->bank_account_number ?? '-' }}</td>
                         </tr>
                         <tr>
                             <th>{{ __('Branch Code') }}</th>
-                            <td>{{ e($vendor->bank_branch_code ?? '-') }}</td>
+                            <td>{{ $vendor->bank_branch_code ?? '-' }}</td>
                         </tr>
                     </table>
                 </div>

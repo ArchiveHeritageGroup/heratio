@@ -12,7 +12,7 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         @if(!empty($objectSlug))
-            <li class="breadcrumb-item"><a href="/{{ e($objectSlug) }}">{{ e($objectTitle ?? '') }}</a></li>
+            <li class="breadcrumb-item"><a href="/{{ $objectSlug }}">{{ $objectTitle ?? '' }}</a></li>
         @endif
         <li class="breadcrumb-item active">{{ __('Annotation Studio') }}</li>
     </ol>
@@ -24,7 +24,7 @@
         <a href="{{ route('research.annotations', ['export_iiif' => 1, 'object_id' => $objectId ?? 0]) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-download me-1"></i>{{ __('Export IIIF') }}</a>
         <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#importIiifModal"><i class="fas fa-file-import me-1"></i>{{ __('Import IIIF') }}</button>
         @if(!empty($objectSlug))
-            <a href="/{{ e($objectSlug) }}" class="btn btn-sm btn-outline-primary" target="_blank"><i class="fas fa-external-link-alt me-1"></i>{{ __('View Record') }}</a>
+            <a href="/{{ $objectSlug }}" class="btn btn-sm btn-outline-primary" target="_blank"><i class="fas fa-external-link-alt me-1"></i>{{ __('View Record') }}</a>
         @endif
     </div>
 </div>
@@ -71,11 +71,11 @@
                     <div class="list-group-item">
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <strong>{{ e($ann->title ?? __('Untitled')) }}</strong>
+                                <strong>{{ $ann->title ?? __('Untitled') }}</strong>
                                 @if($ann->annotation_type ?? false)
                                     <span class="badge bg-secondary ms-1">{{ ucfirst($ann->annotation_type) }}</span>
                                 @endif
-                                <br><small class="text-muted">{{ e(($ann->first_name ?? '') . ' ' . ($ann->last_name ?? '')) }} &middot; {{ $ann->created_at ?? '' }}</small>
+                                <br><small class="text-muted">{{ ($ann->first_name ?? '') . ' ' . ($ann->last_name ?? '') }} &middot; {{ $ann->created_at ?? '' }}</small>
                             </div>
                             <div class="d-flex gap-1">
                                 <button class="btn btn-sm btn-outline-primary edit-ann-btn" data-id="{{ $ann->id }}"><i class="fas fa-edit"></i></button>
@@ -86,7 +86,7 @@
                             </div>
                         </div>
                         @if($ann->content ?? false)
-                            <p class="mb-0 mt-1 small">{{ e(Str::limit($ann->content, 200)) }}</p>
+                            <p class="mb-0 mt-1 small">{{ Str::limit($ann->content, 200) }}</p>
                         @endif
                         @if($ann->tags ?? false)
                             <div class="mt-1">
@@ -163,10 +163,10 @@
             <div class="card-header"><h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>{{ __('Object Info') }}</h6></div>
             <div class="card-body">
                 <dl class="row mb-0 small">
-                    <dt class="col-sm-4">{{ __('Title') }}</dt><dd class="col-sm-8">{{ e($objectTitle ?? 'N/A') }}</dd>
-                    <dt class="col-sm-4">{{ __('Type') }}</dt><dd class="col-sm-8">{{ e($objectType ?? 'N/A') }}</dd>
+                    <dt class="col-sm-4">{{ __('Title') }}</dt><dd class="col-sm-8">{{ $objectTitle ?? 'N/A' }}</dd>
+                    <dt class="col-sm-4">{{ __('Type') }}</dt><dd class="col-sm-8">{{ $objectType ?? 'N/A' }}</dd>
                     @if(!empty($objectIdentifier))
-                    <dt class="col-sm-4">ID</dt><dd class="col-sm-8">{{ e($objectIdentifier) }}</dd>
+                    <dt class="col-sm-4">ID</dt><dd class="col-sm-8">{{ $objectIdentifier }}</dd>
                     @endif
                 </dl>
             </div>

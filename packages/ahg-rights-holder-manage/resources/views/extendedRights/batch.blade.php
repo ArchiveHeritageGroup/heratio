@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Batch Rights Assignment')
+@section('title', __('Batch Rights Assignment'))
 @section('body-class', 'extended-rights batch')
 
 @section('title-block')
@@ -22,24 +22,21 @@
           <div class="form-check">
             <input class="form-check-input" type="radio" name="batch_action" id="action_assign" value="assign" checked>
             <label class="form-check-label" for="action_assign">
-              <strong>{{ __('Assign Rights') }}</strong><br><small class="text-muted">{{ __('Apply rights to selected objects') }}</small>
-             <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              <strong>{{ __('Assign Rights') }}</strong><br><small class="text-muted">{{ __('Apply rights to selected objects') }}</small></label>
           </div>
         </div>
         <div class="col-md-4">
           <div class="form-check">
             <input class="form-check-input" type="radio" name="batch_action" id="action_embargo" value="embargo">
             <label class="form-check-label" for="action_embargo">
-              <strong>{{ __('Apply Embargo') }}</strong><br><small class="text-muted">{{ __('Restrict access to selected objects') }}</small>
-             <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              <strong>{{ __('Apply Embargo') }}</strong><br><small class="text-muted">{{ __('Restrict access to selected objects') }}</small></label>
           </div>
         </div>
         <div class="col-md-4">
           <div class="form-check">
             <input class="form-check-input" type="radio" name="batch_action" id="action_clear" value="clear">
             <label class="form-check-label" for="action_clear">
-              <strong>{{ __('Clear Rights') }}</strong><br><small class="text-muted">{{ __('Remove rights from selected objects') }}</small>
-             <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              <strong>{{ __('Clear Rights') }}</strong><br><small class="text-muted">{{ __('Remove rights from selected objects') }}</small></label>
           </div>
         </div>
       </div>
@@ -53,11 +50,11 @@
     </div>
     <div class="card-body">
       <div class="mb-3">
-        <label class="form-label">{{ __('Search and select objects') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <select name="object_ids[]" id="object_select" multiple class="form-select">
+        <label class="form-label" for="object_select">{{ __('Search and select objects') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
+        <select name="object_ids[]" id="object_select" multiple required class="form-select">
           @foreach($topLevelRecords ?? [] as $record)
             <option value="{{ $record->id }}">
-              {{ $record->title ?? 'Untitled' }}
+              {{ $record->title ?? __('Untitled') }}
               @if(!empty($record->identifier)) [{{ $record->identifier }}]@endif
             </option>
           @endforeach
@@ -103,7 +100,7 @@
           <select name="rights_holder_id" id="rights_holder_id" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
             @foreach($donors ?? [] as $donor)
-              <option value="{{ $donor->id }}">{{ $donor->name ?? 'Unknown' }}</option>
+              <option value="{{ $donor->id }}">{{ $donor->name ?? __('Unknown') }}</option>
             @endforeach
           </select>
         </div>
@@ -121,7 +118,7 @@
           <div class="col-md-4 mb-2">
             <div class="form-check">
               <input type="checkbox" name="tk_label_ids[]" value="{{ $tk->id }}" class="form-check-input" id="tk_{{ $tk->id }}">
-              <label class="form-check-label" for="tk_{{ $tk->id }}">{{ $tk->name ?? $tk->code }} <span class="badge bg-secondary ms-1">{{ __('Required') }}</span></label>
+              <label class="form-check-label" for="tk_{{ $tk->id }}">{{ $tk->name ?? $tk->code }}</label>
             </div>
           </div>
           @endforeach
@@ -141,7 +138,7 @@
           <label for="embargo_type" class="form-label">{{ __('Embargo Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
           <select name="embargo_type" id="embargo_type" class="form-select">
             @foreach($formOptions['embargo_type_options'] as $value => $label)
-              <option value="{{ $value }}">{{ __($label) }}</option>
+              <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
           </select>
         </div>
@@ -150,7 +147,7 @@
           <select name="embargo_reason" id="embargo_reason" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
             @foreach($formOptions['embargo_reason_options'] as $value => $label)
-              <option value="{{ $value }}">{{ __($label) }}</option>
+              <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
           </select>
         </div>
@@ -180,3 +177,11 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 @endsection
+
+@push('css')
+<link href="/vendor/tom-select/2.2.2/tom-select.bootstrap5.min.css" rel="stylesheet">
+@endpush
+@push('js')
+<script src="/vendor/tom-select/2.2.2/tom-select.complete.min.js"></script>
+<script>['#object_select'].forEach(function (id) { new TomSelect(id, {maxOptions: 200, plugins: document.querySelector(id).multiple ? ['remove_button'] : []}); });</script>
+@endpush

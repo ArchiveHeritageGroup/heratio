@@ -1,6 +1,6 @@
 @extends('ahg-theme-b5::layout')
 
-@section('title', 'Expiring Embargoes')
+@section('title', __('Expiring Embargoes'))
 
 @section('content')
 <div class="container-fluid mt-3">
@@ -11,7 +11,7 @@
   <form method="GET" class="mb-3">
     <div class="row">
       <div class="col-md-3">
-        <select name="days" class="form-select" data-csp-auto-submit>
+        <select name="days" class="form-select" aria-label="{{ __('Period') }}" data-csp-auto-submit>
           <option value="7" {{ ($days ?? 30) == 7 ? 'selected' : '' }}>{{ __('Next 7 days') }}</option>
           <option value="30" {{ ($days ?? 30) == 30 ? 'selected' : '' }}>{{ __('Next 30 days') }}</option>
           <option value="60" {{ ($days ?? 30) == 60 ? 'selected' : '' }}>{{ __('Next 60 days') }}</option>
@@ -31,13 +31,9 @@
           @forelse($embargoes ?? [] as $emb)
           <tr class="{{ ($emb->days_remaining ?? 99) <= 7 ? 'table-danger' : (($emb->days_remaining ?? 99) <= 14 ? 'table-warning' : '') }}">
             <td>
-              @if(!empty($emb->slug))
-                <a href="/{{ $emb->slug }}">{{ e($emb->title ?? 'Untitled') }}</a>
-              @else
-                {{ e($emb->title ?? 'Object #' . ($emb->object_id ?? '')) }}
-              @endif
+              @if(!empty($emb->slug))<a href="{{ url('/'.$emb->slug) }}">{{ $emb->object_title ?: 'ID: '.$emb->object_id }}</a>@else{{ $emb->object_title ?: 'ID: '.$emb->object_id }}@endif
             </td>
-            <td><span class="badge bg-{{ $emb->embargo_type === 'full' ? 'danger' : 'warning' }}">{{ ucfirst(str_replace('_', ' ', $emb->embargo_type ?? '')) }}</span></td>
+            <td><span class="badge bg-{{ $emb->embargo_type === 'full' ? 'danger' : 'warning' }}">{{ $formOptions['embargo_type_options'][$emb->embargo_type] ?? ucfirst(str_replace('_', ' ', (string) $emb->embargo_type)) }}</span></td>
             <td>{{ $emb->end_date ?? '' }}</td>
             <td><strong>{{ $emb->days_remaining ?? '' }}</strong></td>
             <td>
@@ -48,16 +44,16 @@
               @endif
             </td>
             <td>
-              <a href="{{ route('ext-rights-admin.embargo-edit', ['id' => $emb->id]) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></a>
+              <a href="{{ route('ext-rights-admin.embargo-edit', ['id' => $emb->id]) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}"><i class="fas fa-edit"></i></a>
               <form method="POST" action="{{ route('ext-rights-admin.embargo-lift', ['id' => $emb->id]) }}" class="d-inline"
-                    onsubmit="return confirm('Lift this embargo?')">
+                    onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Lift this embargo?')) }})">
                 @csrf
                 <button class="btn btn-sm btn-outline-success"><i class="fas fa-unlock"></i> {{ __('Lift') }}</button>
               </form>
               <form method="POST" action="{{ route('ext-rights-admin.embargo-extend', ['id' => $emb->id]) }}" class="d-inline">
                 @csrf
-                <input type="hidden" name="extend_days" value="30">
-                <button class="btn btn-sm btn-outline-warning"><i class="fas fa-calendar-plus"></i> +30d</button>
+                <input type="hidden" name="new_end_date" value="{{ \Carbon\Carbon::parse($emb->end_date)->addDays(30)->toDateString() }}">
+                <button class="btn btn-sm btn-outline-warning"><i class="fas fa-calendar-plus"></i> {{ __('Extend by 30 days') }}</button>
               </form>
             </td>
           </tr>

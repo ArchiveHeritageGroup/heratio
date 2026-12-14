@@ -92,7 +92,7 @@
 
         {{-- Action Buttons --}}
         <div class="mb-3">
-            <a class="btn btn-outline-secondary" href="/{{ e($slug) }}">
+            <a class="btn btn-outline-secondary" href="/{{ $slug }}">
                 <i class="fas fa-arrow-left me-1"></i>{{ __('Back to record') }}
             </a>
             <button type="button" class="btn btn-primary" onclick="window.print()">
@@ -204,7 +204,7 @@ async function downloadLabel() {
     }
     c.toBlob(function (blob) {
         var link = document.createElement('a');
-        link.download = 'label-{{ e($slug) }}.png';
+        link.download = @json('label-'.$slug.'.png');
         link.href = URL.createObjectURL(blob);
         link.click();
         setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);

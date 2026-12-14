@@ -36,12 +36,12 @@
     <tbody>
       @forelse($items as $i)
       <tr>
-        <td><a href="{{ Route::has('library.show') ? route('library.show', $i->slug ?? $i->id ?? '') : '#' }}">{{ e($i->title ?? '') }}</a></td>
-        <td>{{ e($i->author ?? '') }}</td>
+        <td><a href="{{ Route::has('library.show') ? route('library.show', $i->slug ?? $i->id ?? '') : '#' }}">{{ $i->title ?? '' }}</a></td>
+        <td>{{ $i->author ?? '' }}</td>
         <td><span class="badge bg-secondary">{{ ucfirst($i->material_type ?? '') }}</span></td>
-        <td><code>{{ e($i->call_number ?? '') }}</code></td>
-        <td>{{ e($i->isbn ?? '') }}</td>
-        <td>{{ e($i->publisher ?? '') }}</td>
+        <td><code>{{ $i->call_number ?? '' }}</code></td>
+        <td>{{ $i->isbn ?? '' }}</td>
+        <td>{{ $i->publisher ?? '' }}</td>
         <td><span class="badge bg-{{ ($i->status ?? '') === 'available' ? 'success' : (($i->status ?? '') === 'on_loan' ? 'warning' : 'secondary') }}">{{ ucfirst(str_replace('_', ' ', $i->status ?? '')) }}</span></td>
       </tr>
       @empty

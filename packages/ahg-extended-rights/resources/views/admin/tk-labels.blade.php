@@ -1,6 +1,6 @@
 @extends('theme::layouts.2col')
 
-@section('title', 'Traditional Knowledge Labels')
+@section('title', __('Traditional Knowledge Labels'))
 @section('body-class', 'admin rights-admin tk-labels')
 
 @section('sidebar')
@@ -72,8 +72,8 @@
           <tr>
             <th>{{ __('Label') }}</th>
             <th>{{ __('Object') }}</th>
-            <th>{{ __('Community') }}</th>
-            <th>{{ __('Verified') }}</th>
+            <th>{{ __('Community and notes') }}</th>
+            <th>{{ __('Applied by') }}</th>
             <th>{{ __('Assigned') }}</th>
             <th></th>
           </tr>
@@ -89,29 +89,20 @@
             </td>
             <td>
               {{-- getTkLabelAssignments() returns object_slug and name (heratio#1587) --}}
-              <a href="{{ ($assign->object_slug ?? null) ? url($assign->object_slug) : '#' }}">
-                {{ $assign->object_title ?: 'ID: ' . $assign->object_id }}
-              </a>
+              @if($assign->object_slug)<a href="{{ url($assign->object_slug) }}">{{ $assign->object_title ?: 'ID: ' . $assign->object_id }}</a>@else{{ $assign->object_title ?: 'ID: ' . $assign->object_id }}@endif
             </td>
             <td>{{ $assign->community_name ?: '-' }}</td>
             <td>
-              @if($assign->verified ?? false)
-                <i class="fas fa-check-circle text-success"></i>
-                @if($assign->verified_by ?? null)
-                  <small class="text-muted">{{ $assign->verified_by }}</small>
-                @endif
-              @else
-                <i class="fas fa-clock text-warning"></i> {{ __('Pending') }}
-              @endif
+              {{ $assign->applied_by ? ucfirst($assign->applied_by) : '-' }}
             </td>
             <td>{{ $assign->created_at ? \Carbon\Carbon::parse($assign->created_at)->format('d M Y') : '-' }}</td>
             <td>
               <form method="POST" action="{{ route('ext-rights-admin.remove-tk-label') }}" class="d-inline"
-                    onsubmit="return confirm('Remove this TK Label assignment?');">
+                    onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Remove this TK Label assignment?')) }})">
                 @csrf
                 <input type="hidden" name="object_id" value="{{ $assign->object_id }}">
                 <input type="hidden" name="label_id" value="{{ $assign->tk_label_id }}">
-                <button type="submit" class="btn btn-sm btn-outline-danger">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
                   <i class="fas fa-times"></i>
                 </button>
               </form>
@@ -126,10 +117,9 @@
       </table>
     </div>
   </div>
-@endsection
+  <div class="mt-3">{{ $assignments->links() }}</div>
 
 {{-- Assign Modal --}}
-@push('modals')
 <div class="modal fade" id="assignModal" tabindex="-1">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
@@ -142,12 +132,12 @@
         <div class="modal-body">
           <div class="row">
             <div class="col-md-6 mb-3">
-              <label class="form-label">{{ __('Object ID') }} <span class="text-danger">*</span></label>
-              <input type="number" name="object_id" class="form-control" required>
+              <label class="form-label" for="er_object_id">{{ __('Object ID') }} <span class="text-danger">*</span></label>
+              <input type="number" name="object_id" id="er_object_id" class="form-control" required value="{{ old('object_id') }}">
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label">{{ __('TK Label') }} <span class="text-danger">*</span></label>
-              <select name="tk_label_id" class="form-select" required>
+              <label class="form-label" for="er_tk_label_id">{{ __('TK Label') }} <span class="text-danger">*</span></label>
+              <select name="tk_label_id" id="er_tk_label_id" class="form-select" required>
                 <option value="">{{ __('- Select Label -') }}</option>
                 @foreach($tkLabels as $label)
                 <option value="{{ $label->id }}">{{ $label->code ?? '' }} - {{ $label->name ?? '' }}</option>
@@ -156,16 +146,16 @@
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Community Name') }}</label>
-            <input type="text" name="community_name" class="form-control">
+            <label class="form-label" for="er_community_name">{{ __('Community Name') }}</label>
+            <input type="text" name="community_name" id="er_community_name" class="form-control">
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Community Contact') }}</label>
-            <textarea name="community_contact" class="form-control" rows="2" placeholder="{{ __('Contact information for the community') }}"></textarea>
+            <label class="form-label" for="er_community_contact">{{ __('Community Contact') }}</label>
+            <textarea name="community_contact" id="er_community_contact" class="form-control" rows="2" placeholder="{{ __('Contact information for the community') }}"></textarea>
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Custom Text') }}</label>
-            <textarea name="custom_text" class="form-control" rows="2" placeholder="{{ __('Optional custom description from the community') }}"></textarea>
+            <label class="form-label" for="er_custom_text">{{ __('Custom Text') }}</label>
+            <textarea name="custom_text" id="er_custom_text" class="form-control" rows="2" placeholder="{{ __('Optional custom description from the community') }}"></textarea>
           </div>
         </div>
         <div class="modal-footer">
@@ -176,4 +166,4 @@
     </div>
   </div>
 </div>
-@endpush
+@endsection

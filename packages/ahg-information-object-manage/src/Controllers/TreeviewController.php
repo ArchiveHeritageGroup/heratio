@@ -42,7 +42,8 @@ class TreeviewController extends Controller
      */
     public function preview(int $id): JsonResponse
     {
-        if (! auth()->check() && ! app(\AhgCore\Services\DisclosureGate::class)->allows($id)) {
+        // Signed in is not enough: drafts and withheld records are for staff.
+        if (! \AhgCore\Services\MediaProtection::isStaff() && ! app(\AhgCore\Services\DisclosureGate::class)->allows($id)) {
             return response()->json(['error' => 'Not found'], 404);
         }
 

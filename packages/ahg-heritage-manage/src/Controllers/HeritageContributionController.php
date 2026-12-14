@@ -30,6 +30,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use AhgCore\Support\I18nFallback;
+use AhgHeritageManage\Services\HeritageAccessAdminService;
+use AhgHeritageManage\Services\HeritageContributionService;
 
 /**
  * heritage contributions and access requests: contribute, my contributions and access requests, request access, contributor login, registration, verification and profiles, review queue
@@ -38,327 +40,208 @@ use AhgCore\Support\I18nFallback;
  */
 class HeritageContributionController extends HeritageControllerBase
 {
-    public function contribute() { return view('ahg-heritage-manage::contribute', ['items' => collect()]); }
+    public function __construct(private HeritageContributionService $contributions)
+    {
+    }
+
+    /** No record chosen: contributions are made from a record, so send the user to find one. */
+    public function contribute()
+    {
+        return redirect()->route('heritage.search')->with('info', __('Find a record, then choose Contribute on it.'));
+    }
 
     /**
-     * Contribute to a specific item by slug.
+     * Contribute to a record (GET shows the form, POST saves). The form posts
+     * here; it had no action and no script, so nothing was ever submitted.
      */
     public function contributeToItem(Request $request, string $slug)
     {
-        $culture = 'en';
+        $item = $this->itemBySlug($slug);
+        abort_unless($item, 404);
 
-        $item = DB::table('information_object as io')
-            ->join('slug as s', 'io.id', '=', 's.object_id')
-            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-            ->leftJoin('digital_object as do', function ($join) {
-                $join->on('io.id', '=', 'do.object_id')
-                    ->where('do.usage_id', '=', 140);
-            })
-            ->where('s.slug', $slug)
-            ->select(
-                'io.id',
-                's.slug',
-                I18nFallback::col('ioi', 'title', 'title'),
-                I18nFallback::col('ioi', 'scope_and_content', 'scope_and_content'),
-                'do.path as thumbnail_path',
-                'do.name as thumbnail_name',
-                'do.mime_type'
-            )
-            ->first();
-
-        if (!$item) {
-            abort(404);
-        }
-
-        $thumbnail = null;
-        if ($item->thumbnail_path && $item->thumbnail_name) {
-            $path = rtrim($item->thumbnail_path, '/');
-            $basename = pathinfo($item->thumbnail_name, PATHINFO_FILENAME);
-            $thumbnail = $path . '/' . $basename . '_142.jpg';
-        }
-
-        // Handle POST submission
         if ($request->isMethod('post')) {
-            $request->validate([
-                'type_code' => 'required|string',
-                'content' => 'required|string',
+            $v = $request->validate([
+                'type_code' => 'required|string|exists:heritage_contribution_type,code',
+                'content' => 'required|array',
+                'content.*' => 'nullable',
             ]);
-
             try {
-                if (Schema::hasTable('heritage_contribution')) {
-                    DB::table('heritage_contribution')->insert([
-                        'object_id' => $item->id,
-                        'contributor_id' => auth()->id(),
-                        'type_code' => $request->input('type_code'),
-                        'content' => $request->input('content'),
-                        'status' => 'pending',
-                        'created_at' => now(),
-                    ]);
-                }
-
-                return redirect()->route('heritage.my-contributions')
-                    ->with('success', __('Contribution submitted successfully'));
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('heritage contribution failed', ['error' => $e->getMessage()]);
-
-                return back()->with('error', __('Failed to submit contribution. Please try again.'));
+                $this->contributions->submit((int) auth()->id(), (int) $item->id, $v['type_code'], (array) $v['content']);
+            } catch (\InvalidArgumentException $e) {
+                return back()->withInput()->with('error', __('Choose a contribution type and fill in the contribution.'));
             }
+
+            return redirect()->route('heritage.my-contributions')->with('success', __('Contribution submitted successfully'));
         }
+
+        $contributor = $this->contributions->contributorForUser((int) auth()->id());
+        $approved = DB::table('heritage_contribution')->where('information_object_id', $item->id)->where('status', 'approved')
+            ->orderByDesc('id')->limit(5)->pluck('id')->map(fn ($id) => $this->contributions->find((int) $id))->filter()->values()->all();
 
         return view('ahg-heritage-manage::contribute', [
             'item' => $item,
             'slug' => $slug,
-            'thumbnail' => $thumbnail,
+            'thumbnail' => $item->thumbnail,
+            'contributorId' => $contributor->id ?? null,
+            'contributorName' => $contributor->display_name ?? null,
+            'opportunities' => $this->contributions->opportunities((int) $item->id),
+            'existingContributions' => $approved,
+            'selectedType' => $request->query('type', 'transcription'),
             'relationshipOptions' => \AhgCore\Support\DropdownOptions::resolve('heritage_contribution_relationship', []),
             'confidenceOptions' => \AhgCore\Support\DropdownOptions::resolve('heritage_contribution_confidence', []),
             'contextTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('heritage_contribution_context_type', []),
         ]);
     }
 
-    public function myContributions() { return view('ahg-heritage-manage::my-contributions', ['items' => collect()]); }
-
-    /**
-     * The signed-in user's heritage access requests - #1478.
-     *
-     * This was a one-line stub returning ['items' => collect()], so the page
-     * showed nothing however many requests the user had made. The view also
-     * loops $requests, not $items, so even a populated 'items' would not have
-     * rendered - two faults, either one enough to keep the page empty.
-     *
-     * purpose_name comes from heritage_access_purpose where a purpose was
-     * chosen, falling back to the free-text purpose the requester typed. The
-     * purpose table carries no name column of its own on this schema, so the
-     * free text is the honest label rather than an invented one.
-     */
-    public function myAccessRequests()
+    private function itemBySlug(string $slug): ?object
     {
-        $requests = collect();
-
-        if (Auth::check() && Schema::hasTable('heritage_access_request')) {
-            $culture = app()->getLocale();
-
-            $requests = DB::table('heritage_access_request as r')
-                ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'r.object_id', $culture))
-                ->leftJoin('slug as s', 's.object_id', '=', 'r.object_id')
-                ->where('r.user_id', Auth::id())
-                ->orderByDesc('r.created_at')
-                ->select('r.*', I18nFallback::col('ioi', 'title', 'object_title'), 's.slug',
-                    DB::raw('r.purpose_text as purpose_name'))
-                ->get();
+        $item = DB::table('information_object as io')
+            ->join('slug as s', 'io.id', '=', 's.object_id')
+            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', app()->getLocale()))
+            ->leftJoin('digital_object as do', function ($join) {
+                $join->on('io.id', '=', 'do.object_id')->whereNull('do.parent_id');
+            })
+            ->where('s.slug', $slug)->where('io.id', '>', 1)
+            ->tap(fn ($q) => \AhgCore\Services\AclService::addFilterDraftsCriteria($q, 'io.id'))
+            ->select('io.id', 's.slug', I18nFallback::col('ioi', 'title', 'title'), I18nFallback::col('ioi', 'scope_and_content', 'scope_and_content'),
+                'do.path as thumbnail_path', 'do.name as thumbnail_name')
+            ->first();
+        if ($item) {
+            $item->thumbnail = ($item->thumbnail_path && $item->thumbnail_name)
+                ? rtrim($item->thumbnail_path, '/').'/'.pathinfo($item->thumbnail_name, PATHINFO_FILENAME).'_142.jpg' : null;
         }
 
-        return view('ahg-heritage-manage::my-access-requests', compact('requests'));
+        return $item;
     }
 
-    public function requestAccess(int $id = null) { return view('ahg-heritage-manage::request-access', ['items' => collect()]); }
+    /** The signed-in user's contributions, filterable by status. */
+    public function myContributions(Request $request)
+    {
+        [$contributionData, $profile] = $this->contributions->mine((int) auth()->id(), $request->query('status'));
+
+        return view('ahg-heritage-manage::my-contributions', compact('contributionData', 'profile'));
+    }
+
+    /**
+     * The signed-in user's heritage access requests, filterable by status.
+     * The view reads $requestData['requests'] (its own @php block rebinds
+     * $requests from it), so a bare $requests always rendered "none found".
+     */
+    public function myAccessRequests(Request $request)
+    {
+        $q = DB::table('heritage_access_request as r')
+            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'r.object_id', app()->getLocale()))
+            ->leftJoin('slug as s', 's.object_id', '=', 'r.object_id')
+            ->leftJoin('heritage_purpose as p', 'p.id', '=', 'r.purpose_id')
+            ->where('r.user_id', Auth::id());
+        if (in_array($request->query('status'), ['pending', 'approved', 'denied', 'expired'], true)) {
+            $q->where('r.status', $request->query('status'));
+        }
+        $requests = $q->orderByDesc('r.created_at')
+            ->select('r.*', I18nFallback::col('ioi', 'title', 'object_title'), 's.slug', DB::raw('COALESCE(p.name, r.purpose_text) as purpose_name'))
+            ->get()->all();
+
+        return view('ahg-heritage-manage::my-access-requests', ['requestData' => ['requests' => $requests, 'total' => count($requests)]]);
+    }
+
+    /** Request access by record id: the form lives on the slug route, which also saves it. */
+    public function requestAccess(?int $id = null)
+    {
+        $slug = $id ? DB::table('slug')->where('object_id', $id)->value('slug') : null;
+        abort_unless($slug, 404);
+
+        return redirect()->route('heritage.access-request', $slug);
+    }
 
     /**
      * Request access to an item by slug (GET shows form, POST submits).
+     * Purposes come from heritage_purpose; the old code read
+     * heritage_access_purpose, which has no name column, so the required
+     * Purpose list was always empty and no request could be sent.
      */
     public function requestAccessBySlug(Request $request, string $slug)
     {
-        $culture = 'en';
-
         $object = DB::table('information_object as io')
             ->join('slug as s', 'io.id', '=', 's.object_id')
-            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-            ->where('s.slug', $slug)
-            ->select('io.*', I18nFallback::col('ioi', 'title', 'title'), 's.slug')
+            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', app()->getLocale()))
+            ->where('s.slug', $slug)->where('io.id', '>', 1)
+            ->tap(fn ($q) => \AhgCore\Services\AclService::addFilterDraftsCriteria($q, 'io.id'))
+            ->select('io.id', I18nFallback::col('ioi', 'title', 'title'), 's.slug')
             ->first();
+        abort_unless($object, 404);
+        $access = app(HeritageAccessAdminService::class);
 
-        if (!$object) {
-            abort(404);
-        }
-
-        $purposes = [];
-        try {
-            if (Schema::hasTable('heritage_access_purpose')) {
-                $purposes = DB::table('heritage_access_purpose')
-                    ->where('is_active', 1)
-                    ->orderBy('display_order')
-                    ->get()
-                    ->toArray();
+        if ($request->isMethod('post')) {
+            if (! auth()->check()) {
+                return redirect()->route('login');
             }
-        } catch (\Exception $e) {
-            $purposes = [];
-        }
-
-        if ($request->isMethod('post') && auth()->check()) {
-            $request->validate([
-                'purpose_id' => 'required|integer',
-                'justification' => 'required|string',
+            $v = $request->validate([
+                'purpose_id' => 'required|integer|exists:heritage_purpose,id',
+                'justification' => 'required|string|max:5000',
+                'research_description' => 'nullable|string|max:5000',
+                'institution_affiliation' => 'nullable|string|max:255',
             ]);
+            $access->createRequest((int) auth()->id(), (int) $object->id, $v);
 
-            try {
-                if (Schema::hasTable('heritage_access_request')) {
-                    DB::table('heritage_access_request')->insert([
-                        'user_id' => auth()->id(),
-                        'object_id' => $object->id,
-                        'purpose_id' => $request->input('purpose_id'),
-                        'justification' => $request->input('justification'),
-                        'research_description' => $request->input('research_description'),
-                        'institution_affiliation' => $request->input('institution_affiliation'),
-                        'status' => 'pending',
-                        'created_at' => now(),
-                    ]);
-                }
-
-                return redirect()->route('heritage.my-access-requests')
-                    ->with('success', __('Access request submitted successfully'));
-            } catch (\Exception $e) {
-                return back()->with('error', __('Failed to submit request'));
-            }
+            return redirect()->route('heritage.my-access-requests')->with('success', __('Access request submitted successfully'));
         }
 
-        return view('ahg-heritage-manage::request-access', [
-            'resource' => $object,
-            'purposes' => $purposes,
-        ]);
+        return view('ahg-heritage-manage::request-access', ['resource' => $object, 'purposes' => $access->purposes()]);
     }
 
     public function contributorLogin() { return redirect()->route('login'); }
 
     /**
-     * Contributor registration (GET shows form, POST submits).
+     * Contributions are made with a normal site account, so this is the site's
+     * own sign-up. (The old form stored a password nobody could sign in with and
+     * promised a verification e-mail that was never sent.)
      */
-    public function contributorRegister(Request $request)
+    public function contributorRegister()
     {
-        if ($request->isMethod('post')) {
-            $request->validate([
-                'email' => 'required|email',
-                'display_name' => 'required|string|max:255',
-                'password' => 'required|string|min:8',
-                'confirm_password' => 'required|same:password',
-                'agree_terms' => 'accepted',
-            ]);
-
-            try {
-                if (Schema::hasTable('heritage_contributor')) {
-                    $token = bin2hex(random_bytes(32));
-
-                    DB::table('heritage_contributor')->insert([
-                        'email' => $request->input('email'),
-                        'display_name' => $request->input('display_name'),
-                        'password_hash' => bcrypt($request->input('password')),
-                        'verify_token' => $token,
-                        'is_active' => 0,
-                        'is_verified' => 0,
-                        'points' => 0,
-                        'created_at' => now(),
-                    ]);
-
-                    return view('ahg-heritage-manage::contributor-register', [
-                        'success' => true,
-                        'items' => collect(),
-                    ]);
-                }
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('heritage contributor registration failed', ['error' => $e->getMessage()]);
-
-                return back()->with('error', __('Registration failed. Please try again.'));
-            }
-        }
-
-        return view('ahg-heritage-manage::contributor-register', [
-            'items' => collect(),
-            'success' => false,
-        ]);
+        return \App\Auth\SecuritySettings::registrationEnabled()
+            ? redirect()->route('register')
+            : redirect()->route('login')->with('warning', __('New accounts are created by the administrators of this site. Please sign in, or ask them for an account.'));
     }
 
-    /**
-     * Contributor logout - clear session and redirect to landing.
-     */
-    public function contributorLogout()
-    {
-        session()->forget(['contributor_id', 'contributor_token', 'contributor_name']);
-
-        return redirect()->route('heritage.landing')
-            ->with('success', __('You have been logged out'));
-    }
-
-    /**
-     * Verify contributor email with token.
-     */
-    public function contributorVerifyToken(string $token)
-    {
-        $success = false;
-        $error = null;
-
-        try {
-            if (Schema::hasTable('heritage_contributor')) {
-                $contributor = DB::table('heritage_contributor')
-                    ->where('verify_token', $token)
-                    ->where('is_verified', 0)
-                    ->first();
-
-                if ($contributor) {
-                    DB::table('heritage_contributor')
-                        ->where('id', $contributor->id)
-                        ->update([
-                            'is_verified' => 1,
-                            'is_active' => 1,
-                            'verify_token' => null,
-                            'verified_at' => now(),
-                        ]);
-                    $success = true;
-                } else {
-                    $error = 'Invalid or expired verification token';
-                }
-            }
-        } catch (\Exception $e) {
-            $error = 'Verification failed';
-        }
-
-        return view('ahg-heritage-manage::contributor-verify', [
-            'success' => $success,
-            'error' => $error,
-            'items' => collect(),
-        ]);
-    }
-
-    public function contributorVerify() { return view('ahg-heritage-manage::contributor-verify', ['items' => collect()]); }
-
-    /**
-     * Contributor profile by ID.
-     */
+    /** A contributor's public profile. */
     public function contributorProfileById(int $id)
     {
-        $contributor = null;
-        $contributions = collect();
+        $profile = $this->contributions->profile($id);
+        abort_unless($profile, 404);
 
-        try {
-            if (Schema::hasTable('heritage_contributor')) {
-                $contributor = DB::table('heritage_contributor')
-                    ->where('id', $id)
-                    ->where('is_active', 1)
-                    ->first();
-            }
-
-            if ($contributor && Schema::hasTable('heritage_contribution')) {
-                $contributions = DB::table('heritage_contribution')
-                    ->where('contributor_id', $id)
-                    ->where('status', 'approved')
-                    ->orderByDesc('created_at')
-                    ->limit(20)
-                    ->get();
-            }
-        } catch (\Exception $e) {
-            // Fallback
-        }
-
-        if (!$contributor) {
-            abort(404);
-        }
-
-        return view('ahg-heritage-manage::contributor-profile', [
-            'contributor' => $contributor,
-            'contributions' => $contributions,
-        ]);
+        return view('ahg-heritage-manage::contributor-profile', compact('profile'));
     }
 
-    public function contributorProfile() { return view('ahg-heritage-manage::contributor-profile', ['items' => collect()]); }
+    /** The signed-in user's own contributor profile. */
+    public function contributorProfile()
+    {
+        $contributor = $this->contributions->contributorForUser((int) auth()->id());
+        $profile = $contributor ? $this->contributions->profile((int) $contributor->id, false) : null;
+        abort_unless($profile, 404);
 
-    public function reviewQueue() { return view('ahg-heritage-manage::review-queue', ['items' => collect()]); }
+        return view('ahg-heritage-manage::contributor-profile', compact('profile'));
+    }
 
-    public function reviewContribution(int $id) { return view('ahg-heritage-manage::review-contribution', ['items' => collect()]); }
+    public function reviewQueue(Request $request)
+    {
+        return view('ahg-heritage-manage::review-queue', ['queueData' => $this->contributions->reviewQueue($request->query('type'))]);
+    }
+
+    public function reviewContribution(int $id)
+    {
+        $contribution = $this->contributions->find($id);
+        abort_unless($contribution, 404);
+
+        return view('ahg-heritage-manage::review-contribution', compact('contribution'));
+    }
+
+    /** Approve or reject a pending contribution. */
+    public function decideContribution(Request $request, int $id)
+    {
+        $v = $request->validate(['decision' => 'required|in:approve,reject', 'notes' => 'nullable|string|max:5000']);
+        $ok = $this->contributions->decide($id, $v['decision'], $v['notes'] ?? null, (int) auth()->id());
+
+        return redirect()->route('heritage.review-queue')->with($ok ? 'success' : 'error',
+            $ok ? ($v['decision'] === 'approve' ? __('Contribution approved') : __('Contribution rejected')) : __('That contribution is no longer pending.'));
+    }
 }

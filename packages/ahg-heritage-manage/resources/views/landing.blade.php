@@ -41,10 +41,21 @@
         <div class="heritage-hero-backgrounds">
             @if(!empty($heroImages))
                 @foreach($heroImages as $index => $image)
-                <div class="heritage-hero-bg {{ $index === 0 ? 'active' : '' }} {{ ($image['ken_burns'] ?? 1) ? 'kenburns' : '' }}"
+                @php
+                    $effect = $config->hero_effect ?? 'kenburns';
+                    $color = preg_match('/^#[0-9a-f]{6}$/i', (string) ($image['overlay_color'] ?? '')) ? $image['overlay_color'] : '#000000';
+                    $opacity = max(0, min(1, (float) ($image['overlay_opacity'] ?? 0.5)));
+                @endphp
+                <div class="heritage-hero-bg {{ $index === 0 ? 'active' : '' }} {{ $effect === 'kenburns' && ($image['ken_burns'] ?? 1) ? 'kenburns' : '' }} {{ $effect === 'none' ? 'no-effect' : '' }}"
                      data-index="{{ $index }}"
-                     data-duration="{{ $image['display_duration'] ?? 8 }}"
+                     data-duration="{{ ($image['display_duration'] ?? null) ?: ($config->hero_rotation_seconds ?? 8) }}"
+                     @if(!empty($image['image_alt'])) role="img" aria-label="{{ $image['image_alt'] }}" @endif
                      style="background-image: url('{{ $image['image_path'] ?? '' }}');">
+                    @if(($image['overlay_type'] ?? 'gradient') === 'solid')
+                    <div class="heritage-hero-tint" style="background: {{ $color }}; opacity: {{ $opacity }};"></div>
+                    @elseif(($image['overlay_type'] ?? 'gradient') === 'gradient')
+                    <div class="heritage-hero-tint" style="background: linear-gradient(to bottom, {{ $color }}99 0%, {{ $color }} 100%); opacity: {{ $opacity }};"></div>
+                    @endif
                 </div>
                 @endforeach
             @else
@@ -52,8 +63,21 @@
             @endif
         </div>
 
-        <!-- Gradient Overlay -->
-        <div class="heritage-hero-overlay"></div>
+        @foreach($heroImages as $index => $image)
+        @php
+            $lines = array_filter([$image['subtitle'] ?? null, $image['description'] ?? null]);
+            $credit = implode(' - ', array_filter([$image['source_collection'] ?? null, $image['photographer_credit'] ?? null]));
+            $cta = ! empty($image['cta_text']) && preg_match('~^(/|#|https?://)~i', (string) ($image['cta_url'] ?? ''));
+        @endphp
+        @if(!empty($image['title']) || $lines || $credit || $cta)
+        <div class="heritage-hero-caption pos-{{ $image['text_position'] ?? 'left' }} {{ $index === 0 ? 'active' : '' }}" data-caption="{{ $index }}">
+            @if(!empty($image['title']))<div class="fw-bold">{{ $image['title'] }}</div>@endif
+            @foreach($lines as $line)<div class="small">{{ $line }}</div>@endforeach
+            @if($cta)<a href="{{ $image['cta_url'] }}" class="btn btn-sm mt-2 {{ ['secondary' => 'btn-secondary', 'light' => 'btn-light', 'outline' => 'btn-outline-light'][$image['cta_style'] ?? ''] ?? 'btn-primary' }}">{{ $image['cta_text'] }}</a>@endif
+            @if($credit)<div class="small opacity-75 mt-1">{{ $credit }}</div>@endif
+        </div>
+        @endif
+        @endforeach
 
         <!-- Content -->
         <div class="heritage-hero-content">
@@ -67,6 +91,7 @@
             <form action="{{ url('/heritage/search') }}" method="get" class="heritage-search-box">
                 <input type="text"
                        name="q"
+                       aria-label="{{ __('Search') }}"
                        placeholder="{{ $searchPlaceholder }}"
                        autocomplete="off"
                        id="heritage-search-input">
@@ -86,18 +111,28 @@
                 @endforeach
             </div>
             @endif
+            @if($stats)
+            <div class="heritage-hero-stats d-flex justify-content-center gap-4 mt-4 text-white" style="text-shadow:1px 1px 4px rgba(0,0,0,.7)">
+                @foreach(['total_items' => __('Records'), 'total_digital_objects' => __('Digital objects'), 'total_creators' => __('Creators')] as $key => $label)
+                <div><div class="fs-4 fw-bold">{{ number_format($stats[$key]) }}</div><div class="small">{{ $label }}</div></div>
+                @endforeach
+            </div>
+            @endif
         </div>
 
         <!-- Scroll Indicator -->
+        @if($config->show_filters ?? 1)
         <a href="#heritage-explore" class="heritage-scroll-indicator">
             <span>{{ __('Explore') }}</span>
             <i class="fas fa-chevron-down"></i>
         </a>
+        @endif
     </section>
 
     <!-- ================================================================
          Section 2: Explore By (Category Buttons)
          ================================================================ -->
+    @if($config->show_filters ?? 1)
     <section class="heritage-explore-by" id="heritage-explore">
         <div class="heritage-section-label">{{ __('Explore By') }}</div>
         <div class="heritage-explore-buttons">
@@ -166,6 +201,7 @@
             @endif
         </div>
     </section>
+    @endif
 
     <!-- ================================================================
          Section 3: Curated Collections (IIIF + Archival Collections)
@@ -180,7 +216,7 @@
         'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
     ];
     @endphp
-    @if(!empty($curatedCollections))
+    @if(!empty($curatedCollections) && ($config->show_curated_stories ?? 1))
     <section class="heritage-collections">
         <div class="heritage-section-header">
             <h2 class="heritage-section-title">{{ __('Curated Collections') }}</h2>
@@ -361,6 +397,7 @@
     <!-- ================================================================
          Section 7: Help Us Improve (Contributions CTA)
          ================================================================ -->
+    @if($config->show_community_activity ?? 1)
     <section class="heritage-contribute">
         <div class="heritage-contribute-inner">
             <h2 class="heritage-contribute-title">{{ __('Help Us Preserve History') }}</h2>
@@ -373,27 +410,27 @@
                     <div class="heritage-cta-icon"><i class="fas fa-file-alt"></i></div>
                     <h3 class="heritage-cta-title">{{ __('Transcribe') }}</h3>
                     <p class="heritage-cta-description">{{ __('Help make handwritten documents searchable by transcribing them.') }}</p>
-                    <a href="{{ url('/heritage/login') }}" class="heritage-cta-button">{{ __('Start Transcribing') }}</a>
+                    <a href="{{ route('heritage.contribute') }}" class="heritage-cta-button">{{ __('Start Transcribing') }}</a>
                 </div>
 
                 <div class="heritage-cta-card">
                     <div class="heritage-cta-icon"><i class="fas fa-id-badge"></i></div>
                     <h3 class="heritage-cta-title">{{ __('Identify') }}</h3>
                     <p class="heritage-cta-description">{{ __('Help identify people, places, and objects in historical photographs.') }}</p>
-                    <a href="{{ url('/heritage/login') }}" class="heritage-cta-button">{{ __('Help Identify') }}</a>
+                    <a href="{{ route('heritage.contribute') }}" class="heritage-cta-button">{{ __('Help Identify') }}</a>
                 </div>
 
                 <div class="heritage-cta-card">
                     <div class="heritage-cta-icon"><i class="fas fa-book"></i></div>
                     <h3 class="heritage-cta-title">{{ __('Add Context') }}</h3>
                     <p class="heritage-cta-description">{{ __('Share your knowledge about local history and personal memories.') }}</p>
-                    <a href="{{ url('/heritage/login') }}" class="heritage-cta-button">{{ __('Share Stories') }}</a>
+                    <a href="{{ route('heritage.contribute') }}" class="heritage-cta-button">{{ __('Share Stories') }}</a>
                 </div>
             </div>
 
             <!-- Leaderboard -->
             <div class="heritage-leaderboard">
-                <h4 class="heritage-leaderboard-title">{{ __('Top Contributors This Month') }}</h4>
+                <h4 class="heritage-leaderboard-title">{{ __('Top Contributors') }}</h4>
                 <div class="heritage-leaderboard-row">
                     @if($topContributors->count() > 0)
                         @foreach($topContributors as $contributor)
@@ -415,6 +452,7 @@
             </div>
         </div>
     </section>
+    @endif
 
     <!-- ================================================================
          Section 8: Footer
@@ -464,7 +502,6 @@ document.querySelectorAll('.heritage-carousel-arrow').forEach(function(btn) {
     if (backgrounds.length <= 1) return;
 
     let currentIndex = 0;
-    const defaultDuration = 8000;
 
     function rotateHero() {
         const current = backgrounds[currentIndex];
@@ -474,6 +511,9 @@ document.querySelectorAll('.heritage-carousel-arrow').forEach(function(btn) {
             current.classList.remove('active');
             currentIndex = (currentIndex + 1) % backgrounds.length;
             backgrounds[currentIndex].classList.add('active');
+            document.querySelectorAll('.heritage-hero-caption').forEach(function(c) {
+                c.classList.toggle('active', c.dataset.caption === String(currentIndex));
+            });
             rotateHero();
         }, duration);
     }
@@ -505,13 +545,14 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         if (cards.length === 0) return;
 
         const autorotateDelay = parseInt(carousel.dataset.autorotate) || 5000;
-        const cardWidth = 320;
+        // the real step between cards: it is narrower on a phone
+        const cardWidth = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 320;
         let currentPosition = 0;
         let autorotateInterval = null;
         let isPaused = false;
 
         const trackWidth = track.offsetWidth;
-        const visibleCards = Math.floor(trackWidth / cardWidth);
+        const visibleCards = Math.max(1, Math.floor((trackWidth + 24) / cardWidth)); // 24: no gap after the last card
         const totalPositions = Math.max(1, cards.length - visibleCards + 1);
 
         if (indicatorsContainer && totalPositions > 1) {

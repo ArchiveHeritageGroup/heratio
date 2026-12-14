@@ -10,11 +10,11 @@
   </ol></nav>
 
   <h1><i class="fas fa-unlock"></i> {{ __('Declassification') }}</h1>
-  <p>{{ __('Object:') }} <strong>{{ e($object->title ?? 'ID: ' . $object->id) }}</strong></p>
+  <p>{{ __('Object:') }} <strong>{{ $object->title ?? 'ID: ' . $object->id }}</strong></p>
 
   @if($currentClassification)
     <div class="alert alert-info">
-      {{ __('Current classification:') }} <span class="badge" style="background-color: {{ $currentClassification->color ?? '#666' }}">{{ e($currentClassification->name ?? '') }}</span>
+      {{ __('Current classification:') }} <span class="badge" style="background-color: {{ $currentClassification->color ?? '#666' }}">{{ $currentClassification->name ?? '' }}</span>
     </div>
   @else
     <div class="alert alert-warning">{{ __('This object has no classification.') }}</div>

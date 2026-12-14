@@ -40,7 +40,7 @@
       <div class="card text-white bg-primary">
         <div class="card-body">
           <h5 class="card-title">{{ __('Objects with Rights') }}</h5>
-          <h2>{{ number_format($stats['total_rights_records'] ?? 0) }}</h2>
+          <h2>{{ number_format($stats['objects_with_rights'] ?? 0) }}</h2>
         </div>
       </div>
     </div>
@@ -63,7 +63,7 @@
     <div class="col-md-3">
       <div class="card text-white bg-info">
         <div class="card-body">
-          <h5 class="card-title">{{ __('Inherited Rights') }}</h5>
+          <h5 class="card-title">{{ __('TK Labels assigned') }}</h5>
           <h2>{{ number_format($stats['tk_label_assignments'] ?? 0) }}</h2>
         </div>
       </div>
@@ -124,6 +124,17 @@
     </div>
   </div>
 
+  @if ($reviewDue->isNotEmpty())
+  <div class="card mb-4">
+    <div class="card-header"><h5 class="mb-0"><i class="fas fa-clipboard-check me-2"></i>{{ __('Embargoes due for review') }}</h5></div>
+    <ul class="list-group list-group-flush">
+      @foreach ($reviewDue as $due)
+      <li class="list-group-item"><a href="{{ route('ext-rights-admin.embargo-edit', $due->id) }}">{{ $due->object_title ?: 'ID: '.$due->object_id }}</a> <small class="text-muted">{{ $due->review_date }}</small></li>
+      @endforeach
+    </ul>
+  </div>
+  @endif
+
   {{-- Quick Actions --}}
   <div class="card">
     <div class="card-header">
@@ -132,17 +143,17 @@
     <div class="card-body">
       <div class="row">
         <div class="col-md-3">
-          <a href="{{ url('/admin/rights/batch') }}" class="btn btn-outline-primary w-100 mb-2">
+          <a href="{{ route('ext-rights-admin.batch') }}" class="btn btn-outline-primary w-100 mb-2">
             <i class="fas fa-layer-group me-1"></i>{{ __('Batch Assign Rights') }}
           </a>
         </div>
         <div class="col-md-3">
-          <a href="{{ url('/admin/rights/browse') }}" class="btn btn-outline-warning w-100 mb-2">
+          <a href="{{ route('ext-rights-admin.embargoes') }}" class="btn btn-outline-warning w-100 mb-2">
             <i class="fas fa-lock me-1"></i>{{ __('Manage Embargoes') }}
           </a>
         </div>
         <div class="col-md-3">
-          <a href="{{ url('/admin/rights/export') }}" class="btn btn-outline-success w-100 mb-2">
+          <a href="{{ route('ext-rights-admin.export') }}" class="btn btn-outline-success w-100 mb-2">
             <i class="fas fa-download me-1"></i>{{ __('Export Rights') }}
           </a>
         </div>

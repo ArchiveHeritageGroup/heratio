@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Research Outputs') }}</li>
     </ol>
 </nav>
@@ -45,13 +45,13 @@
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By type') }}</div>
                 @foreach($summary['by_type'] as $t)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($t['label']) }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $t['label'] }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
                 @endforeach
             </div>
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By status') }}</div>
                 @foreach($summary['by_status'] as $s)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($s['label']) }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $s['label'] }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
                 @endforeach
             </div>
         </div>
@@ -84,21 +84,21 @@
             @endphp
             <tr>
                 <td>
-                    <a href="{{ route('research.outputs.show', [$project->id ?? 0, $o['id']]) }}">{{ e($o['title']) }}</a>
-                    @if($o['venue'] !== '')<div class="text-muted small">{{ e($o['venue']) }}</div>@endif
+                    <a href="{{ route('research.outputs.show', [$project->id ?? 0, $o['id']]) }}">{{ $o['title'] }}</a>
+                    @if($o['venue'] !== '')<div class="text-muted small">{{ $o['venue'] }}</div>@endif
                 </td>
-                <td><span class="text-muted small">{{ e($typeOptions[$o['output_type']] ?? ucfirst(str_replace('_',' ',$o['output_type']))) }}</span></td>
+                <td><span class="text-muted small">{{ $typeOptions[$o['output_type']] ?? ucfirst(str_replace('_',' ',$o['output_type'])) }}</span></td>
                 <td>
                     @if($url)
-                        <a href="{{ e($url) }}" target="_blank" rel="noopener noreferrer" class="small"><i class="fas fa-external-link-alt me-1"></i>{{ e($o['identifier'] !== '' ? $o['identifier'] : $url) }}</a>
+                        <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="small"><i class="fas fa-external-link-alt me-1"></i>{{ $o['identifier'] !== '' ? $o['identifier'] : $url }}</a>
                     @elseif($o['identifier'] !== '')
-                        <span class="text-muted small">{{ e($o['identifier']) }}</span>
+                        <span class="text-muted small">{{ $o['identifier'] }}</span>
                     @else
                         <span class="text-muted small">-</span>
                     @endif
                 </td>
-                <td class="text-muted small">{{ e($o['output_date'] !== '' ? $o['output_date'] : '-') }}</td>
-                <td><span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span></td>
+                <td class="text-muted small">{{ $o['output_date'] !== '' ? $o['output_date'] : '-' }}</td>
+                <td><span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span></td>
                 <td class="text-end">
                     <a href="{{ route('research.outputs.edit', [$project->id ?? 0, $o['id']]) }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-pen me-1"></i>{{ __('Edit') }}</a>
                     <a href="{{ route('research.outputs.show', [$project->id ?? 0, $o['id']]) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>

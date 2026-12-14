@@ -240,14 +240,14 @@ $objectSlug = $resource->slug ?? '';
 
                                 <div class="photo-info">
                                     @if($photo['caption'])
-                                        <p class="caption">{{ e($photo['caption']) }}</p>
+                                        <p class="caption">{{ $photo['caption'] }}</p>
                                     @endif
 
                                     <div class="photo-meta">
                                         <small class="text-muted">
                                             <i class="fas fa-calendar"></i> {{ date('d M Y', strtotime($photo['photo_date'] ?? $photo['created_at'])) }}
                                             @if($photo['photographer'])
-                                                | <i class="fas fa-user"></i> {{ e($photo['photographer']) }}
+                                                | <i class="fas fa-user"></i> {{ $photo['photographer'] }}
                                             @endif
                                         </small>
                                     </div>
@@ -291,7 +291,7 @@ $objectSlug = $resource->slug ?? '';
                     <div class="col-md-6 mb-4">
                         <div class="comparison-card">
                             @if($comparison['comparison_title'])
-                                <h6>{{ e($comparison['comparison_title']) }}</h6>
+                                <h6>{{ $comparison['comparison_title'] }}</h6>
                             @endif
 
                             <div class="comparison-slider" id="comparison-{{ $comparison['id'] }}">
@@ -307,7 +307,7 @@ $objectSlug = $resource->slug ?? '';
                             </div>
 
                             @if($comparison['comparison_notes'])
-                                <p class="mt-2 small text-muted">{{ e($comparison['comparison_notes']) }}</p>
+                                <p class="mt-2 small text-muted">{{ $comparison['comparison_notes'] }}</p>
                             @endif
                         </div>
                     </div>

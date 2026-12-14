@@ -75,9 +75,9 @@
           <tbody>
             @foreach($watermarkTypes as $type)
             <tr>
-              <td>{{ e($type->name ?? '') }}</td>
-              <td><code>{{ e($type->code ?? '') }}</code></td>
-              <td>{{ e($type->description ?? '') }}</td>
+              <td>{{ $type->name ?? '' }}</td>
+              <td><code>{{ $type->code ?? '' }}</code></td>
+              <td>{{ $type->description ?? '' }}</td>
               <td><span class="badge bg-{{ ($type->active ?? 0) ? 'success' : 'secondary' }}">{{ ($type->active ?? 0) ? 'Active' : 'Inactive' }}</span></td>
             </tr>
             @endforeach
@@ -97,9 +97,9 @@
           <tbody>
             @foreach($customWatermarks as $wm)
             <tr>
-              <td>{{ e($wm->name ?? '') }}</td>
-              <td>{{ e($wm->file_path ?? '') }}</td>
-              <td>{{ e($wm->position ?? 'center') }}</td>
+              <td>{{ $wm->name ?? '' }}</td>
+              <td>{{ $wm->file_path ?? '' }}</td>
+              <td>{{ $wm->position ?? 'center' }}</td>
               <td>{{ ($wm->opacity ?? 50) }}%</td>
             </tr>
             @endforeach

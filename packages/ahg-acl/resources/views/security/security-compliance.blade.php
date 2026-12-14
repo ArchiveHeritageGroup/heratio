@@ -62,9 +62,9 @@
                         <tbody>
                         @foreach($recentLogs as $log)
                             <tr>
-                                <td>{{ e($log->action ?? '') }}</td>
-                                <td>{{ e($log->username ?? '') }}</td>
-                                <td><small>{{ e($log->created_at ?? '') }}</small></td>
+                                <td>{{ $log->action ?? '' }}</td>
+                                <td>{{ $log->username ?? '' }}</td>
+                                <td><small>{{ $log->created_at ?? '' }}</small></td>
                             </tr>
                         @endforeach
                         </tbody>
@@ -87,9 +87,9 @@
                         <tbody>
                         @foreach($retentionSchedules as $s)
                             <tr>
-                                <td><code>{{ e($s->narssa_ref ?? '') }}</code></td>
-                                <td>{{ e($s->record_type ?? '') }}</td>
-                                <td>{{ e($s->retention_period ?? '') }}</td>
+                                <td><code>{{ $s->narssa_ref ?? '' }}</code></td>
+                                <td>{{ $s->record_type ?? '' }}</td>
+                                <td>{{ $s->retention_period ?? '' }}</td>
                             </tr>
                         @endforeach
                         </tbody>

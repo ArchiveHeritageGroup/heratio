@@ -58,8 +58,8 @@ final class VerifyObjectController extends Controller
     public function detail(int $digitalObjectId): View|Response
     {
         $object = $this->loadDigitalObject($digitalObjectId);
-        if ($object === null) {
-            // Genuinely unknown object: a 404 is the honest answer.
+        if ($object === null || ($object->io_id && ! \AhgCore\Services\DisclosureGate::visitorMaySee((int) $object->io_id))) {
+            // Unknown object, or the file of a draft record.
             abort(404);
         }
 

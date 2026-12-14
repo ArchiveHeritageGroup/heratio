@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.dmp.index', $project->id ?? 0) }}">{{ __('Data Management Plans') }}</a></li>
         <li class="breadcrumb-item active">{{ __('Edit') }}</li>
     </ol>
@@ -22,7 +22,7 @@
 @endif
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3"><i class="fas fa-database text-primary me-2"></i>{{ e($plan['title']) }}</h1>
+    <h1 class="h3"><i class="fas fa-database text-primary me-2"></i>{{ $plan['title'] }}</h1>
     <div class="d-flex gap-2">
         <a href="{{ route('research.dmp.show', [$project->id ?? 0, $plan['id']]) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>
         <a href="{{ route('research.dmp.export', [$project->id ?? 0, $plan['id']]) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-file-code me-1"></i>{{ __('maDMP JSON') }}</a>
@@ -60,7 +60,7 @@
                     <label class="form-label">{{ __('Status') }}</label>
                     <select name="status" class="form-select">
                         @foreach($statusOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('status', $plan['status']) === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('status', $plan['status']) === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -77,7 +77,7 @@
                     <select name="funder_template" class="form-select">
                         <option value="">{{ __('None') }}</option>
                         @foreach($funderOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('funder_template', $plan['funder_template']) === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('funder_template', $plan['funder_template']) === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -102,7 +102,7 @@
         <div class="card-body">
             @foreach($sections as $s)
             <div class="mb-4">
-                <label class="form-label fw-bold" for="sec_{{ $s['id'] }}">{{ e($s['label']) }}</label>
+                <label class="form-label fw-bold" for="sec_{{ $s['id'] }}">{{ $s['label'] }}</label>
                 <textarea id="sec_{{ $s['id'] }}" name="sections[{{ $s['id'] }}]" class="form-control" rows="4" maxlength="65000">{{ old('sections.'.$s['id'], $s['body']) }}</textarea>
             </div>
             @endforeach

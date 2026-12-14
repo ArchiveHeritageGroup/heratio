@@ -13,7 +13,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.team.index', $project->id ?? 0) }}">{{ __('Research Team') }}</a></li>
         <li class="breadcrumb-item active">{{ $isEdit ? __('Edit') : __('New') }}</li>
     </ol>
@@ -44,7 +44,7 @@
                     <label class="form-label">{{ __('Role') }} <span class="text-danger">*</span></label>
                     <select name="role" class="form-select" required>
                         @foreach($roleOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('role', $member['role'] ?? 'researcher') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('role', $member['role'] ?? 'researcher') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                     <div class="form-text">{{ __('Informed by the international CRediT contributor-roles taxonomy.') }}</div>
@@ -82,7 +82,7 @@
                     <label class="form-label">{{ __('Status') }} <span class="text-danger">*</span></label>
                     <select name="status" class="form-select" required>
                         @foreach($statusOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('status', $member['status'] ?? 'active') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('status', $member['status'] ?? 'active') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>

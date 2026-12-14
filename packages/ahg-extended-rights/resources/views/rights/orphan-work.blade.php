@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Orphan Work - ' . ($resource->title ?? $resource->slug))
+@section('title', __('Orphan Work').' - '.($resource->title ?? $resource->slug))
 @section('body-class', 'rights orphan-work')
 
 @section('title-block')
@@ -25,11 +25,11 @@
               'in_progress' => 'warning', 'completed' => 'success', 'rights_holder_found' => 'info', 'abandoned' => 'secondary', default => 'light'
             };
           @endphp
-          <span class="badge bg-{{ $owColor }}">{{ ucfirst(str_replace('_', ' ', $orphanWork->status ?? '')) }}</span>
+          <span class="badge bg-{{ $owColor }}">{{ $formOptions['orphan_work_status_options'][$orphanWork->status] ?? ucfirst(str_replace('_', ' ', (string) $orphanWork->status)) }}</span>
         </dd>
 
         <dt class="col-sm-3">{{ __('Work Type') }}</dt>
-        <dd class="col-sm-9">{{ ucfirst(str_replace('_', ' ', $orphanWork->work_type ?? '')) }}</dd>
+        <dd class="col-sm-9">{{ $formOptions['work_type_options'][$orphanWork->work_type] ?? ucfirst(str_replace('_', ' ', (string) $orphanWork->work_type)) }}</dd>
 
         <dt class="col-sm-3">{{ __('Search Started') }}</dt>
         <dd class="col-sm-9">{{ $orphanWork->search_started_date ?? '-' }}</dd>
@@ -55,24 +55,24 @@
         @endif
       </dl>
 
-      @auth
+      @if(\AhgCore\Services\AclService::isAdministrator(auth()->user()))
       <div class="mt-3">
         <a href="{{ route('ext-rights-admin.orphan-work-edit', $orphanWork->id) }}" class="btn btn-sm btn-outline-info">
           {{ __('View Full Details in Admin') }}
         </a>
       </div>
-      @endauth
+      @endif
     </div>
   </div>
   @else
   <div class="alert alert-info">
     <i class="fas fa-info-circle me-2"></i>
     {{ __('No orphan work due diligence record exists for this item.') }}
-    @auth
+    @if(\AhgCore\Services\AclService::isAdministrator(auth()->user()))
     <a href="{{ route('ext-rights-admin.orphan-work-new', ['object_id' => $resource->id]) }}" class="btn btn-sm btn-info ms-2">
       {{ __('Start Search') }}
     </a>
-    @endauth
+    @endif
   </div>
   @endif
 

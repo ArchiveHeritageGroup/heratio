@@ -225,16 +225,6 @@ class ExhibitionService
         return AhgSettingsService::getDropdownChoices('research_currency', false);
     }
 
-    /** Active venues for the venue picker. */
-    public function getVenues(): \Illuminate\Support\Collection
-    {
-        if (! Schema::hasTable('exhibition_venue')) {
-            return collect();
-        }
-
-        return DB::table('exhibition_venue')->where('is_active', 1)->orderBy('name')->get();
-    }
-
     /** Status codes the exhibition may move to next. */
     public function getValidTransitions(?string $status): array
     {
@@ -318,11 +308,11 @@ class ExhibitionService
             ->whereIn('eo.exhibition_id', $this->currentQuery()->select('e.id'))
             ->count();
 
-        $byStatus = DB::table('exhibition')
-            ->select('status', DB::raw('COUNT(*) as total'))
-            ->groupBy('status')
-            ->pluck('total', 'status')
-            ->toArray();
+        // Workflow order from the Dropdown Manager. A code no longer in the list
+        // still counts (it is the exhibition's real status) and follows the rest.
+        $counts = DB::table('exhibition')->whereNotNull('status')->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')->pluck('total', 'status')->toArray();
+        $byStatus = array_intersect_key(array_replace(array_fill_keys(array_keys($this->getStatuses()), 0), $counts), $counts);
 
         return [
             'total_exhibitions' => $totalExhibitions,
@@ -330,11 +320,6 @@ class ExhibitionService
             'upcoming_exhibitions' => $upcomingExhibitions,
             'total_objects_on_display' => $totalObjectsOnDisplay,
             'by_status' => $byStatus,
-            // Legacy keys for back-compat with older views
-            'total' => $totalExhibitions,
-            'active' => $currentExhibitions,
-            'planning' => DB::table('exhibition')->where('status', 'planning')->count(),
-            'completed' => DB::table('exhibition')->where('status', 'completed')->count(),
         ];
     }
 

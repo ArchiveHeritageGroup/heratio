@@ -1,6 +1,6 @@
 @extends('ahg-theme-b5::layout')
 
-@section('title', 'Batch Rights Operations')
+@section('title', __('Batch Rights Operations'))
 
 @section('content')
 <div class="container-fluid mt-3">
@@ -53,8 +53,8 @@
     <div class="card-header"><h5 class="mb-0">{{ __('2. Select Objects') }}</h5></div>
     <div class="card-body">
       <div class="mb-3">
-        <label class="form-label">{{ __('Object IDs (one per line or comma-separated)') }}</label>
-        <textarea name="object_ids" class="form-control" rows="4" placeholder="{{ __('123&#10;456&#10;789') }}" required></textarea>
+        <label class="form-label" for="er_object_ids">{{ __('Object IDs (one per line or comma-separated)') }}</label>
+        <textarea name="object_ids" id="er_object_ids" class="form-control" rows="4" placeholder="{{ __('123&#10;456&#10;789') }}" required>{{ old('object_ids') }}</textarea>
         <small class="text-muted">{{ __('Enter the IDs of the information objects to apply this batch operation to.') }}</small>
       </div>
       <div class="form-check">
@@ -70,37 +70,37 @@
     <div class="card-body">
       <div class="row">
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('Rights Statement') }}</label>
-          <select name="rights_statement_id" class="form-select">
+          <label class="form-label" for="er_rights_statement_id">{{ __('Rights Statement') }}</label>
+          <select name="rights_statement_id" id="er_rights_statement_id" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
-            @foreach($statements ?? [] as $stmt)
-              <option value="{{ $stmt->id }}">@if(!empty($stmt->code))[{{ $stmt->code }}] @endif{{ e($stmt->name ?? '') }}</option>
+            @foreach($rightsStatements ?? [] as $stmt)
+              <option value="{{ $stmt->id }}">@if(!empty($stmt->code))[{{ $stmt->code }}] @endif{{ $stmt->name ?? '' }}</option>
             @endforeach
           </select>
         </div>
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('Creative Commons License') }}</label>
-          <select name="creative_commons_id" class="form-select">
+          <label class="form-label" for="er_creative_commons_id">{{ __('Creative Commons License') }}</label>
+          <select name="creative_commons_id" id="er_creative_commons_id" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
             @foreach($ccLicenses ?? [] as $cc)
-              <option value="{{ $cc->id }}">@if(!empty($cc->code))[{{ $cc->code }}] @endif{{ e($cc->name ?? '') }}</option>
+              <option value="{{ $cc->id }}">@if(!empty($cc->code))[{{ $cc->code }}] @endif{{ $cc->name ?? '' }}</option>
             @endforeach
           </select>
         </div>
       </div>
       <div class="row">
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('Rights holder') }}</label>
-          <select name="rights_holder_id" class="form-select">
+          <label class="form-label" for="er_rights_holder_id">{{ __('Rights holder') }}</label>
+          <select name="rights_holder_id" id="er_rights_holder_id" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
             @foreach($donors ?? [] as $donor)
-              <option value="{{ $donor->id }}">{{ e($donor->name ?? 'Unknown') }}</option>
+              <option value="{{ $donor->id }}">{{ $donor->name ?? __('Unknown') }}</option>
             @endforeach
           </select>
         </div>
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('Copyright Notice') }}</label>
-          <input type="text" name="copyright_notice" class="form-control" placeholder="{{ __('Copyright 2026 ...') }}">
+          <label class="form-label" for="er_copyright_notice">{{ __('Copyright Notice') }}</label>
+          <input type="text" name="copyright_notice" id="er_copyright_notice" class="form-control" placeholder="&copy; {{ date('Y') }} ...">
         </div>
       </div>
 
@@ -132,16 +132,16 @@
     <div class="card-body">
       <div class="row">
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('Embargo Type') }}</label>
-          <select name="embargo_type" class="form-select">
+          <label class="form-label" for="er_embargo_type">{{ __('Embargo Type') }}</label>
+          <select name="embargo_type" id="er_embargo_type" class="form-select">
             @foreach($formOptions['embargo_type_options'] ?? [] as $value => $label)
               <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
           </select>
         </div>
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('Reason') }}</label>
-          <select name="embargo_reason" class="form-select">
+          <label class="form-label" for="er_embargo_reason">{{ __('Reason') }}</label>
+          <select name="embargo_reason" id="er_embargo_reason" class="form-select">
             <option value="">{{ __('-- Select --') }}</option>
             @foreach($formOptions['embargo_reason_options'] ?? [] as $value => $label)
               <option value="{{ $value }}">{{ $label }}</option>
@@ -149,8 +149,8 @@
           </select>
         </div>
         <div class="col-md-6 mb-3">
-          <label class="form-label">{{ __('End Date (optional)') }}</label>
-          <input type="date" name="embargo_end_date" class="form-control">
+          <label class="form-label" for="er_embargo_end_date">{{ __('End Date (optional)') }}</label>
+          <input type="date" name="embargo_end_date" id="er_embargo_end_date" class="form-control">
         </div>
       </div>
     </div>
@@ -161,7 +161,7 @@
     <a href="{{ route('ext-rights-admin.index') }}" class="btn btn-secondary">
       <i class="fas fa-arrow-left me-1"></i>{{ __('Cancel') }}
     </a>
-    <button type="submit" class="btn btn-primary" onclick="return confirm('Apply batch operation to these objects?')">
+    <button type="submit" class="btn btn-primary" onclick="return confirm({{ \Illuminate\Support\Js::from(__('Apply batch operation to these objects?')) }})">
       <i class="fas fa-check me-1"></i>{{ __('Execute Batch Operation') }}
     </button>
   </div>
@@ -190,27 +190,5 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 @endpush
 
-  {{-- Recent Batch Operations --}}
-  @if(!empty($recentBatches))
-  <div class="card">
-    <div class="card-header"><h5 class="mb-0">{{ __('Recent Batch Operations') }}</h5></div>
-    <div class="card-body table-responsive">
-      <table class="table table-sm table-striped">
-        <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Operation') }}</th><th>{{ __('Objects') }}</th><th>{{ __('By') }}</th><th>{{ __('Result') }}</th></tr></thead>
-        <tbody>
-          @foreach($recentBatches as $batch)
-          <tr>
-            <td>{{ $batch->created_at ?? '' }}</td>
-            <td>{{ ucfirst(str_replace('_', ' ', $batch->action ?? '')) }}</td>
-            <td>{{ $batch->object_count ?? 0 }}</td>
-            <td>{{ e($batch->performed_by ?? '') }}</td>
-            <td><span class="badge bg-{{ ($batch->result ?? '') === 'success' ? 'success' : 'danger' }}">{{ ucfirst($batch->result ?? '') }}</span></td>
-          </tr>
-          @endforeach
-        </tbody>
-      </table>
-    </div>
-  </div>
-  @endif
 </div>
 @endsection

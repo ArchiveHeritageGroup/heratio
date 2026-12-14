@@ -23,12 +23,12 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label class="form-label">{{ __('Logo Path') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <input type="text" class="form-control" name="ahg_logo_path" value="{{ e($settings['ahg_logo_path'] ?? '') }}">
+            <input type="text" class="form-control" name="ahg_logo_path" value="{{ $settings['ahg_logo_path'] ?? '' }}">
             <div class="form-text">{{ __('Path relative to web root, e.g. /images/logo.png') }}</div>
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">{{ __('Footer Text') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <input type="text" class="form-control" name="ahg_footer_text" value="{{ e($settings['ahg_footer_text'] ?? '') }}">
+            <input type="text" class="form-control" name="ahg_footer_text" value="{{ $settings['ahg_footer_text'] ?? '' }}">
           </div>
           <div class="col-md-3 mb-3">
             <div class="form-check form-switch mt-4">

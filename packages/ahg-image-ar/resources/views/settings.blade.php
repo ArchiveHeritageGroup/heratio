@@ -4,11 +4,15 @@
 @section('body-class', 'settings image-animate')
 
 @php
+  if (! function_exists('get_ar_setting')) {
   function get_ar_setting($settings, $key, $default = '') {
       return isset($settings[$key]) ? ($settings[$key]->setting_value ?? $default) : $default;
   }
+  }
+  if (! function_exists('is_ar_on')) {
   function is_ar_on($settings, $key) {
       return isset($settings[$key]) && ($settings[$key]->setting_value ?? '0') === '1';
+  }
   }
 @endphp
 

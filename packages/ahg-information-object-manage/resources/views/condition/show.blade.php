@@ -16,6 +16,7 @@
   // Where the upload form posts: a report's own photo route, or the check's.
   // Null when this page takes no uploads (a ConAss check).
   $uploadUrl = $uploadUrl ?? null;
+  $can = $can ?? ['create' => false, 'update' => false, 'delete' => false];
   $assessor = $report->assessor_user_id
       ? (\Illuminate\Support\Facades\DB::table('user')->where('id', $report->assessor_user_id)->value('username') ?? 'User #' . $report->assessor_user_id)
       : '-';
@@ -70,7 +71,7 @@
         </div>
         <div class="col-md-3">
           <strong>{{ __('Context') }}</strong>
-          <p class="mb-0">{{ ucfirst($report->context ?? '-') }}</p>
+          <p class="mb-0">{{ $reportService ? $reportService->contextLabel($report->context ?? null) : ucfirst($report->context ?? '-') }}</p>
         </div>
         <div class="col-md-3">
           <strong>{{ __('Assessor') }}</strong>
@@ -80,7 +81,7 @@
       <div class="row g-3 mt-2">
         <div class="col-md-3">
           <strong>{{ __('Priority') }}</strong>
-          <p class="mb-0">{{ ucfirst($report->priority ?? '-') }}</p>
+          <p class="mb-0">{{ $reportService ? $reportService->priorityLabel($report->priority ?? null) : ucfirst($report->priority ?? '-') }}</p>
         </div>
         <div class="col-md-3">
           <strong>{{ __('Next Check') }}</strong>
@@ -110,7 +111,7 @@
           </div>
         @endif
         <div class="row">
-          @foreach(['environmental_notes' => 'Environmental', 'handling_notes' => 'Handling', 'display_notes' => 'Display', 'storage_notes' => 'Storage'] as $field => $label)
+          @foreach(['environmental_notes' => __('Environmental Notes'), 'handling_notes' => __('Handling Notes'), 'display_notes' => __('Display Notes'), 'storage_notes' => __('Storage Notes')] as $field => $label)
             @if($report->$field)
               <div class="col-md-6 mb-3">
                 <strong>{{ $label }}</strong>
@@ -142,7 +143,7 @@
                   <td>{{ $dmg->location ?? '-' }}</td>
                   <td>
                     @php $sevColor = ['minor'=>'info','moderate'=>'warning','severe'=>'danger','critical'=>'dark'][$dmg->severity ?? ''] ?? 'secondary'; @endphp
-                    <span class="badge bg-{{ $sevColor }}">{{ ucfirst($dmg->severity ?? '-') }}</span>
+                    <span class="badge bg-{{ $sevColor }}">{{ $reportService ? $reportService->severityLabel($dmg->severity ?? null) : ucfirst($dmg->severity ?? '-') }}</span>
                   </td>
                   <td>{{ $dmg->description ?? '' }}</td>
                   <td>{{ $dmg->treatment_notes ?? '' }}</td>
@@ -171,20 +172,20 @@
             @csrf
             <div class="row g-2 align-items-end">
               <div class="col-md-3">
-                <label class="form-label small">{{ __('Photo Type') }}</label>
-                <select name="image_type" class="form-select form-select-sm">
+                <label for="image_type" class="form-label small">{{ __('Photo Type') }}</label>
+                <select id="image_type" name="image_type" class="form-select form-select-sm">
                   @foreach($photoTypes as $val => $label)
                     <option value="{{ $val }}">{{ $label }}</option>
                   @endforeach
                 </select>
               </div>
               <div class="col-md-3">
-                <label class="form-label small">{{ __('Caption') }}</label>
-                <input type="text" name="caption" class="form-control form-control-sm" placeholder="{{ __('Brief description') }}">
+                <label for="photo_caption" class="form-label small">{{ __('Caption') }}</label>
+                <input type="text" id="photo_caption" maxlength="500" name="caption" class="form-control form-control-sm" placeholder="{{ __('Brief description') }}">
               </div>
               <div class="col-md-4">
-                <label class="form-label small">{{ __('Photo') }}</label>
-                <input type="file" name="photo" class="form-control form-control-sm" accept="image/*" required>
+                <label for="photo_file" class="form-label small">{{ __('Photo') }}</label>
+                <input type="file" id="photo_file" name="photo" class="form-control form-control-sm" accept="image/*" required>
               </div>
               <div class="col-md-2">
                 <button type="submit" class="btn btn-sm atom-btn-outline-success w-100">
@@ -201,9 +202,7 @@
         <div class="row">
           @foreach($photos as $photo)
             @php
-              $imgSrc = $photo->file_path
-                  ? (preg_match('#^(/|https?://)#', $photo->file_path) ? $photo->file_path : '/uploads/condition_photos/' . $photo->file_path)
-                  : '#';
+              $imgSrc = $photo->file_path; // an address, made by ConditionService::photoUrl()
               $annCount = 0;
               if ($photo->annotations) {
                   $annData = json_decode($photo->annotations, true);
@@ -213,8 +212,9 @@
             <div class="col-md-3 col-sm-6 mb-4">
               <div class="card h-100">
                 <div class="position-relative">
-                  <img src="{{ $imgSrc }}" class="card-img-top" alt="{{ $photo->caption ?? '' }}" style="height:180px;object-fit:cover;cursor:pointer;"
-                       data-action="annotate" data-photo-id="{{ $photo->id }}" data-image-src="{{ $imgSrc }}">
+                  <a href="{{ route('condition.annotate', $photo->id) }}" @if($can['update']) data-action="annotate" data-photo-id="{{ $photo->id }}" data-image-src="{{ $imgSrc }}" @endif>
+                    <img src="{{ $imgSrc }}" class="card-img-top" alt="{{ $photo->caption ?: __('Condition photo') }}" style="height:180px;object-fit:cover;">
+                  </a>
                   <span class="badge bg-info position-absolute top-0 end-0 m-2">{{ $photoTypes[$photo->image_type] ?? __('Other') }}</span>
                   @if($annCount > 0)
                     <span class="badge bg-warning position-absolute top-0 start-0 m-2">
@@ -228,29 +228,35 @@
                   @endif
                   <small class="text-muted">{{ \Carbon\Carbon::parse($photo->created_at)->format('d M Y') }}</small>
                 </div>
-                @auth
+                @if($can['update'] || $can['delete'])
                   <div class="card-footer p-2">
                     <div class="btn-group btn-group-sm w-100">
-                      <button class="btn btn-outline-info" title="{{ __('Annotate') }}"
+                      @if($can['update'])
+                      <button type="button" class="btn btn-outline-info" title="{{ __('Annotate') }}" aria-label="{{ __('Annotate') }}"
                               data-action="annotate"
                               data-photo-id="{{ $photo->id }}"
                               data-image-src="{{ $imgSrc }}">
                         <i class="fas fa-draw-polygon"></i>
                       </button>
-                      <button class="btn btn-outline-success" title="{{ __('AI Scan') }}"
+                      @endif
+                      @if($can['update'] && $can['create'])
+                      <button type="button" class="btn btn-outline-success" title="{{ __('AI Scan') }}" aria-label="{{ __('AI Scan') }}"
                               data-action="ai-scan"
                               data-photo-id="{{ $photo->id }}"
                               data-image-src="{{ $imgSrc }}">
                         <i class="fas fa-robot"></i>
                       </button>
+                      @endif
+                      @if($can['delete'])
                       <form method="POST" action="{{ route('io.condition.photo.delete', $photo->id) }}" class="d-inline"
-                            onsubmit="return confirm('Delete this photo?')">
+                            onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Delete this photo?')) }})">
                         @csrf @method('DELETE')
-                        <button class="btn btn-outline-danger btn-sm" title="{{ __('Delete') }}"><i class="fas fa-trash"></i></button>
+                        <button class="btn btn-outline-danger btn-sm" title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}"><i class="fas fa-trash"></i></button>
                       </form>
+                      @endif
                     </div>
                   </div>
-                @endauth
+                @endif
               </div>
             </div>
           @endforeach
@@ -272,7 +278,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="fas fa-draw-polygon me-2"></i>{{ __('Annotate Photo') }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
       </div>
       <div class="modal-body p-0">
         <div id="annotator-container" class="condition-annotator-container"></div>
@@ -293,7 +299,7 @@
     <div class="modal-content">
       <div class="modal-header bg-success text-white">
         <h5 class="modal-title"><i class="fas fa-robot me-2"></i>{{ __('AI Condition Scan') }}</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
       </div>
       <div class="modal-body">
         <div class="text-center py-4" id="aiScanLoading">
@@ -322,9 +328,6 @@
 
 <script>
 window.AHG_CONDITION = window.AHG_CONDITION || {};
-window.AHG_CONDITION.checkId = {{ (int)$report->id }};
-window.AHG_CONDITION.objectId = {{ (int)$report->information_object_id }};
-window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo?';
 
 (function() {
   'use strict';
@@ -339,6 +342,7 @@ window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo
     document.addEventListener('click', function(e) {
       var target = e.target.closest('[data-action]');
       if (!target) return;
+      if (target.tagName === 'A') e.preventDefault();
       var action = target.dataset.action;
       var photoId = target.dataset.photoId;
       var imageSrc = target.dataset.imageSrc;
@@ -348,37 +352,6 @@ window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo
       if (action === 'ai-scan') openAiScan(photoId);
     });
   });
-
-  // Patch ConditionAnnotator.save to include CSRF token
-  var _origSave = ConditionAnnotator.prototype.save;
-  ConditionAnnotator.prototype.save = function() {
-    var self = this;
-    if (!this.options.photoId) {
-      this.setStatus('Error: No photo ID');
-      return Promise.reject('No photo ID');
-    }
-    this.setStatus('Saving...');
-    var annotations = this.toJSON();
-    var csrfToken = document.querySelector('meta[name="csrf-token"]');
-    return fetch(this.options.saveUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': csrfToken ? csrfToken.content : '',
-      },
-      body: JSON.stringify({ photo_id: this.options.photoId, annotations: annotations }),
-    }).then(function(res) { return res.json(); }).then(function(data) {
-      if (data.success) {
-        self.isDirty = false;
-        self.setStatus('Saved ' + annotations.length + ' annotations');
-        return Promise.resolve();
-      }
-      throw new Error(data.error || 'Save failed');
-    }).catch(function(e) {
-      self.setStatus('Save failed: ' + e.message);
-      return Promise.reject(e);
-    });
-  };
 
   function openAnnotator(photoId, imageSrc) {
     if (!photoId || !imageSrc) return;
@@ -414,6 +387,13 @@ window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo
     });
   }
 
+  // Everything the scan returns is text, whatever the model wrote.
+  function esc(value) {
+    var div = document.createElement('div');
+    div.textContent = value;
+    return div.innerHTML;
+  }
+
   function openAiScan(photoId) {
     var modal = new bootstrap.Modal(document.getElementById('aiScanModal'));
     document.getElementById('aiScanLoading').style.display = '';
@@ -423,7 +403,6 @@ window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo
     var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
     var formData = new URLSearchParams();
     formData.append('photo_id', photoId);
-    formData.append('object_id', window.AHG_CONDITION.objectId || '');
     formData.append('material_type', window.AHG_CONDITION.materialType || 'unknown');
 
     fetch('/condition/ai-assess', {
@@ -431,6 +410,7 @@ window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         'X-CSRF-TOKEN': csrfToken,
+        'Accept': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
       },
       body: formData.toString(),
@@ -441,26 +421,26 @@ window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo
       var el = document.getElementById('aiScanResult');
       el.style.display = '';
       if (!data.success) {
-        el.innerHTML = '<div class="alert alert-danger">' + (data.error || 'Scan failed') + '</div>';
+        el.innerHTML = '<div class="alert alert-danger">' + esc(data.error || 'Scan failed') + '</div>';
         return;
       }
       var gradeColors = {excellent:'success',good:'info',fair:'warning',poor:'danger',critical:'dark'};
       var grade = data.overall_rating || 'unknown';
-      var html = '<div class="text-center mb-3"><span class="badge bg-' + (gradeColors[grade]||'secondary') + ' fs-5">' + grade.charAt(0).toUpperCase() + grade.slice(1) + '</span></div>';
-      if (data.description) html += '<p>' + data.description + '</p>';
+      var html = '<div class="text-center mb-3"><span class="badge bg-' + (gradeColors[grade]||'secondary') + ' fs-5">' + esc(grade.charAt(0).toUpperCase() + grade.slice(1)) + '</span></div>';
+      if (data.description) html += '<p>' + esc(data.description) + '</p>';
       if (data.damage_types && data.damage_types.length) {
         html += '<h6>Damages (' + data.damage_types.length + ')</h6><ul class="list-group mb-2">';
         data.damage_types.forEach(function(d) {
-          html += '<li class="list-group-item py-1 d-flex justify-content-between"><span>' + (d.type||'').replace(/_/g,' ') + '</span><small class="text-muted">' + (d.severity||'') + '</small></li>';
+          html += '<li class="list-group-item py-1 d-flex justify-content-between"><span>' + esc((d.type||'').replace(/_/g,' ')) + '</span><small class="text-muted">' + esc(d.severity||'') + '</small></li>';
         });
         html += '</ul>';
       }
-      if (data.recommendations) html += '<h6>Recommendations</h6><p class="small text-muted">' + data.recommendations + '</p>';
+      if (data.recommendations) html += '<h6>Recommendations</h6><p class="small text-muted">' + esc(data.recommendations) + '</p>';
       el.innerHTML = html;
       document.getElementById('aiScanFooter').style.display = '';
       var viewBtn = document.getElementById('aiScanViewFull');
-      if (data.condition_check_id) {
-        viewBtn.href = '/condition/report/' + data.condition_check_id;
+      if (data.report_id) {
+        viewBtn.href = '/condition/report/' + data.report_id;
         viewBtn.style.display = '';
       } else {
         viewBtn.style.display = 'none';
@@ -470,7 +450,7 @@ window.AHG_CONDITION.confirmDelete = 'Are you sure you want to delete this photo
       document.getElementById('aiScanLoading').style.display = 'none';
       var el = document.getElementById('aiScanResult');
       el.style.display = '';
-      el.innerHTML = '<div class="alert alert-danger">Error: ' + err.message + '</div>';
+      el.innerHTML = '<div class="alert alert-danger">Error: ' + esc(err.message) + '</div>';
     });
   }
 })();

@@ -80,6 +80,10 @@ A decision reached in a corridor or over coffee can be **recorded as having been
 made offline**. The system does not pretend it ran a process it did not; it
 records that a decision happened elsewhere and who made it.
 
+The queue shows each request's purpose by its name from the Dropdown Manager.
+If a request has been removed while you had the queue open, recording a
+decision for it says so instead of reporting success.
+
 ## Tracking what is out
 
 **Artwork requests → Placements** lists everything currently placed, with an

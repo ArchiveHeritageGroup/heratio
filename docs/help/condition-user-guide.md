@@ -57,12 +57,12 @@ It is jurisdiction-neutral and applies to any collection type; condition termino
 
 1. Open the **Risk Assessment** dashboard at `/admin/condition/risk`.
 2. By default it lists every check rated **poor** or **critical** (up to 200 rows, newest first), with a count badge for each level.
-3. Filter to a single level by appending `?level=poor` or `?level=critical`; `?level=all` (the default) shows both.
+3. Choose a level under **Risk Level** and click **Filter** to see only poor or only critical checks.
 
 ### Browse and filter condition checks
 
 - Open the list at `/condition/list`.
-- Filter by overall condition by appending `?condition=<value>` (for example `?condition=fair`).
+- Choose a rating under **Overall condition** and click **Filter**. Choose **All** to see every check again.
 
 ### View an object's condition history
 
@@ -76,7 +76,7 @@ It is jurisdiction-neutral and applies to any collection type; condition termino
 ### Create a check and add photos
 
 1. Go to `/condition/check/new/photos?object_id=<id>`. The module creates a new condition check for that object (reference `CC-YYYYMMDD-<objectId>`, overall condition `pending`) and redirects you to its photos page.
-2. On the photos page (`/condition/check/{id}/photos`), upload one or more photographs. Each upload is processed automatically (resized thumbnails, EXIF metadata extracted) and stored against the check.
+2. On the photos page (**Manage photos**, `/condition/check/{id}/manage-photos`), choose a photo or drag it onto the marked area and click **Upload Photo**, one at a time. Each upload is processed automatically (resized thumbnails, EXIF metadata extracted) and stored against the check.
 3. Provide a **photo type** (before, after, detail, damage, overall, other - default `detail`) and an optional **caption** for each photo.
 
 **Who can see condition photos.** Condition photos can show damage, hazards and where objects are kept, so they are never public. A photo opens only for a signed-in user who may read the record its report or check is about. Staff see the photos of draft records; other users see only those of published, unrestricted records. A photo that is not linked to any record opens for staff only. Anyone else, including a visitor who has the photo's address, is refused.
@@ -84,13 +84,14 @@ It is jurisdiction-neutral and applies to any collection type; condition termino
 ### Annotate a photo
 
 1. From the photos page, open a photo's annotation screen at `/condition/photo/{id}/annotate`.
-2. The image is shown from `/uploads/condition_photos/{filename}`.
-3. Mark regions of concern; annotations are saved as JSON to the photo row.
-4. Annotations are loaded back through the get-annotation endpoint and saved through the save-annotation endpoint (both AJAX).
+2. Draw on the photo with the rectangle, circle, arrow, freehand, text or marker tool.
+3. Click **Save Annotations**. The marks come back as you left them the next time.
+4. If the photo or its earlier marks cannot be loaded, saving is refused so that the earlier marks are not lost.
 
 ### Delete a photo
 
-- Use the delete action (`POST /condition/photo/{id}/delete`). The module removes the database row, the master image file (preferring its stored `file_path`), and the small, medium, and large thumbnail siblings.
+- Click the bin on the photo and confirm. The photo, its file and its thumbnails are removed. If another check shows the same file, the file is kept for that one.
+- Photos from ConAss cannot be deleted here.
 
 ### Browse templates
 
@@ -221,6 +222,8 @@ Condition-check creation, completion, photo upload, annotation update, and photo
 
 ### Access control
 
+Condition data follows the record it is about. To see a check, report or photo you must be signed in and allowed to read the record, and if the record is not published or is restricted you must be staff. Adding, marking and deleting need the create, update and delete right on that record. Anyone else gets "page not found".
+
 All condition routes require `auth`. The dashboard, list, and risk routes additionally require `admin`. The JSON base-path aliases require `auth` only.
 
 ---
@@ -228,7 +231,7 @@ All condition routes require `auth`. The dashboard, list, and risk routes additi
 ## Notes and current behaviour
 
 - New checks are created with overall condition `pending`; the dashboards and risk view rely on the rating being moved to a real value through the completion path.
-- Photo deletion sweeps thumbnail siblings even if the master file is missing, to avoid leaving orphaned thumbnails behind.
+- Photo deletion sweeps thumbnail siblings when the master file is removed, to avoid leaving orphaned thumbnails behind.
 - The risk dashboard is a Heratio addition (no direct AtoM equivalent) built to surface objects needing conservation attention.
 
 ---

@@ -77,10 +77,10 @@
       </div>
       <div class="card-body">
         <h5 class="card-title">
-          <i class="fas fa-plug me-2 text-muted"></i>{{ e($plugin->name) }}
+          <i class="fas fa-plug me-2 text-muted"></i>{{ $plugin->name }}
         </h5>
         <p class="card-text text-muted small">
-          {{ e($plugin->description ?? 'No description available') }}
+          {{ $plugin->description ?? 'No description available' }}
         </p>
         @php
           // Find the preferred help article for this plugin.
@@ -133,12 +133,12 @@
         @endphp
         <div class="d-flex justify-content-between align-items-center mt-2 small">
           @if(!empty($plugin->version))
-            <span class="text-muted"><i class="fas fa-code-branch me-1"></i>v{{ e($plugin->version) }}</span>
+            <span class="text-muted"><i class="fas fa-code-branch me-1"></i>v{{ $plugin->version }}</span>
           @else
             <span></span>
           @endif
           @if($__helpRow)
-            <a href="{{ url('/help/article/' . $__helpRow->slug) }}" class="text-decoration-none" title="{{ e($__helpRow->title) }}">
+            <a href="{{ url('/help/article/' . $__helpRow->slug) }}" class="text-decoration-none" title="{{ $__helpRow->title }}">
               <i class="fas fa-book-open me-1"></i>{{ __('Help') }}
             </a>
           @endif
@@ -147,7 +147,7 @@
       <div class="card-footer bg-white d-flex justify-content-between align-items-center">
         <form method="post" action="{{ route('settings.plugins') }}" class="d-inline">
           @csrf
-          <input type="hidden" name="plugin_name" value="{{ e($plugin->name) }}">
+          <input type="hidden" name="plugin_name" value="{{ $plugin->name }}">
           @if($plugin->is_core)
             <span class="badge bg-primary"><i class="fas fa-shield-alt me-1"></i>{{ __('Core') }}</span>
           @elseif($plugin->is_locked)
@@ -155,7 +155,7 @@
           @elseif($isEnabled)
             <button type="submit" name="plugin_action" value="disable"
                     class="btn btn-sm btn-outline-danger btn-plugin-disable"
-                    data-plugin-name="{{ e($plugin->name) }}">
+                    data-plugin-name="{{ $plugin->name }}">
               <i class="fas fa-power-off me-1"></i>{{ __('Disable') }}
             </button>
           @else
@@ -170,7 +170,7 @@
         @if($isEnabled && empty($plugin->is_core))
           <form method="post" action="{{ route('settings.plugins') }}" class="d-inline">
             @csrf
-            <input type="hidden" name="plugin_name" value="{{ e($plugin->name) }}">
+            <input type="hidden" name="plugin_name" value="{{ $plugin->name }}">
             @if(($plugin->admin_only ?? 0))
               <button type="submit" name="plugin_action" value="unlock-for-users"
                       class="btn btn-sm btn-warning"

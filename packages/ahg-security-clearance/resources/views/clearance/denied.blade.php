@@ -15,19 +15,19 @@
 
           @if(!empty($reason))
             <div class="alert alert-warning">
-              <strong>{{ __('Reason:') }}</strong> {{ e($reason) }}
+              <strong>{{ __('Reason:') }}</strong> {{ $reason }}
             </div>
           @endif
 
           @if(!empty($requiredLevel))
             <p><strong>{{ __('Required clearance:') }}</strong>
-              <span class="badge" style="background-color: {{ $requiredColor ?? '#666' }}; font-size: 1em;">{{ e($requiredLevel) }}</span>
+              <span class="badge" style="background-color: {{ $requiredColor ?? '#666' }}; font-size: 1em;">{{ $requiredLevel }}</span>
             </p>
           @endif
 
           @if(!empty($currentLevel))
             <p><strong>{{ __('Your clearance:') }}</strong>
-              <span class="badge" style="background-color: {{ $currentColor ?? '#999' }}; font-size: 1em;">{{ e($currentLevel) }}</span>
+              <span class="badge" style="background-color: {{ $currentColor ?? '#999' }}; font-size: 1em;">{{ $currentLevel }}</span>
             </p>
           @endif
 

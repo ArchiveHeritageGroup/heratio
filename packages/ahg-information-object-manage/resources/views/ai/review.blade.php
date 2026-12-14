@@ -12,7 +12,7 @@
   @if($filterObjectId ?? null)
     <div class="alert alert-info d-flex justify-content-between align-items-center">
       <div>
-        <i class="fas fa-filter me-2"></i>{{ __('Filtered to:') }} <strong>{{ e($filterIo->title ?? 'Object #' . $filterObjectId) }}</strong>
+        <i class="fas fa-filter me-2"></i>{{ __('Filtered to:') }} <strong>{{ $filterIo->title ?? 'Object #' . $filterObjectId }}</strong>
       </div>
       <a href="{{ route('io.ai.review') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-times me-1"></i>{{ __('Clear Filter') }}</a>
     </div>

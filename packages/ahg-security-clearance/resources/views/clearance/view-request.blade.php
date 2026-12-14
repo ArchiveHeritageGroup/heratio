@@ -18,9 +18,9 @@
         <div class="card-header"><h5 class="mb-0">{{ __('Request Details') }}</h5></div>
         <div class="card-body">
           <table class="table table-borderless">
-            <tr><th width="35%">{{ __('Requester') }}</th><td>{{ e($accessRequest->username ?? '') }}</td></tr>
-            <tr><th>{{ __('Email') }}</th><td>{{ e($accessRequest->email ?? '') }}</td></tr>
-            <tr><th>{{ __('Object') }}</th><td>{{ e($accessRequest->object_title ?? 'Object #' . ($accessRequest->object_id ?? '')) }}</td></tr>
+            <tr><th width="35%">{{ __('Requester') }}</th><td>{{ $accessRequest->username ?? '' }}</td></tr>
+            <tr><th>{{ __('Email') }}</th><td>{{ $accessRequest->email ?? '' }}</td></tr>
+            <tr><th>{{ __('Object') }}</th><td>{{ $accessRequest->object_title ?? 'Object #' . ($accessRequest->object_id ?? '') }}</td></tr>
             <tr><th>{{ __('Request Type') }}</th><td>{{ ucfirst(str_replace('_', ' ', $accessRequest->request_type ?? '')) }}</td></tr>
             <tr><th>{{ __('Priority') }}</th><td>
               <span class="badge bg-{{ ($accessRequest->priority ?? '') === 'immediate' ? 'danger' : (($accessRequest->priority ?? '') === 'urgent' ? 'warning' : 'secondary') }}">
@@ -40,7 +40,7 @@
       <div class="card mb-3">
         <div class="card-header"><h5 class="mb-0">{{ __('Justification') }}</h5></div>
         <div class="card-body">
-          <p>{{ e($accessRequest->justification ?? 'No justification provided.') }}</p>
+          <p>{{ $accessRequest->justification ?? 'No justification provided.' }}</p>
         </div>
       </div>
     </div>
@@ -51,12 +51,12 @@
         <div class="card-header"><h5 class="mb-0">{{ __('User Clearance') }}</h5></div>
         <div class="card-body">
           @if(!empty($accessRequest->clearance_name))
-            <p>{{ __('Current:') }} <span class="badge" style="background-color: {{ $accessRequest->clearance_color ?? '#666' }}">{{ e($accessRequest->clearance_name) }}</span></p>
+            <p>{{ __('Current:') }} <span class="badge" style="background-color: {{ $accessRequest->clearance_color ?? '#666' }}">{{ $accessRequest->clearance_name }}</span></p>
           @else
             <p class="text-muted">{{ __('No clearance assigned.') }}</p>
           @endif
           @if(!empty($accessRequest->object_classification_name))
-            <p>{{ __('Required:') }} <span class="badge" style="background-color: {{ $accessRequest->object_classification_color ?? '#666' }}">{{ e($accessRequest->object_classification_name) }}</span></p>
+            <p>{{ __('Required:') }} <span class="badge" style="background-color: {{ $accessRequest->object_classification_color ?? '#666' }}">{{ $accessRequest->object_classification_name }}</span></p>
           @endif
         </div>
       </div>

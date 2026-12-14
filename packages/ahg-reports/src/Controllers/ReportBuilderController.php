@@ -231,29 +231,9 @@ class ReportBuilderController extends Controller
         return $this->notOffered($id, __('Dashboard widgets are not available yet.'));
     }
 
-    public function templates()
-    {
-        return redirect()->route('reports.builder.create');
-    }
-
     public function archive()
     {
         return redirect()->route('reports.builder.index');
-    }
-
-    public function editTemplate(int $id)
-    {
-        return redirect()->route('reports.builder.edit', $id);
-    }
-
-    public function previewTemplate(int $id)
-    {
-        return redirect()->route('reports.builder.view', $id);
-    }
-
-    public function deleteTemplate(int $id)
-    {
-        return $this->apiDelete(request(), $id);
     }
 
     // ── API (JSON) ──────────────────────────────────────────────────
@@ -367,7 +347,7 @@ class ReportBuilderController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'nullable|string|max:5000',
             'category' => 'nullable|string|max:255',
-            'visibility' => 'nullable|in:private,shared,public',
+            'visibility' => 'nullable|in:'.implode(',', array_keys(self::visibilityOptions())),
             'data_source' => 'required|string|in:'.implode(',', $sources),
         ]);
         $source = (string) $request->input('data_source');
@@ -417,9 +397,28 @@ class ReportBuilderController extends Controller
             'sources' => $sources,
             'operators' => ReportRunner::operators(),
             'categoryOptions' => \AhgCore\Support\DropdownOptions::resolve('report_category', []),
+            'visibilityOptions' => self::visibilityOptions(),
             'maxFilters' => ReportRunner::MAX_FILTERS,
             'maxSort' => ReportRunner::MAX_SORT,
         ];
+    }
+
+    /**
+     * Who may see a report. The labels and order come from the Dropdown
+     * Manager (report_visibility); only the three codes the builder acts on
+     * are offered, and a code switched off there is not.
+     *
+     * @return array<string,string>
+     */
+    public static function visibilityOptions(): array
+    {
+        $known = ['private' => __('Private - only me and administrators'), 'shared' => __('Shared - all report users'), 'public' => __('Public - all report users')];
+        $managed = \AhgCore\Support\DropdownOptions::resolve('report_visibility', []);
+        if ($managed === []) {
+            return $known;
+        }
+
+        return array_intersect_key($managed, $known) ?: $known;
     }
 
     /** Filters and sort in words, for the report page. */

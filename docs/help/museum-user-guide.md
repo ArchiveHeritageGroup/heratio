@@ -23,9 +23,9 @@ Records integrate with the rest of Heratio: digital objects, repositories, subje
 - A collection dashboard with totals, media coverage, condition coverage, provenance coverage, work-type breakdown, and recent items.
 - A data-quality dashboard and per-field "missing data" drill-down.
 - CIDOC-CRM export of a single object or the whole collection to RDF/XML, Turtle, or JSON-LD. Museum objects are typed as `crm:E22_Human-Made_Object`.
-- Vocabulary autocomplete API: Getty AAT (live SPARQL, cached 24 hours), internal `ahg_dropdown` taxonomy lookups, and internal actor/term authority search.
+- Vocabulary autocomplete API: Getty AAT (live lookup, cached 24 hours), internal `ahg_dropdown` taxonomy lookups, and internal actor/term authority search.
 - Authority linking and unlinking against internal actor and term records.
-- Per-object views for condition report, provenance chain, Getty links, GRAP valuation dashboard, loan dashboard, multi-file upload, and object comparison.
+- Per-object views for condition, provenance chain, loans, heritage accounting, multi-file upload, and object comparison.
 - museum procedures CSV import via an artisan command, with validate-only and update modes.
 - Automatic sector identifier generation when no identifier is supplied and the museum mask is enabled.
 
@@ -114,13 +114,20 @@ The work type qualifier, impression quality and related-work relationship lists 
 - Collection dashboard: `/museum/dashboard`.
 - Data-quality dashboard: `/museum/quality-dashboard`, with per-field drill-down at `/museum/quality-dashboard/missing/{field}`.
 
+Browse, the reports and the data-quality dashboard read what you enter on the form (creator, condition summary, dimensions, location, school/group). Where a record has only the older imported value, that is used instead. The provenance report includes objects with recorded provenance entries as well as those with a provenance text.
+
+### AI tools and requests on the object page
+
+- **Describe Object/Image** writes a draft description in a dialog. Nothing is saved: check the text and copy what is right into the record.
+- **Generate Summary** and **Translate** open their own pages for the object.
+- **Request to Publish** opens a short form (name, email, message). After sending it you get a receipt page that shows the status of the request.
+
 ### Per-object tools
 
-- Condition report: `/museum/{slug}/condition-report`
+- Condition report: `/museum/{slug}/condition-report` opens the object's condition page
 - Provenance chain: `/museum/{slug}/provenance`
-- Getty links: `/museum/{slug}/getty-links`
-- GRAP valuation dashboard: `/museum/{slug}/grap-dashboard`
-- Loan dashboard: `/museum/{slug}/loan-dashboard`
+- Loan dashboard: `/museum/{slug}/loan-dashboard` opens the loans that include this object
+- Heritage accounting: `/museum/{slug}/grap-dashboard` opens the heritage accounting dashboard, where that module is installed
 - Multi-file upload: `/museum/{slug}/multi-upload`
 - Object comparison: `/museum/{slug}/object-comparison`
 - Authority linking: `/museum/authority/{slug}/link` (with link and unlink actions)
@@ -134,7 +141,7 @@ The work type qualifier, impression quality and related-work relationship lists 
 
 These authenticated JSON endpoints back the edit-form autocomplete widgets:
 
-- `GET /api/museum/getty-aat?q=...` returns Getty AAT concepts (label, definition, parent terms). Requires at least 2 characters; results are cached for 24 hours.
+- `GET /api/museum/getty-aat?q=...` returns Getty AAT concepts (label and address), best match first. Requires at least 2 characters; results are cached for 24 hours.
 - `GET /api/museum/vocabulary-search?group=...&q=...` searches one `ahg_dropdown` taxonomy group (active rows, by label or code).
 - `GET /api/museum/authority-search?type=actor|term&q=...` searches internal authorities. Requires at least 2 characters.
 
@@ -179,3 +186,11 @@ The module has no dedicated config file or environment variables. Behaviour is d
 
 - Source package: `packages/ahg-museum/`
 - GH Issue: https://github.com/ArchiveHeritageGroup/heratio/issues/602
+
+## Read aloud
+
+The loudspeaker button on an object's page reads the description aloud, using the voices on your own computer. Press it again to pause. If nothing is heard, your browser has no voice installed.
+
+## Changing a watermark
+
+Viewers who may not see the original get a preview with the watermark. When you change an object's watermark, tick **Regenerate derivatives with new watermark** before you save. The stored preview is then made again with the new mark the next time someone opens the object. Without the tick, the old mark stays until the image itself changes.

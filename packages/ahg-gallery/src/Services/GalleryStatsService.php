@@ -89,7 +89,7 @@ class GalleryStatsService
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as i18n', 'io.id', $culture))
             ->leftJoin('museum_metadata as mm', 'io.id', '=', 'mm.object_id')
             ->select([
-                'io.id', 'io.identifier', 'slug.slug', 'obj.created_at', 'mm.creator_identity',
+                'io.id', 'io.identifier', 'slug.slug', 'obj.created_at', DB::raw(GalleryArtistIndex::ARTIST_NAME.' as creator_identity'),
                 I18nFallback::col('i18n', 'title', 'title'),
                 DB::raw('(SELECT MIN(d.id) FROM digital_object d WHERE d.object_id = io.id) as digital_object_id'),
             ])

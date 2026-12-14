@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Data Management Plans') }}</li>
     </ol>
 </nav>
@@ -51,7 +51,7 @@
                         <select name="funder_template" class="form-select">
                             <option value="">{{ __('None') }}</option>
                             @foreach($funderOptions as $code => $label)
-                                <option value="{{ e($code) }}" @selected(old('funder_template') === $code)>{{ e($label) }}</option>
+                                <option value="{{ $code }}" @selected(old('funder_template') === $code)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -100,16 +100,16 @@
                 $c = $completeness[$p['id']] ?? ['filled' => 0, 'total' => 0, 'pct' => 0];
             @endphp
             <tr>
-                <td><a href="{{ route('research.dmp.show', [$project->id ?? 0, $p['id']]) }}">{{ e($p['title']) }}</a></td>
-                <td><span class="text-muted small">{{ e($p['funder'] !== '' ? $p['funder'] : '-') }}</span></td>
-                <td><span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span></td>
+                <td><a href="{{ route('research.dmp.show', [$project->id ?? 0, $p['id']]) }}">{{ $p['title'] }}</a></td>
+                <td><span class="text-muted small">{{ $p['funder'] !== '' ? $p['funder'] : '-' }}</span></td>
+                <td><span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span></td>
                 <td style="min-width:140px;">
                     <div class="progress" role="progressbar" aria-valuenow="{{ $c['pct'] }}" aria-valuemin="0" aria-valuemax="100" style="height:18px;">
                         <div class="progress-bar @if($c['pct']==100) bg-success @endif" style="width: {{ $c['pct'] }}%;">{{ $c['pct'] }}%</div>
                     </div>
                     <span class="text-muted small">{{ $c['filled'] }}/{{ $c['total'] }} {{ __('sections') }}</span>
                 </td>
-                <td class="text-muted small">{{ e($p['updated_at']) }}</td>
+                <td class="text-muted small">{{ $p['updated_at'] }}</td>
                 <td class="text-end">
                     <a href="{{ route('research.dmp.edit', [$project->id ?? 0, $p['id']]) }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-pen me-1"></i>{{ __('Edit') }}</a>
                     <a href="{{ route('research.dmp.show', [$project->id ?? 0, $p['id']]) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>

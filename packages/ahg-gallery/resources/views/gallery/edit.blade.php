@@ -67,8 +67,8 @@
 
     {{-- Hidden metadata fields (match AtoM: template, parent, id, saveAnyway, switch_template) --}}
     <input type="hidden" name="template" value="{{ $ccoTemplateId }}">
-    @if(request('parent'))
-      <input type="hidden" name="parent" value="{{ request('parent') }}">
+    @if($isNew && old('parent', request('parent')))
+      <input type="hidden" name="parent" value="{{ old('parent', request('parent')) }}">
     @endif
     @if(!$isNew && isset($artwork))
       <input type="hidden" name="id" value="{{ $artwork->id }}">
@@ -281,7 +281,7 @@
                 </button>
               </div>
               <div class="field-input">
-                <input type="text" class="form-control" id="title_language" name="title_language" value="{{ old('title_language', $artwork->title_language ?? 'eng') }}">
+                <input type="text" class="form-control" id="title_language" name="title_language" value="{{ old('title_language', $artwork->title_language ?? ($isNew ? 'eng' : '')) }}">
               </div>
               <div class="field-help" id="help-title_language" style="display: none;">
                 <div class="help-content">
@@ -1774,7 +1774,8 @@
               <div class="col-md-3">
                 <label class="form-label">{{ __('Access status') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="item_access_status" class="form-select">
-                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['access_status'] ?? [], 'selected' => old('item_access_status', $itemLocation['access_status'] ?? 'available')])
+                  <option value=""></option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['access_status'] ?? [], 'selected' => old('item_access_status', $itemLocation['access_status'] ?? '')])
                 </select>
               </div>
               <div class="col-md-6">

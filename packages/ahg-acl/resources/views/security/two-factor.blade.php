@@ -22,15 +22,15 @@
         @if(isset($clearance) && $clearance)
         <p>
           <strong>{{ __('Your Clearance:') }}</strong>
-          <span class="badge" style="background-color: {{ e($clearance->color ?? '#666') }}">
-            {{ e($clearance->name ?? '') }}
+          <span class="badge" style="background-color: {{ $clearance->color ?? '#666' }}">
+            {{ $clearance->name ?? '' }}
           </span>
         </p>
         @endif
 
         <form action="{{ route('acl.verify-2fa') }}" method="post" id="2fa-form">
           @csrf
-          <input type="hidden" name="return" value="{{ e($returnUrl ?? '/') }}">
+          <input type="hidden" name="return" value="{{ $returnUrl ?? '/' }}">
 
           <div class="mb-4">
             <label class="form-label">{{ __('Enter Verification Code') }}</label>

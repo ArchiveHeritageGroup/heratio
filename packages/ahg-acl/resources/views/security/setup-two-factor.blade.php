@@ -24,13 +24,13 @@
         <p class="text-muted">{{ __('Open your authenticator app (Google Authenticator, Authy, or Microsoft Authenticator) and scan this QR code:') }}</p>
 
         <div class="text-center my-4">
-          <img src="{{ e($qrCodeUrl ?? '') }}" alt="{{ __('QR Code') }}" class="border rounded p-2" style="max-width: 220px;">
+          <img src="{{ $qrCodeUrl ?? '' }}" alt="{{ __('QR Code') }}" class="border rounded p-2" style="max-width: 220px;">
         </div>
 
         <div class="mb-4">
           <h6>{{ __('Or enter this key manually:') }}</h6>
           <div class="input-group">
-            <input type="text" class="form-control font-monospace text-center" value="{{ e($secret ?? '') }}" readonly id="totp-secret">
+            <input type="text" class="form-control font-monospace text-center" value="{{ $secret ?? '' }}" readonly id="totp-secret">
             <button class="btn btn-outline-secondary" type="button" id="btn-copy-secret" title="{{ __('Copy to clipboard') }}">
               <i class="fas fa-copy"></i>
             </button>
@@ -44,7 +44,7 @@
 
         <form action="{{ route('acl.setup-2fa-store') }}" method="post">
           @csrf
-          <input type="hidden" name="return" value="{{ e($returnUrl ?? '/') }}">
+          <input type="hidden" name="return" value="{{ $returnUrl ?? '/' }}">
 
           <div class="row justify-content-center">
             <div class="col-md-6">

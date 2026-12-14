@@ -59,6 +59,10 @@ class ConditionController extends Controller
     {
         $level = $request->get('level', 'all');
         $atRiskLevels = ['poor', 'critical'];
+        $levels = [];
+        foreach ($atRiskLevels as $code) {
+            $levels[$code] = ConditionService::ratingLabel($code);
+        }
         if (in_array($level, $atRiskLevels, true)) {
             $atRiskLevels = [$level];
         }
@@ -77,7 +81,7 @@ class ConditionController extends Controller
             ->groupBy('overall_condition')
             ->pluck('count', 'overall_condition');
 
-        return view('ahg-condition::risk', compact('rows', 'counts', 'level'));
+        return view('ahg-condition::risk', compact('rows', 'counts', 'level', 'levels'));
     }
 
     public function list(Request $request)
@@ -109,6 +113,7 @@ class ConditionController extends Controller
         $objectId = (int) $request->query('object_id', 0);
 
         if ($objectId) {
+            ConditionService::authorise($objectId);
             $checks = $this->service->getConditionChecksForObject($objectId);
         } else {
             $checks = $this->service->getRecentChecks(20);
@@ -121,6 +126,7 @@ class ConditionController extends Controller
     {
         $data = $this->service->getConditionCheckForObject($slug);
         abort_unless($data, 404, 'Object not found');
+        ConditionService::authorise((int) $data['resource']->id);
 
         return view('ahg-condition::condition-check', $data);
     }
@@ -129,6 +135,7 @@ class ConditionController extends Controller
     {
         $conditionCheck = $this->service->getConditionCheck($id);
         abort_unless($conditionCheck, 404, 'Condition check not found');
+        ConditionService::authorise((int) $conditionCheck->object_id);
 
         $photos = $this->service->getPhotosForCheck($id);
         $stats = $this->service->getAnnotationStats($id);
@@ -154,23 +161,26 @@ class ConditionController extends Controller
         $checkId = (int) $id;
         $conditionCheck = $this->service->getConditionCheck($checkId);
         abort_unless($conditionCheck, 404, 'Condition check not found');
+        ConditionService::authorise((int) $conditionCheck->object_id);
 
         $photos = $this->service->getPhotosForCheck($checkId);
         $stats = $this->service->getAnnotationStats($checkId);
-        $canEdit = auth()->check();
+        $can = self::can((int) $conditionCheck->object_id, ($conditionCheck->material_type ?? null) === 'conass');
         $photoTypes = $this->service->getPhotoTypes();
 
-        return view('ahg-condition::photos', compact('conditionCheck', 'photos', 'stats', 'canEdit', 'photoTypes'));
+        return view('ahg-condition::photos', compact('conditionCheck', 'photos', 'stats', 'can', 'photoTypes'));
     }
 
     public function annotate(int $id)
     {
         $photo = $this->service->getPhoto($id);
         abort_unless($photo, 404, 'Photo not found');
+        $objectId = ConditionService::recordOfPhoto($photo);
+        ConditionService::authorise($objectId);
 
         $conditionCheck = $this->service->getConditionCheck((int) $photo->condition_check_id);
         $annotations = $this->service->getAnnotations($id);
-        $canEdit = auth()->check();
+        $canEdit = self::can($objectId, $photo->source_type === 'conass')['update'];
         $imageUrl = \AhgCondition\Services\ConditionService::photoUrl($photo);
         $photoTypes = $this->service->getPhotoTypes();
 
@@ -185,6 +195,9 @@ class ConditionController extends Controller
             return response()->json(['success' => false, 'error' => 'Missing photo_id']);
         }
 
+        $photo = $this->service->getPhoto($photoId);
+        abort_unless($photo, 404);
+        ConditionService::authorise(ConditionService::recordOfPhoto($photo));
         $annotations = $this->service->getAnnotations($photoId);
 
         return response()->json(['success' => true, 'annotations' => $annotations]);
@@ -203,6 +216,10 @@ class ConditionController extends Controller
             return response()->json(['success' => false, 'error' => 'This photo came from ConAss. Its marks are changed in ConAss and synced.'], 409);
         }
 
+        $photo = $this->service->getPhoto($photoId);
+        abort_unless($photo, 404);
+        ConditionService::authorise(ConditionService::recordOfPhoto($photo), 'update');
+        abort_unless(is_array($annotations), 422);
         $result = $this->service->saveAnnotations($photoId, $annotations, auth()->id());
 
         return response()->json([
@@ -211,51 +228,69 @@ class ConditionController extends Controller
         ]);
     }
 
+    /**
+     * Add a photo to a condition check. The photo page posts here as a plain
+     * form and returns to itself; a script gets JSON.
+     */
     public function upload(Request $request)
     {
-        $checkId = (int) ($request->get('id') ?: $request->get('condition_check_id'));
-
-        if (!$checkId) {
-            return response()->json(['success' => false, 'error' => 'Missing condition check ID']);
+        $checkId = (int) ($request->input('id') ?: $request->input('condition_check_id'));
+        $check = $checkId ? $this->service->getConditionCheck($checkId) : null;
+        abort_unless($check, 404, 'Condition check not found');
+        ConditionService::authorise((int) $check->object_id, 'create');
+        if (($check->material_type ?? null) === 'conass') {
+            return $this->answer($request, false, __('This check came from ConAss. Its photos are added in ConAss and synced.'), [], 409);
         }
-
-        if (!$request->hasFile('photo')) {
-            return response()->json(['success' => false, 'error' => 'No file uploaded']);
-        }
+        $request->validate([
+            'photo' => 'required|image|max:10240',
+            'photo_type' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getPhotoTypes())))],
+            'caption' => 'nullable|string|max:500',
+        ]);
 
         $file = $request->file('photo');
         $photoId = $this->service->uploadPhoto(
             $checkId,
-            ['name' => $file->getClientOriginalName(), 'tmp_name' => $file->getPathname()],
-            $request->get('photo_type', 'general'),
-            $request->get('caption', ''),
-            auth()->id()
+            ['name' => $file->getClientOriginalName(), 'tmp_name' => $file->getPathname(), 'size' => $file->getSize()],
+            (string) ($request->input('photo_type') ?: 'detail'),
+            (string) $request->input('caption', ''),
+            (int) auth()->id()
         );
 
-        if ($photoId) {
-            $photo = $this->service->getPhoto($photoId);
-
-            return response()->json([
-                'success' => true,
-                'photo_id' => $photoId,
-                'filename' => $photo->filename,
-            ]);
-        }
-
-        return response()->json(['success' => false, 'error' => 'Upload failed']);
+        return $photoId
+            ? $this->answer($request, true, __('Photo uploaded.'), ['photo_id' => $photoId, 'filename' => $this->service->getPhoto($photoId)->filename])
+            : $this->answer($request, false, __('The photo could not be saved. Check that it is an image and that the repository has space.'));
     }
 
-    public function deletePhoto(int $id)
+    public function deletePhoto(Request $request, int $id)
     {
+        $photo = $this->service->getPhoto($id);
+        abort_unless($photo, 404, 'Photo not found');
+        ConditionService::authorise(ConditionService::recordOfPhoto($photo), 'delete');
         if ($this->fromConass($id)) {
-            return response()->json(['success' => false, 'message' => 'This photo came from ConAss and is kept by the condition sync.'], 409);
+            return $this->answer($request, false, __('This photo came from ConAss and is kept by the condition sync.'), [], 409);
         }
-        $result = $this->service->deletePhoto($id, auth()->id());
+        $result = $this->service->deletePhoto($id, (int) auth()->id());
 
-        return response()->json([
-            'success' => $result,
-            'message' => $result ? 'Photo deleted' : 'Failed to delete photo',
-        ]);
+        return $this->answer($request, $result, $result ? __('Photo deleted.') : __('The photo could not be deleted.'));
+    }
+
+    /** JSON for a script, back to the page with a message for a form. */
+    private function answer(Request $request, bool $ok, string $message, array $extra = [], int $status = 200)
+    {
+        return $request->expectsJson()
+            ? response()->json(['success' => $ok, $ok ? 'message' : 'error' => $message] + $extra, $status)
+            : back()->with($ok ? 'success' : 'error', $message);
+    }
+
+    /** What the signed-in user may do with a record's condition photos. */
+    public static function can(int $objectId, bool $conass = false): array
+    {
+        $out = [];
+        foreach (['create', 'update', 'delete'] as $action) {
+            $out[$action] = ! $conass && \AhgCore\Services\AclService::hasPermission((int) auth()->id(), $action, $objectId ?: null);
+        }
+
+        return $out;
     }
 
     /** ConAss photos are owned by the condition sync: not deleted or re-marked here. */
@@ -268,6 +303,7 @@ class ConditionController extends Controller
     {
         $conditionCheck = $this->service->getConditionCheck($id);
         abort_unless($conditionCheck, 404, 'Condition check not found');
+        ConditionService::authorise((int) $conditionCheck->object_id);
 
         $photos = $this->service->getPhotosForCheck($id);
         $stats = $this->service->getAnnotationStats($id);

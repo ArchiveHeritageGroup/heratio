@@ -298,7 +298,7 @@
                         <td class="text-muted" style="white-space:nowrap;width:1%">
                           <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ __('GPS') }}
                         </td>
-                        <td>{{ e($__media->gps_coordinates) }}</td>
+                        <td>{{ $__media->gps_coordinates }}</td>
                       </tr>
                     @endif
                   </tbody>

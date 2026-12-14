@@ -1,6 +1,6 @@
 @extends('theme::layouts.2col')
 
-@section('title', isset($embargo) ? 'Edit Embargo' : 'New Embargo')
+@section('title', isset($embargo) ? __('Edit Embargo') : __('New Embargo'))
 @section('body-class', 'admin rights-admin embargo-edit')
 
 @section('sidebar')
@@ -10,7 +10,7 @@
 @section('title-block')
   <h1 class="mb-0">
     <i class="fas fa-clock me-2"></i>
-    {{ isset($embargo) ? 'Edit Embargo' : 'New Embargo' }}
+    {{ isset($embargo) ? __('Edit Embargo') : __('New Embargo') }}
   </h1>
 @endsection
 
@@ -27,8 +27,8 @@
           </div>
           <div class="card-body">
             <div class="mb-3">
-              <label class="form-label">{{ __('Information Object ID') }} <span class="text-danger">*</span></label>
-              <input type="number" name="object_id" class="form-control" required
+              <label class="form-label" for="er_object_id">{{ __('Information Object ID') }} <span class="text-danger">*</span></label>
+              <input type="number" name="object_id" id="er_object_id" class="form-control" required
                      value="{{ old('object_id', $embargo->object_id ?? request('object_id', '')) }}"
                      {{ isset($embargo) ? 'readonly' : '' }}>
               <small class="form-text text-muted">{{ __('Enter the ID of the information object to embargo') }}</small>
@@ -44,8 +44,11 @@
           <div class="card-body">
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Embargo Type') }} <span class="text-danger">*</span></label>
-                <select name="embargo_type" class="form-select" required>
+                <label class="form-label" for="er_embargo_type">{{ __('Embargo Type') }} <span class="text-danger">*</span></label>
+                <select name="embargo_type" id="er_embargo_type" class="form-select" required>
+                  @if(!empty($embargo->embargo_type) && ! array_key_exists($embargo->embargo_type, $formOptions['embargo_type_options']))
+                  <option value="{{ $embargo->embargo_type }}" selected>{{ $embargo->embargo_type }}</option>
+                  @endif
                   @foreach($formOptions['embargo_type_options'] as $value => $label)
                   <option value="{{ $value }}" {{ (old('embargo_type', $embargo->embargo_type ?? 'full')) === $value ? 'selected' : '' }}>
                     {{ $label }}
@@ -54,8 +57,11 @@
                 </select>
               </div>
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Reason') }} <span class="text-danger">*</span></label>
-                <select name="reason" class="form-select" required>
+                <label class="form-label" for="er_reason">{{ __('Reason') }} <span class="text-danger">*</span></label>
+                <select name="reason" id="er_reason" class="form-select" required>
+                  @if(!empty($embargo->reason) && ! array_key_exists($embargo->reason, $formOptions['embargo_reason_options']))
+                  <option value="{{ $embargo->reason }}" selected>{{ $embargo->reason }}</option>
+                  @endif
                   @foreach($formOptions['embargo_reason_options'] as $value => $label)
                   <option value="{{ $value }}" {{ (old('reason', $embargo->reason ?? '')) === $value ? 'selected' : '' }}>
                     {{ $label }}
@@ -67,13 +73,13 @@
 
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Start Date') }} <span class="text-danger">*</span></label>
-                <input type="date" name="start_date" class="form-control" required
+                <label class="form-label" for="er_start_date">{{ __('Start Date') }} <span class="text-danger">*</span></label>
+                <input type="date" name="start_date" id="er_start_date" class="form-control" required
                        value="{{ old('start_date', $embargo->start_date ?? date('Y-m-d')) }}">
               </div>
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('End Date') }}</label>
-                <input type="date" name="end_date" class="form-control"
+                <label class="form-label" for="er_end_date">{{ __('End Date') }}</label>
+                <input type="date" name="end_date" id="er_end_date" class="form-control"
                        value="{{ old('end_date', $embargo->end_date ?? '') }}">
                 <small class="form-text text-muted">{{ __('Leave empty for indefinite embargo') }}</small>
               </div>
@@ -82,7 +88,7 @@
             <div class="mb-3">
               <div class="form-check">
                 <input type="checkbox" name="auto_release" class="form-check-input" id="auto_release" value="1"
-                       {{ old('auto_release', $embargo->auto_release ?? 1) ? 'checked' : '' }}>
+                       @checked(session()->hasOldInput() ? old('auto_release') : ($embargo->auto_release ?? 1))>
                 <label class="form-check-label" for="auto_release">
                   {{ __('Automatically lift embargo when end date is reached') }}
                 </label>
@@ -90,8 +96,8 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label">{{ __('Reason Note') }}</label>
-              <textarea name="reason_note" class="form-control" rows="3">{{ old('reason_note', $embargo->reason_note ?? '') }}</textarea>
+              <label class="form-label" for="er_reason_note">{{ __('Public note') }}</label>
+              <textarea name="reason_note" id="er_reason_note" class="form-control" rows="3">{{ old('reason_note', $embargo->reason_note ?? '') }}</textarea>
             </div>
           </div>
         </div>
@@ -104,13 +110,13 @@
           <div class="card-body">
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Review Date') }}</label>
-                <input type="date" name="review_date" class="form-control"
+                <label class="form-label" for="er_review_date">{{ __('Review Date') }}</label>
+                <input type="date" name="review_date" id="er_review_date" class="form-control"
                        value="{{ old('review_date', $embargo->review_date ?? '') }}">
               </div>
               <div class="col-md-6 mb-3">
-                <label class="form-label">{{ __('Review Interval (months)') }}</label>
-                <input type="number" name="review_interval_months" class="form-control" min="1" max="120"
+                <label class="form-label" for="er_review_interval_months">{{ __('Review Interval (months)') }}</label>
+                <input type="number" name="review_interval_months" id="er_review_interval_months" class="form-control" min="1" max="120"
                        value="{{ old('review_interval_months', $embargo->review_interval_months ?? 12) }}">
               </div>
             </div>
@@ -125,13 +131,13 @@
           <div class="card-body">
             <div class="row">
               <div class="col-md-4 mb-3">
-                <label class="form-label">{{ __('Notify Before (days)') }}</label>
-                <input type="number" name="notify_before_days" class="form-control" min="1" max="365"
-                       value="{{ old('notify_before_days', $embargo->notify_before_days ?? 30) }}">
+                <label class="form-label" for="er_notify_before_days">{{ __('Notify Before (days)') }}</label>
+                <input type="number" name="notify_before_days" id="er_notify_before_days" class="form-control" min="1" max="365"
+                       value="{{ old('notify_before_days', $embargo->notify_days_before ?? 30) }}">
               </div>
               <div class="col-md-8 mb-3">
-                <label class="form-label">{{ __('Notification Emails') }}</label>
-                <input type="text" name="notify_emails" class="form-control" placeholder="{{ __('email1@example.com, email2@example.com') }}"
+                <label class="form-label" for="er_notify_emails">{{ __('Notification Emails') }}</label>
+                <input type="text" name="notify_emails" id="er_notify_emails" class="form-control" placeholder="{{ __('email1@example.com, email2@example.com') }}"
                        value="{{ old('notify_emails', isset($embargo->notify_emails) ? implode(', ', json_decode($embargo->notify_emails, true) ?? []) : '') }}">
                 <small class="form-text text-muted">{{ __('Comma-separated list of emails') }}</small>
               </div>
@@ -145,7 +151,7 @@
             <h5 class="mb-0">{{ __('Internal Note') }}</h5>
           </div>
           <div class="card-body">
-            <textarea name="internal_note" class="form-control" rows="3"
+            <textarea name="internal_note" aria-label="{{ __('Internal Note') }}" class="form-control" rows="3"
                       placeholder="{{ __('Internal notes not visible to users') }}">{{ old('internal_note', $embargo->internal_note ?? '') }}</textarea>
           </div>
         </div>
@@ -163,11 +169,11 @@
             <ul class="list-group list-group-flush">
               @foreach($embargoLog as $log)
               <li class="list-group-item">
-                <strong>{{ ucfirst($log->action) }}</strong>
+                <strong>{{ ucfirst(str_replace('_', ' ', $log->action)) }}</strong>@if($log->user) <small class="text-muted">{{ $log->user }}</small>@endif
                 <br>
-                <small class="text-muted">{{ \Carbon\Carbon::parse($log->performed_at)->format('d M Y H:i') }}</small>
-                @if($log->notes)
-                  <br><small>{{ $log->notes }}</small>
+                <small class="text-muted">{{ \Carbon\Carbon::parse($log->at)->format('d M Y H:i') }}</small>
+                @if($log->note)
+                  <br><small>{{ $log->note }}</small>
                 @endif
               </li>
               @endforeach
@@ -181,19 +187,7 @@
             <h5 class="mb-0">{{ __('Embargo Types') }}</h5>
           </div>
           <div class="card-body">
-            <dl class="mb-0">
-              <dt>{{ __('Full') }}</dt>
-              <dd class="text-muted small">{{ __('Complete restriction - no access to metadata or digital objects') }}</dd>
-
-              <dt>{{ __('Metadata Only') }}</dt>
-              <dd class="text-muted small">{{ __('Metadata visible, digital objects hidden') }}</dd>
-
-              <dt>{{ __('Digital Only') }}</dt>
-              <dd class="text-muted small">{{ __('Digital objects hidden, metadata visible') }}</dd>
-
-              <dt>{{ __('Partial') }}</dt>
-              <dd class="text-muted small mb-0">{{ __('Custom restrictions based on user roles') }}</dd>
-            </dl>
+            <p class="mb-0 text-muted small">{{ __('While an embargo is in force the record is left out of searches and lists, and its files are closed to visitors. A full embargo also closes the record page, which then shows the public note. With the other types the description can still be read on the record page.') }}</p>
           </div>
         </div>
       </div>

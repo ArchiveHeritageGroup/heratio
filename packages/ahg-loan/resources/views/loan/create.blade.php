@@ -59,8 +59,7 @@
                   {{ __('Loan Type') }} <span class="text-danger">*</span>
                  <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
                 <select name="loan_type" id="loan_type" class="form-select @error('loan_type') is-invalid @enderror" required>
-                  <option value="out" {{ old('loan_type', request('type', 'out')) === 'out' ? 'selected' : '' }}>{{ __('Outgoing (lending)') }}</option>
-                  <option value="in" {{ old('loan_type', request('type', 'out')) === 'in' ? 'selected' : '' }}>{{ __('Incoming (borrowing)') }}</option>
+                  @include('ahg-core::components.dropdown-options', ['options' => $loanOptions['type'] ?? [], 'selected' => old('loan_type', request('type', 'out'))])
                 </select>
                 @error('loan_type')
                   <div class="invalid-feedback">{{ $message }}</div>
@@ -84,6 +83,7 @@
               <div class="col-md-4 mb-3">
                 <label for="purpose" class="form-label">{{ __('Purpose') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="purpose" id="purpose" class="form-select @error('purpose') is-invalid @enderror">
+                  <option value="">{{ __('- none -') }}</option>
                   @include('ahg-core::components.dropdown-options', ['options' => $loanOptions['purpose'] ?? [], 'selected' => old('purpose', 'exhibition')])
                 </select>
                 @error('purpose')
@@ -245,6 +245,7 @@
               <div class="col-md-4 mb-3">
                 <label for="insurance_type" class="form-label">{{ __('Insurance Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <select name="insurance_type" id="insurance_type" class="form-select @error('insurance_type') is-invalid @enderror">
+                  <option value="">{{ __('- none -') }}</option>
                   @include('ahg-core::components.dropdown-options', ['options' => $loanOptions['insurance_type'] ?? [], 'selected' => old('insurance_type', 'borrower')])
                 </select>
                 @error('insurance_type')
@@ -256,6 +257,7 @@
                 <label for="insurance_value" class="form-label">{{ __('Insurance Value') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <div class="input-group">
                   <select name="insurance_currency" class="form-select" style="max-width: 80px;">
+                    <option value="">-</option>
                     @include('ahg-core::components.dropdown-options', ['options' => $loanOptions['currency'] ?? [], 'selected' => old('insurance_currency', 'ZAR')])
                   </select>
                   <input type="number" name="insurance_value" id="insurance_value"
@@ -293,6 +295,7 @@
                 <label for="loan_fee" class="form-label">{{ __('Loan Fee') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                 <div class="input-group">
                   <select name="loan_fee_currency" class="form-select" style="max-width: 80px;">
+                    <option value="">-</option>
                     @include('ahg-core::components.dropdown-options', ['options' => $loanOptions['currency'] ?? [], 'selected' => old('loan_fee_currency', 'ZAR')])
                   </select>
                   <input type="number" name="loan_fee" id="loan_fee"

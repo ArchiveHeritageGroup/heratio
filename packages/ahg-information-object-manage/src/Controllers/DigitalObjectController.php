@@ -293,6 +293,8 @@ class DigitalObjectController extends Controller
         if (! $io) {
             abort(404);
         }
+        // The screen offers this to whoever may edit the record; the route only checks the general right.
+        abort_unless(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'update', (int) $io->id), 403);
 
         $request->validate([
             'attachments'   => 'required|array',
@@ -364,6 +366,7 @@ class DigitalObjectController extends Controller
         if (! $ioId) {
             abort(404);
         }
+        abort_unless(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'update', (int) $ioId), 403);
         $svc->detach($id);
 
         \AhgCore\Support\AuditLog::captureMutation((int) $ioId, 'information_object', 'digital_object_detach', [

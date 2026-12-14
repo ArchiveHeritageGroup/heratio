@@ -9,16 +9,16 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.workspaces') }}">{{ __('Workspaces') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($workspace->name) }}</li>
+        <li class="breadcrumb-item active">{{ $workspace->name }}</li>
     </ol>
 </nav>
 
 
 <div class="d-flex justify-content-between align-items-start mb-4">
     <div>
-        <h1 class="h2">{{ e($workspace->name) }}</h1>
+        <h1 class="h2">{{ $workspace->name }}</h1>
         @if($workspace->description)
-            <p class="text-muted">{{ e($workspace->description) }}</p>
+            <p class="text-muted">{{ $workspace->description }}</p>
         @endif
         <span class="badge bg-{{ $workspace->visibility === 'private' ? 'dark' : ($workspace->visibility === 'members' ? 'info' : 'success') }}">
             <i class="fas fa-{{ $workspace->visibility === 'private' ? 'lock' : ($workspace->visibility === 'members' ? 'users' : 'globe') }} me-1"></i>{{ ucfirst($workspace->visibility) }}
@@ -52,9 +52,9 @@
             <tbody>
             @foreach($sharedCollections as $c)
                 <tr>
-                    <td><a href="{{ route('research.viewCollection') }}?id={{ $c->id }}">{{ e($c->name ?? '') }}</a></td>
+                    <td><a href="{{ route('research.viewCollection') }}?id={{ $c->id }}">{{ $c->name ?? '' }}</a></td>
                     <td>{{ (int) ($c->item_count ?? 0) }}</td>
-                    <td>{{ e($c->owner_name ?? '') }}</td>
+                    <td>{{ $c->owner_name ?? '' }}</td>
                 </tr>
             @endforeach
             </tbody>
@@ -76,8 +76,8 @@
         <div class="list-group list-group-flush">
             @foreach($copilotAnswers as $ans)
                 <div class="list-group-item">
-                    <h6 class="mb-1"><i class="fas fa-question-circle me-1 text-muted"></i>{{ e($ans->question ?? '') }}</h6>
-                    <p class="mb-2 small" style="white-space: pre-wrap;">{{ e($ans->answer ?? '') }}</p>
+                    <h6 class="mb-1"><i class="fas fa-question-circle me-1 text-muted"></i>{{ $ans->question ?? '' }}</h6>
+                    <p class="mb-2 small" style="white-space: pre-wrap;">{{ $ans->answer ?? '' }}</p>
                     @if(!empty($ans->sources))
                         <div class="mb-1">
                             <small class="text-muted d-block mb-1">{{ __('Cited sources') }}:</small>
@@ -85,9 +85,9 @@
                                 @foreach($ans->sources as $src)
                                     <li>
                                         @if(!empty($src['slug']))
-                                            <a href="{{ url('/' . $src['slug']) }}" target="_blank" rel="noopener">{{ e($src['title'] ?? __('Untitled')) }}</a>
+                                            <a href="{{ url('/' . $src['slug']) }}" target="_blank" rel="noopener">{{ $src['title'] ?? __('Untitled') }}</a>
                                         @else
-                                            {{ e($src['title'] ?? __('Untitled')) }}
+                                            {{ $src['title'] ?? __('Untitled') }}
                                         @endif
                                     </li>
                                 @endforeach
@@ -129,10 +129,10 @@
                             <div class="list-group-item">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div>
-                                        <h6 class="mb-1">{{ e($disc->subject ?? $disc->title ?? '') }}</h6>
-                                        <p class="mb-1 small">{{ e(\Illuminate\Support\Str::limit($disc->content, 150)) }}</p>
+                                        <h6 class="mb-1">{{ $disc->subject ?? $disc->title ?? '' }}</h6>
+                                        <p class="mb-1 small">{{ \Illuminate\Support\Str::limit($disc->content, 150) }}</p>
                                         <small class="text-muted">
-                                            by {{ e($disc->author_name ?? __('Unknown')) }} -
+                                            by {{ $disc->author_name ?? __('Unknown') }} -
                                             {{ date('M j, Y H:i', strtotime($disc->created_at)) }}
                                             @if($disc->reply_count ?? 0)
                                                 <span class="badge bg-secondary ms-2">{{ __(':count replies', ['count' => $disc->reply_count]) }}</span>
@@ -145,8 +145,8 @@
                                         @endif
                                         <button class="btn btn-sm btn-outline-secondary edit-disc-btn"
                                             data-id="{{ (int) $disc->id }}"
-                                            data-title="{{ e($disc->subject ?? $disc->title ?? '') }}"
-                                            data-content="{{ e($disc->content ?? '') }}"
+                                            data-title="{{ $disc->subject ?? $disc->title ?? '' }}"
+                                            data-content="{{ $disc->content ?? '' }}"
                                             title="{{ __('Edit') }}"><i class="fas fa-pencil-alt"></i></button>
                                         <form method="post" class="d-inline" onsubmit="return confirm('Delete this discussion?');">
                                             @csrf
@@ -188,10 +188,10 @@
                                     <div class="position-absolute top-0 end-0 m-2 d-flex gap-1">
                                         <button class="btn btn-sm btn-outline-secondary edit-resource-btn" title="{{ __('Edit') }}"
                                             data-id="{{ (int) $res->id }}"
-                                            data-title="{{ e($res->title ?? '') }}"
+                                            data-title="{{ $res->title ?? '' }}"
                                             data-resource_type="{{ $res->resource_type }}"
-                                            data-external_url="{{ e($res->external_url ?? '') }}"
-                                            data-description="{{ e($res->description ?? '') }}">
+                                            data-external_url="{{ $res->external_url ?? '' }}"
+                                            data-description="{{ $res->description ?? '' }}">
                                             <i class="fas fa-pencil-alt"></i>
                                         </button>
                                         <form method="post" class="d-inline" onsubmit="return confirm('Remove this resource?');">
@@ -205,13 +205,13 @@
                                     <span class="badge bg-secondary mb-2">{{ ucfirst(str_replace('_', ' ', $res->resource_type)) }}</span>
                                     <h6 class="mb-1">
                                         @if($res->external_url)
-                                            <a href="{{ $res->external_url }}" target="_blank">{{ e($res->title ?: 'Untitled') }} <i class="fas fa-external-link-alt ms-1 small"></i></a>
+                                            <a href="{{ $res->external_url }}" target="_blank">{{ $res->title ?: 'Untitled' }} <i class="fas fa-external-link-alt ms-1 small"></i></a>
                                         @else
-                                            {{ e($res->title ?: 'Untitled') }}
+                                            {{ $res->title ?: 'Untitled' }}
                                         @endif
                                     </h6>
                                     @if($res->description)
-                                        <small class="text-muted">{{ e($res->description) }}</small>
+                                        <small class="text-muted">{{ $res->description }}</small>
                                     @endif
                                 </div>
                             </div>
@@ -237,7 +237,7 @@
                 @if($owner)
                 <li class="list-group-item">
                     <div class="d-flex justify-content-between align-items-center">
-                        <div>{{ e($owner->name) }} <i class="fas fa-crown text-warning ms-1" title="{{ __('Owner') }}"></i></div>
+                        <div>{{ $owner->name }} <i class="fas fa-crown text-warning ms-1" title="{{ __('Owner') }}"></i></div>
                         <span class="badge bg-warning text-dark">{{ __('Owner') }}</span>
                     </div>
                 </li>
@@ -245,7 +245,7 @@
                 @foreach($members as $member)
                 <li class="list-group-item">
                     <div class="d-flex justify-content-between align-items-center">
-                        <div>{{ e($member->name) }}</div>
+                        <div>{{ $member->name }}</div>
                         <span class="badge bg-{{ $member->status === 'accepted' ? 'success' : 'warning' }}">{{ ucfirst($member->role) }}</span>
                     </div>
                     @if(in_array($myRole, ['owner', 'admin']))
@@ -332,8 +332,8 @@
             <div class="modal-content">
                 <div class="modal-header"><h5 class="modal-title">{{ __('Edit Workspace') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    <div class="mb-3"><label class="form-label">{{ __('Name *') }}</label><input type="text" name="name" class="form-control" value="{{ e($workspace->name) }}" required autocomplete="off"></div>
-                    <div class="mb-3"><label class="form-label">{{ __('Description') }}</label><textarea name="description" class="form-control" rows="3">{{ e($workspace->description ?? '') }}</textarea></div>
+                    <div class="mb-3"><label class="form-label">{{ __('Name *') }}</label><input type="text" name="name" class="form-control" value="{{ $workspace->name }}" required autocomplete="off"></div>
+                    <div class="mb-3"><label class="form-label">{{ __('Description') }}</label><textarea name="description" class="form-control" rows="3">{{ $workspace->description ?? '' }}</textarea></div>
                     <div class="mb-3">
                         <label class="form-label">{{ __('Visibility') }}</label>
                         <select name="visibility" class="form-select">

@@ -6,7 +6,7 @@
       <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#securityFieldsetBody">
         <i class="fas fa-shield-alt me-2"></i> {{ __('Security Classification') }}
         @if(!empty($currentClassification))
-          <span class="badge ms-2" style="background-color: {{ $currentClassification->color ?? '#666' }}">{{ e($currentClassification->name ?? '') }}</span>
+          <span class="badge ms-2" style="background-color: {{ $currentClassification->color ?? '#666' }}">{{ $currentClassification->name ?? '' }}</span>
         @else
           <span class="badge bg-secondary ms-2">{{ __('Public') }}</span>
         @endif

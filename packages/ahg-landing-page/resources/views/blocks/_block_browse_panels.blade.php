@@ -10,7 +10,7 @@ $colClass = 'col-md-' . (12 / max(1, (int)$columns));
 <div class="browse-panels-container border rounded">
   @if (!empty($title))
     <div class="bg-light border-bottom px-3 py-2">
-      <h5 class="mb-0 fw-bold">{{ e($title) }}</h5>
+      <h5 class="mb-0 fw-bold">{{ $title }}</h5>
     </div>
   @endif
 
@@ -19,13 +19,13 @@ $colClass = 'col-md-' . (12 / max(1, (int)$columns));
       <div class="row g-3">
         @foreach ($panels as $panel)
           <div class="{{ $colClass }}">
-            <a href="{{ e($panel['url'] ?? '#') }}"
+            <a href="{{ $panel['url'] ?? '#' }}"
                class="card h-100 text-decoration-none border-0 shadow-sm hover-lift">
               <div class="card-body text-center py-4">
                 @if (!empty($panel['icon']))
                   <i class="{{ str_starts_with($panel['icon'] ?? '', 'fa-') ? 'fas ' . $panel['icon'] : 'bi bi-' . ($panel['icon'] ?? 'folder') }} display-4 text-primary mb-3"></i>
                 @endif
-                <h5 class="card-title mb-2">{{ e($panel['label'] ?? $panel['title'] ?? '') }}</h5>
+                <h5 class="card-title mb-2">{{ $panel['label'] ?? $panel['title'] ?? '' }}</h5>
                 @if ($showCounts && isset($panel['count']))
                   <p class="card-text text-muted mb-0">{{ __(':value1 records', ['value1' => number_format($panel['count'])]) }}</p>
                 @endif
@@ -38,9 +38,9 @@ $colClass = 'col-md-' . (12 / max(1, (int)$columns));
   @else
     <div class="browse-panels-list">
       @foreach ($panels as $panel)
-        <a href="{{ e($panel['url'] ?? '#') }}"
+        <a href="{{ $panel['url'] ?? '#' }}"
            class="d-block text-decoration-none py-2 px-3 border-bottom browse-panel-item">
-          {{ e($panel['label'] ?? $panel['title'] ?? '') }}
+          {{ $panel['label'] ?? $panel['title'] ?? '' }}
           @if ($showCounts && isset($panel['count']))
             <span class="text-muted">({{ number_format($panel['count']) }})</span>
           @endif

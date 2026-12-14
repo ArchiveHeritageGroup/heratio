@@ -111,4 +111,14 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('accession_attachment_category', 'Accession attachment category', 'accession', 'photo', 'Photo', 30, 0, 1, NULL, NOW(), NOW()),
   ('accession_attachment_category', 'Accession attachment category', 'accession', 'correspondence', 'Correspondence', 40, 0, 1, NULL, NOW(), NOW()),
   ('accession_attachment_category', 'Accession attachment category', 'accession', 'inventory', 'Inventory', 50, 0, 1, NULL, NOW(), NOW()),
-  ('accession_attachment_category', 'Accession attachment category', 'accession', 'other', 'Other', 60, 0, 1, NULL, NOW(), NOW());
+  ('accession_attachment_category', 'Accession attachment category', 'accession', 'other', 'Other', 60, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_basis', 'Accession rights basis', 'accession', 'copyright', 'Copyright', 10, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_basis', 'Accession rights basis', 'accession', 'licence', 'Licence', 20, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_basis', 'Accession rights basis', 'accession', 'statute', 'Statute', 30, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_basis', 'Accession rights basis', 'accession', 'policy', 'Policy', 40, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_basis', 'Accession rights basis', 'accession', 'donor', 'Donor', 50, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_basis', 'Accession rights basis', 'accession', 'other', 'Other', 60, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_restriction', 'Accession rights restriction', 'accession', 'open', 'Open', 10, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_restriction', 'Accession rights restriction', 'accession', 'conditional', 'Conditional', 20, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_restriction', 'Accession rights restriction', 'accession', 'restricted', 'Restricted', 30, 0, 1, NULL, NOW(), NOW()),
+  ('accession_rights_restriction', 'Accession rights restriction', 'accession', 'closed', 'Closed', 40, 0, 1, NULL, NOW(), NOW());

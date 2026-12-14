@@ -86,12 +86,12 @@
                             <td><input type="checkbox" name="request_ids[]" value="{{ $req->id }}" class="form-check-input request-cb"></td>
                             <td><strong>#{{ $req->id }}</strong></td>
                             <td>
-                                <div class="fw-medium">{{ e($req->object_title ?? __('Untitled')) }}</div>
-                                @if($req->call_number ?? null)<small class="text-muted">{{ e($req->call_number) }}</small>@endif
+                                <div class="fw-medium">{{ $req->object_title ?? __('Untitled') }}</div>
+                                @if($req->call_number ?? null)<small class="text-muted">{{ $req->call_number }}</small>@endif
                             </td>
                             <td>
                                 @if($req->shelf_location ?? null)
-                                    <small>{{ e($req->shelf_location) }}
+                                    <small>{{ $req->shelf_location }}
                                     @if($req->box_number ?? null)<br>{{ __('Box: :box', ['box' => $req->box_number]) }}@endif
                                     @if($req->folder_number ?? null) / {{ __('Folder: :folder', ['folder' => $req->folder_number]) }}@endif
                                     </small>
@@ -99,7 +99,7 @@
                                     <span class="text-muted">-</span>
                                 @endif
                             </td>
-                            <td>{{ e(($req->first_name ?? '') . ' ' . ($req->last_name ?? '')) }}</td>
+                            <td>{{ ($req->first_name ?? '') . ' ' . ($req->last_name ?? '') }}</td>
                             <td>
                                 {{ date('M j', strtotime($req->booking_date)) }}
                                 <br><small>{{ substr($req->start_time ?? '', 0, 5) }}</small>

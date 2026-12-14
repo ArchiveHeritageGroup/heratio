@@ -63,7 +63,8 @@ final class VerifyController extends Controller
      */
     private function render(?object $io, string $reference): View
     {
-        if ($io === null) {
+        // A draft answers as if it did not exist.
+        if ($io === null || ! \AhgCore\Services\DisclosureGate::visitorMaySee((int) $io->id)) {
             return view('ahg-c2pa::verify.show', [
                 'object'    => null,
                 'reference' => $reference,

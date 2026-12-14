@@ -14,7 +14,7 @@
     <div class="alert alert-danger">
       <ul class="mb-0">
         @foreach($errors->all() as $error)
-          <li>{{ e($error) }}</li>
+          <li>{{ $error }}</li>
         @endforeach
       </ul>
     </div>

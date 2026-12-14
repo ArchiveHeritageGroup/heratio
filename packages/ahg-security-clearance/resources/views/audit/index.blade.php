@@ -73,11 +73,11 @@
                 {{ ucfirst($log->action ?? '') }}
               </span>
             </td>
-            <td>{{ e($log->action_category ?? '') }}</td>
-            <td>{{ e($log->user_name ?? '') }}</td>
-            <td>{{ e($log->object_title ?? '') }}</td>
-            <td><code>{{ e($log->ip_address ?? '') }}</code></td>
-            <td><small>{{ e(\Illuminate\Support\Str::limit($log->details ?? '', 50)) }}</small></td>
+            <td>{{ $log->action_category ?? '' }}</td>
+            <td>{{ $log->user_name ?? '' }}</td>
+            <td>{{ $log->object_title ?? '' }}</td>
+            <td><code>{{ $log->ip_address ?? '' }}</code></td>
+            <td><small>{{ \Illuminate\Support\Str::limit($log->details ?? '', 50) }}</small></td>
           </tr>
           @empty
           <tr><td colspan="8" class="text-muted">{{ __('No audit log entries.') }}</td></tr>

@@ -20,7 +20,7 @@
 
 @section('title-block')
 <h1><i class="fas fa-edit me-2"></i>{{ __('Edit Collection') }}</h1>
-<h2>{{ e($collection->display_name) }}</h2>
+<h2>{{ $collection->display_name }}</h2>
 @endsection
 
 @section('content')
@@ -38,7 +38,7 @@
                     <div class="col-md-8">
                         <div class="mb-3">
                             <label class="form-label" for="name">{{ __('Name') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
-                            <input type="text" class="form-control" id="name" name="name" value="{{ e($collection->name) }}" autocomplete="off" required>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $collection->name }}" autocomplete="off" required>
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -49,7 +49,7 @@
                                 @foreach($allCollections as $col)
                                     @if($col->id != $collection->id)
                                     <option value="{{ $col->id }}" {{ $collection->parent_id == $col->id ? 'selected' : '' }}>
-                                        {{ e($col->display_name) }}
+                                        {{ $col->display_name }}
                                     </option>
                                     @endif
                                 @endforeach
@@ -60,14 +60,14 @@
 
                 <div class="mb-3">
                     <label class="form-label" for="description">{{ __('Description') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                    <textarea class="form-control" id="description" name="description" rows="3">{{ e($collection->description) }}</textarea>
+                    <textarea class="form-control" id="description" name="description" rows="3">{{ $collection->description }}</textarea>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label class="form-label" for="attribution">{{ __('Attribution') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" class="form-control" id="attribution" name="attribution" value="{{ e($collection->attribution) }}">
+                            <input type="text" class="form-control" id="attribution" name="attribution" value="{{ $collection->attribution }}">
                         </div>
                     </div>
                     <div class="col-md-6">

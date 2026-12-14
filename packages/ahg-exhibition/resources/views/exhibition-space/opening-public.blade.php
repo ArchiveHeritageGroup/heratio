@@ -90,12 +90,26 @@
               // window, since joinEvent() would reject the pending ticket anyway.
               $joinDisabled = !$joinable || ($isPaid && $ticket && !$ticketUsable);
             @endphp
-            <a id="opJoinBtn" href="{{ $joinHref }}"
-               class="btn btn-lg @if(!$joinDisabled) btn-success @else btn-secondary disabled @endif"
-               data-paid-pending="{{ ($isPaid && $ticket && !$ticketUsable) ? '1' : '0' }}"
-               @if($joinDisabled) aria-disabled="true" tabindex="-1" @endif>
-              <i class="fas fa-door-open me-1"></i>{{ __('Join the walkthrough') }}
-            </a>
+            @if($ticketUsable)
+              {{-- Joining pins the attendee in the session, so it is a POST (it was a GET link). --}}
+              <form method="post" action="{{ route('exhibition-space.opening-join.post', ['token' => $event->public_token]) }}" class="d-inline" id="opJoinForm">
+                @csrf
+                <input type="hidden" name="t" value="{{ $ticket }}">
+                <button type="submit" id="opJoinBtn"
+                        class="btn btn-lg @if(!$joinDisabled) btn-success @else btn-secondary disabled @endif"
+                        data-paid-pending="0"
+                        @if($joinDisabled) disabled aria-disabled="true" tabindex="-1" @endif>
+                  <i class="fas fa-door-open me-1"></i>{{ __('Join the walkthrough') }}
+                </button>
+              </form>
+            @else
+              <a id="opJoinBtn" href="{{ $joinHref }}"
+                 class="btn btn-lg @if(!$joinDisabled) btn-success @else btn-secondary disabled @endif"
+                 data-paid-pending="{{ ($isPaid && $ticket && !$ticketUsable) ? '1' : '0' }}"
+                 @if($joinDisabled) aria-disabled="true" tabindex="-1" @endif>
+                <i class="fas fa-door-open me-1"></i>{{ __('Join the walkthrough') }}
+              </a>
+            @endif
             <div id="opJoinHint" class="small text-muted mt-2">
               @if($isPaid && $ticket && !$ticketUsable)
                 {{ __('Your ticket unlocks once payment is recorded.') }}
@@ -206,6 +220,7 @@
             btn.classList.add('btn-success');
             btn.removeAttribute('aria-disabled');
             btn.removeAttribute('tabindex');
+            btn.removeAttribute('disabled');
             if (hint) hint.textContent = '{{ __('The opening is live - step inside.') }}';
           }
           return;

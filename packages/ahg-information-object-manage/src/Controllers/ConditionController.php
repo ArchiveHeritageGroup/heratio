@@ -31,6 +31,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use AhgCondition\Services\ConditionReportService;
+use AhgCondition\Services\ConditionService;
 
 /**
  * Migrated from /usr/share/nginx/archive/atom-ahg-plugins/ahgConditionPlugin/
@@ -53,6 +54,7 @@ class ConditionController extends Controller
         if (!$io) {
             abort(404);
         }
+        ConditionService::authorise((int) $io->id);
 
         $reports  = $this->service->getReportsForObject($io->id);
         $latest   = $this->service->getLatestReport($io->id);
@@ -97,6 +99,8 @@ class ConditionController extends Controller
             'io'       => $io,
             'checks'   => $checks,
             'latest'   => $latest,
+            'service'  => $this->service,
+            'can'      => \AhgCondition\Controllers\ConditionController::can((int) $io->id),
             'spectrum' => $spectrum,
         ]);
     }
@@ -110,6 +114,8 @@ class ConditionController extends Controller
         if (!$io) {
             abort(404);
         }
+
+        ConditionService::authorise((int) $io->id, 'create');
 
         return view('ahg-io-manage::condition.create', [
             'io'              => $io,
@@ -131,6 +137,8 @@ class ConditionController extends Controller
             abort(404);
         }
 
+        ConditionService::authorise((int) $io->id, 'create');
+
         // Codes from the lists the form offers (ratings and damage types from
         // the Dropdown Manager), so a report stores the same codes as the rest
         // of the system.
@@ -148,32 +156,29 @@ class ConditionController extends Controller
             'storage_notes'       => 'nullable|string',
             'damage_type'         => 'nullable|array',
             'damage_type.*'       => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getDamageTypeOptions())))],
+            'damage_location.*'   => 'nullable|string|max:100',
+            'damage_description.*' => 'nullable|string|max:2000',
             'damage_severity.*'   => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($this->service->getSeverityOptions())))],
         ]);
-        unset($validated['damage_type'], $validated['damage_severity']);
+        unset($validated['damage_type'], $validated['damage_severity'], $validated['damage_location'], $validated['damage_description']);
 
         $validated['information_object_id'] = $io->id;
         $validated['assessor_user_id'] = auth()->id();
 
-        $reportId = $this->service->createReport($validated);
-
-        // Process inline damages if submitted
-        $damageTypes = $request->input('damage_type', []);
-        foreach ($damageTypes as $i => $type) {
-            if (empty($type)) {
-                continue;
+        DB::transaction(function () use ($request, $validated) {
+            $reportId = $this->service->createReport($validated);
+            foreach ((array) $request->input('damage_type', []) as $i => $type) {
+                if (empty($type)) {
+                    continue;
+                }
+                $this->service->addDamage($reportId, [
+                    'damage_type' => $type,
+                    'location'    => $request->input('damage_location.' . $i),
+                    'severity'    => $request->input('damage_severity.' . $i),
+                    'description' => $request->input('damage_description.' . $i),
+                ]);
             }
-            $this->service->addDamage($reportId, [
-                'damage_type'       => $type,
-                'location'          => $request->input('damage_location.' . $i, 'overall'),
-                'severity'          => $request->input('damage_severity.' . $i, 'minor'),
-                'description'       => $request->input('damage_description.' . $i),
-                'dimensions'        => $request->input('damage_dimensions.' . $i),
-                'is_active'         => $request->has('damage_is_active.' . $i) ? 1 : 1,
-                'treatment_required' => $request->has('damage_treatment_required.' . $i) ? 1 : 0,
-                'treatment_notes'   => $request->input('damage_treatment_notes.' . $i),
-            ]);
-        }
+        });
 
         return redirect()
             ->route('io.condition', $slug)
@@ -189,6 +194,8 @@ class ConditionController extends Controller
         if (!$report) {
             abort(404);
         }
+
+        ConditionService::authorise((int) $report->information_object_id);
 
         // Resolve the IO for breadcrumb
         $io = DB::table('information_object as io')
@@ -214,7 +221,8 @@ class ConditionController extends Controller
             ->orderBy('sort_order')
             ->orderBy('created_at')
             ->select('*', DB::raw('photo_type as image_type'))
-            ->get();
+            ->get()
+            ->each(fn ($p) => $p->file_path = ConditionService::photoUrl($p));
 
         // Get damages
         $damages = $this->service->getDamages($id);
@@ -225,7 +233,8 @@ class ConditionController extends Controller
             'photos'     => $photos,
             'damages'    => $damages,
             'labels'     => $this->labels(),
-            'uploadUrl'  => route('io.condition.photo.upload', $id),
+            'can'        => $can = \AhgCondition\Controllers\ConditionController::can($io ? (int) $io->id : 0),
+            'uploadUrl'  => $can['create'] ? route('io.condition.photo.upload', $id) : null,
         ]);
     }
 
@@ -252,6 +261,7 @@ class ConditionController extends Controller
         if (!$check || (($check->material_type ?? null) === 'conass' && !\AhgCondition\Services\ConditionService::seesConass())) {
             abort(404);
         }
+        ConditionService::authorise((int) $check->object_id);
 
         $io = DB::table('information_object as io')
             ->leftJoin('information_object_i18n as i18n', function ($j) {
@@ -317,7 +327,8 @@ class ConditionController extends Controller
             'photos' => $mappedPhotos,
             'damages' => $damages,
             'labels' => $this->labels(),
-            'uploadUrl' => $isConass ? null : route('io.condition.check.photo.upload', $id),
+            'can' => $can = \AhgCondition\Controllers\ConditionController::can($io ? (int) $io->id : 0, $isConass),
+            'uploadUrl' => $can['create'] ? route('io.condition.check.photo.upload', $id) : null,
         ]);
     }
 
@@ -332,17 +343,14 @@ class ConditionController extends Controller
         if (!$check || (($check->material_type ?? null) === 'conass' && !\AhgCondition\Services\ConditionService::seesConass())) {
             abort(404);
         }
+        ConditionService::authorise((int) $check->object_id);
         if (($check->material_type ?? null) === 'conass') {
             return redirect()->route('io.condition.spectrum.show', $id)
                 ->with('error', __('This check came from ConAss. Its photos are added in ConAss and synced.'));
         }
         abort_unless(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'create', (int) $check->object_id), 403);
 
-        $request->validate([
-            'photo' => 'required|image|max:10240',
-            'image_type' => 'nullable|string|max:54',
-            'caption' => 'nullable|string|max:500',
-        ]);
+        $request->validate($this->photoRules());
 
         $file = $request->file('photo');
         $photoId = (new \AhgCondition\Services\ConditionService())->uploadPhoto(
@@ -358,9 +366,16 @@ class ConditionController extends Controller
                 ->with('error', __('The photo could not be saved. Check that it is an image and that the repository has space.'));
         }
 
-        DB::table('spectrum_condition_photo')->where('id', $photoId)->update(['source_type' => 'check', 'source_id' => $id]);
-
         return redirect()->route('io.condition.spectrum.show', $id)->with('success', __('Photo uploaded.'));
+    }
+
+    private function photoRules(): array
+    {
+        return [
+            'photo' => 'required|image|max:10240',
+            'image_type' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_map('strval', array_keys((new ConditionService())->getPhotoTypes())))],
+            'caption' => 'nullable|string|max:500',
+        ];
     }
 
     /**
@@ -373,35 +388,21 @@ class ConditionController extends Controller
             abort(404);
         }
 
-        $request->validate([
-            'photo' => 'required|image|max:10240',
-            'image_type' => 'nullable|string|max:54',
-            'caption' => 'nullable|string|max:500',
-        ]);
+        ConditionService::authorise((int) $report->information_object_id, 'create');
+        $request->validate($this->photoRules());
 
         $file = $request->file('photo');
-        $dir = config('heratio.storage_path') . '/uploads/condition_photos';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
+        $photoId = (new ConditionService())->uploadReportPhoto(
+            $id,
+            ['name' => $file->getClientOriginalName(), 'tmp_name' => $file->getPathname(), 'size' => $file->getSize()],
+            (string) ($request->input('image_type') ?: 'detail'),
+            (string) $request->input('caption', ''),
+            (int) auth()->id()
+        );
+        if (!$photoId) {
+            return redirect()->route('io.condition.show', $id)
+                ->with('error', __('The photo could not be saved. Check that it is an image and that the repository has space.'));
         }
-
-        $filename = $id . '_' . time() . '_' . $file->getClientOriginalName();
-        $file->move($dir, $filename);
-
-        // #1452/#1453 - write to the unified spectrum_condition_photo store as a
-        // report-sourced photo (no condition_check_id).
-        DB::table('spectrum_condition_photo')->insert([
-            'condition_check_id' => null,
-            'source_type'        => 'report',
-            'source_id'          => $id,
-            'file_path'          => '/uploads/condition_photos/' . $filename,
-            'filename'           => $filename,
-            'original_filename'  => $file->getClientOriginalName(),
-            'caption'            => $request->input('caption'),
-            'photo_type'         => $request->input('image_type', 'detail'),
-            'created_by'         => \Illuminate\Support\Facades\Auth::id(),
-            'created_at'         => now(),
-        ]);
 
         return redirect()->route('io.condition.show', $id)->with('success', __('Photo uploaded.'));
     }
@@ -411,17 +412,16 @@ class ConditionController extends Controller
      */
     public function deletePhoto(int $id)
     {
-        // #1452/#1453 - report photos now live in spectrum_condition_photo.
-        $photo = DB::table('spectrum_condition_photo')->where('id', $id)->first();
+        $service = new ConditionService();
+        $photo = $service->getPhoto($id);
         if (!$photo) {
             abort(404);
         }
-
-        if ($photo->file_path && file_exists(public_path($photo->file_path))) {
-            @unlink(public_path($photo->file_path));
+        ConditionService::authorise(ConditionService::recordOfPhoto($photo), 'delete');
+        if ($photo->source_type === 'conass') {
+            return redirect()->back()->with('error', __('This photo came from ConAss and is kept by the condition sync.'));
         }
-
-        DB::table('spectrum_condition_photo')->where('id', $id)->delete();
+        $service->deletePhoto($id, (int) auth()->id());
 
         return redirect()->back()->with('success', __('Photo deleted.'));
     }
@@ -441,14 +441,14 @@ class ConditionController extends Controller
             return response()->json(['success' => false, 'error' => 'Photo not found'], 404);
         }
 
+        ConditionService::authorise(ConditionService::recordOfPhoto($photo), $request->isMethod('post') ? 'update' : 'read');
+
         if ($request->isMethod('post')) {
             if (($photo->source_type ?? null) === 'conass') {
                 return response()->json(['success' => false, 'error' => 'This photo came from ConAss. Its marks are changed in ConAss and synced.'], 409);
             }
-            $annotations = $request->input('annotations', []);
-            DB::table('spectrum_condition_photo')->where('id', $id)->update([
-                'annotations' => json_encode($annotations),
-            ]);
+            $request->validate(['annotations' => 'present|array|max:500']);
+            (new ConditionService())->saveAnnotations($id, $request->input('annotations', []), (int) auth()->id());
             return response()->json(['success' => true]);
         }
 
@@ -465,27 +465,18 @@ class ConditionController extends Controller
     public function aiAssess(Request $request)
     {
         $photoId = (int) $request->input('photo_id');
-        $objectId = (int) $request->input('object_id');
-
-        if (!$photoId) {
-            return response()->json(['success' => false, 'error' => 'photo_id required']);
-        }
-
-        // Find the photo in either table
-        $photo = DB::table('spectrum_condition_photo')->where('id', $photoId)->first();
+        $photo = $photoId ? (new ConditionService())->getPhoto($photoId) : null;
         if (!$photo) {
-            $photo = DB::table('condition_image')->where('id', $photoId)->first();
+            return response()->json(['success' => false, 'error' => __('Photo not found.')], 404);
         }
-        if (!$photo) {
-            return response()->json(['success' => false, 'error' => 'Photo not found']);
-        }
+        // The report goes to the record the photo belongs to, never one named in the request.
+        $objectId = ConditionService::recordOfPhoto($photo);
+        ConditionService::authorise($objectId, 'create');
+        abort_unless($objectId && DB::table('information_object')->where('id', $objectId)->exists(), 404);
 
-        $filePath = $photo->file_path ?? ('/uploads/condition_photos/' . ($photo->filename ?? ''));
-        // ConAss photos are stored by full path in the private condition-sync store.
-        $fullPath = (($photo->source_type ?? null) === 'conass') ? (string) $photo->file_path : config('heratio.storage_path') . $filePath;
-
-        if (!file_exists($fullPath)) {
-            return response()->json(['success' => false, 'error' => 'Image file not found: ' . $filePath]);
+        $fullPath = ConditionService::photoFile($photo);
+        if (!$fullPath) {
+            return response()->json(['success' => false, 'error' => __('The photo file is missing.')]);
         }
 
         // Issue #99: route through VoiceLLMService so the operator's
@@ -509,11 +500,9 @@ class ConditionController extends Controller
             ]);
 
             if (!$llmResult['ok']) {
-                return response()->json([
-                    'success' => false,
-                    'error'   => 'AI assess failed (' . $llmResult['provider'] . '): ' . ($llmResult['error'] ?? 'unknown'),
-                    'http_status' => $llmResult['http_status'] ?? 0,
-                ]);
+                \Illuminate\Support\Facades\Log::warning('condition photo scan failed', ['photo' => $photoId, 'provider' => $llmResult['provider'] ?? null, 'error' => $llmResult['error'] ?? null]);
+
+                return response()->json(['success' => false, 'error' => __('The AI service did not answer. Try again later.')]);
             }
 
             $rawText = (string) $llmResult['text'];
@@ -577,43 +566,37 @@ class ConditionController extends Controller
                 $result['description'] = $rawText;
             }
 
-            // Save as a condition_report (FK target for condition_damage)
-            $resolvedObjectId = $objectId ?: (isset($photo->condition_check_id)
-                ? DB::table('spectrum_condition_check')->where('id', $photo->condition_check_id)->value('object_id')
-                : null);
-
-            $reportId = DB::table('condition_report')->insertGetId([
-                'information_object_id' => $resolvedObjectId,
-                'assessor_user_id' => auth()->id(),
-                'assessment_date' => now()->toDateString(),
-                'context' => 'ai_assessment',
-                'overall_rating' => $result['overall_rating'],
-                'summary' => $result['description'],
-                'recommendations' => $result['recommendations'],
-                'priority' => match($result['severity']) {
-                    'minor' => 'low', 'moderate' => 'normal', 'severe' => 'high', 'critical' => 'urgent', default => 'normal',
-                },
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            // Save damage records (FK references condition_report.id)
-            foreach ($result['damage_types'] as $dmg) {
-                DB::table('condition_damage')->insert([
-                    'condition_report_id' => $reportId,
-                    'damage_type' => $dmg['type'],
-                    'severity' => $dmg['severity'] ?? $result['severity'],
-                    'location' => 'overall',
-                    'treatment_required' => $result['severity'] !== 'minor' ? 1 : 0,
-                    'created_at' => now(),
+            $reportId = DB::transaction(function () use ($result, $objectId) {
+                $id = $this->service->createReport([
+                    'information_object_id' => $objectId,
+                    'assessor_user_id' => auth()->id(),
+                    'assessment_date' => now()->toDateString(),
+                    'context' => 'ai_assessment',
+                    'overall_rating' => $result['overall_rating'],
+                    'summary' => $result['description'],
+                    'recommendations' => $result['recommendations'],
+                    'priority' => match ($result['severity']) {
+                        'minor' => 'low', 'severe' => 'high', 'critical' => 'urgent', default => 'normal',
+                    },
                 ]);
-            }
+                foreach ($result['damage_types'] as $dmg) {
+                    $this->service->addDamage($id, [
+                        'damage_type' => $dmg['type'],
+                        'severity' => $dmg['severity'],
+                        'treatment_required' => $result['severity'] !== 'minor' ? 1 : 0,
+                    ]);
+                }
 
-            $result['condition_check_id'] = $reportId;
+                return $id;
+            });
+
+            $result['report_id'] = $reportId;
 
             return response()->json($result);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'error' => 'AI service error: ' . $e->getMessage()]);
+            report($e);
+
+            return response()->json(['success' => false, 'error' => __('The scan could not be completed.')]);
         }
     }
 

@@ -71,6 +71,11 @@ class ActorController extends Controller
             'emptyField' => $request->get('emptyField', ''),
             'relatedType' => $request->get('relatedType', ''),
             'relatedAuthority' => $request->get('relatedAuthority', ''),
+            'languages' => $request->get('languages', ''),
+            'occupation' => $request->get('occupation', ''),
+            'place' => $request->get('place', ''),
+            'subject' => $request->get('subject', ''),
+            'mediaType' => $request->get('mediaType', ''),
         ];
 
         // Collect advanced search criteria
@@ -80,13 +85,7 @@ class ActorController extends Controller
             $params["so{$i}"] = $request->get("so{$i}", 'and');
         }
 
-        $hasAdvancedFilters = $params['entityType'] || $params['repository'] || $params['maintainedBy']
-            || $params['hasDigitalObject'] || $params['emptyField']
-            || $params['sq0'];
-
-        $result = $hasAdvancedFilters
-            ? $browseService->browseAdvanced($params)
-            : $browseService->browse($params);
+        $result = $browseService->browseAdvanced($params);
 
         $pager = new SimplePager($result);
 
@@ -174,8 +173,23 @@ class ActorController extends Controller
             unset($removeParams['mediaType']);
             $filterTags[] = ['label' => 'Media type: '.$mtName, 'removeUrl' => $baseUrl.'?'.http_build_query($removeParams)];
         }
+        $relationTypes = $browseService->getRelationTypes();
+        if ($params['relatedType'] || $params['relatedAuthority']) {
+            $label = trim(($relationTypes->firstWhere('id', (int) $params['relatedType'])->name ?? '').' '.$params['relatedAuthority']);
+            $filterTags[] = ['label' => __('Relationship').': '.$label, 'removeUrl' => $baseUrl.'?'.http_build_query(\Illuminate\Support\Arr::except($allParams, ['relatedType', 'relatedAuthority']))];
+        }
+        $criteria = [];
+        for ($i = 0; $i < 10; $i++) {
+            if (trim((string) $params["sq{$i}"]) !== '') {
+                $criteria[] = ($criteria || $params["so{$i}"] === 'not' ? __($params["so{$i}"]).' ' : '').$params["sq{$i}"];
+            }
+        }
+        if ($criteria) {
+            $filterTags[] = ['label' => __('Search').': '.implode(' ', $criteria), 'removeUrl' => $baseUrl.'?'.http_build_query(array_filter($allParams, fn ($k) => ! preg_match('/^s[qfo]\d$/', $k), ARRAY_FILTER_USE_KEY))];
+        }
 
         return view('ahg-actor-manage::browse', [
+            'relationTypes' => $relationTypes,
             'pager' => $pager,
             'entityTypeNames' => $result['entityTypeNames'] ?? [],
             'entityTypeFacets' => $entityTypeFacets,

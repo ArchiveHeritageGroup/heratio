@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Expiring Embargoes')
+@section('title', __('Expiring Embargoes'))
 @section('body-class', 'extended-rights expiring-embargoes')
 
 @section('title-block')
@@ -8,8 +8,6 @@
 @endsection
 
 @section('content')
-@php $days = $days ?? 30; $embargoes = $embargoes ?? []; @endphp
-
 <div class="card">
   <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
     <h4 class="mb-0">{{ __('Embargoes Expiring Within :days Days', ['days' => $days]) }}</h4>
@@ -20,14 +18,14 @@
     </div>
   </div>
   <div class="card-body p-0">
-    @if(empty($embargoes))
+    @if($embargoes->isEmpty())
       <div class="alert alert-success m-3"><i class="fas fa-check-circle me-2"></i>{{ __('No embargoes expiring within the next :days days.', ['days' => $days]) }}</div>
     @else
       <div class="table-responsive">
         <table class="table table-striped table-hover mb-0">
           <thead>
             <tr style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
-              <th>{{ __('Title') }}</th><th>{{ __('Expiry Date') }}</th><th>{{ __('Days Remaining') }}</th><th>{{ __('Restriction') }}</th><th>{{ __('Actions') }}</th>
+              <th>{{ __('Object') }}</th><th>{{ __('Expiry Date') }}</th><th>{{ __('Days Remaining') }}</th><th>{{ __('Restriction') }}</th><th>{{ __('Actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -39,7 +37,7 @@
             @endphp
             <tr class="{{ $urgencyClass }}">
               <td>
-                <a href="{{ route('informationobject.show', $embargo->slug ?? $embargo->object_id) }}">{{ $embargo->title ?? 'Untitled' }}</a>
+                @if($embargo->slug)<a href="{{ url('/'.$embargo->slug) }}">{{ $embargo->object_title ?: '#'.$embargo->object_id }}</a>@else{{ $embargo->object_title ?: '#'.$embargo->object_id }}@endif
               </td>
               <td>{{ $embargo->end_date ?? '' }}</td>
               <td>
@@ -51,11 +49,11 @@
                   <span class="badge bg-info">{{ __(':count days', ['count' => $daysRemaining]) }}</span>
                 @endif
               </td>
-              <td>{{ ($embargo->embargo_type ?? '') . ' - ' . ($embargo->reason ?? '-') }}</td>
+              <td>{{ $formOptions['embargo_type_options'][$embargo->embargo_type] ?? $embargo->embargo_type }} - {{ $embargo->reason ? ($formOptions['embargo_reason_options'][$embargo->reason] ?? $embargo->reason) : '-' }}</td>
               <td>
-                <form method="POST" action="{{ route('extended-rights.lift-embargo', $embargo->id) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to lift this embargo?');">
+                <form method="POST" action="{{ route('extended-rights.lift-embargo', $embargo->id) }}" class="d-inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Are you sure you want to lift this embargo?')) }})">
                   @csrf
-                  <button type="submit" class="btn btn-sm btn-outline-success" title="{{ __('Lift Embargo') }}"><i class="fas fa-unlock"></i></button>
+                  <button type="submit" class="btn btn-sm btn-outline-success" title="{{ __('Lift Embargo') }}" aria-label="{{ __('Lift Embargo') }}"><i class="fas fa-unlock"></i></button>
                 </form>
               </td>
             </tr>

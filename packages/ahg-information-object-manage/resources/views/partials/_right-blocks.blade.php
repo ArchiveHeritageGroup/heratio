@@ -190,10 +190,14 @@
             <a href="{{ route('informationobject.findingaid.download', $slug) }}" class="list-group-item list-group-item-action small">
               <i class="fas fa-download me-1"></i> {{ __('Download') }}
             </a>
-            <a href="{{ route('informationobject.findingaid.generate', $slug) }}" class="list-group-item list-group-item-action small"
-               onclick="this.style.pointerEvents='none';this.classList.add('disabled');this.innerHTML='<i class=&quot;fas fa-spinner fa-spin me-1&quot;></i> {{ __('In process...') }}';">
-              <i class="fas fa-sync-alt me-1"></i> {{ __('Regenerate') }}
-            </a>
+            @if(\AhgCore\Services\AclService::check($record ?? null, 'update'))
+            <form action="{{ route('informationobject.findingaid.generate', $slug) }}" method="POST" onsubmit="this.querySelector('button').disabled=true">
+              @csrf
+              <button type="submit" class="list-group-item list-group-item-action small border-0 text-start w-100">
+                <i class="fas fa-sync-alt me-1" aria-hidden="true"></i> {{ __('Regenerate') }}
+              </button>
+            </form>
+            @endif
             <form action="{{ route('informationobject.findingaid.delete', $slug) }}" method="POST" class="d-inline">
               @csrf
               <button type="submit" class="list-group-item list-group-item-action small text-danger border-0 text-start w-100" onclick="return confirm('{{ __('Are you sure you want to delete this finding aid?') }}')">
@@ -201,10 +205,14 @@
               </button>
             </form>
           @else
-            <a href="{{ route('informationobject.findingaid.generate', $slug) }}" class="list-group-item list-group-item-action small"
-               onclick="this.style.pointerEvents='none';this.classList.add('disabled');this.innerHTML='<i class=&quot;fas fa-spinner fa-spin me-1&quot;></i> {{ __('In process...') }}';">
-              <i class="fas fa-file-alt me-1"></i> {{ __('Generate') }}
-            </a>
+            @if(\AhgCore\Services\AclService::check($record ?? null, 'update'))
+            <form action="{{ route('informationobject.findingaid.generate', $slug) }}" method="POST" onsubmit="this.querySelector('button').disabled=true">
+              @csrf
+              <button type="submit" class="list-group-item list-group-item-action small border-0 text-start w-100">
+                <i class="fas fa-file-alt me-1" aria-hidden="true"></i> {{ __('Generate') }}
+              </button>
+            </form>
+            @endif
             @if(\Illuminate\Support\Facades\Route::has('informationobject.findingaid.upload.form') && \AhgCore\Services\AclService::check($record ?? null, 'update'))
               <a href="{{ route('informationobject.findingaid.upload.form', $slug) }}" class="list-group-item list-group-item-action small">
                 <i class="fas fa-upload me-1"></i> {{ __('Upload') }}

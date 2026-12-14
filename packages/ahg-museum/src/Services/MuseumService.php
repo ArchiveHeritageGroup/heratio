@@ -284,9 +284,9 @@ class MuseumService
                 'information_object.identifier',
                 I18nFallback::col('information_object_i18n', 'title', 'name'),
                 'museum_metadata.work_type',
-                'museum_metadata.creator_identity',
+                DB::raw(CcoFields::effective('creator_identity').' as creator_identity'),
                 'museum_metadata.creation_date_display',
-                'museum_metadata.current_location',
+                DB::raw(CcoFields::effective('current_location').' as current_location'),
                 'museum_metadata.classification',
                 'object.updated_at',
                 'slug.slug',
@@ -301,14 +301,14 @@ class MuseumService
                 'classification'   => 'museum_metadata.classification',
                 'period'           => 'museum_metadata.period',
                 'style'            => 'museum_metadata.style',
-                'school'           => 'museum_metadata.school',
+                'school'           => CcoFields::effective('school'),
                 'dynasty'          => 'museum_metadata.dynasty',
                 'cultural_context' => 'museum_metadata.cultural_context',
-                'creator_identity' => 'museum_metadata.creator_identity',
+                'creator_identity' => CcoFields::effective('creator_identity'),
             ];
             foreach ($exactFilters as $k => $col) {
                 if (!empty($params['filters'][$k])) {
-                    $query->where($col, $params['filters'][$k]);
+                    $query->whereRaw($col.' = ?', [$params['filters'][$k]]);
                 }
             }
             // Materials + techniques live in TEXT columns that can hold
@@ -363,6 +363,10 @@ class MuseumService
                       ->orWhere(I18nFallback::col('information_object_i18n', 'scope_and_content'),     'LIKE', $needle)
                       ->orWhere('information_object.identifier',                 'LIKE', $needle)
                       ->orWhere('museum_metadata.creator_identity',              'LIKE', $needle)
+                      ->orWhere('museum_metadata.creator_display',               'LIKE', $needle)
+                      ->orWhere('museum_metadata.materials_display',             'LIKE', $needle)
+                      ->orWhere('museum_metadata.inscriptions',                  'LIKE', $needle)
+                      ->orWhere('museum_metadata.location_within_repository',    'LIKE', $needle)
                       ->orWhere('museum_metadata.materials',                     'LIKE', $needle)
                       ->orWhere('museum_metadata.techniques',                    'LIKE', $needle)
                       ->orWhere('museum_metadata.inscription',                   'LIKE', $needle)
@@ -397,7 +401,7 @@ class MuseumService
                     $query->orderBy(I18nFallback::col('information_object_i18n', 'title'), $sortDir);
                     break;
                 case 'creator':
-                    $query->orderBy('museum_metadata.creator_identity', $sortDir);
+                    $query->orderByRaw(CcoFields::effective('creator_identity').' '.(strtolower((string) $sortDir) === 'desc' ? 'desc' : 'asc'));
                     $query->orderBy(I18nFallback::col('information_object_i18n', 'title'), $sortDir);
                     break;
                 case 'lastUpdated':
@@ -430,9 +434,8 @@ class MuseumService
             // cache or combine into a single GROUP BY pass.
             $distinct = function (string $col): array {
                 return DB::table('museum_metadata')
-                    ->whereNotNull($col)->where($col, '!=', '')
-                    ->distinct()->orderBy($col)
-                    ->pluck($col)->toArray();
+                    ->selectRaw(CcoFields::effective($col).' as v')->distinct()->orderBy('v')
+                    ->pluck('v')->filter(fn ($v) => $v !== null && $v !== '')->values()->toArray();
             };
             $workTypes        = $distinct('work_type');
             $classifications  = $distinct('classification');
@@ -805,6 +808,25 @@ class MuseumService
     /**
      * Get form choices for dropdowns.
      */
+    /**
+     * The record a Duplicate starts from, ready to fill the add form: its saved
+     * values under the form names, without its id, slug or identifier (a copy
+     * gets its own). Null when there is no such museum object.
+     */
+    public function copySource(int $id): ?object
+    {
+        $slug = $id > 0 ? DB::table('slug')->where('object_id', $id)->value('slug') : null;
+        $source = $slug ? $this->getBySlug($slug) : null;
+        if (! $source) {
+            return null;
+        }
+        \AhgCore\Services\CcoTemplateService::fillFormFields($source);
+        $source->copied_from = $id;
+        unset($source->id, $source->slug, $source->identifier, $source->object_number);
+
+        return $source;
+    }
+
     public function getFormChoices(string $culture): array
     {
         // Level of description options (taxonomy_id = 34)
@@ -851,6 +873,7 @@ class MuseumService
             'extent_unit' => \AhgCore\Support\DropdownOptions::resolve('physical_extent_unit', []),
             'condition_status' => \AhgCore\Support\DropdownOptions::resolve('condition_rating', []),
             'access_status' => \AhgCore\Support\DropdownOptions::resolve('physical_access_status', []),
+            'watermark_position' => \AhgCore\Support\DropdownOptions::resolve('watermark_position', []),
         ];
 
         return compact('levels', 'repositories', 'workTypes', 'dropdowns');
@@ -1038,17 +1061,9 @@ class MuseumService
         }
 
         // Item location data
-        $itemLocation = [];
-        if ($objectId) {
-            try {
-                $loc = DB::table('item_physical_location')->where('object_id', $objectId)->first();
-                if ($loc) {
-                    $itemLocation = (array) $loc;
-                }
-            } catch (\Exception $e) {
-                // Table may not exist
-            }
-        }
+        // information_object_physical_location, where MuseumObjectExtras saves it
+        // (item_physical_location has no data columns, so nothing ever reloaded).
+        $itemLocation = $objectId ? MuseumObjectExtras::location($objectId) : [];
 
         // Watermark settings
         $watermarkSetting = null;

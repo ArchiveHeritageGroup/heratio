@@ -26,13 +26,13 @@
 
           <div class="mb-3">
             <label class="form-label">{{ __('Room Name *') }}</label>
-            <input type="text" name="name" class="form-control" required value="{{ e($room->name ?? '') }}" autocomplete="off">
+            <input type="text" name="name" class="form-control" required value="{{ $room->name ?? '' }}" autocomplete="off">
           </div>
 
           <div class="row mb-3">
             <div class="col-md-6">
               <label class="form-label">{{ __('Room Code') }}</label>
-              <input type="text" name="code" class="form-control" value="{{ e($room->code ?? '') }}" placeholder="{{ __('e.g. RR-01') }}">
+              <input type="text" name="code" class="form-control" value="{{ $room->code ?? '' }}" placeholder="{{ __('e.g. RR-01') }}">
             </div>
             <div class="col-md-6">
               <label class="form-label">{{ __('Capacity') }}</label>
@@ -42,12 +42,12 @@
 
           <div class="mb-3">
             <label class="form-label">{{ __('Location') }}</label>
-            <input type="text" name="location" class="form-control" value="{{ e($room->location ?? '') }}" placeholder="{{ __('e.g. Building A, Floor 2') }}">
+            <input type="text" name="location" class="form-control" value="{{ $room->location ?? '' }}" placeholder="{{ __('e.g. Building A, Floor 2') }}">
           </div>
 
           <div class="mb-3">
             <label class="form-label">{{ __('Description') }}</label>
-            <textarea name="description" class="form-control" rows="3">{{ e($room->description ?? '') }}</textarea>
+            <textarea name="description" class="form-control" rows="3">{{ $room->description ?? '' }}</textarea>
           </div>
 
           <div class="mb-3 form-check form-switch">
@@ -73,7 +73,7 @@
 
           <div class="mb-3">
             <label class="form-label">{{ __('Days Open') }}</label>
-            <input type="text" name="days_open" class="form-control" value="{{ e($room->days_open ?? 'Mon,Tue,Wed,Thu,Fri') }}" placeholder="{{ __('Mon,Tue,Wed,Thu,Fri') }}">
+            <input type="text" name="days_open" class="form-control" value="{{ $room->days_open ?? 'Mon,Tue,Wed,Thu,Fri' }}" placeholder="{{ __('Mon,Tue,Wed,Thu,Fri') }}">
             <small class="text-muted">{{ __('Comma-separated list of days') }}</small>
           </div>
 
@@ -81,12 +81,12 @@
 
           <div class="mb-3">
             <label class="form-label">{{ __('Amenities') }}</label>
-            <textarea name="amenities" class="form-control" rows="2" placeholder="{{ __('WiFi, Power outlets, Lockers...') }}">{{ e($room->amenities ?? '') }}</textarea>
+            <textarea name="amenities" class="form-control" rows="2" placeholder="{{ __('WiFi, Power outlets, Lockers...') }}">{{ $room->amenities ?? '' }}</textarea>
           </div>
 
           <div class="mb-3">
             <label class="form-label">{{ __('Rules') }}</label>
-            <textarea name="rules" class="form-control" rows="3" placeholder="{{ __('No food or drinks, Handle materials with care...') }}">{{ e($room->rules ?? '') }}</textarea>
+            <textarea name="rules" class="form-control" rows="3" placeholder="{{ __('No food or drinks, Handle materials with care...') }}">{{ $room->rules ?? '' }}</textarea>
           </div>
 
           {{-- Booking Policy --}}

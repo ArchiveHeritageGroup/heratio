@@ -11,7 +11,7 @@
                 <select name="room_id" class="form-select">
                     <option value="">{{ __('-- Select Room --') }}</option>
                     @foreach($rooms as $room)
-                    <option value="{{ $room->id }}" {{ $roomId == $room->id ? 'selected' : '' }}>{{ e($room->name) }}</option>
+                    <option value="{{ $room->id }}" {{ $roomId == $room->id ? 'selected' : '' }}>{{ $room->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -46,9 +46,9 @@
                         <tbody>
                             @foreach($currentWalkIns as $visitor)
                             <tr>
-                                <td>{{ e($visitor->first_name) }} {{ e($visitor->last_name) }}</td>
-                                <td>{{ e($visitor->organization ?? '-') }}</td>
-                                <td>{{ e($visitor->purpose ?? '-') }}</td>
+                                <td>{{ $visitor->first_name }} {{ $visitor->last_name }}</td>
+                                <td>{{ $visitor->organization ?? '-' }}</td>
+                                <td>{{ $visitor->purpose ?? '-' }}</td>
                                 <td>{{ $visitor->check_in_time ? substr($visitor->check_in_time, 0, 5) : '-' }}</td>
                                 <td>
                                     <form method="POST" class="d-inline">

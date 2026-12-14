@@ -118,7 +118,21 @@ A rights record can only be opened, changed or deleted through the record it bel
 - **Apply Embargo**: adds an embargo of the chosen type and reason, from today to the end date (or with no end date). Items already under embargo are skipped unless overwrite is ticked.
 - **Clear Rights**: removes the items' rights records. Embargoes and TK labels are not touched.
 
-The message after the run says how many items were processed and how many were skipped.
+The message after the run says how many items were processed and how many were skipped. Items you may not change are always skipped.
+
+### Orphan Works
+
+**Admin > Extended Rights > Orphan Works** records a diligent search for the owner of a work. Save the work first, then use **Add Step** for each source you searched (source, date, search terms, results). When you are done, choose **Complete Search**, or **Rights Holder Found**. Both ask first and work only while the search is in progress.
+
+### Reports, Browse and Export
+
+- **Reports** (`/ext-rights-admin/report`): a summary, and lists of embargoes, orphan works and TK labels. Each **Export** gives a CSV with the same columns as the screen.
+- **Browse** (`/ext-rights-admin/browse`): every rights statement, licence, TK label and embargo in one list, filtered by type, text or repository.
+- **Export** (`/ext-rights-admin/export` or `/extended-rights/export`): CSV or JSON-LD for one record, a selection or everything.
+
+**Process Expired** closes embargoes whose end date has passed. The daily run does the same.
+
+The older addresses under `/rights-admin` lead to the same screens here.
 
 ## Retention and Disposal
 

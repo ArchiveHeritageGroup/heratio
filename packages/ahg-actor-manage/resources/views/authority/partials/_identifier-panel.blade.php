@@ -17,10 +17,10 @@ if (empty($identifiers)) return;
   </div>
   <div class="card-body py-2">
     @foreach ($identifiers as $ident)
-      <a href="{{ e($ident->uri ?? '#') }}"
+      <a href="{{ $ident->uri ?? '#' }}"
          target="_blank" rel="noopener"
          class="badge bg-secondary text-decoration-none me-1 mb-1"
-         title="{{ e($ident->identifier_value) }}">
+         title="{{ $ident->identifier_value }}">
         {{ strtoupper($ident->identifier_type) }}
         @if ($ident->is_verified)
           <i class="fas fa-check-circle ms-1"></i>

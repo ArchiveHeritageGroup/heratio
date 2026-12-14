@@ -60,7 +60,7 @@
           <div class="tab-pane fade {{ ($selectedType ?? '')===$opp['code']?'show active':'' }}" id="form-{{ $opp['code'] }}" role="tabpanel">
             @if(!$opp['available'])<div class="alert alert-warning"><i class="fas fa-info-circle me-2"></i>{{ $opp['reason'] }}</div>
             @else
-            <form class="contribution-form">@csrf
+            <form class="contribution-form" method="post" action="{{ route('heritage.contribute-to-item', $slug ?? ($item->slug ?? '')) }}">@csrf
               <input type="hidden" name="item_id" value="{{ $item->id ?? '' }}">
               <input type="hidden" name="type_code" value="{{ $opp['code'] }}">
         <div class="mb-3"><p class="text-muted">{{ $opp['description'] }}</p><p class="small text-success"><i class="fas fa-gift me-1"></i>{{ __('Earn :points points', ['points' => $opp['points_value']]) }}</p></div>
@@ -81,11 +81,13 @@
               @elseif($opp['code']==='translation')
               <div class="mb-3"><label class="form-label">{{ __('Target Language') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><select class="form-select" name="content[target_language]" required><option value="">{{ __('Select language...') }}</option>@foreach(['af'=>'Afrikaans','zu'=>'Zulu','xh'=>'Xhosa','st'=>'Sesotho','tn'=>'Setswana','en'=>'English'] as $code=>$name)<option value="{{ $code }}">{{ $name }}</option>@endforeach</select></div>
               <div class="mb-3"><label class="form-label">{{ __('Translation') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><textarea class="form-control" name="content[text]" rows="8" required placeholder="{{ __('Your translation...') }}"></textarea></div>
+              @else
+              <div class="mb-3"><label class="form-label">{{ $opp['name'] }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" name="content[text]" maxlength="1000" required @if($opp['code']==='tag') placeholder="{{ __('Separate with commas') }}" @endif></div>
               @endif
 
               <hr>
               <div class="d-flex justify-content-between align-items-center">
-                <a href="{{ url()->previous() }}" class="btn atom-btn-white"><i class="fas fa-arrow-left me-1"></i>{{ __('Cancel') }}</a>
+                <a href="{{ route('informationobject.show', $item->slug) }}" class="btn atom-btn-white"><i class="fas fa-arrow-left me-1"></i>{{ __('Cancel') }}</a>
                 <button type="submit" class="btn atom-btn-secondary"><i class="fas fa-paper-plane me-1"></i>{{ __('Submit Contribution') }}</button>
               </div>
             </form>

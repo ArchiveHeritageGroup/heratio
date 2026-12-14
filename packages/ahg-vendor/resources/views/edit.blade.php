@@ -28,7 +28,7 @@
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.index') }}">{{ __('Vendor Management') }}</a></li>
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.list') }}">{{ __('Vendors') }}</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('ahgvendor.view', ['slug' => $vendor->slug]) }}">{{ e($vendor->name) }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('ahgvendor.view', ['slug' => $vendor->slug]) }}">{{ $vendor->name }}</a></li>
             <li class="breadcrumb-item active">{{ __('Edit') }}</li>
         </ol>
     </nav>
@@ -43,7 +43,7 @@
     <div class="alert alert-danger">
         <ul class="mb-0">
             @foreach ($formErrors as $field => $error)
-            <li>{{ e(is_array($error) ? implode(', ', $error) : $error) }}</li>
+            <li>{{ is_array($error) ? implode(', ', $error) : $error }}</li>
             @endforeach
         </ul>
     </div>
@@ -64,11 +64,11 @@
                         <div class="row">
                             <div class="col-md-8 mb-3">
                                 <label class="form-label" for="name">{{ __('Vendor Name *') }}</label>
-                                <input type="text" name="name" id="name" class="form-control" value="{{ e($vendor->name ?? '') }}" required>
+                                <input type="text" name="name" id="name" class="form-control" value="{{ $vendor->name ?? '' }}" required>
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label class="form-label" for="vendor_code">{{ __('Vendor Code') }}</label>
-                                <input type="text" name="vendor_code" id="vendor_code" class="form-control" value="{{ e($vendor->vendor_code ?? '') }}" placeholder="{{ __('Auto-generated if empty') }}">
+                                <input type="text" name="vendor_code" id="vendor_code" class="form-control" value="{{ $vendor->vendor_code ?? '' }}" placeholder="{{ __('Auto-generated if empty') }}">
                             </div>
                         </div>
 
@@ -97,11 +97,11 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="registration_number">{{ __('Registration Number') }}</label>
-                                <input type="text" name="registration_number" id="registration_number" class="form-control" value="{{ e($vendor->registration_number ?? '') }}">
+                                <input type="text" name="registration_number" id="registration_number" class="form-control" value="{{ $vendor->registration_number ?? '' }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="vat_number">{{ __('VAT Number') }}</label>
-                                <input type="text" name="vat_number" id="vat_number" class="form-control" value="{{ e($vendor->vat_number ?? '') }}">
+                                <input type="text" name="vat_number" id="vat_number" class="form-control" value="{{ $vendor->vat_number ?? '' }}">
                             </div>
                         </div>
                     </div>
@@ -116,22 +116,22 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="phone">{{ __('Phone') }}</label>
-                                <input type="text" name="phone" id="phone" class="form-control" value="{{ e($vendor->phone ?? '') }}">
+                                <input type="text" name="phone" id="phone" class="form-control" value="{{ $vendor->phone ?? '' }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="phone_alt">{{ __('Alternative Phone') }}</label>
-                                <input type="text" name="phone_alt" id="phone_alt" class="form-control" value="{{ e($vendor->phone_alt ?? '') }}">
+                                <input type="text" name="phone_alt" id="phone_alt" class="form-control" value="{{ $vendor->phone_alt ?? '' }}">
                             </div>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="email">{{ __('Email') }}</label>
-                                <input type="email" name="email" id="email" class="form-control" value="{{ e($vendor->email ?? '') }}">
+                                <input type="email" name="email" id="email" class="form-control" value="{{ $vendor->email ?? '' }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="website">{{ __('Website') }}</label>
-                                <input type="url" name="website" id="website" class="form-control" value="{{ e($vendor->website ?? '') }}" placeholder="{{ __('https://') }}">
+                                <input type="url" name="website" id="website" class="form-control" value="{{ $vendor->website ?? '' }}" placeholder="{{ __('https://') }}">
                             </div>
                         </div>
                     </div>
@@ -145,28 +145,28 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label" for="street_address">{{ __('Street Address') }}</label>
-                            <textarea name="street_address" id="street_address" class="form-control" rows="2">{{ e($vendor->street_address ?? '') }}</textarea>
+                            <textarea name="street_address" id="street_address" class="form-control" rows="2">{{ $vendor->street_address ?? '' }}</textarea>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="city">{{ __('City') }}</label>
-                                <input type="text" name="city" id="city" class="form-control" value="{{ e($vendor->city ?? '') }}">
+                                <input type="text" name="city" id="city" class="form-control" value="{{ $vendor->city ?? '' }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="province">{{ __('Province/State') }}</label>
-                                <input type="text" name="province" id="province" class="form-control" value="{{ e($vendor->province ?? '') }}">
+                                <input type="text" name="province" id="province" class="form-control" value="{{ $vendor->province ?? '' }}">
                             </div>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="postal_code">{{ __('Postal Code') }}</label>
-                                <input type="text" name="postal_code" id="postal_code" class="form-control" value="{{ e($vendor->postal_code ?? '') }}">
+                                <input type="text" name="postal_code" id="postal_code" class="form-control" value="{{ $vendor->postal_code ?? '' }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="country">{{ __('Country') }}</label>
-                                <input type="text" name="country" id="country" class="form-control" value="{{ e($vendor->country ?? '') }}">
+                                <input type="text" name="country" id="country" class="form-control" value="{{ $vendor->country ?? '' }}">
                             </div>
                         </div>
                     </div>
@@ -181,22 +181,22 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="bank_name">{{ __('Bank Name') }}</label>
-                                <input type="text" name="bank_name" id="bank_name" class="form-control" value="{{ e($vendor->bank_name ?? '') }}">
+                                <input type="text" name="bank_name" id="bank_name" class="form-control" value="{{ $vendor->bank_name ?? '' }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="bank_branch">{{ __('Branch Name') }}</label>
-                                <input type="text" name="bank_branch" id="bank_branch" class="form-control" value="{{ e($vendor->bank_branch ?? '') }}">
+                                <input type="text" name="bank_branch" id="bank_branch" class="form-control" value="{{ $vendor->bank_branch ?? '' }}">
                             </div>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="bank_account_number">{{ __('Account Number') }}</label>
-                                <input type="text" name="bank_account_number" id="bank_account_number" class="form-control" value="{{ e($vendor->bank_account_number ?? '') }}">
+                                <input type="text" name="bank_account_number" id="bank_account_number" class="form-control" value="{{ $vendor->bank_account_number ?? '' }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="bank_branch_code">{{ __('Branch Code') }}</label>
-                                <input type="text" name="bank_branch_code" id="bank_branch_code" class="form-control" value="{{ e($vendor->bank_branch_code ?? '') }}">
+                                <input type="text" name="bank_branch_code" id="bank_branch_code" class="form-control" value="{{ $vendor->bank_branch_code ?? '' }}">
                             </div>
                         </div>
 
@@ -218,7 +218,7 @@
                         <i class="fas fa-sticky-note me-2"></i>{{ __('Notes') }}
                     </div>
                     <div class="card-body">
-                        <textarea name="notes" class="form-control" rows="4">{{ e($vendor->notes ?? '') }}</textarea>
+                        <textarea name="notes" class="form-control" rows="4">{{ $vendor->notes ?? '' }}</textarea>
                     </div>
                 </div>
             </div>
@@ -245,7 +245,7 @@
                                        class="form-check-input" id="service_{{ $service->id }}"
                                        {{ in_array($service->id, $vendorServiceIds) ? 'checked' : '' }}>
                                 <label class="form-check-label" for="service_{{ $service->id }}">
-                                    {{ e($service->name) }}
+                                    {{ $service->name }}
                                 </label>
                             </div>
                             @endforeach
@@ -268,12 +268,12 @@
                         <div id="insuranceFields">
                             <div class="mb-3">
                                 <label class="form-label" for="insurance_provider">{{ __('Insurance Provider') }}</label>
-                                <input type="text" name="insurance_provider" id="insurance_provider" class="form-control" value="{{ e($vendor->insurance_provider ?? '') }}">
+                                <input type="text" name="insurance_provider" id="insurance_provider" class="form-control" value="{{ $vendor->insurance_provider ?? '' }}">
                             </div>
 
                             <div class="mb-3">
                                 <label class="form-label" for="insurance_policy_number">{{ __('Policy Number') }}</label>
-                                <input type="text" name="insurance_policy_number" id="insurance_policy_number" class="form-control" value="{{ e($vendor->insurance_policy_number ?? '') }}">
+                                <input type="text" name="insurance_policy_number" id="insurance_policy_number" class="form-control" value="{{ $vendor->insurance_policy_number ?? '' }}">
                             </div>
 
                             <div class="mb-3">

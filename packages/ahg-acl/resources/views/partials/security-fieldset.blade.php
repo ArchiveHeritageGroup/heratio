@@ -94,7 +94,7 @@ $normalisePosition = function ($value) {
       <div id="classification-details" style="{{ $currentClassification ? '' : 'display: none;' }}">
         <div class="mb-3">
           <label for="security_reason" class="form-label">{{ __('Classification Reason') }}</label>
-          <textarea class="form-control" id="security_reason" name="security_reason" rows="2">{{ $currentClassification ? e($currentClassification->reason ?? '') : '' }}</textarea>
+          <textarea class="form-control" id="security_reason" name="security_reason" rows="2">{{ $currentClassification ? ($currentClassification->reason ?? '') : '' }}</textarea>
         </div>
 
         <div class="row">
@@ -112,7 +112,7 @@ $normalisePosition = function ($value) {
 
         <div class="mb-3">
           <label for="security_handling_instructions" class="form-label">{{ __('Handling Instructions') }}</label>
-          <textarea class="form-control" id="security_handling_instructions" name="security_handling_instructions" rows="2">{{ $currentClassification ? e($currentClassification->handling_instructions ?? '') : '' }}</textarea>
+          <textarea class="form-control" id="security_handling_instructions" name="security_handling_instructions" rows="2">{{ $currentClassification ? ($currentClassification->handling_instructions ?? '') : '' }}</textarea>
         </div>
 
         <div class="form-check mb-3">
@@ -176,7 +176,7 @@ $normalisePosition = function ($value) {
               <option value="{{ $cw->id }}"
                       {{ ($currentCustomWatermarkId == $cw->id) ? 'selected' : '' }}
                       data-path="{{ $cw->file_path ?? '' }}">
-                {{ e($cw->name) }}
+                {{ $cw->name }}
                 @if($cw->object_id ?? null) {{ __('(This record)') }}@endif
               </option>
             @endforeach

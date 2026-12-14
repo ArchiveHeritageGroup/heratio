@@ -4,7 +4,7 @@
 <div class="sidebar-content">
     <div class="card mb-3">
         <div class="card-header" style="background:var(--ahg-primary);color:#fff">
-            <h5 class="mb-0"><i class="fas fa-layer-group me-2"></i>{{ e($collection->display_name) }}</h5>
+            <h5 class="mb-0"><i class="fas fa-layer-group me-2"></i>{{ $collection->display_name }}</h5>
         </div>
         <div class="card-body">
             <a href="{{ route('iiif-collection.view', $collection->id) }}" class="btn atom-btn-white w-100">
@@ -39,7 +39,7 @@
 
 @section('title-block')
 <h1><i class="fas fa-plus-circle me-2"></i>{{ __('Add Items to Collection') }}</h1>
-<h2>{{ e($collection->display_name) }}</h2>
+<h2>{{ $collection->display_name }}</h2>
 @endsection
 
 @section('content')
@@ -84,8 +84,8 @@
                 <tbody>
                     @foreach($collection->items as $item)
                     <tr>
-                        <td>{{ e($item->label ?: $item->object_title ?: 'Untitled') }}</td>
-                        <td><code>{{ e($item->identifier ?: '-') }}</code></td>
+                        <td>{{ $item->label ?: $item->object_title ?: 'Untitled' }}</td>
+                        <td><code>{{ $item->identifier ?: '-' }}</code></td>
                     </tr>
                     @endforeach
                 </tbody>

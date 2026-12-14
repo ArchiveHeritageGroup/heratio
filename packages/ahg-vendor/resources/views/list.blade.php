@@ -41,7 +41,7 @@
             <form method="get" action="{{ route('ahgvendor.list') }}" class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label" for="search">{{ __('Search') }}</label>
-                    <input type="text" name="search" id="search" class="form-control" placeholder="{{ __('Name, code, email...') }}" value="{{ e($filters['search'] ?? '') }}">
+                    <input type="text" name="search" id="search" class="form-control" placeholder="{{ __('Name, code, email...') }}" value="{{ $filters['search'] ?? '' }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label" for="status">{{ __('Status') }}</label>
@@ -66,7 +66,7 @@
                     <select name="service_type_id" id="service_type_id" class="form-select">
                         <option value="">{{ __('All Services') }}</option>
                         @foreach (($serviceTypes ?? []) as $service)
-                            <option value="{{ $service->id }}" {{ ($filters['service_type_id'] ?? '') == $service->id ? 'selected' : '' }}>{{ e($service->name) }}</option>
+                            <option value="{{ $service->id }}" {{ ($filters['service_type_id'] ?? '') == $service->id ? 'selected' : '' }}>{{ $service->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -109,23 +109,23 @@
                     <tbody>
                         @foreach ($vendors as $vendor)
                         <tr>
-                            <td><code>{{ e($vendor->vendor_code) }}</code></td>
+                            <td><code>{{ $vendor->vendor_code }}</code></td>
                             <td>
                                 <a href="{{ route('ahgvendor.view', ['slug' => $vendor->slug]) }}">
-                                    <strong>{{ e($vendor->name) }}</strong>
+                                    <strong>{{ $vendor->name }}</strong>
                                 </a>
                             </td>
                             <td>{{ ucfirst($vendor->vendor_type) }}</td>
                             <td>
                                 @if ($vendor->email)
-                                    <a href="mailto:{{ $vendor->email }}">{{ e($vendor->email) }}</a>
+                                    <a href="mailto:{{ $vendor->email }}">{{ $vendor->email }}</a>
                                 @elseif ($vendor->phone)
-                                    {{ e($vendor->phone) }}
+                                    {{ $vendor->phone }}
                                 @else
                                     <span class="text-muted">-</span>
                                 @endif
                             </td>
-                            <td>{{ e($vendor->city ?? '-') }}</td>
+                            <td>{{ $vendor->city ?? '-' }}</td>
                             <td>
                                 @if ($vendor->has_insurance && $vendor->insurance_expiry_date)
                                     @php $expired = strtotime($vendor->insurance_expiry_date) < time(); @endphp
@@ -161,7 +161,7 @@
                                     <a href="{{ route('ahgvendor.add-transaction', ['vendor' => $vendor->slug]) }}" class="btn btn-outline-success" title="{{ __('New Transaction') }}">
                                         <i class="fas fa-plus"></i>
                                     </a>
-                                    <button type="button" class="btn btn-outline-danger" title="{{ __('Delete') }}" onclick="deleteVendor('{{ $vendor->slug }}', '{{ e($vendor->name) }}')">
+                                    <button type="button" class="btn btn-outline-danger" title="{{ __('Delete') }}" onclick="deleteVendor('{{ $vendor->slug }}', @js($vendor->name))">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </div>

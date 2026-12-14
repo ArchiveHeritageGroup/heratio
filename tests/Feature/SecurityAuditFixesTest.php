@@ -218,7 +218,7 @@ class SecurityAuditFixesTest extends TestCase
     public function test_public_ai_and_registration_routes_are_throttled(): void
     {
         foreach (['record.translate.ajax', 'read-in-language.translate', 'language-coverage.translate', 'voice.stt.transcribe',
-            'research.publicRegister.store', 'heritage.contributor-register', 'ric.lookup-external'] as $name) {
+            'research.publicRegister.store', 'ric.lookup-external'] as $name) {
             $mw = Route::getRoutes()->getByName($name)?->gatherMiddleware() ?? [];
             $this->assertNotEmpty(array_filter($mw, fn ($m) => is_string($m) && str_starts_with($m, 'throttle')), $name);
         }

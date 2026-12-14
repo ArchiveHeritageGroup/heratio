@@ -62,7 +62,7 @@
             id="ahg-3d-viewer-{{ $model->id }}"
             data-model-id="{{ $model->id }}"
             src="/uploads/{{ $model->file_path }}"
-            alt="{{ e($model->alt_text ?? $model->model_title ?? __('Model')) }}"
+            alt="{{ $model->alt_text ?? $model->model_title ?? __('Model') }}"
             camera-controls
             touch-action="pan-y"
             data-auto-rotate-pref="{{ !empty($model->auto_rotate) ? '1' : '0' }}"
@@ -223,7 +223,7 @@
                 id="ahg-3d-viewer-{{ $model->id }}"
                 data-model-id="{{ $model->id }}"
                 src="/uploads/{{ $model->file_path }}"
-                alt="{{ e($model->alt_text ?? $model->model_title ?? 'Model') }}"
+                alt="{{ $model->alt_text ?? $model->model_title ?? 'Model' }}"
                 camera-controls touch-action="pan-y"
                 data-auto-rotate-pref="{{ !empty($model->auto_rotate) ? '1' : '0' }}"
                 @if(!empty($model->auto_rotate)) auto-rotate @endif

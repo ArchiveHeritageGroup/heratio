@@ -60,8 +60,8 @@
                 <tbody>
                     @foreach ($serviceTypes as $type)
                     <tr>
-                        <td><strong>{{ e($type->name) }}</strong></td>
-                        <td>{{ e($type->description ?? '-') }}</td>
+                        <td><strong>{{ $type->name }}</strong></td>
+                        <td>{{ $type->description ?? '-' }}</td>
                         <td>
                             @if ($type->is_active ?? true)
                                 <span class="badge bg-success">{{ __('Active') }}</span>
@@ -72,15 +72,15 @@
                         <td class="text-end">
                             <button type="button" class="btn btn-sm btn-outline-primary edit-type-btn"
                                     data-id="{{ $type->id }}"
-                                    data-name="{{ e($type->name) }}"
-                                    data-description="{{ e($type->description ?? '') }}"
+                                    data-name="{{ $type->name }}"
+                                    data-description="{{ $type->description ?? '' }}"
                                     data-active="{{ ($type->is_active ?? true) ? '1' : '0' }}"
                                     title="{{ __('Edit') }}">
                                 <i class="fas fa-edit"></i>
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-danger delete-type-btn"
                                     data-id="{{ $type->id }}"
-                                    data-name="{{ e($type->name) }}"
+                                    data-name="{{ $type->name }}"
                                     title="{{ __('Delete') }}">
                                 <i class="fas fa-trash"></i>
                             </button>

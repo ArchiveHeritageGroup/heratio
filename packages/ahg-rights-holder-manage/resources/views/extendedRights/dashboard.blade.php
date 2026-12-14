@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Extended Rights Dashboard')
+@section('title', __('Extended Rights Dashboard'))
 @section('body-class', 'extended-rights dashboard')
 
 @section('title-block')
@@ -14,7 +14,7 @@
       <div class="card text-white bg-primary">
         <div class="card-body">
           <h5 class="card-title">{{ __('Objects with Rights') }}</h5>
-          <h2>{{ number_format($stats->with_rights_statement ?? 0) }}</h2>
+          <h2>{{ number_format($stats->with_rights ?? 0) }}</h2>
         </div>
       </div>
     </div>

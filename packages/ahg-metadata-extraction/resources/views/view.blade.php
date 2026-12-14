@@ -8,7 +8,7 @@
   <div class="card-header d-flex justify-content-between align-items-center" style="background:var(--ahg-primary);color:#fff">
     <h5 class="mb-0">
       <i class="bi bi-file-earmark me-2"></i>
-      {{ e(\AhgCore\Support\GlobalSettings::displayFilename($digitalObject->name) ?: basename($digitalObject->path)) }}
+      {{ \AhgCore\Support\GlobalSettings::displayFilename($digitalObject->name) ?: basename($digitalObject->path) }}
     </h5>
     <div>
       <a href="{{ route('metadata-extraction.index') }}" class="btn atom-btn-white btn-sm">
@@ -33,11 +33,11 @@
           </tr>
           <tr>
             <th>{{ __('File Name') }}</th>
-            <td>{{ e(\AhgCore\Support\GlobalSettings::displayFilename($digitalObject->name) ?: basename($digitalObject->path)) }}</td>
+            <td>{{ \AhgCore\Support\GlobalSettings::displayFilename($digitalObject->name) ?: basename($digitalObject->path) }}</td>
           </tr>
           <tr>
             <th>{{ __('MIME Type') }}</th>
-            <td><code>{{ e($digitalObject->mime_type ?? 'unknown') }}</code></td>
+            <td><code>{{ $digitalObject->mime_type ?? 'unknown' }}</code></td>
           </tr>
           <tr>
             <th>{{ __('Size') }}</th>
@@ -45,14 +45,14 @@
           </tr>
           <tr>
             <th>{{ __('Path') }}</th>
-            <td><small class="text-muted">{{ e($digitalObject->path) }}</small></td>
+            <td><small class="text-muted">{{ $digitalObject->path }}</small></td>
           </tr>
           <tr>
             <th>{{ __('Parent Record') }}</th>
             <td>
               @if($digitalObject->slug)
                 <a href="{{ url('/' . $digitalObject->slug) }}">
-                  {{ e($digitalObject->record_title ?? 'Untitled') }}
+                  {{ $digitalObject->record_title ?? 'Untitled' }}
                 </a>
               @else
                 <span class="text-muted">-</span>
@@ -93,7 +93,7 @@
             <h2 class="accordion-header">
               <button class="accordion-button {{ $index > 0 ? 'collapsed' : '' }}" type="button"
                       data-bs-toggle="collapse" data-bs-target="#collapse{{ $index }}">
-                {{ e($group) }}
+                {{ $group }}
                 <span class="badge bg-secondary ms-2">{{ count($fields) }}</span>
               </button>
             </h2>
@@ -110,7 +110,7 @@
                   <tbody>
                     @foreach($fields as $field)
                       <tr>
-                        <td><code class="small">{{ e($field->name) }}</code></td>
+                        <td><code class="small">{{ $field->name }}</code></td>
                         <td>
                           @php
                             $value = $field->value;
@@ -119,13 +119,13 @@
                           @if(is_array($decoded))
                             <ul class="mb-0 small">
                               @foreach($decoded as $item)
-                                <li>{{ e((string) $item) }}</li>
+                                <li>{{ (string) $item }}</li>
                               @endforeach
                             </ul>
                           @elseif(strlen($value) > 200)
-                            <span class="small">{{ e(substr($value, 0, 200)) }}...</span>
+                            <span class="small">{{ substr($value, 0, 200) }}...</span>
                           @else
-                            {{ e($value) }}
+                            {{ $value }}
                           @endif
                         </td>
                       </tr>

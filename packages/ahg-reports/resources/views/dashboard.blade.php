@@ -196,7 +196,7 @@
           <li class="list-group-item"><a href="{{ route('reports.authorities') }}"><i class="fas fa-users me-2 text-muted"></i>{{ __('Authority Records') }}</a></li>
           <li class="list-group-item"><a href="{{ route('reports.repositories') }}"><i class="fas fa-building me-2 text-muted"></i>{{ __('Repositories') }}</a></li>
           <li class="list-group-item"><a href="{{ route('reports.accessions') }}"><i class="fas fa-inbox me-2 text-muted"></i>{{ __('Accessions') }}</a></li>
-          @if($hasDonor)<li class="list-group-item"><a href="{{ url('/donor/browse') }}"><i class="fas fa-handshake me-2 text-muted"></i>{{ __('Donor Agreements') }}</a></li>@endif
+          @if($hasDonor)<li class="list-group-item"><a href="{{ url('/donor/agreements') }}"><i class="fas fa-handshake me-2 text-muted"></i>{{ __('Donor Agreements') }}</a></li>@endif
           <li class="list-group-item"><a href="{{ route('reports.storage') }}"><i class="fas fa-boxes me-2 text-muted"></i>{{ __('Physical Storage') }}</a></li>
           <li class="list-group-item"><a href="{{ route('reports.spatial') }}"><i class="fas fa-map-marker-alt me-2 text-muted"></i>{{ __('Spatial Analysis Export') }}</a></li>
           @if(Route::has('reports.collections-health'))<li class="list-group-item"><a href="{{ route('reports.collections-health') }}"><i class="fas fa-heart-pulse me-2 text-muted"></i>{{ __('Collections Health') }}</a></li>@endif
@@ -421,7 +421,7 @@
           <li class="list-group-item"><a href="{{ url('/admin/privacy/breach-list') }}"><i class="fas fa-exclamation-circle me-2 text-muted"></i>{{ __('Breach Register') }}</a></li>
           <li class="list-group-item"><a href="{{ url('/admin/privacy/paia-list') }}"><i class="fas fa-file-contract me-2 text-muted"></i>{{ __('PAIA Requests') }}</a></li>
           <li class="list-group-item"><a href="{{ url('/admin/privacy/officer-list') }}"><i class="fas fa-user-tie me-2 text-muted"></i>{{ __('Privacy Officers') }}</a></li>
-          <li class="list-group-item"><a href="{{ url('/admin/privacy/config') }}"><i class="fas fa-file-alt me-2 text-muted"></i>{{ __('Template Library') }}</a></li>
+          <li class="list-group-item"><a href="{{ url('/admin/privacy/config') }}"><i class="fas fa-cog me-2 text-muted"></i>{{ __('Privacy Settings') }}</a></li>
         </ul>
       </div>
     </div>
@@ -702,7 +702,7 @@
           <li class="list-group-item"><a href="{{ Route::has('doi.index') ? route('doi.index') : url('/admin/doi') }}"><i class="fas fa-tachometer-alt me-2 text-muted"></i>{{ __('DOI Dashboard') }}</a></li>
           <li class="list-group-item"><a href="{{ Route::has('doi.browse') ? route('doi.browse') : url('/admin/doi/browse') }}"><i class="fas fa-list me-2 text-muted"></i>{{ __('Browse DOIs') }}</a></li>
           <li class="list-group-item"><a href="{{ Route::has('doi.queue') ? route('doi.queue') : url('/admin/doi/queue') }}"><i class="fas fa-tasks me-2 text-muted"></i>{{ __('Minting Queue') }}</a></li>
-          <li class="list-group-item"><a href="{{ Route::has('doi.index') ? route('doi.index') : url('/admin/doi') }}"><i class="fas fa-layer-group me-2 text-muted"></i>{{ __('Batch Mint') }}</a></li>
+          <li class="list-group-item"><a href="{{ Route::has('doi.batch-mint') ? route('doi.batch-mint') : url('/admin/doi') }}"><i class="fas fa-layer-group me-2 text-muted"></i>{{ __('Batch Mint') }}</a></li>
           <li class="list-group-item"><a href="{{ Route::has('doi.config') ? route('doi.config') : url('/admin/doi/config') }}"><i class="fas fa-cog me-2 text-muted"></i>{{ __('DataCite Config') }}</a></li>
         </ul>
       </div>

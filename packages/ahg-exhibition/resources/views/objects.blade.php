@@ -57,10 +57,10 @@
           <div class="card-body py-2">
             <div class="d-flex align-items-center gap-2 flex-wrap">
               <span class="small text-muted">{{ __('Filter by section:') }}</span>
-              <a href="?" class="btn btn-sm {{ empty($currentSection) ? 'btn-primary' : 'btn-outline-primary' }}">{{ __('All') }}</a>
+              <a href="{{ route('exhibition.objects', ['id' => $exId]) }}" class="btn btn-sm {{ empty($currentSection) ? 'btn-primary' : 'btn-outline-primary' }}">{{ __('All') }}</a>
               @foreach($sections as $section)
                 @php $sec = (object) $section; @endphp
-                <a href="?section={{ $sec->id ?? '' }}" class="btn btn-sm {{ $currentSection == ($sec->id ?? '') ? 'btn-primary' : 'btn-outline-secondary' }}">
+                <a href="{{ route('exhibition.objects', ['id' => $exId, 'section' => $sec->id ?? '']) }}" class="btn btn-sm {{ $currentSection == ($sec->id ?? '') ? 'btn-primary' : 'btn-outline-secondary' }}">
                   {{ $sec->title ?? ($sec->name ?? '') }}
                 </a>
               @endforeach
@@ -100,6 +100,24 @@
                     @endif
                     @if(!empty($obj->identifier))
                       <br><small class="text-muted">{{ $obj->identifier }}</small>
+                    @endif
+                    @php
+                      $objChoices = $detailChoices[(int) ($obj->information_object_id ?? 0)] ?? ['reports' => [], 'loans' => []];
+                      $detailBits = array_filter([
+                        !empty($obj->label_text) ? __('Label: :t', ['t' => \Illuminate\Support\Str::limit($obj->label_text, 60)]) : null,
+                        !empty($obj->label_credits) ? __('Credit: :t', ['t' => \Illuminate\Support\Str::limit($obj->label_credits, 40)]) : null,
+                        !empty($obj->mount_required) ? __('Mount: :t', ['t' => $obj->mount_description ?: __('required')]) : (!empty($obj->mount_description) ? __('Mount: :t', ['t' => $obj->mount_description]) : null),
+                        !empty($obj->max_lux_level) ? __('Max :n lux', ['n' => $obj->max_lux_level]) : null,
+                        !empty($obj->climate_controlled) ? __('Climate controlled') : null,
+                        !empty($obj->pre_installation_condition_report_id) ? __('Condition before: :r', ['r' => $objChoices['reports'][(int) $obj->pre_installation_condition_report_id] ?? '#'.$obj->pre_installation_condition_report_id]) : null,
+                        !empty($obj->post_exhibition_condition_report_id) ? __('Condition after: :r', ['r' => $objChoices['reports'][(int) $obj->post_exhibition_condition_report_id] ?? '#'.$obj->post_exhibition_condition_report_id]) : null,
+                        !empty($obj->loan_id) ? __('Loan: :l', ['l' => ($loanLabels ?? [])[(int) $obj->loan_id] ?? '#'.$obj->loan_id]) : null,
+                      ]);
+                    @endphp
+                    @if($detailBits)
+                      <ul class="list-unstyled small text-muted mb-0 mt-1 object-details">
+                        @foreach($detailBits as $bit)<li>{{ $bit }}</li>@endforeach
+                      </ul>
                     @endif
                   </td>
                   <td>
@@ -144,7 +162,17 @@
                               data-insurance="{{ $obj->insurance_value ?? '' }}"
                               data-status="{{ $obj->status ?? '' }}"
                               data-requires-loan="{{ !empty($obj->requires_loan) ? '1' : '0' }}"
-                              data-lender="{{ $obj->lender_institution ?? '' }}">
+                              data-lender="{{ $obj->lender_institution ?? '' }}"
+                              data-label-text="{{ $obj->label_text ?? '' }}"
+                              data-label-credits="{{ $obj->label_credits ?? '' }}"
+                              data-mount-required="{{ !empty($obj->mount_required) ? '1' : '0' }}"
+                              data-mount-description="{{ $obj->mount_description ?? '' }}"
+                              data-max-lux="{{ $obj->max_lux_level ?? '' }}"
+                              data-climate="{{ !empty($obj->climate_controlled) ? '1' : '0' }}"
+                              data-pre-report="{{ $obj->pre_installation_condition_report_id ?? '' }}"
+                              data-post-report="{{ $obj->post_exhibition_condition_report_id ?? '' }}"
+                              data-loan="{{ $obj->loan_id ?? '' }}"
+                              data-choices="{{ json_encode($objChoices) }}">
                         <i class="fas fa-edit"></i>
                       </button>
                       <form method="post" action="{{ route('exhibition.objects.remove', ['id' => $exId, 'objectId' => $obj->id]) }}" class="d-inline"
@@ -174,7 +202,7 @@
       <div class="card-body">
         <h6>{{ $exhibition->title ?? '' }}</h6>
         <p class="small text-muted mb-2">
-          <span class="badge bg-secondary">{{ $exhibition->status ?? '' }}</span>
+          <span class="badge bg-secondary">{{ $exhibition->status_info['label'] ?? ($exhibition->status ?? '') }}</span>
         </p>
         @if(!empty($exhibition->opening_date))
           <p class="small mb-1">
@@ -379,6 +407,64 @@
               <input type="text" name="lender_institution" id="editLenderInstitution" class="form-control" maxlength="255" placeholder="{{ __('Institution lending the object') }}">
             </div>
           </div>
+          <div class="mb-3">
+            <label class="form-label" for="editLoanId">{{ __('Loan record') }}</label>
+            <select name="loan_id" id="editLoanId" class="form-select js-detail-choices" data-kind="loans">
+              <option value="">{{ __('-- None --') }}</option>
+            </select>
+            <div class="form-text">{{ __('Loans that list this object.') }}</div>
+          </div>
+
+          <h6 class="text-muted mt-2"><i class="fas fa-tag me-1"></i> {{ __('Label') }}</h6>
+          <div class="mb-3">
+            <label class="form-label" for="editLabelText">{{ __('Label text') }}</label>
+            <textarea name="label_text" id="editLabelText" class="form-control" rows="3"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="editLabelCredits">{{ __('Label credit line') }}</label>
+            <input type="text" name="label_credits" id="editLabelCredits" class="form-control">
+          </div>
+
+          <h6 class="text-muted mt-2"><i class="fas fa-shield-alt me-1"></i> {{ __('Mount, light and climate') }}</h6>
+          <div class="form-check mb-2">
+            <input type="hidden" name="mount_required" value="0">
+            <input type="checkbox" class="form-check-input" name="mount_required" id="editMountRequired" value="1">
+            <label class="form-check-label" for="editMountRequired">{{ __('Mount required') }}</label>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="editMountDescription">{{ __('Mount description') }}</label>
+            <textarea name="mount_description" id="editMountDescription" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="editMaxLux">{{ __('Maximum light (lux)') }}</label>
+              <input type="number" name="max_lux_level" id="editMaxLux" class="form-control" min="0">
+            </div>
+            <div class="col-md-6 mb-3 d-flex align-items-end">
+              <div class="form-check">
+                <input type="hidden" name="climate_controlled" value="0">
+                <input type="checkbox" class="form-check-input" name="climate_controlled" id="editClimate" value="1">
+                <label class="form-check-label" for="editClimate">{{ __('Climate controlled case') }}</label>
+              </div>
+            </div>
+          </div>
+
+          <h6 class="text-muted mt-2"><i class="fas fa-clipboard-check me-1"></i> {{ __('Condition reports') }}</h6>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="editPreReport">{{ __('Before installation') }}</label>
+              <select name="pre_installation_condition_report_id" id="editPreReport" class="form-select js-detail-choices" data-kind="reports">
+                <option value="">{{ __('-- None --') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="editPostReport">{{ __('After the exhibition') }}</label>
+              <select name="post_exhibition_condition_report_id" id="editPostReport" class="form-select js-detail-choices" data-kind="reports">
+                <option value="">{{ __('-- None --') }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-text mb-2">{{ __('Condition reports recorded for this object.') }}</div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
@@ -476,6 +562,22 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('editRequiresLoan').checked = loan;
     document.getElementById('editLenderFields').classList.toggle('d-none', !loan);
     document.getElementById('editLenderInstitution').value = b.dataset.lender || '';
+    document.getElementById('editLabelText').value = b.dataset.labelText || '';
+    document.getElementById('editLabelCredits').value = b.dataset.labelCredits || '';
+    document.getElementById('editMountRequired').checked = b.dataset.mountRequired === '1';
+    document.getElementById('editMountDescription').value = b.dataset.mountDescription || '';
+    document.getElementById('editMaxLux').value = b.dataset.maxLux || '';
+    document.getElementById('editClimate').checked = b.dataset.climate === '1';
+    // Loans and condition reports are per object: rebuild those lists.
+    var choices = {};
+    try { choices = JSON.parse(b.dataset.choices || '{}'); } catch (e) { choices = {}; }
+    var current = { editLoanId: b.dataset.loan, editPreReport: b.dataset.preReport, editPostReport: b.dataset.postReport };
+    document.querySelectorAll('.js-detail-choices').forEach(function (sel) {
+      while (sel.options.length > 1) { sel.remove(1); }
+      var list = choices[sel.dataset.kind] || {};
+      Object.keys(list).forEach(function (id) { sel.add(new Option(list[id] || ('#' + id), id)); });
+      sel.value = current[sel.id] || '';
+    });
   });
 
   // Drag-and-drop order

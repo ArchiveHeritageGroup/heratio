@@ -71,8 +71,8 @@ class ExhibitionSpaceController extends ExhibitionSpaceControllerBase
         return view('ahg-exhibition::exhibition-space.show', [
             'space' => $space,
             'placements' => $this->service->getPlacements((int) $space->id),
-            'spaceTypes' => ExhibitionSpaceService::SPACE_TYPES,
-            'capacityUnits' => ExhibitionSpaceService::CAPACITY_UNITS,
+            'spaceTypes' => \AhgExhibition\Services\ExhibitionVocabulary::spaceTypes(),
+            'capacityUnits' => \AhgExhibition\Services\ExhibitionVocabulary::capacityUnits(),
         ]);
     }
 
@@ -80,8 +80,8 @@ class ExhibitionSpaceController extends ExhibitionSpaceControllerBase
     {
         return view('ahg-exhibition::exhibition-space.edit', [
             'space' => null,
-            'spaceTypes' => ExhibitionSpaceService::SPACE_TYPES,
-            'capacityUnits' => ExhibitionSpaceService::CAPACITY_UNITS,
+            'spaceTypes' => \AhgExhibition\Services\ExhibitionVocabulary::spaceTypes(),
+            'capacityUnits' => \AhgExhibition\Services\ExhibitionVocabulary::capacityUnits(),
         ]);
     }
 
@@ -108,8 +108,8 @@ class ExhibitionSpaceController extends ExhibitionSpaceControllerBase
 
         return view('ahg-exhibition::exhibition-space.edit', [
             'space' => $space,
-            'spaceTypes' => ExhibitionSpaceService::SPACE_TYPES,
-            'capacityUnits' => ExhibitionSpaceService::CAPACITY_UNITS,
+            'spaceTypes' => \AhgExhibition\Services\ExhibitionVocabulary::spaceTypes(),
+            'capacityUnits' => \AhgExhibition\Services\ExhibitionVocabulary::capacityUnits(),
         ]);
     }
 
@@ -168,6 +168,7 @@ class ExhibitionSpaceController extends ExhibitionSpaceControllerBase
         return view('ahg-exhibition::exhibition-space.delete', [
             'space' => $space,
             'placementCount' => $placementCount,
+            'openingCount' => \Illuminate\Support\Facades\DB::table('ahg_exhibition_event')->where('exhibition_space_id', $space->id)->count(),
         ]);
     }
 
@@ -193,6 +194,10 @@ class ExhibitionSpaceController extends ExhibitionSpaceControllerBase
             'space_type' => 'nullable|string|max:20',
             'capacity_value' => 'nullable|numeric|min:0',
             'capacity_unit' => 'nullable|string|max:20',
+            'building' => 'nullable|string|max:255',
+            'floor' => 'nullable|string|max:50',
+            'lighting_lux_target' => 'nullable|numeric|min:0|max:999999',
+            'notes' => 'nullable|string|max:65000',
             'room_w' => 'nullable|numeric|min:1|max:200',
             'room_d' => 'nullable|numeric|min:1|max:200',
             'room_h' => 'nullable|numeric|min:1|max:30',
@@ -240,7 +245,7 @@ class ExhibitionSpaceController extends ExhibitionSpaceControllerBase
         return view('ahg-exhibition::exhibition-space.builder', [
             'space' => $space,
             'placements' => $this->service->getPlacementsForBuilder((int) $space->id),
-            'capacityUnits' => ExhibitionSpaceService::CAPACITY_UNITS,
+            'capacityUnits' => \AhgExhibition\Services\ExhibitionVocabulary::capacityUnits(),
             'walls' => $this->service->getWalls((int) $space->id),
             'doors' => $this->service->getDoors((int) $space->id),
             'windows' => $this->service->getWindows((int) $space->id),   // #1172 wall-view
@@ -556,19 +561,7 @@ class ExhibitionSpaceController extends ExhibitionSpaceControllerBase
 
             return $zoneColors[$key];
         };
-        $zoneLabel = function (?string $zone): string {
-            $map = [
-                'north' => 'North wall', 'south' => 'South wall',
-                'east' => 'East wall', 'west' => 'West wall',
-                'corridor' => 'Corridor', 'floor' => 'Floor',
-            ];
-            if ($zone === null || $zone === '') {
-                return 'Floor';
-            }
-            $k = strtolower($zone);
-
-            return $map[$k] ?? ucfirst($zone);
-        };
+        $zoneLabel = fn (?string $zone): string => $this->service->zoneLabel($zone);
 
         $rooms = is_array($building['rooms'] ?? null) ? $building['rooms'] : [];
 

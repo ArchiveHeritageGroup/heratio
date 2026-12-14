@@ -12,7 +12,7 @@
     @php
       $bsc = ['confirmed' => 'success', 'pending' => 'warning', 'cancelled' => 'danger', 'checked_in' => 'primary', 'checked_out' => 'secondary', 'no_show' => 'dark'];
     @endphp
-    <span class="badge bg-{{ $bsc[$booking->status ?? ''] ?? 'secondary' }} fs-6">{{ ucfirst(str_replace('_', ' ', e($booking->status ?? 'unknown'))) }}</span>
+    <span class="badge bg-{{ $bsc[$booking->status ?? ''] ?? 'secondary' }} fs-6">{{ ucfirst(str_replace('_', ' ', ($booking->status ?? 'unknown'))) }}</span>
   </div>
 
   {{-- Schedule Info --}}
@@ -23,21 +23,21 @@
         <div class="col-md-6">
           <dl class="row mb-0">
             <dt class="col-sm-4">{{ __('Date') }}</dt>
-            <dd class="col-sm-8">{{ e($booking->booking_date ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $booking->booking_date ?? '-' }}</dd>
             <dt class="col-sm-4">{{ __('Start Time') }}</dt>
-            <dd class="col-sm-8">{{ e($booking->start_time ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $booking->start_time ?? '-' }}</dd>
             <dt class="col-sm-4">{{ __('End Time') }}</dt>
-            <dd class="col-sm-8">{{ e($booking->end_time ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $booking->end_time ?? '-' }}</dd>
           </dl>
         </div>
         <div class="col-md-6">
           <dl class="row mb-0">
             <dt class="col-sm-4">{{ __('Room') }}</dt>
-            <dd class="col-sm-8">{{ e($booking->room_name ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $booking->room_name ?? '-' }}</dd>
             <dt class="col-sm-4">{{ __('Check-in') }}</dt>
-            <dd class="col-sm-8">{{ e($booking->checked_in_at ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $booking->checked_in_at ?? '-' }}</dd>
             <dt class="col-sm-4">{{ __('Check-out') }}</dt>
-            <dd class="col-sm-8">{{ e($booking->checked_out_at ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $booking->checked_out_at ?? '-' }}</dd>
           </dl>
         </div>
       </div>
@@ -53,16 +53,16 @@
         <dd class="col-sm-9">
           @if($isAdmin ?? false)
             <a href="{{ route('research.viewResearcher', $booking->researcher_id ?? 0) }}">
-              {{ e($booking->researcher_name ?? '-') }}
+              {{ $booking->researcher_name ?? '-' }}
             </a>
           @else
-            {{ e($booking->researcher_name ?? '-') }}
+            {{ $booking->researcher_name ?? '-' }}
           @endif
         </dd>
         <dt class="col-sm-3">{{ __('Email') }}</dt>
-        <dd class="col-sm-9">{{ e($booking->researcher_email ?? '-') }}</dd>
+        <dd class="col-sm-9">{{ $booking->researcher_email ?? '-' }}</dd>
         <dt class="col-sm-3">{{ __('Institution') }}</dt>
-        <dd class="col-sm-9">{{ e($booking->researcher_institution ?? '-') }}</dd>
+        <dd class="col-sm-9">{{ $booking->researcher_institution ?? '-' }}</dd>
       </dl>
     </div>
   </div>
@@ -71,11 +71,11 @@
   <div class="card mb-4">
     <div class="card-header" style="background:var(--ahg-primary);color:#fff"><i class="fas fa-clipboard me-2"></i>{{ __('Purpose') }}</div>
     <div class="card-body">
-      <p>{{ e($booking->purpose ?? __('Not specified')) }}</p>
+      <p>{{ $booking->purpose ?? __('Not specified') }}</p>
       @if($booking->notes ?? false)
         <hr>
         <h6>{{ __('Notes') }}</h6>
-        <p>{{ e($booking->notes) }}</p>
+        <p>{{ $booking->notes }}</p>
       @endif
     </div>
   </div>
@@ -100,9 +100,9 @@
                   <td>{{ $i + 1 }}</td>
                   <td>
                     @if($material->slug ?? null)
-                      <a href="{{ url('/' . $material->slug) }}">{{ e($material->description ?? __('Untitled')) }}</a>
+                      <a href="{{ url('/' . $material->slug) }}">{{ $material->description ?? __('Untitled') }}</a>
                     @else
-                      {{ e($material->description ?? 'Object #' . ($material->object_id ?? '')) }}
+                      {{ $material->description ?? 'Object #' . ($material->object_id ?? '') }}
                     @endif
                   </td>
                   <td>

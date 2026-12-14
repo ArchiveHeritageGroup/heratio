@@ -11,9 +11,9 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.outputs.index', $project->id ?? 0) }}">{{ __('Research Outputs') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($output['title']) }}</li>
+        <li class="breadcrumb-item active">{{ $output['title'] }}</li>
     </ol>
 </nav>
 
@@ -25,11 +25,11 @@
 
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h1 class="h3 mb-1"><i class="fas fa-book text-primary me-2"></i>{{ e($output['title']) }}</h1>
+        <h1 class="h3 mb-1"><i class="fas fa-book text-primary me-2"></i>{{ $output['title'] }}</h1>
         <div class="text-muted small">
-            <span class="badge bg-info text-dark">{{ e($typeOptions[$output['output_type']] ?? ucfirst(str_replace('_',' ',$output['output_type']))) }}</span>
-            <span class="badge bg-{{ $badge }} ms-1">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span>
-            @if($output['output_date'] !== '')<span class="ms-2"><i class="fas fa-calendar me-1"></i>{{ e($output['output_date']) }}</span>@endif
+            <span class="badge bg-info text-dark">{{ $typeOptions[$output['output_type']] ?? ucfirst(str_replace('_',' ',$output['output_type'])) }}</span>
+            <span class="badge bg-{{ $badge }} ms-1">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span>
+            @if($output['output_date'] !== '')<span class="ms-2"><i class="fas fa-calendar me-1"></i>{{ $output['output_date'] }}</span>@endif
         </div>
     </div>
     <div class="d-flex gap-2">
@@ -43,19 +43,19 @@
         <dl class="row mb-0">
             @if($output['authors'] !== '')
                 <dt class="col-sm-3">{{ __('Authors') }}</dt>
-                <dd class="col-sm-9">{{ e($output['authors']) }}</dd>
+                <dd class="col-sm-9">{{ $output['authors'] }}</dd>
             @endif
             @if($output['venue'] !== '')
                 <dt class="col-sm-3">{{ __('Venue') }}</dt>
-                <dd class="col-sm-9">{{ e($output['venue']) }}</dd>
+                <dd class="col-sm-9">{{ $output['venue'] }}</dd>
             @endif
             <dt class="col-sm-3">{{ __('Identifier') }}</dt>
             <dd class="col-sm-9">
                 @if($resolvedUrl)
-                    @if($output['identifier_type'] !== '')<span class="badge bg-secondary me-1">{{ e($identifierOptions[$output['identifier_type']] ?? strtoupper($output['identifier_type'])) }}</span>@endif
-                    <a href="{{ e($resolvedUrl) }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1"></i>{{ e($output['identifier'] !== '' ? $output['identifier'] : $resolvedUrl) }}</a>
+                    @if($output['identifier_type'] !== '')<span class="badge bg-secondary me-1">{{ $identifierOptions[$output['identifier_type']] ?? strtoupper($output['identifier_type']) }}</span>@endif
+                    <a href="{{ $resolvedUrl }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1"></i>{{ $output['identifier'] !== '' ? $output['identifier'] : $resolvedUrl }}</a>
                 @elseif($output['identifier'] !== '')
-                    {{ e($output['identifier']) }}
+                    {{ $output['identifier'] }}
                 @else
                     <span class="text-muted">{{ __('None recorded') }}</span>
                 @endif
@@ -64,9 +64,9 @@
                 <dt class="col-sm-3">{{ __('Data management plan') }}</dt>
                 <dd class="col-sm-9">
                     @if(\Illuminate\Support\Facades\Route::has('research.dmp.show'))
-                        <a href="{{ route('research.dmp.show', [$project->id ?? 0, $dmp->id]) }}"><i class="fas fa-database me-1"></i>{{ e($dmp->title) }}</a>
+                        <a href="{{ route('research.dmp.show', [$project->id ?? 0, $dmp->id]) }}"><i class="fas fa-database me-1"></i>{{ $dmp->title }}</a>
                     @else
-                        <i class="fas fa-database me-1"></i>{{ e($dmp->title) }}
+                        <i class="fas fa-database me-1"></i>{{ $dmp->title }}
                     @endif
                 </dd>
             @endif

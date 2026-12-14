@@ -150,19 +150,19 @@
                 @endif
               </td>
               <td>
-                <div class="fw-bold small">{{ e($entry->exception_class ?? '') }}</div>
-                <div class="small" style="word-break:break-word">{{ e($entry->message) }}</div>
+                <div class="fw-bold small">{{ $entry->exception_class ?? '' }}</div>
+                <div class="small" style="word-break:break-word">{{ $entry->message }}</div>
                 @if($entry->url ?? null)
                   <div class="small text-muted" style="word-break:break-all">
                     <span class="badge bg-light text-dark">{{ $entry->request_method ?? ($entry->http_method ?? ($entry->method ?? 'GET')) }}</span>
-                    {{ e($entry->url) }}
+                    {{ $entry->url }}
                   </div>
                 @endif
                 @if($entry->resolved_at)
                   <div class="small text-success"><i class="fas fa-check me-1"></i>{{ __('Resolved :date', ['date' => $entry->resolved_at]) }}</div>
                 @endif
               </td>
-              <td class="small text-truncate" style="max-width:160px" title="{{ e($entry->file ?? '') }}">
+              <td class="small text-truncate" style="max-width:160px" title="{{ $entry->file ?? '' }}">
                 {{ $entry->file ? basename($entry->file) . ':' . $entry->line : '-' }}
               </td>
               <td class="small">
@@ -206,9 +206,9 @@
             @if($entry->trace ?? ($entry->stack_trace ?? null))
               <tr class="collapse" id="trace-{{ $entry->id }}">
                 <td colspan="7">
-                  <pre class="bg-dark text-light p-2 rounded small mb-0" style="max-height:300px;overflow:auto">{{ e($entry->trace ?? $entry->stack_trace) }}</pre>
+                  <pre class="bg-dark text-light p-2 rounded small mb-0" style="max-height:300px;overflow:auto">{{ $entry->trace ?? $entry->stack_trace }}</pre>
                   @if($entry->user_agent ?? ($entry->ua ?? null))
-                    <small class="text-muted">UA: {{ e(substr($entry->user_agent ?? $entry->ua, 0, 150)) }}</small>
+                    <small class="text-muted">UA: {{ substr($entry->user_agent ?? $entry->ua, 0, 150) }}</small>
                   @endif
                 </td>
               </tr>

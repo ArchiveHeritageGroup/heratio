@@ -30,9 +30,7 @@
       <div class="col-md-4">
         <label class="form-label">{{ __('Page size') }}</label>
         <select name="page_size" class="form-select">
-          @foreach ($pageSizes as $p)
-            <option value="{{ $p }}" @selected(old('page_size', $template->page_size ?? 'A4') === $p)>{{ $p }}</option>
-          @endforeach
+          @include('ahg-core::components.dropdown-options', ['options' => $pageSizes, 'selected' => old('page_size', $template->page_size ?? 'A4')])
         </select>
       </div>
 
@@ -59,7 +57,7 @@
       <div class="col-md-4">
         <label class="form-label">{{ __('Barcode source') }}</label>
         <select name="barcode_source" class="form-select">
-          @foreach ($barcodeSources as $b)<option value="{{ $b }}" @selected(old('barcode_source', $template->barcode_source ?? 'identifier') === $b)>{{ $b }}</option>@endforeach
+          @include('ahg-core::components.dropdown-options', ['options' => $barcodeSources, 'selected' => old('barcode_source', $template->barcode_source ?? 'identifier')])
         </select>
       </div>
 
@@ -67,7 +65,7 @@
         <label class="form-label">{{ __('QR') }}</label>
         <div class="form-check"><input type="hidden" name="show_qr" value="0"><input type="checkbox" name="show_qr" value="1" class="form-check-input" id="show_qr" @checked($sf('show_qr', false))><label class="form-check-label" for="show_qr">{{ __('Show QR') }}</label></div>
         <select name="qr_target" class="form-select form-select-sm mt-1">
-          @foreach ($qrTargets as $q)<option value="{{ $q }}" @selected(old('qr_target', $template->qr_target ?? 'url') === $q)>{{ $q }}</option>@endforeach
+          @include('ahg-core::components.dropdown-options', ['options' => $qrTargets, 'selected' => old('qr_target', $template->qr_target ?? 'url')])
         </select>
       </div>
 

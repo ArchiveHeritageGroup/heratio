@@ -8,7 +8,7 @@
         </a>
         <div>
             <h2 class="mb-0">{{ __('Edit Serial') }}</h2>
-            <span class="badge bg-primary mt-1">{{ e($serial->title ?? '') }}</span>
+            <span class="badge bg-primary mt-1">{{ $serial->title ?? '' }}</span>
         </div>
     </div>
 
@@ -95,7 +95,7 @@
         <div class="card-body">
             <p class="text-muted mb-2">{{ __('Permanently delete this serial and all its issue records.') }}</p>
             <form method="POST" action="{{ route('library.serial-delete', $serial->id ?? 0) }}" class="d-inline"
-                  onsubmit="return confirm('Delete serial "{{ e($serial->title ?? '') }}"? This cannot be undone.')">
+                  onsubmit="return confirm(@js(__('Delete serial :title? This cannot be undone.', ['title' => $serial->title ?? ''])))">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger btn-sm">

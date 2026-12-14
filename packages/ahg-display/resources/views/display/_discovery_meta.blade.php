@@ -20,7 +20,7 @@
     @if(!empty($discovery['match_reasons']))
       @foreach($discovery['match_reasons'] as $reason)
         <span class="badge bg-light text-dark border" title="{{ __('Match reason') }}">
-          <i class="fas fa-check-circle text-success me-1"></i> {{ e($reason) }}
+          <i class="fas fa-check-circle text-success me-1"></i> {{ $reason }}
         </span>
       @endforeach
     @endif
@@ -29,7 +29,7 @@
     @if(!empty($discovery['matched_fields']))
       @foreach($discovery['matched_fields'] as $field)
         <span class="badge bg-light text-dark border" title="{{ __('Matched field') }}">
-          <i class="fas fa-bullseye text-info me-1"></i> {{ e($field) }}
+          <i class="fas fa-bullseye text-info me-1"></i> {{ $field }}
         </span>
       @endforeach
     @endif
@@ -50,10 +50,10 @@
       <div class="small text-muted bg-light rounded p-2">
         @if(is_array($discovery['explanation']))
           @foreach($discovery['explanation'] as $line)
-            <div>{{ e($line) }}</div>
+            <div>{{ $line }}</div>
           @endforeach
         @else
-          {{ e($discovery['explanation']) }}
+          {{ $discovery['explanation'] }}
         @endif
       </div>
     </div>

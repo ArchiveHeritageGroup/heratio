@@ -31,7 +31,7 @@ The browse surface is jurisdiction-neutral and works the same for any market. GL
 - **Page size control**: 10, 30, 50, or 100 results per page.
 - **CSV export** (up to 5,000 rows) and a **print view** (up to 500 rows) of the current filtered result set.
 - **Work-set clustering**: multiple editions of the same library work collapse into a single row with a "view all editions" expander.
-- **Per-user browse preferences** for signed-in users (default layout, sort, page size, facet visibility, filter memory).
+- **Per-user browse preferences** for administrators (default layout, sort, page size, facet visibility, filter memory).
 
 ---
 
@@ -56,7 +56,7 @@ Use the view buttons in the results toolbar. Each one reloads the page with a di
 
 ### Narrow results with facets
 
-The left sidebar lists each facet with a count badge. Click any value to add it as a filter; the URL updates (for example `?type=museum` or `?subject=42`) and the counts recompute against the active filters. Click "All" at the top of a facet to clear it. Combine facets freely; they are ANDed together.
+The left sidebar lists each facet with a count badge. Click any value to add it as a filter; the URL updates (for example `?type=museum` or `?subject=42`) and the counts recompute against the active filters. Your search words and advanced-search fields stay in place when you pick a filter, change the sort or view, or go to the next page; each one shows as a label above the results, and its x removes only that one. Click "All" at the top of a facet to clear it. Combine facets freely; they are ANDed together.
 
 ### Search by keyword
 
@@ -93,9 +93,9 @@ Open the advanced search panel to target individual fields. Each maps to a URL p
 - **Sign-in**: CSV export and print are for signed-in users. A visitor who is not signed in is taken to the sign-in page first. An administrator can open them to visitors again by setting `HERATIO_GUEST_EXPORTS=true` in the site's `.env`.
 - **Limits**: to keep crawlers from overloading the site, signed-in users get 30 requests a minute each on these two pages. When visitors are allowed, each visitor gets 3 a minute and all visitors together 10 a minute. Past the limit the page answers "Too Many Requests"; wait a minute.
 
-### Save your browse preferences (signed-in users)
+### Save your browse preferences (administrators)
 
-Go to the browse settings page (`/glam/settings`) to set your personal defaults: preferred layout, default sort field and direction, items per page (10 to 100), whether to show facets, and whether to remember your last filters. These can be reset to defaults at any time.
+Go to the browse settings page (`/glam/settings`) to set your own defaults: layout, sort field and direction, items per page, whether to show the filter sidebar, and whether to come back to your last filters. With filter memory on, opening `/glam/browse` takes you to the filters you used last; **Clear all** clears them. **Reset to Defaults** removes your settings.
 
 ---
 
@@ -107,8 +107,8 @@ These are administrator tasks. The admin routes under `/glam/*` require the `adm
 - **Default sector** (`default_sector`): the GLAM type a visitor lands on when no narrowing parameter is supplied. Leave empty for no default.
 - **Default browse sort** (`sort_browser_anonymous`, `sort_browser_user`, plus direction variants): separate defaults for anonymous and signed-in users, used when no `sort` is in the request.
 - **Single vs multi-repository** (`multi_repository`, `single_repo_id`): when multi-repository is off, the whole browse surface is locked to one repository and the repository facet is hidden.
-- **GLAM type per record**: set a record's type (archive, museum, gallery, library, dam, universal) at `/glam/setType` or `/glam/changeType`, optionally cascading to all descendants. Bulk type assignment for whole collections is at `/glam/bulkSetType`.
-- **Display profiles, levels, and fields**: manage which fields show for each profile at `/glam/profiles`, `/glam/fields`, and `/glam/levels`; assign a profile to a record at `/glam/assignProfile`.
+- **GLAM type per record**: set the type (archive, museum, gallery, library, dam) of a collection and everything in it at `/glam/bulkSetType`.
+- **Display profiles, levels, and fields**: manage which fields show for each profile at `/glam/profiles`, `/glam/fields`, and `/glam/levels`.
 - **Facet performance**: facet counts come from a cache table for unfiltered browsing and are computed live once filters are active. The optional denormalised sidecar (`ahg_display_use_facet_denorm`, off by default) speeds up subject/place/genre facets; populate it with the `PopulateIoFacetDenormCommand` console command before turning the flag on.
 
 GLAM type labels and any enumerated values follow the central Dropdown Manager; they are never hardcoded.
@@ -120,7 +120,7 @@ GLAM type labels and any enumerated values follow the central Dropdown Manager; 
 - Source: `packages/ahg-display/`
 - Issue: [GH #561](https://github.com/ArchiveHeritageGroup/heratio/issues/561)
 - Main routes: `/glam/browse`, `/glam/browseAjax`, `/glam/print`, `/glam/exportCsv`
-- Admin routes: `/glam`, `/glam/profiles`, `/glam/levels`, `/glam/fields`, `/glam/setType`, `/glam/changeType`, `/glam/bulkSetType`, `/glam/assignProfile`, `/glam/settings`, `/glam/treeview`
+- Admin routes: `/glam`, `/glam/profiles`, `/glam/levels`, `/glam/fields`, `/glam/bulkSetType`, `/glam/settings`
 - Controller: `packages/ahg-display/src/Controllers/DisplayController.php`
 - Service: `packages/ahg-display/src/Services/DisplayService.php`
 - Browse view: `packages/ahg-display/resources/views/display/browse.blade.php`

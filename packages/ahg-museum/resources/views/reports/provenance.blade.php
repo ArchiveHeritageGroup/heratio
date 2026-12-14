@@ -11,7 +11,7 @@
     <thead class="table-dark"><tr><th>{{ __('Object') }}</th><th>{{ __('Provenance') }}</th><th>{{ __('Legal Status') }}</th><th>{{ __('Rights Holder') }}</th></tr></thead>
     <tbody>
       @forelse($records as $r)
-      <tr><td><strong>{{ e($r->title ?? '-') }}</strong></td><td>{{ Str::limit($r->provenance_text ?? '-', 80) }}</td><td>{{ e($r->legal_status ?? '-') }}</td><td>{{ e($r->rights_holder ?? '-') }}</td></tr>
+      <tr><td><strong>{{ $r->title ?? '-' }}</strong></td><td>{{ Str::limit($r->provenance_text ?? '-', 80) }}</td><td>{{ $r->legal_status ?? '-' }}</td><td>{{ $r->rights_holder ?? '-' }}</td></tr>
       @empty
       <tr><td colspan="4" class="text-muted text-center py-4">{{ __('No provenance records found.') }}</td></tr>
       @endforelse

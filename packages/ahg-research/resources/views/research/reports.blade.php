@@ -43,9 +43,9 @@
         @foreach($reports as $report)
             <tr>
                 <td>
-                    <a href="{{ route('research.viewReport', $report->id) }}" class="text-decoration-none fw-semibold">{{ e($report->title) }}</a>
+                    <a href="{{ route('research.viewReport', $report->id) }}" class="text-decoration-none fw-semibold">{{ $report->title }}</a>
                     @if($report->description ?? null)
-                        <br><small class="text-muted">{{ e(\Illuminate\Support\Str::limit($report->description, 60)) }}</small>
+                        <br><small class="text-muted">{{ \Illuminate\Support\Str::limit($report->description, 60) }}</small>
                     @endif
                 </td>
                 <td>
@@ -56,7 +56,7 @@
                 </td>
                 <td>
                     @if($report->project_title ?? null)
-                        <small>{{ e($report->project_title) }}</small>
+                        <small>{{ $report->project_title }}</small>
                     @else
                         <small class="text-muted">{{ __('None') }}</small>
                     @endif
@@ -119,8 +119,8 @@
                     <div class="card h-100 template-card {{ $tpl->code === 'custom' ? 'selected' : '' }}" data-template="{{ $tpl->code }}" role="button" style="cursor:pointer;">
                         <div class="card-body text-center py-3">
                             <i class="{{ $icon }} fa-2x text-{{ $color }} mb-2"></i>
-                            <h6 class="card-title mb-1">{{ e($tpl->name) }}</h6>
-                            <p class="card-text small text-muted mb-0">{{ e(\Illuminate\Support\Str::limit($tpl->description ?? '', 80)) }}</p>
+                            <h6 class="card-title mb-1">{{ $tpl->name }}</h6>
+                            <p class="card-text small text-muted mb-0">{{ \Illuminate\Support\Str::limit($tpl->description ?? '', 80) }}</p>
                             @php $sCount = count(json_decode($tpl->sections_config ?? '[]', true) ?: []); @endphp
                             @if($sCount > 0)
                                 <small class="text-muted">{{ __(':count sections', ['count' => $sCount]) }}</small>
@@ -140,7 +140,7 @@
                 <select name="project_id" class="form-select">
                     <option value="">{{ __('No Project') }}</option>
                     @foreach($projects ?? [] as $p)
-                        <option value="{{ $p->id }}">{{ e($p->title) }}</option>
+                        <option value="{{ $p->id }}">{{ $p->title }}</option>
                     @endforeach
                 </select>
                 <small class="form-text">{{ __('Link to a project to auto-populate data.') }}</small>

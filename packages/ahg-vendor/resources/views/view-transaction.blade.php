@@ -38,13 +38,13 @@ $statusColors = [
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.index') }}">{{ __('Vendor Management') }}</a></li>
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.transactions') }}">{{ __('Transactions') }}</a></li>
-            <li class="breadcrumb-item active">{{ e($transaction->transaction_number) }}</li>
+            <li class="breadcrumb-item active">{{ $transaction->transaction_number }}</li>
         </ol>
     </nav>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h2">
-            <i class="fas fa-file-invoice me-2"></i>{{ e($transaction->transaction_number) }}
+            <i class="fas fa-file-invoice me-2"></i>{{ $transaction->transaction_number }}
             <span class="badge bg-{{ $statusColors[$transaction->status] ?? 'secondary' }} ms-2">
                 {{ ucfirst(str_replace('_', ' ', $transaction->status)) }}
             </span>
@@ -68,9 +68,9 @@ $statusColors = [
                     <div class="row">
                         <div class="col-md-6">
                             <table class="table table-sm">
-                                <tr><th width="40%">{{ __('Transaction #') }}</th><td><code>{{ e($transaction->transaction_number) }}</code></td></tr>
-                                <tr><th>{{ __('Vendor') }}</th><td><a href="{{ route('ahgvendor.view', ['slug' => $transaction->vendor_slug]) }}">{{ e($transaction->vendor_name) }}</a></td></tr>
-                                <tr><th>{{ __('Service Type') }}</th><td>{{ e($transaction->service_name ?? '-') }}</td></tr>
+                                <tr><th width="40%">{{ __('Transaction #') }}</th><td><code>{{ $transaction->transaction_number }}</code></td></tr>
+                                <tr><th>{{ __('Vendor') }}</th><td><a href="{{ route('ahgvendor.view', ['slug' => $transaction->vendor_slug]) }}">{{ $transaction->vendor_name }}</a></td></tr>
+                                <tr><th>{{ __('Service Type') }}</th><td>{{ $transaction->service_name ?? '-' }}</td></tr>
                                 <tr><th>{{ __('Priority') }}</th><td><span class="badge bg-{{ ['low'=>'success','normal'=>'primary','high'=>'warning','urgent'=>'danger'][$transaction->priority ?? 'normal'] ?? 'secondary' }}">{{ ucfirst($transaction->priority ?? 'normal') }}</span></td></tr>
                             </table>
                         </div>
@@ -79,7 +79,7 @@ $statusColors = [
                                 <tr><th width="40%">{{ __('Request Date') }}</th><td>{{ $transaction->request_date ? \Carbon\Carbon::parse($transaction->request_date)->format('j M Y') : '-' }}</td></tr>
                                 <tr><th>{{ __('Due Date') }}</th><td>{{ !empty($transaction->due_date) ? \Carbon\Carbon::parse($transaction->due_date)->format('j M Y') : '-' }}</td></tr>
                                 <tr><th>{{ __('Completion Date') }}</th><td>{{ !empty($transaction->completion_date) ? \Carbon\Carbon::parse($transaction->completion_date)->format('j M Y') : '-' }}</td></tr>
-                                <tr><th>{{ __('Reference') }}</th><td>{{ e($transaction->reference_number ?? '-') }}</td></tr>
+                                <tr><th>{{ __('Reference') }}</th><td>{{ $transaction->reference_number ?? '-' }}</td></tr>
                             </table>
                         </div>
                     </div>
@@ -109,13 +109,13 @@ $statusColors = [
                                 <tr>
                                     <td>
                                         @if (!empty($item->io_slug))
-                                        <a href="{{ url('/' . $item->io_slug) }}" target="_blank"><i class="fas fa-external-link-alt fa-xs me-1"></i>{{ e($item->io_title ?? 'Untitled') }}</a>
+                                        <a href="{{ url('/' . $item->io_slug) }}" target="_blank"><i class="fas fa-external-link-alt fa-xs me-1"></i>{{ $item->io_title ?? 'Untitled' }}</a>
                                         @else
-                                        {{ e($item->description ?? $item->service_description ?? '-') }}
+                                        {{ $item->description ?? $item->service_description ?? '-' }}
                                         @endif
                                     </td>
-                                    <td><code>{{ e($item->identifier ?? '-') }}</code></td>
-                                    <td><small>{{ e($item->service_notes ?? $item->notes ?? '-') }}</small></td>
+                                    <td><code>{{ $item->identifier ?? '-' }}</code></td>
+                                    <td><small>{{ $item->service_notes ?? $item->notes ?? '-' }}</small></td>
                                     <td>{{ $item->quantity ?? 1 }}</td>
                                     <td>
                                         @php $cost = $item->item_cost ?? $item->unit_cost ?? null; @endphp
@@ -166,7 +166,7 @@ $statusColors = [
                 <div class="card-header"><i class="fas fa-file-invoice-dollar me-2"></i>{{ __('Invoice') }}</div>
                 <div class="card-body">
                     <table class="table table-sm mb-0">
-                        <tr><th>{{ __('Invoice #') }}</th><td>{{ e($transaction->invoice_number ?? '-') }}</td></tr>
+                        <tr><th>{{ __('Invoice #') }}</th><td>{{ $transaction->invoice_number ?? '-' }}</td></tr>
                         <tr><th>{{ __('Invoice Date') }}</th><td>{{ !empty($transaction->invoice_date) ? \Carbon\Carbon::parse($transaction->invoice_date)->format('j M Y') : '-' }}</td></tr>
                         <tr><th>{{ __('Payment') }}</th><td><span class="badge bg-{{ ['pending'=>'warning','paid'=>'success','partial'=>'info','overdue'=>'danger'][$transaction->payment_status ?? 'pending'] ?? 'secondary' }}">{{ ucfirst($transaction->payment_status ?? 'pending') }}</span></td></tr>
                     </table>

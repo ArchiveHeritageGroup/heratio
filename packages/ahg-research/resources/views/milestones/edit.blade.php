@@ -13,7 +13,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.milestones.index', $project->id ?? 0) }}">{{ __('Milestones & Deliverables') }}</a></li>
         <li class="breadcrumb-item active">{{ $isEdit ? __('Edit') : __('New') }}</li>
     </ol>
@@ -44,7 +44,7 @@
                     <label class="form-label">{{ __('Type') }} <span class="text-danger">*</span></label>
                     <select name="milestone_type" class="form-select" required>
                         @foreach($typeOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('milestone_type', $milestone['milestone_type'] ?? 'milestone') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('milestone_type', $milestone['milestone_type'] ?? 'milestone') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                     <div class="form-text">{{ __('A milestone is a planned point in the work; a deliverable is a tangible output the plan commits to.') }}</div>
@@ -69,7 +69,7 @@
                     <label class="form-label">{{ __('Status') }} <span class="text-danger">*</span></label>
                     <select name="status" class="form-select" required>
                         @foreach($statusOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('status', $milestone['status'] ?? 'planned') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('status', $milestone['status'] ?? 'planned') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>

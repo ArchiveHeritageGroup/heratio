@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Access Restricted')
+@section('title', __('Access Restricted'))
 @section('body-class', 'embargo blocked')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="col-md-8">
     <div class="card border-warning">
       <div class="card-header bg-warning text-dark">
-        <h4 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>{{ $embargoInfo['type_label'] ?? 'Access Restricted' }}</h4>
+        <h4 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>{{ $embargoInfo['type_label'] ?? __('Access Restricted') }}</h4>
       </div>
       <div class="card-body text-center py-5">
         <i class="fas fa-lock fa-5x text-warning mb-4"></i>
@@ -23,7 +23,7 @@
         @if(!($embargoInfo['is_perpetual'] ?? false) && !empty($embargoInfo['end_date']))
           <div class="alert alert-info d-inline-block mt-3">
             <i class="fas fa-calendar-alt me-2"></i>
-            {{ __('This record will become available on :date', ['date' => date('j F Y', strtotime($embargoInfo['end_date']))]) }}
+            {{ __('This record will become available on :date', ['date' => date('j F Y', strtotime($embargoInfo['end_date'].' +1 day'))]) }}
           </div>
         @elseif($embargoInfo['is_perpetual'] ?? false)
           <div class="alert alert-secondary d-inline-block mt-3">

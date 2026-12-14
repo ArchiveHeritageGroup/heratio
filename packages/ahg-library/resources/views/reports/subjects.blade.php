@@ -24,7 +24,7 @@
     <thead class="table-dark"><tr><th>{{ __('Subject') }}</th><th class="text-end">{{ __('Items') }}</th></tr></thead>
     <tbody>
       @forelse($subjects as $s)
-      <tr><td><strong>{{ e($s->name ?? '') }}</strong></td><td class="text-end"><span class="badge bg-primary">{{ $s->item_count ?? 0 }}</span></td></tr>
+      <tr><td><strong>{{ $s->name ?? '' }}</strong></td><td class="text-end"><span class="badge bg-primary">{{ $s->item_count ?? 0 }}</span></td></tr>
       @empty
       <tr><td colspan="2" class="text-muted text-center py-3">{{ __('No subjects.') }}</td></tr>
       @endforelse

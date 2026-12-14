@@ -7,7 +7,7 @@
            class="btn btn-outline-secondary btn-sm me-3"><i class="fas fa-arrow-left"></i></a>
         <div>
             <h2 class="mb-0">{{ __('Edit Notice Template') }}</h2>
-            <span class="badge bg-primary mt-1"><code>{{ e($template->notice_type) }}</code> / {{ e($template->channel) }}</span>
+            <span class="badge bg-primary mt-1"><code>{{ $template->notice_type }}</code> / {{ $template->channel }}</span>
         </div>
     </div>
 

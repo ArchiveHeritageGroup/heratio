@@ -101,12 +101,12 @@
               <tr>
                 <td class="text-muted">{{ $model->id }}</td>
                 <td>
-                  <strong>{{ e($model->name) }}</strong>
+                  <strong>{{ $model->name }}</strong>
                 </td>
                 <td>
                   @if($model->object_slug)
                     <a href="{{ url('/' . $model->object_slug) }}">
-                      {{ e(\Illuminate\Support\Str::limit($model->object_title ?: 'Untitled', 40)) }}
+                      {{ \Illuminate\Support\Str::limit($model->object_title ?: 'Untitled', 40) }}
                     </a>
                   @else
                     <span class="text-muted">-</span>

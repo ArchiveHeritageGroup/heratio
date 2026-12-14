@@ -40,11 +40,11 @@
                             <tr class="{{ $daysLate > 30 ? 'table-danger' : ($daysLate > 14 ? 'table-warning' : '') }}">
                                 <td>
                                     <a href="{{ route('library.serial-view', $ser->id) }}">
-                                        <strong>{{ e($ser->title ?? '') }}</strong>
+                                        <strong>{{ $ser->title ?? '' }}</strong>
                                     </a>
                                 </td>
-                                <td><code>{{ e($ser->issn ?? '-') }}</code></td>
-                                <td>{{ e($ser->frequency ?? '') }}</td>
+                                <td><code>{{ $ser->issn ?? '-' }}</code></td>
+                                <td>{{ $ser->frequency ?? '' }}</td>
                                 <td>{{ $claim['predicted_date'] ? \Carbon\Carbon::parse($claim['predicted_date'])->format('d M Y') : '-' }}</td>
                                 <td>
                                     <span class="badge bg-danger">{{ __(':countd late', ['count' => $daysLate]) }}</span>

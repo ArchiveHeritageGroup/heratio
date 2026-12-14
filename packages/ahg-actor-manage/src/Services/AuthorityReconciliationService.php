@@ -40,7 +40,7 @@ class AuthorityReconciliationService
         'ulan' => [
             'setting' => 'authority_ulan_enabled',
             'label' => 'Getty ULAN',
-            'search' => 'https://vocab.getty.edu/sparql.json',
+            'search' => \AhgCore\Services\GettyLookup::ENDPOINT,
             'uri' => 'https://vocab.getty.edu/ulan/%s',
         ],
         'lcnaf' => [
@@ -201,30 +201,15 @@ class AuthorityReconciliationService
 
     private function searchUlan(string $name): array
     {
-        $sparql = 'SELECT ?s ?name WHERE { ?s a gvp:PersonConcept; gvp:prefLabelGVP/xl:literalForm ?name. FILTER(CONTAINS(LCASE(?name), LCASE("'.addslashes($name).'"))) } LIMIT 10';
-
-        $response = app(\AhgCore\Services\SsrfGuard::class)->http('https://vocab.getty.edu/sparql.json')->timeout(15)->get('https://vocab.getty.edu/sparql.json', [
-            'query' => $sparql,
-        ]);
-
-        if (! $response->successful()) {
-            return [];
+        try {
+            $rows = app(\AhgCore\Services\GettyLookup::class)->search('ulan', $name);
+        } catch (\RuntimeException $e) {
+            return []; // no answer: no suggestions, as for the other sources
         }
 
-        $data = $response->json();
-        $results = [];
-        foreach ($data['results']['bindings'] ?? [] as $row) {
-            $uri = $row['s']['value'] ?? '';
-            $ulanId = basename($uri);
-            $results[] = [
-                'id' => $ulanId,
-                'label' => $row['name']['value'] ?? $ulanId,
-                'description' => 'Getty ULAN',
-                'uri' => $uri,
-            ];
-        }
-
-        return $results;
+        return array_map(fn ($r) => [
+            'id' => $r['id'], 'label' => $r['label'], 'description' => 'Getty ULAN', 'uri' => $r['uri'],
+        ], $rows);
     }
 
     private function searchLcnaf(string $name): array

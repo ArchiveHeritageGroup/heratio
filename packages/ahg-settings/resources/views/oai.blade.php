@@ -32,24 +32,24 @@
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Repository code') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[oai_repository_code]" class="form-control" value="{{ e($settings['oai_repository_code'] ?? '') }}">
+                <input type="text" name="settings[oai_repository_code]" class="form-control" value="{{ $settings['oai_repository_code'] ?? '' }}">
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Admin email(s)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[oai_admin_emails]" class="form-control" value="{{ e($settings['oai_admin_emails'] ?? '') }}">
+                <input type="text" name="settings[oai_admin_emails]" class="form-control" value="{{ $settings['oai_admin_emails'] ?? '' }}">
                 <small class="text-muted">{{ __('Comma-separated list of admin emails') }}</small>
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Repository identifier') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[oai_repository_identifier]" class="form-control" value="{{ e($settings['oai_repository_identifier'] ?? '') }}">
+                <input type="text" name="settings[oai_repository_identifier]" class="form-control" value="{{ $settings['oai_repository_identifier'] ?? '' }}">
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Sample OAI identifier') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[sample_oai_identifier]" class="form-control" value="{{ e($settings['sample_oai_identifier'] ?? '') }}">
+                <input type="text" name="settings[sample_oai_identifier]" class="form-control" value="{{ $settings['sample_oai_identifier'] ?? '' }}">
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Resumption token limit') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="number" name="settings[resumption_token_limit]" class="form-control" value="{{ e($settings['resumption_token_limit'] ?? '100') }}">
+                <input type="number" name="settings[resumption_token_limit]" class="form-control" value="{{ $settings['resumption_token_limit'] ?? '100' }}">
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Enable additional sets') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>

@@ -31,6 +31,8 @@ Where the **Strongrooms** module manages back-of-house storage, **Exhibition spa
    - **Notes**
 4. Save. You'll land on the space's detail page where you can start adding placements.
 
+To change a space, open it and choose **Edit**. A field you empty is cleared when you save. The space's page shows its size, its building ID and its place in the room order as well as the fields above.
+
 ## Placing an information object in a space
 
 From the exhibition space's detail page:
@@ -115,6 +117,8 @@ Only staff with edit rights can delete a note a visitor left on a wall. Only sta
 ## Deleting an exhibition space
 
 You can delete an empty space (no placements). A space with placements is blocked - remove the placements first. This is a safety check, not a deletion of placement history per se; you can always delete the placements then the space.
+
+Deleting a space also deletes its live openings, their tickets and its furniture. The confirmation page tells you how many openings will go.
 
 ## Laying a picture flat
 

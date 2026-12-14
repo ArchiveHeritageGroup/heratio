@@ -21,10 +21,10 @@
         @foreach($institutions as $inst)
             <tr>
                 <td>
-                    <strong>{{ e($inst->name) }}</strong>
-                    @if($inst->description)<br><small class="text-muted">{{ e(\Illuminate\Support\Str::limit($inst->description, 60)) }}</small>@endif
+                    <strong>{{ $inst->name }}</strong>
+                    @if($inst->description)<br><small class="text-muted">{{ \Illuminate\Support\Str::limit($inst->description, 60) }}</small>@endif
                 </td>
-                <td><code>{{ e($inst->code ?? '') }}</code></td>
+                <td><code>{{ $inst->code ?? '' }}</code></td>
                 <td>
                     @if($inst->url ?? null)
                         <a href="{{ $inst->url }}" target="_blank" class="text-decoration-none">{{ preg_replace('#^https?://#', '', $inst->url) }} <i class="fas fa-external-link-alt ms-1 small"></i></a>
@@ -34,8 +34,8 @@
                 </td>
                 <td>
                     @if($inst->contact_name ?? null)
-                        {{ e($inst->contact_name) }}
-                        @if($inst->contact_email)<br><small><a href="mailto:{{ $inst->contact_email }}">{{ e($inst->contact_email) }}</a></small>@endif
+                        {{ $inst->contact_name }}
+                        @if($inst->contact_email)<br><small><a href="mailto:{{ $inst->contact_email }}">{{ $inst->contact_email }}</a></small>@endif
                     @else
                         <span class="text-muted">-</span>
                     @endif

@@ -116,7 +116,7 @@ class StorageController extends Controller
             'currentLocation' => $placement['location'],
             'locationPath' => $placement['path'],
             'movements' => $placement['moves'],
-        ]);
+        ] + $this->vocabularyOptions());
     }
 
     /** heratio#1514 - the move form for one object. */
@@ -201,7 +201,7 @@ class StorageController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate(['name' => 'required|string|max:1024']);
+        $request->validate($this->rules($request));
         $id = $this->service->create($request->only($this->baseFields()));
         $this->service->saveExtendedData($id, $request->only($this->extendedFields()));
         $warning = $this->placeFromForm($request, $id);
@@ -219,7 +219,7 @@ class StorageController extends Controller
             abort(404);
         }
 
-        $request->validate(['name' => 'required|string|max:1024']);
+        $request->validate($this->rules($request));
         $this->service->update($storage->id, $request->only($this->baseFields()));
         $this->service->saveExtendedData($storage->id, $request->only($this->extendedFields()));
         $warning = $this->placeFromForm($request, (int) $storage->id);
@@ -334,6 +334,28 @@ class StorageController extends Controller
         }, 200, ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="storage-report-'.date('Ymd').'.csv"']);
     }
 
+    /**
+     * Form rules. The numbers were not checked, so used capacity above the
+     * total failed in the database (available_capacity is an unsigned
+     * total - used column) with a server error instead of a message.
+     */
+    private function rules(Request $request): array
+    {
+        $decimal = 'nullable|numeric|min:0|max:99999999';
+        $climate = 'nullable|numeric|min:-999|max:999';
+
+        return [
+            'name' => 'required|string|max:1024',
+            'width' => $decimal, 'height' => $decimal, 'depth' => $decimal,
+            'total_capacity' => 'nullable|integer|min:0',
+            'used_capacity' => 'nullable|integer|min:0'.($request->filled('total_capacity') ? '|lte:total_capacity' : ''),
+            'total_linear_metres' => $decimal,
+            'used_linear_metres' => $decimal,
+            'temperature_min' => $climate, 'temperature_max' => $climate,
+            'humidity_min' => 'nullable|numeric|min:0|max:100', 'humidity_max' => 'nullable|numeric|min:0|max:100',
+        ];
+    }
+
     private function baseFields(): array
     {
         return ['name', 'type_id', 'location', 'description'];
@@ -355,8 +377,17 @@ class StorageController extends Controller
 
     public function autocomplete(Request $request)
     {
-        $q = $request->input('query', '');
-        $results = DB::table('physical_object')->join('physical_object_i18n', 'physical_object.id', '=', 'physical_object_i18n.id')->where('physical_object_i18n.name', 'LIKE', '%'.$q.'%')->where('physical_object_i18n.culture', 'en')->limit(10)->select('physical_object.id', 'physical_object_i18n.name')->get();
+        $q = (string) $request->input('query', '');
+        $name = I18nFallback::sql('physical_object_i18n', 'name');
+        // Any interface language: the name falls back to the source culture
+        // (was culture 'en' only, so the picker found nothing in other languages).
+        $results = DB::table('physical_object')
+            ->tap(fn ($b) => I18nFallback::join($b, 'physical_object_i18n', 'physical_object.id', app()->getLocale(), required: true))
+            ->whereRaw($name.' LIKE ?', ['%'.addcslashes($q, '%_\\').'%'])
+            ->orderByRaw($name)
+            ->limit(10)
+            ->select('physical_object.id', I18nFallback::col('physical_object_i18n', 'name', 'name'))
+            ->get();
 
         return response()->json($results);
     }
@@ -593,6 +624,10 @@ class StorageController extends Controller
         $action = $request->input('action');
 
         if ($action === 'link_existing') {
+            $request->validate(
+                ['physical_object_id' => 'required|integer|exists:physical_object,id'],
+                ['physical_object_id.required' => __('Choose a container from the suggestions.')]
+            );
             $poId = $request->input('physical_object_id');
             if ($poId) {
                 // 147, box -> record (StorageService::linkRecordToBox); an
@@ -600,6 +635,8 @@ class StorageController extends Controller
                 StorageService::linkRecordToBox((int) $ioId, (int) $poId, $culture);
             }
         } elseif ($action === 'create_new') {
+            // A blank name made an empty slug, which no page can open.
+            $request->validate(['name' => 'required|string|max:1024']);
             // Create physical_object + i18n + extended + relation
             $objectId = DB::table('object')->insertGetId([
                 'class_name' => 'QubitPhysicalObject',

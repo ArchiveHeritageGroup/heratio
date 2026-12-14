@@ -191,14 +191,14 @@ class LanguageTranscriptionService
     // Read-only item context from the catalogue
     // ---------------------------------------------------------------------
 
-    /** Reusable subquery: object_ids of every published, non-root record. */
+    /** Reusable subquery: object_ids of every published, unrestricted, non-root record. */
     protected function publishedIdSub()
     {
-        return DB::table('status')
+        return app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted(DB::table('status')
             ->select('object_id')
             ->where('type_id', self::PUBLICATION_TYPE_ID)
             ->where('status_id', self::PUBLISHED_STATUS_ID)
-            ->where('object_id', '>', self::ROOT_ID);
+            ->where('object_id', '>', self::ROOT_ID), 'object_id');
     }
 
     /**

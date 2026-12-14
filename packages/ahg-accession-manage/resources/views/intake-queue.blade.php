@@ -35,15 +35,15 @@
             <tr>
               <td>
                 @if($row->slug)
-                  <a href="{{ route('accession.show', $row->slug) }}">{{ e($row->identifier) }}</a>
+                  <a href="{{ route('accession.show', $row->slug) }}">{{ $row->identifier }}</a>
                 @else
-                  {{ e($row->identifier) }}
+                  {{ $row->identifier }}
                 @endif
               </td>
-              <td>{{ e($row->title ?? '') }}</td>
+              <td>{{ $row->title ?? '' }}</td>
               <td>{{ $row->date ?? '' }}</td>
-              <td>{{ e($row->status_name ?? '') }}</td>
-              <td>{{ e($row->priority_name ?? '') }}</td>
+              <td>{{ $row->status_name ?? '' }}</td>
+              <td>{{ $row->priority_name ?? '' }}</td>
               <td>{{ $row->updated_at ? \Carbon\Carbon::parse($row->updated_at)->format('Y-m-d') : '' }}</td>
             </tr>
           @endforeach

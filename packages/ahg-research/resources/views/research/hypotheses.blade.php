@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Hypotheses') }}</li>
     </ol>
 </nav>
@@ -54,11 +54,11 @@
     <div class="col-md-6 mb-4">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>{{ e(Str::limit($h->statement ?? __('Untitled'), 80)) }}</strong>
+                <strong>{{ Str::limit($h->statement ?? __('Untitled'), 80) }}</strong>
                 <span class="badge bg-{{ match($h->status ?? '') { 'supported' => 'success', 'refuted' => 'danger', 'testing' => 'info', default => 'warning' } }}">{{ __(ucfirst(str_replace('_', ' ', $h->status ?? 'proposed'))) }}</span>
             </div>
             <div class="card-body">
-                <p class="mb-0">{{ e($h->statement ?? '') }}</p>
+                <p class="mb-0">{{ $h->statement ?? '' }}</p>
                 @if($h->tags ?? null)
                 <p class="text-muted small mt-1">{{ __('Tags: :tags', ['tags' => $h->tags]) }}</p>
                 @endif

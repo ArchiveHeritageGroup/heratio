@@ -19,6 +19,11 @@
     $basisOpts = $dd('measurement_basis', ['cost' => 'Cost', 'fair_value' => 'Fair Value', 'nominal' => 'Nominal', 'not_practicable' => 'Not Practicable']);
     $acqOpts = $dd('acquisition_method', ['purchase' => 'Purchase', 'donation' => 'Donation', 'bequest' => 'Bequest', 'transfer' => 'Transfer', 'found' => 'Found', 'exchange' => 'Exchange', 'other' => 'Other']);
     $sigOpts = $dd('heritage_significance', ['exceptional' => 'Exceptional', 'high' => 'High', 'medium' => 'Medium', 'low' => 'Low']);
+    // The record page shows these two through the Dropdown Manager, so the form
+    // offers the same lists (they were free text boxes; an older free-text value
+    // stays selectable on edit).
+    $valMethodOpts = $dd('valuation_method', ['cost' => 'Cost', 'market' => 'Market', 'income' => 'Income', 'insurance' => 'Insurance', 'expert' => 'Expert', 'other' => 'Other']);
+    $revalFreqOpts = $dd('revaluation_frequency', ['annual' => 'Annual', 'triennial' => 'Triennial', 'quinquennial' => 'Quinquennial', 'as_needed' => 'As Needed', 'not_applicable' => 'Not Applicable']);
     $condOpts = $dd('condition_rating', ['excellent' => 'Excellent', 'good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor', 'critical' => 'Critical']);
 @endphp
 
@@ -171,7 +176,11 @@
           </div>
           <div class="col-md-4">
             <label class="form-label">{{ __('Valuation method') }}</label>
-            <input type="text" name="valuation_method" class="form-control" value="{{ $v('valuation_method') }}">
+            <select name="valuation_method" class="form-select">
+              <option value="">{{ __('-- Select --') }}</option>
+              @foreach($valMethodOpts as $ov => $ol)<option value="{{ $ov }}" {{ $isSel('valuation_method', $ov) }}>{{ __($ol) }}</option>@endforeach
+              @if($v('valuation_method') !== null && $v('valuation_method') !== '' && ! array_key_exists($v('valuation_method'), $valMethodOpts))<option value="{{ $v('valuation_method') }}" selected>{{ $v('valuation_method') }}</option>@endif
+            </select>
           </div>
           <div class="col-md-4">
             <label class="form-label">{{ __('Valuer') }}</label>
@@ -187,7 +196,11 @@
           </div>
           <div class="col-md-3">
             <label class="form-label">{{ __('Revaluation frequency') }}</label>
-            <input type="text" name="revaluation_frequency" class="form-control" value="{{ $v('revaluation_frequency') }}">
+            <select name="revaluation_frequency" class="form-select">
+              <option value="">{{ __('-- Select --') }}</option>
+              @foreach($revalFreqOpts as $ov => $ol)<option value="{{ $ov }}" {{ $isSel('revaluation_frequency', $ov) }}>{{ __($ol) }}</option>@endforeach
+              @if($v('revaluation_frequency') !== null && $v('revaluation_frequency') !== '' && ! array_key_exists($v('revaluation_frequency'), $revalFreqOpts))<option value="{{ $v('revaluation_frequency') }}" selected>{{ $v('revaluation_frequency') }}</option>@endif
+            </select>
           </div>
           <div class="col-md-3">
             <label class="form-label">{{ __('Revaluation surplus') }}</label>
@@ -244,8 +257,12 @@
             <input type="number" step="0.01" name="recoverable_amount" class="form-control" value="{{ $v('recoverable_amount') }}">
           </div>
           <div class="col-md-4">
-            <label class="form-label">{{ __('Impairment indicators') }}</label>
-            <input type="text" name="impairment_indicators" class="form-control" value="{{ $v('impairment_indicators') }}">
+            {{-- A yes/no column (tinyint): a text box here made every save with text in it fail. --}}
+            <div class="form-check mt-4">
+              <input type="hidden" name="impairment_indicators" value="0">
+              <input type="checkbox" name="impairment_indicators" id="impairment_indicators" class="form-check-input" value="1" {{ $v('impairment_indicators') ? 'checked' : '' }}>
+              <label class="form-check-label" for="impairment_indicators">{{ __('Impairment indicators present') }}</label>
+            </div>
           </div>
           <div class="col-12">
             <label class="form-label">{{ __('Indicator details') }}</label>
@@ -409,12 +426,16 @@ document.addEventListener('DOMContentLoaded', function () {
     hiddenInput.value = '';
     if (query.length < 2) { resultsDiv.style.display = 'none'; resultsDiv.innerHTML = ''; return; }
     debounceTimer = setTimeout(function () {
-      fetch('/api/informationobject/autocomplete?query=' + encodeURIComponent(query))
+      // The endpoint is /informationobject/autocomplete (there is no /api/ one) and
+      // returns {id, name, slug}; titles are escaped before they go into the list.
+      fetch(@json(route('informationobject.autocomplete')) + '?query=' + encodeURIComponent(query))
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (!data.length) { resultsDiv.style.display = 'none'; return; }
+          var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML.replace(/"/g, '&quot;'); };
           resultsDiv.innerHTML = data.map(function (item) {
-            return '<div class="ac-item" data-id="' + item.id + '" data-label="' + (item.label || item.title || '').replace(/"/g, '&quot;') + '">' + (item.label || item.title || '') + '</div>';
+            var label = esc(item.name || item.label || item.title || '');
+            return '<div class="ac-item" data-id="' + parseInt(item.id, 10) + '" data-label="' + label + '">' + label + '</div>';
           }).join('');
           resultsDiv.style.display = 'block';
         })

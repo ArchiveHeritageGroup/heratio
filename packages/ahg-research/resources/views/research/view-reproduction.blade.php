@@ -23,7 +23,7 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <p><strong>{{ __('Purpose:') }}</strong> {{ e($reproRequest->purpose ?? '-') }}</p>
+                        <p><strong>{{ __('Purpose:') }}</strong> {{ $reproRequest->purpose ?? '-' }}</p>
                         <p><strong>{{ __('Delivery:') }}</strong> {{ ucfirst(str_replace('_', ' ', $reproRequest->delivery_method ?? 'email')) }}</p>
                     </div>
                     <div class="col-md-6">
@@ -32,8 +32,8 @@
                         @if($reproRequest->final_cost)<p><strong>{{ __('Final Cost:') }}</strong> R{{ number_format($reproRequest->final_cost, 2) }}</p>@endif
                     </div>
                 </div>
-                @if($reproRequest->notes)<p><strong>{{ __('Notes:') }}</strong> {{ e($reproRequest->notes) }}</p>@endif
-                @if($reproRequest->publication_details)<p><strong>{{ __('Publication:') }}</strong> {{ e($reproRequest->publication_details) }}</p>@endif
+                @if($reproRequest->notes)<p><strong>{{ __('Notes:') }}</strong> {{ $reproRequest->notes }}</p>@endif
+                @if($reproRequest->publication_details)<p><strong>{{ __('Publication:') }}</strong> {{ $reproRequest->publication_details }}</p>@endif
             </div>
         </div>
 
@@ -51,7 +51,7 @@
                     <tbody>
                     @foreach($items as $item)
                         <tr>
-                            <td>@if($item->object_slug)<a href="{{ url('/' . $item->object_slug) }}">{{ e($item->object_title ?: '#' . $item->object_id) }}</a>@else{{ e($item->object_title ?: '#' . $item->object_id) }}@endif</td>
+                            <td>@if($item->object_slug)<a href="{{ url('/' . $item->object_slug) }}">{{ $item->object_title ?: '#' . $item->object_id }}</a>@else{{ $item->object_title ?: '#' . $item->object_id }}@endif</td>
                             <td>{{ ucfirst($item->reproduction_type ?? 'scan') }}</td>
                             <td>{{ $item->format ?? '-' }}</td>
                             <td>{{ $item->quantity ?? 1 }}</td>

@@ -351,7 +351,7 @@ class SectorSpreadsheetImportTest extends TestCase
         \Illuminate\Support\Facades\Queue::fake();
         $root = sys_get_temp_dir().'/zzsi-uploads-'.uniqid();
         mkdir($root.'/staging', 0777, true);
-        config(['heratio.uploads_path' => $root]);
+        config(['heratio.uploads_path' => $root, 'heratio.ingest.source_dirs' => [$root.'/staging']]);
         $img = imagecreatetruecolor(4, 4);
         imagepng($img, $root.'/staging/zq.png');
 

@@ -13,7 +13,7 @@
       </a>
       <h1 class="d-inline-block mb-0">
         {{ __('ILL Request:') }}
-        <span class="font-monospace">{{ e($request->ill_number ?? $id) }}</span>
+        <span class="font-monospace">{{ $request->ill_number ?? $id }}</span>
       </h1>
       @if($request->opac_suppress)
         <span class="badge bg-dark ms-2" title="{{ __('Suppressed from OPAC') }}">{{ __('Suppressed') }}</span>
@@ -73,56 +73,56 @@
             </dd>
 
             <dt class="col-sm-3">{{ __('Title') }}</dt>
-            <dd class="col-sm-9">{{ e($request->title ?? '-') }}</dd>
+            <dd class="col-sm-9">{{ $request->title ?? '-' }}</dd>
 
             <dt class="col-sm-3">{{ __('Author') }}</dt>
-            <dd class="col-sm-9">{{ e($request->author ?? '-') }}</dd>
+            <dd class="col-sm-9">{{ $request->author ?? '-' }}</dd>
 
             <dt class="col-sm-3">{{ __('ISBN') }}</dt>
-            <dd class="col-sm-9">{{ e($request->isbn ?? '-') }}</dd>
+            <dd class="col-sm-9">{{ $request->isbn ?? '-' }}</dd>
 
             @if(!empty($request->issn))
             <dt class="col-sm-3">{{ __('ISSN') }}</dt>
-            <dd class="col-sm-9">{{ e($request->issn) }}</dd>
+            <dd class="col-sm-9">{{ $request->issn }}</dd>
             @endif
 
             @if(!empty($request->volume) || !empty($request->issue))
             <dt class="col-sm-3">{{ __('Volume / Issue') }}</dt>
             <dd class="col-sm-9">
-              {{ e(trim(($request->volume ?? '').' '.($request->issue ?? ''))) }}
+              {{ trim(($request->volume ?? '').' '.($request->issue ?? '')) }}
             </dd>
             @endif
 
             @if(!empty($request->pages))
             <dt class="col-sm-3">{{ __('Pages') }}</dt>
-            <dd class="col-sm-9">{{ e($request->pages) }}</dd>
+            <dd class="col-sm-9">{{ $request->pages }}</dd>
             @endif
 
             @if(!empty($request->edition))
             <dt class="col-sm-3">{{ __('Edition') }}</dt>
-            <dd class="col-sm-9">{{ e($request->edition) }}</dd>
+            <dd class="col-sm-9">{{ $request->edition }}</dd>
             @endif
 
             @if(!empty($request->publication_year))
             <dt class="col-sm-3">{{ __('Year') }}</dt>
-            <dd class="col-sm-9">{{ e($request->publication_year) }}</dd>
+            <dd class="col-sm-9">{{ $request->publication_year }}</dd>
             @endif
 
             <hr class="mt-2 mb-2">
 
             <dt class="col-sm-3">{{ __('Partner Library') }}</dt>
-            <dd class="col-sm-9">{{ e($request->library_name ?? '-') }}</dd>
+            <dd class="col-sm-9">{{ $request->library_name ?? '-' }}</dd>
 
             @if(!empty($request->library_symbol))
             <dt class="col-sm-3">{{ __('Library Symbol') }}</dt>
-            <dd class="col-sm-9 font-monospace">{{ e($request->library_symbol) }}</dd>
+            <dd class="col-sm-9 font-monospace">{{ $request->library_symbol }}</dd>
             @endif
 
             @if(!empty($request->patron_id))
             <dt class="col-sm-3">{{ __('Patron') }}</dt>
             <dd class="col-sm-9">
               <a href="{{ route('library.patron-view', $request->patron_id) }}">
-                {{ e($request->patron_id) }}
+                {{ $request->patron_id }}
               </a>
             </dd>
             @endif
@@ -204,7 +204,7 @@
           <i class="fas fa-sticky-note me-1"></i>{{ __('Staff Notes') }}
         </div>
         <div class="card-body">
-          <pre class="mb-0" style="white-space: pre-wrap;">{{ e($request->staff_note) }}</pre>
+          <pre class="mb-0" style="white-space: pre-wrap;">{{ $request->staff_note }}</pre>
         </div>
       </div>
       @endif
@@ -216,7 +216,7 @@
           <i class="fas fa-user me-1"></i>{{ __('Requester Note') }}
         </div>
         <div class="card-body">
-          <p class="mb-0">{{ e($request->requester_note) }}</p>
+          <p class="mb-0">{{ $request->requester_note }}</p>
         </div>
       </div>
       @endif
@@ -252,8 +252,8 @@
                 <td>
                   <span class="badge bg-info">{{ ucfirst($entry->to_status) }}</span>
                 </td>
-                <td class="small">{{ e($entry->description ?? '') }}</td>
-                <td class="small text-muted">{{ e($entry->changed_by ?? '') }}</td>
+                <td class="small">{{ $entry->description ?? '' }}</td>
+                <td class="small text-muted">{{ $entry->changed_by ?? '' }}</td>
               </tr>
               @endforeach
             </tbody>
@@ -280,12 +280,12 @@
 
             <div class="mb-2">
               <label class="form-label small">{{ __('Partner Library') }}</label>
-              <input type="text" name="library_name" value="{{ e($request->library_name ?? '') }}"
+              <input type="text" name="library_name" value="{{ $request->library_name ?? '' }}"
                      class="form-control form-control-sm">
             </div>
             <div class="mb-2">
               <label class="form-label small">{{ __('Library Symbol') }}</label>
-              <input type="text" name="library_symbol" value="{{ e($request->library_symbol ?? '') }}"
+              <input type="text" name="library_symbol" value="{{ $request->library_symbol ?? '' }}"
                      class="form-control form-control-sm" placeholder="{{ __('e.g. SABINET, NAZ') }}">
             </div>
             <div class="mb-2">

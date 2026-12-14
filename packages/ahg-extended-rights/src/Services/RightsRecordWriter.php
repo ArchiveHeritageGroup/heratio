@@ -100,7 +100,8 @@ class RightsRecordWriter
 
         return (int) DB::table('embargo')->insertGetId($cols + [
             'object_id' => (int) $data['object_id'],
-            'status' => 'active',
+            // A start date still to come waits as pending; EmbargoScope enforces it from that day.
+            'status' => $cols['start_date'] > date('Y-m-d') ? 'pending' : 'active',
             'is_active' => 1,
             'created_by' => $data['created_by'] ?? auth()->id(),
             'created_at' => $now,

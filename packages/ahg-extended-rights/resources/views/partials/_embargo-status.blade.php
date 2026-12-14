@@ -11,7 +11,7 @@
       - {{ __('Perpetual') }}
     @endif
     @if(!empty($embargo->public_message))
-      <br><small>{{ e($embargo->public_message) }}</small>
+      <br><small>{{ $embargo->public_message }}</small>
     @endif
   </div>
 </div>

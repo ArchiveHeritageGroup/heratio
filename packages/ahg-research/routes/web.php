@@ -244,7 +244,8 @@ Route::prefix('research')->name('research.')->middleware('auth')->group(function
     Route::post('/saved-searches', [ResearchSavedSearchesController::class, 'storeSavedSearch'])->name('savedSearches.store');
     Route::post('/search-diff/{id}', [ResearchSavedSearchesController::class, 'searchDiff'])->name('searchDiff')->where('id', '[0-9]+');
     Route::post('/search-snapshot/{id}', [ResearchSavedSearchesController::class, 'searchSnapshot'])->name('searchSnapshot')->where('id', '[0-9]+');
-    Route::get('/saved-searches/{id}/run', [ResearchSavedSearchesController::class, 'runSavedSearch'])->name('savedSearches.run')->where('id', '[0-9]+');
+    Route::get('/saved-searches/{id}/run', [ResearchSavedSearchesController::class, 'runSavedSearch'])->name('savedSearches.run')->where('id', '[0-9]+')->withoutMiddleware('auth'); // public searches open without signing in
+    Route::post('/saved-searches/{id}/public', [ResearchSavedSearchesController::class, 'togglePublicSavedSearch'])->name('savedSearches.public')->where('id', '[0-9]+');
     Route::delete('/saved-searches/{id}', [ResearchSavedSearchesController::class, 'destroySavedSearch'])->name('savedSearches.destroy')->where('id', '[0-9]+');
 
     // Collections (Evidence Sets)

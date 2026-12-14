@@ -76,7 +76,7 @@
             <label class="form-label">{{ __('Classification Level') }}</label>
             <select name="classification_id" class="form-select" required>
               @foreach($classifications ?? [] as $cl)
-                <option value="{{ $cl->id }}">{{ e($cl->name) }}</option>
+                <option value="{{ $cl->id }}">{{ $cl->name }}</option>
               @endforeach
             </select>
           </div>
@@ -114,23 +114,23 @@
             <td><input type="checkbox" class="bulk-check" value="{{ $user->id }}"></td>
             <td>
               <a href="{{ route('security-clearance.view', ['id' => $user->id]) }}">
-                {{ e($user->authorized_form_of_name ?? $user->username ?? 'User #' . $user->id) }}
+                {{ $user->authorized_form_of_name ?? $user->username ?? 'User #' . $user->id }}
               </a>
             </td>
-            <td>{{ e($user->email ?? '') }}</td>
+            <td>{{ $user->email ?? '' }}</td>
             <td>
               @if(!empty($user->clearance_name))
-                <span class="badge" style="background-color: {{ $user->clearance_color ?? '#666' }}">{{ e($user->clearance_name) }}</span>
+                <span class="badge" style="background-color: {{ $user->clearance_color ?? '#666' }}">{{ $user->clearance_name }}</span>
               @else
                 <span class="badge bg-secondary">{{ __('None') }}</span>
               @endif
             </td>
-            <td>{{ e($user->granted_by_name ?? '') }}</td>
+            <td>{{ $user->granted_by_name ?? '' }}</td>
             <td>{{ $user->expires_at ?? '-' }}</td>
             <td>
               <button class="btn btn-sm btn-outline-primary grant-btn"
                       data-user-id="{{ $user->id }}"
-                      data-user-name="{{ e($user->authorized_form_of_name ?? $user->username ?? '') }}"
+                      data-user-name="{{ $user->authorized_form_of_name ?? $user->username ?? '' }}"
                       data-bs-toggle="modal" data-bs-target="#grantModal">
                 <i class="fas fa-edit"></i>
               </button>

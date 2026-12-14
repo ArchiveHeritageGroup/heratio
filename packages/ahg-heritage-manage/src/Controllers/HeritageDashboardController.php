@@ -304,8 +304,6 @@ class HeritageDashboardController extends HeritageControllerBase
     // Admin heritage pages
     // ──────────────────────────────────────────────────────────────────────
 
-    public function adminAccessRequests() { return view('ahg-heritage-manage::admin-access-requests', ['items' => collect()]); }
-
     // adminBranding() removed: theme/branding lives only in Settings → Themes.
     // The route now redirects to `settings.themes`.
     /**
@@ -334,7 +332,14 @@ class HeritageDashboardController extends HeritageControllerBase
         $translation = ($lang && $config && Schema::hasTable('heritage_landing_config_i18n'))
             ? DB::table('heritage_landing_config_i18n')->where('config_id', $config->id)->where('culture', $lang)->first()
             : null;
-        return view('ahg-heritage-manage::admin-config', compact('config', 'heroImages', 'languages', 'lang', 'translation'));
+        $heroEffects = $this->heroEffects();
+        return view('ahg-heritage-manage::admin-config', compact('config', 'heroImages', 'languages', 'lang', 'translation', 'heroEffects'));
+    }
+
+    /** Hero background effects, from the Dropdown Manager (heritage_hero_effect). */
+    private function heroEffects(): array
+    {
+        return \AhgCore\Support\DropdownOptions::resolve('heritage_hero_effect', ['kenburns' => 'Ken Burns', 'fade' => 'Fade', 'none' => 'None']);
     }
 
     private function landingLanguages(): array
@@ -363,10 +368,8 @@ class HeritageDashboardController extends HeritageControllerBase
             'hero_subtext'             => 'nullable|string|max:500',
             'hero_search_placeholder'  => 'nullable|string|max:255',
             'suggested_searches'       => 'nullable|string',
-            'hero_effect'              => 'nullable|in:kenburns,fade,none',
+            'hero_effect'              => ['nullable', \Illuminate\Validation\Rule::in(array_keys($this->heroEffects()))],
             'hero_rotation_seconds'    => 'nullable|integer|min:1|max:60',
-            'primary_color'            => 'nullable|regex:/^#[0-9A-Fa-f]{6}$/',
-            'secondary_color'          => 'nullable|regex:/^#[0-9A-Fa-f]{6}$/',
         ]);
         $rawSuggestions = (string) ($validated['suggested_searches'] ?? '');
         $suggestions = array_values(array_filter(array_map('trim', preg_split('/\r?\n/', $rawSuggestions)), fn ($s) => $s !== ''));
@@ -382,8 +385,6 @@ class HeritageDashboardController extends HeritageControllerBase
             'show_filters'             => $request->has('show_filters')            ? 1 : 0,
             'show_stats'               => $request->has('show_stats')              ? 1 : 0,
             'show_recent_additions'    => $request->has('show_recent_additions')   ? 1 : 0,
-            'primary_color'            => ($validated['primary_color']   ?? '') ?: '#0d6efd',
-            'secondary_color'          => ($validated['secondary_color'] ?? '') ?: null,
             'updated_at'               => now(),
         ];
         $existing = DB::table('heritage_landing_config')->first();
@@ -434,20 +435,6 @@ class HeritageDashboardController extends HeritageControllerBase
         return redirect()->route('heritage.admin-config', ['lang' => $lang])
             ->with('success', __('Heritage landing text saved for :language.', ['language' => $lang]));
     }
-
-    public function adminEmbargoes() { return view('ahg-heritage-manage::admin-embargoes', ['items' => collect()]); }
-
-    public function adminFeaturedCollections() { return view('ahg-heritage-manage::admin-featured-collections', ['items' => collect()]); }
-
-    public function adminFeatures() { return view('ahg-heritage-manage::admin-features', ['items' => collect()]); }
-
-    public function adminHeroSlides() { return view('ahg-heritage-manage::admin-hero-slides', ['items' => collect()]); }
-
-    public function adminPopia() { return view('ahg-heritage-manage::admin-popia', ['items' => collect()]); }
-
-    public function adminUsers() { return view('ahg-heritage-manage::admin-users', ['items' => collect()]); }
-
-    public function analyticsAlerts() { return view('ahg-heritage-manage::analytics-alerts', ['stats' => [], 'records' => []]); }
 
     /**
      * Content insights - #1478. Was a one-line stub returning ['stats','records']
@@ -661,36 +648,6 @@ class HeritageDashboardController extends HeritageControllerBase
             ->all();
     }
 
-    public function custodianBatch() { return view('ahg-heritage-manage::custodian-batch', ['items' => collect()]); }
-
-    public function custodianHistory() { return view('ahg-heritage-manage::custodian-history', ['items' => collect()]); }
-
-    public function custodianItem(int $id) { return view('ahg-heritage-manage::custodian-item', ['items' => collect()]); }
-
-    /**
-     * Custodian item by slug.
-     */
-    public function custodianItemBySlug(string $slug)
-    {
-        $culture = 'en';
-
-        $item = DB::table('information_object as io')
-            ->join('slug as s', 'io.id', '=', 's.object_id')
-            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-            ->where('s.slug', $slug)
-            ->select('io.*', I18nFallback::col('ioi', 'title', 'title'), 's.slug')
-            ->first();
-
-        if (!$item) {
-            abort(404);
-        }
-
-        return view('ahg-heritage-manage::custodian-item', [
-            'item' => $item,
-            'items' => collect(),
-        ]);
-    }
-
     /**
      * Heritage Custodian Dashboard.
      */
@@ -701,10 +658,9 @@ class HeritageDashboardController extends HeritageControllerBase
         $itemsThisMonth = 0;
 
         if (Schema::hasTable('job')) {
-            // Running jobs: status_id for running (typically status_id that is not completed)
-            // AtoM job status: 1=running, 2=error, 3=completed
+            // Job status ids are terms: 183 in progress, 184 completed, 185 error.
             $runningJobs = DB::table('job')
-                ->where('status_id', 1)
+                ->where('status_id', \AhgHeritageManage\Services\HeritageCustodianService::JOB_STATUS['processing'])
                 ->count();
 
             $completedToday = DB::table('job')

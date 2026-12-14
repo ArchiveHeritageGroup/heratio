@@ -60,21 +60,14 @@ class HeritageApiController extends HeritageControllerBase
 
             // Hero images
             if (Schema::hasTable('heritage_hero_slide')) {
-                $data['hero_images'] = DB::table('heritage_hero_slide')
-                    ->where('is_enabled', 1)
-                    ->orderBy('display_order')
-                    ->get()
+                $data['hero_images'] = \AhgHeritageManage\Services\HeritagePortalAdminService::currentSlides()
                     ->toArray();
             } else {
                 $data['hero_images'] = [];
             }
 
             // Stats
-            $data['stats'] = [
-                'total_items' => DB::table('information_object')->where('id', '!=', 1)->count(),
-                'total_digital_objects' => DB::table('digital_object')->where('usage_id', 140)->count(),
-                'total_creators' => DB::table('actor')->where('id', '!=', 3)->count(),
-            ];
+            $data['stats'] = app(\AhgHeritageManage\Services\HeritageDiscoveryPageService::class)->publicCounts();
 
             // Curated collections
             $data['curated_collections'] = $this->getCuratedCollections($culture, 12);
@@ -256,10 +249,7 @@ class HeritageApiController extends HeritageControllerBase
 
         try {
             if (Schema::hasTable('heritage_hero_slide')) {
-                $slides = DB::table('heritage_hero_slide')
-                    ->where('is_enabled', 1)
-                    ->orderBy('display_order')
-                    ->get()
+                $slides = \AhgHeritageManage\Services\HeritagePortalAdminService::currentSlides()
                     ->toArray();
             }
         } catch (\Exception $e) {
@@ -312,61 +302,21 @@ class HeritageApiController extends HeritageControllerBase
      */
     public function apiExploreCategoryItems(Request $request, string $category)
     {
-        $culture = 'en';
         $page = max(1, (int) $request->input('page', 1));
         $limit = min(100, max(1, (int) $request->input('limit', 24)));
-        $offset = ($page - 1) * $limit;
 
         try {
-            $items = [];
-            $total = 0;
-
-            if (Schema::hasTable('heritage_explore_category')) {
-                $cat = DB::table('heritage_explore_category')
-                    ->where('code', $category)
-                    ->where('is_enabled', 1)
-                    ->first();
-
-                if ($cat) {
-                    $baseQuery = DB::table('information_object as io')
-                        ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-                        ->leftJoin('slug as s', 'io.id', '=', 's.object_id')
-                        ->join('status as pub', function ($join) {
-                            $join->on('io.id', '=', 'pub.object_id')
-                                ->where('pub.type_id', '=', 158);
-                        })
-                        ->where('pub.status_id', 160)
-                        ->where('io.id', '!=', 1);
-
-                    if ($cat->query_type === 'taxonomy' && $cat->query_value) {
-                        $baseQuery->join('object_term_relation as otr', 'io.id', '=', 'otr.object_id')
-                            ->join('term_i18n as ti', function ($join) use ($culture, $cat) {
-                                $join->on('otr.term_id', '=', 'ti.id')
-                                    ->where('ti.culture', '=', $culture)
-                                    ->where('ti.name', '=', $cat->query_value);
-                            });
-                    }
-
-                    $total = (clone $baseQuery)->distinct('io.id')->count('io.id');
-                    $items = $baseQuery
-                        ->select('io.id', I18nFallback::col('ioi', 'title', 'title'), 's.slug')
-                        ->distinct()
-                        ->offset($offset)
-                        ->limit($limit)
-                        ->get()
-                        ->toArray();
-                }
-            }
+            // Same items as the explore page (names with record counts); the old
+            // query read query_type/query_value, which the table does not have.
+            $svc = app(\AhgHeritageManage\Services\HeritageDiscoveryPageService::class);
+            $cat = $svc->category($category);
+            $result = $cat ? $svc->categoryItems($cat, $page, $limit) : ['items' => [], 'total' => 0];
 
             return response()->json([
                 'success' => true,
-                'data' => $items,
-                'meta' => [
-                    'total' => $total,
-                    'page' => $page,
-                    'limit' => $limit,
-                    'total_pages' => $total > 0 ? (int) ceil($total / $limit) : 1,
-                ],
+                'data' => $result['items'],
+                'meta' => ['total' => $result['total'], 'page' => $page, 'limit' => $limit,
+                    'total_pages' => max(1, (int) ceil($result['total'] / $limit))],
             ]);
         } catch (\Exception $e) {
             return $this->failJson($e, __METHOD__);
@@ -426,7 +376,8 @@ class HeritageApiController extends HeritageControllerBase
                                 ->where('pub.type_id', '=', 158);
                         })
                         ->where('pub.status_id', 160)
-                        ->where('io.id', '!=', 1);
+                        ->where('io.id', '!=', 1)
+                        ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'));
 
                     if (Schema::hasTable('event')) {
                         $baseQuery->join('event as ev', 'io.id', '=', 'ev.object_id');
@@ -477,22 +428,15 @@ class HeritageApiController extends HeritageControllerBase
         }
 
         try {
-            $id = null;
-            if (Schema::hasTable('heritage_contribution')) {
-                $id = DB::table('heritage_contribution')->insertGetId([
-                    'object_id' => (int) $data['item_id'],
-                    'contributor_id' => auth()->id(),
-                    'type_code' => $data['type_code'],
-                    'content' => $data['content'],
-                    'status' => 'pending',
-                    'created_at' => now(),
-                ]);
-            }
+            // Through the service: the old insert wrote the user id into the
+            // contributor foreign key and left out the record and type, so it
+            // always failed.
+            $id = app(\AhgHeritageManage\Services\HeritageContributionService::class)->submit(
+                (int) auth()->id(), (int) $data['item_id'], (string) $data['type_code'], (array) $data['content']);
 
-            return response()->json([
-                'success' => true,
-                'data' => ['id' => $id, 'status' => 'pending'],
-            ]);
+            return response()->json(['success' => true, 'data' => ['id' => $id, 'status' => 'pending']]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'error' => __('Choose a contribution type and fill in the contribution.')], 422);
         } catch (\Exception $e) {
             return $this->failJson($e, __METHOD__);
         }
@@ -511,8 +455,10 @@ class HeritageApiController extends HeritageControllerBase
                     ->first();
             }
 
-            if (!$contribution) {
-                return response()->json(['success' => false, 'error' => 'Contribution not found']);
+            // The reviewer's notes are for the contributor and the reviewers.
+            $mine = $contribution && (int) $contribution->contributor_id === (int) (app(\AhgHeritageManage\Services\HeritageContributionService::class)->contributorForUser((int) auth()->id())->id ?? 0);
+            if (! $contribution || (! $mine && ! \AhgCore\Services\AclService::canAdmin(auth()->id()))) {
+                return response()->json(['success' => false, 'error' => 'Contribution not found'], 404);
             }
 
             return response()->json([
@@ -568,59 +514,17 @@ class HeritageApiController extends HeritageControllerBase
         $value = urldecode($value);
 
         try {
-            $entity = null;
-            $relatedEntities = [];
-            $objects = [];
-
-            if (Schema::hasTable('heritage_entity_graph_node')) {
-                $entity = DB::table('heritage_entity_graph_node')
-                    ->where('entity_type', $type)
-                    ->where('canonical_value', $value)
-                    ->first();
-
-                if ($entity) {
-                    if (Schema::hasTable('heritage_entity_graph_edge')) {
-                        $relatedEntities = DB::table('heritage_entity_graph_edge as e')
-                            ->join('heritage_entity_graph_node as n', function ($join) use ($entity) {
-                                $join->on(DB::raw("CASE WHEN e.source_node_id = {$entity->id} THEN e.target_node_id ELSE e.source_node_id END"), '=', 'n.id');
-                            })
-                            ->where(function ($q) use ($entity) {
-                                $q->where('e.source_node_id', $entity->id)
-                                  ->orWhere('e.target_node_id', $entity->id);
-                            })
-                            ->select('n.*', 'e.relationship_type as relation_type', 'e.weight')
-                            ->orderByDesc('e.weight')
-                            ->limit(20)
-                            ->get()
-                            ->toArray();
-                    }
-
-                    if (Schema::hasTable('heritage_entity_graph_mention')) {
-                        $objects = DB::table('heritage_entity_graph_mention as m')
-                            ->join('information_object_i18n as ioi', function ($join) {
-                                $join->on('m.object_id', '=', 'ioi.id')
-                                    ->where('ioi.culture', '=', 'en');
-                            })
-                            ->leftJoin('slug as s', 'm.object_id', '=', 's.object_id')
-                            ->where('m.node_id', $entity->id)
-                            ->select('m.object_id', 'ioi.title', 's.slug', 'm.context_snippet', 'm.confidence')
-                            ->orderByDesc('m.confidence')
-                            ->limit(20)
-                            ->get()
-                            ->toArray();
-                    }
-                }
-            }
-
-            if (!$entity) {
+            $svc = app(\AhgHeritageManage\Services\HeritageDiscoveryPageService::class);
+            $entity = $svc->nodeByTypeValue($type, $value);
+            if (! $entity) {
                 return response()->json(['success' => false, 'error' => 'Entity not found']);
             }
 
             return response()->json([
                 'success' => true,
                 'entity' => $entity,
-                'related_entities' => $relatedEntities,
-                'objects' => $objects,
+                'related_entities' => $svc::related((int) $entity->id)->get(['n.*', 'e.relationship_type as relation_type', 'e.weight']),
+                'objects' => $svc->entityPage($entity)['objects'],
             ]);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('heritage entity lookup failed', ['error' => $e->getMessage()]);
@@ -634,27 +538,11 @@ class HeritageApiController extends HeritageControllerBase
      */
     public function apiEntityRelated(Request $request, int $id)
     {
-        $depth = min(3, max(1, (int) $request->input('depth', 1)));
         $limit = min(50, max(5, (int) $request->input('limit', 20)));
 
         try {
-            $related = [];
-
-            if (Schema::hasTable('heritage_entity_graph_edge') && Schema::hasTable('heritage_entity_graph_node')) {
-                $related = DB::table('heritage_entity_graph_edge as e')
-                    ->join('heritage_entity_graph_node as n', function ($join) use ($id) {
-                        $join->on(DB::raw("CASE WHEN e.source_node_id = {$id} THEN e.target_node_id ELSE e.source_node_id END"), '=', 'n.id');
-                    })
-                    ->where(function ($q) use ($id) {
-                        $q->where('e.source_node_id', $id)
-                          ->orWhere('e.target_node_id', $id);
-                    })
-                    ->select('n.*', 'e.relationship_type as relation_type', 'e.weight')
-                    ->orderByDesc('e.weight')
-                    ->limit($limit)
-                    ->get()
-                    ->toArray();
-            }
+            $related = \AhgHeritageManage\Services\HeritageDiscoveryPageService::related($id, $limit)
+                ->get(['n.*', 'e.relationship_type as relation_type', 'e.weight']);
 
             return response()->json(['success' => true, 'related_entities' => $related]);
         } catch (\Exception $e) {
@@ -678,7 +566,7 @@ class HeritageApiController extends HeritageControllerBase
         }
 
         try {
-            $queryBuilder = DB::table('heritage_entity_graph_node')
+            $queryBuilder = \AhgHeritageManage\Services\HeritageDiscoveryPageService::nodes()
                 ->where('canonical_value', 'LIKE', '%' . $query . '%')
                 ->orderByDesc('occurrence_count')
                 ->limit($limit);
@@ -688,7 +576,7 @@ class HeritageApiController extends HeritageControllerBase
             }
 
             $results = $queryBuilder->select(
-                'id',
+                'n.id',
                 'entity_type',
                 'canonical_value as value',
                 'display_label as label',
@@ -711,19 +599,19 @@ class HeritageApiController extends HeritageControllerBase
             $topEntities = [];
 
             if (Schema::hasTable('heritage_entity_graph_node')) {
-                $stats['total_nodes'] = DB::table('heritage_entity_graph_node')->count();
+                $stats['total_nodes'] = \AhgHeritageManage\Services\HeritageDiscoveryPageService::nodes()->count();
                 $stats['total_edges'] = Schema::hasTable('heritage_entity_graph_edge')
                     ? DB::table('heritage_entity_graph_edge')->count() : 0;
-                $stats['by_type'] = DB::table('heritage_entity_graph_node')
+                $stats['by_type'] = \AhgHeritageManage\Services\HeritageDiscoveryPageService::nodes()
                     ->select('entity_type', DB::raw('COUNT(*) as count'))
                     ->groupBy('entity_type')
                     ->pluck('count', 'entity_type')
                     ->toArray();
 
-                $topEntities = DB::table('heritage_entity_graph_node')
+                $topEntities = \AhgHeritageManage\Services\HeritageDiscoveryPageService::nodes()
                     ->orderByDesc('occurrence_count')
                     ->limit(10)
-                    ->select('id', 'entity_type', 'canonical_value as value', 'display_label as label', 'occurrence_count')
+                    ->select('n.id', 'entity_type', 'canonical_value as value', 'display_label as label', 'occurrence_count')
                     ->get()
                     ->toArray();
             }

@@ -1,7 +1,7 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'projects'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-users me-2"></i>{{ __('Live collaboration') }} - {{ e($project->title) }}</h1>
+    <h1><i class="fas fa-users me-2"></i>{{ __('Live collaboration') }} - {{ $project->title }}</h1>
     <p class="text-muted mb-0">{{ __('Presence + comment threads on evidence sets. Updates every 3 seconds (polling - no WebSocket broker on this host).') }}</p>
 @endsection
 @section('content')
@@ -18,7 +18,7 @@
                 @foreach($presence as $p)
                     <li class="list-group-item d-flex align-items-center" data-researcher-id="{{ $p->researcher_id }}">
                         <span class="d-inline-block rounded-circle me-2" style="width:12px;height:12px;background:{{ $p->user_color ?? '#666' }}"></span>
-                        <span>{{ e(trim(($p->first_name ?? '') . ' ' . ($p->last_name ?? ''))) ?: ('#' . $p->researcher_id) }}</span>
+                        <span>{{ trim(($p->first_name ?? '') . ' ' . ($p->last_name ?? '')) ?: ('#' . $p->researcher_id) }}</span>
                     </li>
                 @endforeach
                 @if(empty($presence))
@@ -35,10 +35,10 @@
                 @foreach($comments as $c)
                     <div class="border rounded p-2 mb-2" data-comment-id="{{ $c->id }}">
                         <div class="d-flex justify-content-between">
-                            <strong>{{ e(trim(($c->first_name ?? '') . ' ' . ($c->last_name ?? ''))) ?: ('#' . $c->author_id) }}</strong>
+                            <strong>{{ trim(($c->first_name ?? '') . ' ' . ($c->last_name ?? '')) ?: ('#' . $c->author_id) }}</strong>
                             <small class="text-muted">{{ \Carbon\Carbon::parse($c->created_at)->diffForHumans() }}</small>
                         </div>
-                        <div class="mt-1">{{ e($c->body) }}</div>
+                        <div class="mt-1">{{ $c->body }}</div>
                         <div class="mt-1 small">
                             @if($c->status === 'resolved')
                                 <span class="badge bg-success">{{ __('Resolved') }}</span>

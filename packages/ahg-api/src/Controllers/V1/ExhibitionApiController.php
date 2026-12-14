@@ -364,7 +364,7 @@ class ExhibitionApiController extends Controller
             'name' => ($isUpdate ? 'sometimes|' : '') . 'required|string|max:255',
             'space_type' => 'nullable|string|max:20',
             'building' => 'nullable|string|max:255',
-            'floor' => 'nullable|string|max:64',
+            'floor' => 'nullable|string|max:50',
             'capacity_value' => 'nullable|numeric|min:0',
             'capacity_unit' => 'nullable|string|max:20',
             'lighting_lux_target' => 'nullable|numeric|min:0',

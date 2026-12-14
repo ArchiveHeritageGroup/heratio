@@ -59,7 +59,7 @@
             <tbody>
               @foreach($byStatus as $row)
                 <tr>
-                  <td>{{ e($row->status_name) }}</td>
+                  <td>{{ $row->status_name }}</td>
                   <td class="text-end">{{ number_format($row->cnt) }}</td>
                 </tr>
               @endforeach
@@ -82,7 +82,7 @@
             <tbody>
               @foreach($byPriority as $row)
                 <tr>
-                  <td>{{ e($row->priority_name) }}</td>
+                  <td>{{ $row->priority_name }}</td>
                   <td class="text-end">{{ number_format($row->cnt) }}</td>
                 </tr>
               @endforeach

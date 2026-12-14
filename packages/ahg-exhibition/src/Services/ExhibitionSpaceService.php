@@ -289,7 +289,7 @@ class ExhibitionSpaceService
             return implode(', ', $where);
         }
 
-        $type = self::SPACE_TYPES[$sp->space_type ?? ''] ?? null;
+        $type = ExhibitionVocabulary::spaceTypes()[$sp->space_type ?? ''] ?? null;
 
         return $type ? ('A '.mb_strtolower($type).' you can explore online.') : 'An exhibition space you can explore online.';
     }
@@ -333,7 +333,7 @@ class ExhibitionSpaceService
         $rows = DB::table('ahg_exhibition_space')->orderBy('name')->get(['id', 'name', 'capacity_unit']);
         $out = [];
         foreach ($rows as $r) {
-            $unit = self::CAPACITY_UNITS[$r->capacity_unit] ?? $r->capacity_unit;
+            $unit = ExhibitionVocabulary::capacityUnits()[$r->capacity_unit] ?? $r->capacity_unit;
             $out[(int) $r->id] = $r->name.' ('.$unit.')';
         }
 
@@ -469,29 +469,37 @@ class ExhibitionSpaceService
         ]);
     }
 
+    /** Only the fields present in $data are written; a field sent empty is cleared. */
     public function update(int $id, array $data): void
     {
-        $payload = [
-            'name' => $data['name'] ?? null,
-            'space_type' => isset($data['space_type']) ? $this->normalizeSpaceType($data['space_type']) : null,
-            'building' => $data['building'] ?? null,
-            'floor' => $data['floor'] ?? null,
-            'capacity_value' => isset($data['capacity_value']) && $data['capacity_value'] !== '' ? (float) $data['capacity_value'] : null,
-            'capacity_unit' => isset($data['capacity_unit']) ? $this->normalizeCapacityUnit($data['capacity_unit']) : null,
-            'lighting_lux_target' => isset($data['lighting_lux_target']) && $data['lighting_lux_target'] !== '' ? (float) $data['lighting_lux_target'] : null,
-            'notes' => $data['notes'] ?? null,
-            'room_w' => isset($data['room_w']) && $data['room_w'] !== '' ? (float) $data['room_w'] : null,
-            'room_d' => isset($data['room_d']) && $data['room_d'] !== '' ? (float) $data['room_d'] : null,
-            'room_h' => isset($data['room_h']) && $data['room_h'] !== '' ? (float) $data['room_h'] : null,
-            'building_id' => isset($data['building_id']) && trim((string) $data['building_id']) !== '' ? trim((string) $data['building_id']) : null,
-            'building_seq' => isset($data['building_seq']) && $data['building_seq'] !== '' ? (int) $data['building_seq'] : null,
-            'updated_at' => now(),
-        ];
-        $payload = array_filter($payload, fn ($v) => $v !== null || in_array($payload, ['notes', 'lighting_lux_target', 'capacity_value', 'building', 'floor'], true));
-        if (empty($payload)) {
+        $payload = [];
+        foreach (['building', 'floor', 'notes', 'building_id'] as $f) {
+            if (array_key_exists($f, $data)) {
+                $v = trim((string) $data[$f]);
+                $payload[$f] = $v !== '' ? $v : null;
+            }
+        }
+        foreach (['capacity_value', 'lighting_lux_target', 'room_w', 'room_d', 'room_h'] as $f) {
+            if (array_key_exists($f, $data)) {
+                $payload[$f] = is_numeric($data[$f]) ? (float) $data[$f] : null;
+            }
+        }
+        if (trim((string) ($data['name'] ?? '')) !== '') {
+            $payload['name'] = trim((string) $data['name']);
+        }
+        if (isset($data['space_type'])) {
+            $payload['space_type'] = $this->normalizeSpaceType($data['space_type']);
+        }
+        if (isset($data['capacity_unit'])) {
+            $payload['capacity_unit'] = $this->normalizeCapacityUnit($data['capacity_unit']);
+        }
+        if (array_key_exists('building_seq', $data)) {
+            $payload['building_seq'] = (int) $data['building_seq'];
+        }
+        if ($payload === []) {
             return;
         }
-        DB::table('ahg_exhibition_space')->where('id', $id)->update($payload);
+        DB::table('ahg_exhibition_space')->where('id', $id)->update($payload + ['updated_at' => now()]);
     }
 
     public function delete(int $id): void
@@ -500,7 +508,13 @@ class ExhibitionSpaceService
         if ($placements > 0) {
             throw new \RuntimeException("Cannot delete: {$placements} placement(s) still reference this exhibition space.");
         }
-        DB::table('ahg_exhibition_space')->where('id', $id)->delete();
+        DB::transaction(function () use ($id) {
+            $events = DB::table('ahg_exhibition_event')->where('exhibition_space_id', $id)->pluck('id');
+            DB::table('ahg_exhibition_event_rsvp')->whereIn('event_id', $events)->delete();
+            DB::table('ahg_exhibition_event')->whereIn('id', $events)->delete();
+            DB::table('ahg_exhibition_furniture')->where('exhibition_space_id', $id)->delete();
+            DB::table('ahg_exhibition_space')->where('id', $id)->delete();
+        });
     }
 
     /**
@@ -571,7 +585,7 @@ class ExhibitionSpaceService
         }
         $type = trim((string) $type);
 
-        return isset(self::SPACE_TYPES[$type]) ? $type : 'gallery';
+        return isset(ExhibitionVocabulary::spaceTypes()[$type]) ? $type : 'gallery';
     }
 
     private function normalizeCapacityUnit(?string $unit): string
@@ -581,6 +595,6 @@ class ExhibitionSpaceService
         }
         $unit = trim((string) $unit);
 
-        return isset(self::CAPACITY_UNITS[$unit]) ? $unit : 'linear_wall_meters';
+        return isset(ExhibitionVocabulary::capacityUnits()[$unit]) ? $unit : 'linear_wall_meters';
     }
 }

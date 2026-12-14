@@ -12,7 +12,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h1 class="h2">{{ __('Trust Score') }}</h1>
-        @if($objectInfo ?? false)<p class="text-muted mb-0"><a href="/{{ e($objectInfo->slug ?? '') }}">{{ e($objectInfo->title ?? 'Object #' . ($objectId ?? '')) }}</a></p>@endif
+        @if($objectInfo ?? false)<p class="text-muted mb-0"><a href="/{{ $objectInfo->slug ?? '' }}">{{ $objectInfo->title ?? 'Object #' . ($objectId ?? '') }}</a></p>@endif
     </div>
     <div class="text-center">
         <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-1" style="width:80px;height:80px;border:4px solid var(--bs-{{ $scoreColor }});"><h2 class="mb-0 text-{{ $scoreColor }}">{{ $score }}</h2></div>
@@ -34,7 +34,7 @@
          instead: which service produced the figure is real, and is exactly the
          provenance question a researcher would ask of a trust metric. --}}
     <table class="table table-hover mb-0"><thead class="table-light"><tr><th>{{ __('Metric') }}</th><th>{{ __('Value') }}</th><th>{{ __('Source') }}</th></tr></thead><tbody>
-        @foreach($qualityMetrics as $m)<tr><td>{{ e($m->metric_name ?? '') }}</td><td>{{ number_format($m->metric_value ?? 0, 2) }}</td><td>{{ e($m->source_service ?? '-') }}</td></tr>@endforeach
+        @foreach($qualityMetrics as $m)<tr><td>{{ $m->metric_name ?? '' }}</td><td>{{ number_format($m->metric_value ?? 0, 2) }}</td><td>{{ $m->source_service ?? '-' }}</td></tr>@endforeach
     </tbody></table>
 </div></div>
 @endif

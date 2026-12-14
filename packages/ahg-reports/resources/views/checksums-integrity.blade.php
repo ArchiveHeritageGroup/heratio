@@ -137,7 +137,7 @@
                                     </td>
                                     <td><small>{{ date('M j, g:i A', strtotime($job->created_at)) }}</small></td>
                                     <td class="text-end">
-                                        @if ($job->status === 'completed' && !empty($job->output_path))
+                                        @if ($job->status === 'completed' && !empty($job->output_path) && is_file($job->output_path))
                                             <a href="{{ route('preservation.tiffpdfmerge.download', $job->id) }}" class="btn btn-sm btn-success" title="{{ __('Download PDF') }}">
                                                 <i class="fas fa-download"></i>
                                             </a>

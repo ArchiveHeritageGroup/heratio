@@ -22,7 +22,7 @@
 <h1>
     <i class="fas fa-layer-group me-2"></i>
     @if($parentCollection)
-        {{ e($parentCollection->display_name) }}
+        {{ $parentCollection->display_name }}
     @else
         {{ __('IIIF Collections') }}
     @endif
@@ -35,7 +35,7 @@
     <nav aria-label="{{ __('breadcrumb') }}" class="mb-4">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('iiif-collection.index') }}">{{ __('Collections') }}</a></li>
-            <li class="breadcrumb-item active">{{ e($parentCollection->display_name) }}</li>
+            <li class="breadcrumb-item active">{{ $parentCollection->display_name }}</li>
         </ol>
     </nav>
     @endif
@@ -54,7 +54,7 @@
         <div class="col">
             <div class="card h-100 collection-card">
                 @if($collection->thumbnail_url)
-                <img src="{{ e($collection->thumbnail_url) }}" class="card-img-top" alt="{{ e($collection->display_name) }}" style="height: 150px; object-fit: cover;">
+                <img src="{{ $collection->thumbnail_url }}" class="card-img-top" alt="{{ $collection->display_name }}" style="height: 150px; object-fit: cover;">
                 @else
                 <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
                     <i class="fas fa-layer-group fa-4x text-muted"></i>
@@ -63,11 +63,11 @@
                 <div class="card-body">
                     <h5 class="card-title">
                         <a href="{{ route('iiif-collection.view', $collection->id) }}">
-                            {{ e($collection->display_name) }}
+                            {{ $collection->display_name }}
                         </a>
                     </h5>
                     @if($collection->display_description)
-                    <p class="card-text text-muted small">{{ e(mb_substr($collection->display_description, 0, 100)) }}...</p>
+                    <p class="card-text text-muted small">{{ mb_substr($collection->display_description, 0, 100) }}...</p>
                     @endif
                 </div>
                 <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">

@@ -104,7 +104,7 @@
         <ul class="list-group list-group-flush">
           @foreach($workTypeStats as $stat)
           <li class="list-group-item d-flex justify-content-between align-items-center">
-            {{ e($stat->work_type ?: 'Unknown') }}
+            {{ $stat->work_type ?: 'Unknown' }}
             <span class="badge bg-primary rounded-pill">{{ $stat->count }}</span>
           </li>
           @endforeach
@@ -132,10 +132,10 @@
               <tbody>
                 @forelse($recentItems as $item)
                 <tr>
-                  <td><code>{{ e($item->identifier) }}</code></td>
+                  <td><code>{{ $item->identifier }}</code></td>
                   <td>
                     <a href="{{ $item->slug ? url('museum/'.$item->slug) : '#' }}">
-                      {{ e($item->title ?: '[Untitled]') }}
+                      {{ $item->title ?: '[Untitled]' }}
                     </a>
                   </td>
                   <td class="text-center">

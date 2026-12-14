@@ -21,9 +21,9 @@
     <div>
         <h1 class="h2">{{ __('Trust Score') }}</h1>
         <p class="text-muted mb-0">
-            <a href="{{ url('/' . $io->slug) }}">{{ e($io->title ?? __('Untitled')) }}</a>
+            <a href="{{ url('/' . $io->slug) }}">{{ $io->title ?? __('Untitled') }}</a>
             @if($io->identifier ?? null)
-                <small class="ms-2">({{ e($io->identifier) }})</small>
+                <small class="ms-2">({{ $io->identifier }})</small>
             @endif
         </p>
     </div>
@@ -129,7 +129,7 @@
             </div>
             <div class="col-md-3">
                 <strong>{{ __('Assessed by') }}</strong><br>
-                {{ e(($assessment->assessor_first_name ?? '') . ' ' . ($assessment->assessor_last_name ?? '')) }}
+                {{ ($assessment->assessor_first_name ?? '') . ' ' . ($assessment->assessor_last_name ?? '') }}
                 <br><small class="text-muted">{{ $assessment->assessed_at ? date('M j, Y H:i', strtotime($assessment->assessed_at)) : '' }}</small>
             </div>
         </div>
@@ -183,7 +183,7 @@
                                 <div class="progress-bar bg-{{ $barColor }}" style="width:{{ $pct }}%"></div>
                             </div>
                         </td>
-                        <td><small class="text-muted">{{ e($m->source_service ?? '-') }}</small></td>
+                        <td><small class="text-muted">{{ $m->source_service ?? '-' }}</small></td>
                         <td><small class="text-muted">{{ $m->created_at ? date('M j, Y', strtotime($m->created_at)) : '' }}</small></td>
                     </tr>
                 @endforeach
@@ -208,7 +208,7 @@
                         $hBadge = match($h->source_type) { 'primary' => 'success', 'secondary' => 'info', 'tertiary' => 'secondary', default => 'dark' };
                     @endphp
                     <tr>
-                        <td>{{ e(($h->assessor_first_name ?? '') . ' ' . ($h->assessor_last_name ?? '')) }}</td>
+                        <td>{{ ($h->assessor_first_name ?? '') . ' ' . ($h->assessor_last_name ?? '') }}</td>
                         <td><span class="badge bg-{{ $hBadge }}">{{ ucfirst($h->source_type) }}</span></td>
                         <td>{{ ucfirst(str_replace('_', ' ', $h->completeness)) }}</td>
                         <td>{{ $h->trust_score !== null ? $h->trust_score . '/100' : '-' }}</td>

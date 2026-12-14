@@ -24,6 +24,9 @@
       </div>
     </div>
   @else
+    @if(($openingCount ?? 0) > 0)
+      <div class="alert alert-warning">{{ __('Its live openings (:count) and their tickets will be deleted too.', ['count' => $openingCount]) }}</div>
+    @endif
     <form method="post" action="{{ route('exhibition-space.destroy', ['slug' => $space->slug]) }}"
           onsubmit="return confirm('{{ __('Are you sure you want to delete this exhibition space?') }}');">
       @csrf

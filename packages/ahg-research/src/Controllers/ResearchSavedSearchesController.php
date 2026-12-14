@@ -101,9 +101,10 @@ class ResearchSavedSearchesController extends Controller
         }
         $researcher = $this->service->getResearcherByUserId(Auth::id());
         if (!$researcher) {
-            if ($request->expectsJson()) return response()->json(['error' => 'Not a researcher'], 403);
+            if ($request->expectsJson()) return response()->json(['error' => __('Saving a search needs a researcher profile. Register as a researcher first.')], 403);
             return redirect()->route('researcher.register');
         }
+        $request->validate(['name' => 'required|string|max:255']);
 
         $isAjax = $request->expectsJson() || $request->isJson();
 
@@ -118,15 +119,20 @@ class ResearchSavedSearchesController extends Controller
             return redirect()->route('research.savedSearches')->with('error', __('Search query is required'));
         }
 
-        $this->service->saveSearch($researcher->id, [
+        $id = $this->service->saveSearch($researcher->id, [
             'name' => $request->input('name'),
+            'description' => $request->input('description'),
             'search_query' => $searchQuery,
+            'is_public' => $request->boolean('is_public'),
         ]);
 
         $this->logResearchActivity('create', 'saved_search', null, $request->input('name'), ['method' => 'ResearchSavedSearchesController@storeSavedSearch']);
 
         if ($isAjax) {
-            return response()->json(['success' => true]);
+            return response()->json([
+                'success' => true,
+                'share_url' => $request->boolean('is_public') ? route('research.savedSearches.run', $id) : null,
+            ]);
         }
 
         return redirect()->route('research.savedSearches')->with('success', __('Search saved'));
@@ -190,7 +196,7 @@ class ResearchSavedSearchesController extends Controller
         }
 
         // Run current search
-        $query = $search->search_query;
+        $query = $this->extractSearchKeyword($search->search_query);
         $currentIds = DB::table('information_object as io')
             ->join('information_object_i18n as i18n', function ($j) {
                 $j->on('io.id', '=', 'i18n.id')->where('i18n.culture', '=', 'en');
@@ -228,26 +234,42 @@ class ResearchSavedSearchesController extends Controller
         return trim($searchQuery);
     }
 
+    /**
+     * Run a saved search: the owner's own, or anyone's made public (the
+     * shareable link, open to visitors). It only opens the browse page with the
+     * saved words and filters, so each viewer still sees only what they may see.
+     */
     public function runSavedSearch(int $id)
     {
-        if (!Auth::check()) return redirect()->route('login');
-        $researcher = $this->service->getResearcherByUserId(Auth::id());
-        if (!$researcher) return redirect()->route('researcher.register');
+        $search = DB::table('research_saved_search')->where('id', $id)->first();
+        if (!$search || !$search->is_public) {
+            if (!Auth::check()) return redirect()->route('login');
+            $researcher = $this->service->getResearcherByUserId(Auth::id());
+            if (!$researcher) return redirect()->route('researcher.register');
+            if (!$search || (int) $search->researcher_id !== (int) $researcher->id) abort(404, 'Saved search not found');
 
-        $search = DB::table('research_saved_search')
-            ->where('id', $id)
-            ->where('researcher_id', $researcher->id)
-            ->first();
-
-        if (!$search) abort(404, 'Saved search not found');
-
-        // Update last_run_at
-        DB::table('research_saved_search')->where('id', $id)->update([
-            'last_run_at' => date('Y-m-d H:i:s'),
-        ]);
+            DB::table('research_saved_search')->where('id', $id)->update([
+                'last_run_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
 
         // Redirect to search results with the saved query
-        return redirect('/informationobject/browse?query=' . urlencode($search->search_query));
+        return redirect(str_contains($search->search_query, '=')
+            ? '/glam/browse?' . $search->search_query
+            : '/glam/browse?query=' . urlencode($search->search_query));
+    }
+
+    /** Make one of your own saved searches public, or private again. */
+    public function togglePublicSavedSearch(int $id)
+    {
+        $researcher = $this->service->getResearcherByUserId(Auth::id());
+        $mine = DB::table('research_saved_search')->where('id', $id)->where('researcher_id', $researcher->id ?? 0);
+        abort_unless($mine->exists(), 404);
+        $mine->update(['is_public' => DB::raw('1 - COALESCE(is_public, 0)'), 'updated_at' => now()]);
+
+        return redirect()->route('research.savedSearches')->with('success', $mine->value('is_public')
+            ? __('This search is public. Anyone with its link can open it.')
+            : __('This search is private again. Its link no longer works for other people.'));
     }
 
     public function destroySavedSearch(int $id)

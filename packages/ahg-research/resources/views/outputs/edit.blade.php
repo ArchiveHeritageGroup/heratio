@@ -13,7 +13,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.outputs.index', $project->id ?? 0) }}">{{ __('Research Outputs') }}</a></li>
         <li class="breadcrumb-item active">{{ $isEdit ? __('Edit') : __('New') }}</li>
     </ol>
@@ -44,7 +44,7 @@
                     <label class="form-label">{{ __('Type') }} <span class="text-danger">*</span></label>
                     <select name="output_type" class="form-select" required>
                         @foreach($typeOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('output_type', $output['output_type'] ?? 'journal_article') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('output_type', $output['output_type'] ?? 'journal_article') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -64,7 +64,7 @@
                     <label class="form-label">{{ __('Status') }} <span class="text-danger">*</span></label>
                     <select name="status" class="form-select" required>
                         @foreach($statusOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('status', $output['status'] ?? 'planned') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('status', $output['status'] ?? 'planned') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -82,7 +82,7 @@
                     <select name="identifier_type" class="form-select">
                         <option value="">{{ __('None') }}</option>
                         @foreach($identifierOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('identifier_type', $output['identifier_type'] ?? '') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('identifier_type', $output['identifier_type'] ?? '') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -112,7 +112,7 @@
                     <select name="dmp_id" class="form-select">
                         <option value="">{{ __('None') }}</option>
                         @foreach($dmpOptions as $id => $label)
-                            <option value="{{ $id }}" @selected((int) old('dmp_id', $output['dmp_id'] ?? 0) === (int) $id)>{{ e($label) }}</option>
+                            <option value="{{ $id }}" @selected((int) old('dmp_id', $output['dmp_id'] ?? 0) === (int) $id)>{{ $label }}</option>
                         @endforeach
                     </select>
                     <div class="form-text">{{ __('Link this output to the project data management plan that governs its data.') }}</div>

@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Ethics Milestones') }}</li>
     </ol>
 </nav>
@@ -45,9 +45,9 @@
                     <tr>
                         <td>{{ $i + 1 }}</td>
                         <td>
-                            <strong>{{ e($m->title ?? '') }}</strong>
+                            <strong>{{ $m->title ?? '' }}</strong>
                             @if($m->description ?? false)
-                                <br><small class="text-muted">{{ e(Str::limit($m->description, 100)) }}</small>
+                                <br><small class="text-muted">{{ Str::limit($m->description, 100) }}</small>
                             @endif
                         </td>
                         <td>
@@ -59,8 +59,8 @@
                             <div class="d-flex gap-1">
                                 <button class="btn btn-sm btn-outline-secondary edit-milestone-btn" title="{{ __('Edit') }}"
                                     data-id="{{ $m->id }}"
-                                    data-title="{{ e($m->title ?? '') }}"
-                                    data-description="{{ e($m->description ?? '') }}"
+                                    data-title="{{ $m->title ?? '' }}"
+                                    data-description="{{ $m->description ?? '' }}"
                                     data-due_date="{{ $m->due_date ?? '' }}">
                                     <i class="fas fa-edit"></i>
                                 </button>

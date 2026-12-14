@@ -49,7 +49,7 @@
           <li><strong>{{ __('Temporary') }}</strong> - {{ __('Fixed duration, typically 3-12 months') }}</li>
           <li><strong>{{ __('Traveling') }}</strong> - {{ __('Moves between venues') }}</li>
           <li><strong>{{ __('Online') }}</strong> - {{ __('Virtual/digital exhibition') }}</li>
-          <li><strong>{{ __('Pop-up') }}</strong> - {{ __('Short-term, often &lt; 1 month') }}</li>
+          <li><strong>{{ __('Pop-up') }}</strong> - {{ __('Short-term, often < 1 month') }}</li>
         </ul>
       </div>
     </div>

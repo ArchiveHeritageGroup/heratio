@@ -74,12 +74,12 @@
         @foreach($proposals['items'] as $p)
             <tr>
                 <td>
-                    <strong>{{ e($p->entity_a_label ?? ($p->entity_a_type . ':' . $p->entity_a_id)) }}</strong>
+                    <strong>{{ $p->entity_a_label ?? ($p->entity_a_type . ':' . $p->entity_a_id) }}</strong>
                     <br><small class="text-muted">{{ $p->entity_a_type }} #{{ (int) $p->entity_a_id }}</small>
                 </td>
                 <td><i class="fas fa-exchange-alt text-muted"></i></td>
                 <td>
-                    <strong>{{ e($p->entity_b_label ?? ($p->entity_b_type . ':' . $p->entity_b_id)) }}</strong>
+                    <strong>{{ $p->entity_b_label ?? ($p->entity_b_type . ':' . $p->entity_b_id) }}</strong>
                     <br><small class="text-muted">{{ $p->entity_b_type }} #{{ (int) $p->entity_b_id }}</small>
                 </td>
                 <td><span class="badge bg-info">{{ $p->relationship_type ?? 'sameAs' }}</span></td>
@@ -97,7 +97,7 @@
                 <td><small class="text-muted">{{ $p->match_method ?? '-' }}</small></td>
                 <td>
                     @if(!empty($p->evidence))
-                        <button class="btn btn-sm btn-outline-secondary evidence-btn" data-evidence="{{ e(json_encode($p->evidence)) }}" title="{{ __('View evidence') }}"><i class="fas fa-file-alt"></i> {{ count($p->evidence) }}</button>
+                        <button class="btn btn-sm btn-outline-secondary evidence-btn" data-evidence="{{ json_encode($p->evidence) }}" title="{{ __('View evidence') }}"><i class="fas fa-file-alt"></i> {{ count($p->evidence) }}</button>
                     @else
                         <small class="text-muted">-</small>
                     @endif
@@ -246,12 +246,14 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
     document.querySelectorAll('.evidence-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var evidence = JSON.parse(this.dataset.evidence);
             var html = '<table class="table table-bordered table-sm"><thead><tr><th>Source Type</th><th>Source ID</th><th>Note</th></tr></thead><tbody>';
             evidence.forEach(function(e) {
-                html += '<tr><td>' + (e.source_type || '-') + '</td><td>' + (e.source_id || '-') + '</td><td>' + (e.note || '-') + '</td></tr>';
+                html += '<tr><td>' + escHtml(e.source_type || '-') + '</td><td>' + escHtml(e.source_id || '-') + '</td><td>' + escHtml(e.note || '-') + '</td></tr>';
             });
             html += '</tbody></table>';
             document.getElementById('evidenceBody').innerHTML = html;
@@ -270,7 +272,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (d.conflicts && d.conflicts.length > 0) {
                     var html = '<div class="alert alert-warning"><strong>' + d.conflicts.length + ' conflicting assertion(s) found:</strong></div><ul class="list-group">';
                     d.conflicts.forEach(function(c) {
-                        html += '<li class="list-group-item"><strong>' + (c.predicate || 'unknown') + '</strong> - ' + (c.subject_type || '') + ' #' + (c.subject_id || '') + ' → ' + (c.object_type || '') + ' #' + (c.object_id || '') + ' <span class="badge bg-' + (c.status === 'accepted' ? 'success' : 'warning') + '">' + (c.status || '') + '</span></li>';
+                        html += '<li class="list-group-item"><strong>' + escHtml(c.predicate || 'unknown') + '</strong> - ' + escHtml(c.subject_type || '') + ' #' + escHtml(c.subject_id || '') + ' → ' + escHtml(c.object_type || '') + ' #' + escHtml(c.object_id || '') + ' <span class="badge bg-' + (c.status === 'accepted' ? 'success' : 'warning') + '">' + escHtml(c.status || '') + '</span></li>';
                     });
                     html += '</ul>';
                     document.getElementById('conflictBody').innerHTML = html;

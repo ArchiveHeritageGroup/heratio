@@ -39,7 +39,7 @@
                                 <select name="repository_id" class="form-select">
                                     <option value="">{{ __('All repositories') }}</option>
                                     @foreach($repositories as $repo)
-                                        <option value="{{ $repo->id }}">{{ e($repo->name) }}</option>
+                                        <option value="{{ $repo->id }}">{{ $repo->name }}</option>
                                     @endforeach
                                 </select>
                             </div>

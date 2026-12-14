@@ -15,8 +15,6 @@
 
   <p class="text-muted small mb-3">
     {{ __('Schedule a ticketed live opening that visitors attend together in the 3D walkthrough. RSVPs are capacity-checked, and each event gets a public page with a join link that goes live shortly before the start time.') }}
-    <br>
-    <em>{{ __('First slice: scheduling, ticketing and a timed join link. Live multi-user spatial audio and a real-time docent are the next slice (heratio#1150).') }}</em>
   </p>
 
   @if(session('success'))

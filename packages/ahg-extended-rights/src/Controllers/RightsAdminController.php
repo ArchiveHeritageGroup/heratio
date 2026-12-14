@@ -28,6 +28,7 @@
 namespace AhgExtendedRights\Controllers;
 
 use AhgExtendedRights\Services\ExtendedRightsService;
+use AhgExtendedRights\Services\RightsExportService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +70,7 @@ class RightsAdminController extends Controller
     public function embargoes(Request $request)
     {
         $status = $request->input('status', 'active');
-        $embargoes = $this->service->getActiveEmbargoes($status);
+        $embargoes = $this->service->embargoQuery($status)->paginate(50)->withQueryString();
         $formOptions = $this->service->getFormOptions();
 
         return view('ahg-extended-rights::admin.embargoes', compact('embargoes', 'status', 'formOptions'));
@@ -95,12 +96,33 @@ class RightsAdminController extends Controller
 
     public function embargoStore(Request $request, ?int $id = null)
     {
+        $opts = $this->service->getFormOptions();
+        $current = $id ? $this->service->getEmbargoById($id) : null;
+        abort_if($id && ! $current, 404);
+        // A code stored before its list existed may be kept as it is.
+        $in = fn (string $list, string $col) => \Illuminate\Validation\Rule::in(array_merge(array_keys($opts[$list]), array_filter([$current->$col ?? null])));
         $request->validate([
-            'object_id' => 'required|integer',
-            'embargo_type' => 'required|string',
-            'reason' => 'required|string',
+            'object_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('information_object', 'id')->whereNot('id', 1)],
+            'embargo_type' => ['required', 'string', $in('embargo_type_options', 'embargo_type')],
+            'reason' => ['required', 'string', $in('embargo_reason_options', 'reason')],
             'start_date' => 'required|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'review_date' => 'nullable|date',
+            'review_interval_months' => 'nullable|integer|min:1|max:120',
+            'notify_before_days' => 'nullable|integer|min:1|max:365',
+            'notify_emails' => ['nullable', 'string', 'max:1000', function ($attribute, $value, $fail) {
+                foreach (array_filter(array_map('trim', preg_split('/[,;]/', (string) $value))) as $email) {
+                    if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        $fail(__(':email is not a valid email address.', ['email' => $email]));
+                    }
+                }
+            }],
+            'reason_note' => 'nullable|string|max:5000',
+            'internal_note' => 'nullable|string|max:5000',
         ]);
+        if (! $id && $this->service->getOpenEmbargo((int) $request->input('object_id'))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['object_id' => __('This record already has an embargo. Edit that one instead.')]);
+        }
 
         $data = $request->only([
             'object_id', 'embargo_type', 'reason', 'start_date', 'end_date',
@@ -110,6 +132,7 @@ class RightsAdminController extends Controller
         $data['auto_release'] = $request->has('auto_release') ? 1 : 0;
 
         if ($id) {
+            unset($data['object_id']);   // an embargo stays on its record
             $this->service->updateEmbargo($id, $data);
             return redirect()->route('ext-rights-admin.embargoes')->with('success', __('Embargo updated successfully.'));
         } else {
@@ -120,6 +143,7 @@ class RightsAdminController extends Controller
 
     public function embargoLift(Request $request, int $id)
     {
+        $request->validate(['lift_reason' => 'nullable|string|max:5000']);
         $reason = $request->input('lift_reason');
         if ($this->service->liftEmbargo($id, $reason)) {
             return redirect()->route('ext-rights-admin.embargoes')->with('success', __('Embargo lifted successfully.'));
@@ -131,6 +155,7 @@ class RightsAdminController extends Controller
     {
         $request->validate([
             'new_end_date' => 'required|date|after:today',
+            'extend_reason' => 'nullable|string|max:5000',
         ]);
 
         $reason = $request->input('extend_reason');
@@ -153,7 +178,7 @@ class RightsAdminController extends Controller
     public function orphanWorks(Request $request)
     {
         $status = $request->input('status', 'all');
-        $orphanWorks = $this->service->getOrphanWorks($status);
+        $orphanWorks = $this->service->orphanWorkQuery($status)->paginate(50)->withQueryString();
         $formOptions = $this->service->getFormOptions();
 
         return view('ahg-extended-rights::admin.orphan-works', compact('orphanWorks', 'status', 'formOptions'));
@@ -179,15 +204,27 @@ class RightsAdminController extends Controller
 
     public function orphanWorkStore(Request $request, ?int $id = null)
     {
+        $opts = $this->service->getFormOptions();
+        $current = $id ? $this->service->getOrphanWorkById($id) : null;
+        abort_if($id && ! $current, 404);
         $request->validate([
-            'object_id' => 'required|integer',
-            'work_type' => 'required|string',
+            'object_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('information_object', 'id')->whereNot('id', 1)],
+            'work_type' => ['required', 'string', \Illuminate\Validation\Rule::in(array_merge(array_keys($opts['work_type_options']), array_filter([$current->work_type ?? null])))],
+            'search_jurisdiction' => 'nullable|string|max:10',
+            'search_started_date' => 'nullable|date|before_or_equal:today',
+            'proposed_fee' => 'nullable|numeric|min:0|max:99999999.99',
+            'intended_use' => 'nullable|string|max:5000',
+            'contact_response' => 'nullable|string|max:5000',
+            'notes' => 'nullable|string|max:5000',
         ]);
 
         $data = $request->only([
-            'object_id', 'work_type', 'search_jurisdiction',
-            'intended_use', 'proposed_fee', 'notes',
+            'object_id', 'work_type', 'search_jurisdiction', 'search_started_date',
+            'intended_use', 'proposed_fee', 'contact_response', 'notes',
         ]);
+        if ($id) {
+            unset($data['object_id']);   // a search stays on its record
+        }
 
         if ($id) {
             $this->service->updateOrphanWork($id, $data);
@@ -200,10 +237,14 @@ class RightsAdminController extends Controller
 
     public function addSearchStep(Request $request, int $orphanWorkId)
     {
+        abort_unless($this->service->getOrphanWorkById($orphanWorkId), 404);
         $request->validate([
-            'source_type' => 'required|string',
-            'source_name' => 'required|string',
-            'search_date' => 'required|date',
+            'source_type' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($this->service->getFormOptions()['search_source_options']))],
+            'source_name' => 'required|string|max:255',
+            'source_url' => 'nullable|url:http,https|max:500',
+            'search_date' => 'required|date|before_or_equal:today',
+            'search_terms' => 'nullable|string|max:5000',
+            'results_description' => 'nullable|string|max:5000',
         ]);
 
         $data = $request->only([
@@ -220,7 +261,10 @@ class RightsAdminController extends Controller
     public function completeOrphanSearch(Request $request, int $id)
     {
         $found = $request->boolean('rights_holder_found');
-        $this->service->completeOrphanWorkSearch($id, $found);
+        abort_unless($this->service->getOrphanWorkById($id), 404);
+        if (! $this->service->completeOrphanWorkSearch($id, $found)) {
+            return redirect()->route('ext-rights-admin.orphan-work-edit', $id)->with('error', __('This search is already closed.'));
+        }
 
         return redirect()->route('ext-rights-admin.orphan-works')->with('success', __('Search marked as complete.'));
     }
@@ -232,7 +276,7 @@ class RightsAdminController extends Controller
     public function tkLabels()
     {
         $tkLabels = $this->service->getTkLabels();
-        $assignments = $this->service->getTkLabelAssignments();
+        $assignments = $this->service->tkAssignmentQuery()->paginate(50)->withQueryString();
 
         return view('ahg-extended-rights::admin.tk-labels', compact('tkLabels', 'assignments'));
     }
@@ -240,17 +284,21 @@ class RightsAdminController extends Controller
     public function assignTkLabel(Request $request)
     {
         $request->validate([
-            'object_id' => 'required|integer',
-            'tk_label_id' => 'required|integer',
+            'object_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('information_object', 'id')->whereNot('id', 1)],
+            'tk_label_id' => 'required|integer|exists:rights_tk_label,id',
+            'community_name' => 'nullable|string|max:255',
+            'community_contact' => 'nullable|string|max:1000',
+            'custom_text' => 'nullable|string|max:5000',
         ]);
 
-        $data = $request->only(['community_name', 'community_contact', 'custom_text']);
-
-        $this->service->assignTkLabel(
+        $ok = $this->service->assignTkLabel(
             (int) $request->input('object_id'),
             (int) $request->input('tk_label_id'),
-            $data
+            $request->only(['community_name', 'community_contact', 'custom_text'])
         );
+        if (! $ok) {
+            return redirect()->route('ext-rights-admin.tk-labels')->with('error', __('The label could not be assigned.'));
+        }
 
         return redirect()->route('ext-rights-admin.tk-labels')->with('success', __('TK Label assigned successfully.'));
     }
@@ -286,14 +334,19 @@ class RightsAdminController extends Controller
     public function report(Request $request)
     {
         $type = $request->input('type', 'summary');
-        $data = $this->service->getReportData($type);
-
-        if ($request->input('export') === 'csv' && $type !== 'summary') {
-            $this->service->exportReportCsv($type, $data);
-            return null;
+        if (! in_array($type, ['embargoes', 'orphan_works', 'tk_labels'], true)) {
+            $type = 'summary';
         }
+        $data = $this->service->getReportData($type);
+        $table = $type === 'summary' ? null : $this->service->reportTable($type, $data);
 
-        return view('ahg-extended-rights::admin.report', compact('type', 'data'));
+        if ($table && $request->input('export') === 'csv') {
+            return app(\AhgReports\Services\ReportExporter::class)
+                ->csv($table['headings'], array_column($table['rows'], 'cells'), $type.'_report_'.date('Y-m-d').'.csv');
+        }
+        $formOptions = $this->service->getFormOptions();
+
+        return view('ahg-extended-rights::admin.report', compact('type', 'data', 'table', 'formOptions'));
     }
 
     // =========================================================================
@@ -302,65 +355,14 @@ class RightsAdminController extends Controller
 
     public function batch()
     {
-        $rightsStatements = $this->service->getRightsStatements();
-        $ccLicenses = $this->service->getCcLicenses();
-        $tkLabels = $this->service->getTkLabels();
-
-        // Top level records for the object picker (cloned from PSIS getTopLevelRecords)
-        $topLevelRecords = collect();
-        try {
-            $topLevelRecords = DB::table('information_object as io')
-                ->leftJoin('information_object_i18n as ioi', function ($j) {
-                    $j->on('ioi.id', '=', 'io.id')->where('ioi.culture', '=', app()->getLocale());
-                })
-                ->leftJoin('term as t', 't.id', '=', 'io.level_of_description_id')
-                ->leftJoin('term_i18n as ti', function ($j) {
-                    $j->on('ti.id', '=', 't.id')->where('ti.culture', '=', app()->getLocale());
-                })
-                ->where('io.parent_id', 1)
-                ->whereNotNull('ioi.title')
-                ->select('io.id', 'ioi.title', 'io.identifier', DB::raw('ti.name as level'))
-                ->orderBy('ioi.title')
-                ->limit(1000)
-                ->get();
-        } catch (\Exception $e) {}
-
-        $donors = $this->service->getRightsHolderOptions();
-        $statements = $rightsStatements;
-        $formOptions = $this->service->getFormOptions();
-
-        return view('ahg-extended-rights::admin.batch', compact('rightsStatements', 'statements', 'ccLicenses', 'tkLabels', 'topLevelRecords', 'donors', 'formOptions'));
+        return view('ahg-extended-rights::admin.batch', $this->service->batchFormData());
     }
 
     public function batchStore(Request $request)
     {
-        $opts = $this->service->getFormOptions();
-        $request->validate([
-            'batch_action' => 'required|in:assign,embargo,clear',
-            'object_ids' => 'required',
-            'rights_statement_id' => 'nullable|integer|exists:rights_statement,id',
-            'creative_commons_id' => 'nullable|integer|exists:rights_cc_license,id',
-            'rights_holder_id' => 'nullable|integer|exists:actor,id',
-            'tk_label_ids' => 'nullable|array',
-            'tk_label_ids.*' => 'integer',
-            'embargo_type' => ['nullable', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_type_options']))],
-            'embargo_reason' => ['nullable', \Illuminate\Validation\Rule::in(array_keys($opts['embargo_reason_options']))],
-            'embargo_end_date' => 'nullable|date',
-        ]);
+        [$level, $message] = app(\AhgExtendedRights\Services\RightsBatchService::class)->fromRequest($request);
 
-        $objectIds = \AhgExtendedRights\Services\RightsFormMapper::objectIds($request->input('object_ids'));
-        if (empty($objectIds)) {
-            return redirect()->route('ext-rights-admin.batch')->with('error', __('Please select at least one object.'));
-        }
-
-        $opts = $request->only(['rights_statement_id', 'rights_holder_id', 'copyright_notice', 'tk_label_ids', 'embargo_type', 'embargo_reason', 'embargo_end_date']);
-        $opts['cc_license_id'] = $request->input('creative_commons_id');
-        $result = app(\AhgExtendedRights\Services\RightsBatchService::class)
-            ->run($request->input('batch_action'), $objectIds, $opts, $request->boolean('overwrite'), auth()->id());
-
-        return redirect()->route('ext-rights-admin.batch')->with('success', __('Processed :count object(s); :skipped skipped.', [
-            'count' => $result['processed'], 'skipped' => $result['skipped'],
-        ]));
+        return redirect()->route('ext-rights-admin.batch')->with($level, $message);
     }
 
     // =========================================================================
@@ -369,167 +371,52 @@ class RightsAdminController extends Controller
 
     public function browse(Request $request)
     {
-        $type = $request->input('type');
-        $q = $request->input('q');
-        $repositoryId = $request->input('repository');
+        $rows = app(RightsExportService::class)->rows(
+            $request->input('type'), [], (int) $request->input('repository') ?: null, $request->input('q')
+        );
+        $page = \Illuminate\Pagination\Paginator::resolveCurrentPage();
+        $rights = new \Illuminate\Pagination\LengthAwarePaginator(
+            $rows->forPage($page, 50)->values(), $rows->count(), 50, $page, ['path' => $request->url()]
+        );
+        $rights->withQueryString();
+        $repositories = $this->repositories();
+        $kinds = RightsExportService::kinds();
 
-        $query = DB::table('rights_record as r')
-            ->leftJoin('information_object as o', 'r.object_id', '=', 'o.id')
-            ->leftJoin('information_object_i18n as oi', function ($j) {
-                $j->on('o.id', '=', 'oi.id')->where('oi.culture', '=', 'en');
-            })
-            ->leftJoin('slug as s', 'o.id', '=', 's.object_id')
-            ->leftJoin('rights_statement as rs', 'rs.id', '=', 'r.rights_statement_id')
-            ->leftJoin('rights_cc_license as cc', 'cc.id', '=', 'r.cc_license_id')
-            // The view shows type / value / date; rights_record has no such
-            // columns, so the three were always empty (heratio#1588).
-            ->select('r.*', 'oi.title', 's.slug', 'o.repository_id',
-                'r.basis as rights_type',
-                DB::raw('COALESCE(rs.code, cc.code, r.license_identifier, r.copyright_holder, r.statute_citation, r.donor_name, r.policy_identifier) as rights_value'),
-                DB::raw("CONCAT_WS(' - ', r.start_date, r.end_date) as rights_date"));
-
-        if ($type) {
-            $query->where('r.basis', $type);
-        }
-        if ($q) {
-            $query->where(function ($w) use ($q) {
-                $w->where('oi.title', 'like', "%{$q}%")
-                  ->orWhere('r.object_id', $q);
-            });
-        }
-        if ($repositoryId) {
-            $query->where('o.repository_id', $repositoryId);
-        }
-
-        $rights = $query->orderBy('r.created_at', 'desc')->limit(200)->get();
-        $repositories = DB::table('repository as r')
-            ->leftJoin('actor_i18n as ai', function ($j) {
-                $j->on('r.id', '=', 'ai.id')->where('ai.culture', '=', 'en');
-            })
-            ->select('r.id', 'ai.authorized_form_of_name as name')
-            ->orderBy('name')
-            ->get();
-
-        return view('ahg-extended-rights::admin.browse', compact('rights', 'repositories'));
+        return view('ahg-extended-rights::admin.browse', compact('rights', 'repositories', 'kinds'));
     }
 
     // =========================================================================
-    // EXPORT RIGHTS (cloned from AtoM extendedRights/exportAction)
+    // EXPORT RIGHTS
     // =========================================================================
 
     public function export()
     {
-        $stats = $this->service->getStatistics();
-        $repositories = DB::table('repository as r')
-            ->leftJoin('actor_i18n as ai', function ($j) {
-                $j->on('r.id', '=', 'ai.id')->where('ai.culture', '=', 'en');
-            })
-            ->select('r.id', 'ai.authorized_form_of_name as name')
-            ->orderBy('name')
-            ->get();
-
-        // Top-level records for the single-object export picker (cloned from PSIS exportAction)
-        $topLevelRecords = collect();
-        try {
-            $topLevelRecords = DB::table('information_object as o')
-                ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'o.id', app()->getLocale()))
-                ->whereNull('o.parent_id')
-                ->orWhere('o.parent_id', 1)
-                ->select('o.id', I18nFallback::col('ioi', 'title', 'title'), 'o.identifier')
-                ->orderBy(I18nFallback::col('ioi', 'title'))
-                ->limit(1000)
-                ->get();
-        } catch (\Exception $e) {}
-
-        return view('ahg-extended-rights::admin.export', compact('stats', 'repositories', 'topLevelRecords'));
+        return view('ahg-extended-rights::admin.export', [
+            'stats' => $this->service->getStatistics(),
+            'repositories' => $this->repositories(),
+            'topLevelRecords' => $this->service->topLevelRecords(),
+            'kinds' => RightsExportService::kinds(),
+        ]);
     }
 
     public function exportCsv(Request $request)
     {
-        // Single-object export form sends format=json-ld here when JSON-LD is selected - delegate.
-        if ($request->input('format') === 'json-ld') {
-            return $this->exportJsonld($request);
-        }
-
-        $repositoryId = $request->input('repository');
-        $type = $request->input('type');
-        $objectId = (int) $request->input('object_id');
-
-        // rights_record real columns: basis, copyright_status, copyright_holder,
-        // license_identifier, start_date, end_date. There is no `rights_type`/
-        // `rights_value`/`rights_date` - we derive them from the real fields.
-        $query = DB::table('rights_record as r')
-            ->leftJoin('information_object as o', 'r.object_id', '=', 'o.id')
-            ->leftJoin('information_object_i18n as oi', function ($j) {
-                $j->on('o.id', '=', 'oi.id')->where('oi.culture', '=', 'en');
-            })
-            ->select(
-                'r.id',
-                'r.object_id',
-                'oi.title',
-                'r.basis as rights_type',
-                DB::raw("COALESCE(r.license_identifier, r.copyright_status, r.copyright_holder) as rights_value"),
-                'r.start_date as rights_date'
-            );
-
-        if ($objectId) {
-            $query->where('r.object_id', $objectId);
-        }
-        if ($repositoryId) {
-            $query->where('o.repository_id', $repositoryId);
-        }
-        if ($type) {
-            $query->where('r.basis', $type);
-        }
-
-        $rows = $query->orderBy('r.id')->get();
-
-        $filename = 'rights_export_' . date('Y-m-d') . '.csv';
-        $headers = [
-            'Content-Type' => 'text/csv; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ];
-
-        return response()->stream(function () use ($rows) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, ['Rights ID', 'Object ID', 'Title', 'Type', 'Value', 'Date']);
-            foreach ($rows as $row) {
-                fputcsv($out, [$row->id, $row->object_id, $row->title, $row->rights_type, $row->rights_value, $row->rights_date]);
-            }
-            fclose($out);
-        }, 200, $headers);
+        return app(RightsExportService::class)->download($request);
     }
 
     public function exportJsonld(Request $request)
     {
-        $repositoryId = $request->input('repository');
+        return app(RightsExportService::class)->download($request->merge(['format' => 'json-ld']));
+    }
 
-        $query = DB::table('rights_record as r')
-            ->leftJoin('information_object as o', 'r.object_id', '=', 'o.id')
-            ->select('r.*', 'o.repository_id');
-
-        if ($repositoryId) {
-            $query->where('o.repository_id', $repositoryId);
-        }
-
-        $rows = $query->limit(5000)->get();
-
-        $jsonld = [
-            '@context' => 'https://schema.org',
-            '@type' => 'Dataset',
-            'name' => 'Heratio Rights Export',
-            'dateExported' => date('c'),
-            'hasPart' => $rows->map(fn($r) => [
-                '@type' => 'CreativeWork',
-                'identifier' => $r->object_id,
-                'license' => $r->rights_value,
-                'rightsType' => $r->rights_type,
-            ]),
-        ];
-
-        return response()->json($jsonld, 200, [
-            'Content-Disposition' => 'attachment; filename="rights_export_' . date('Y-m-d') . '.jsonld"',
-        ], JSON_PRETTY_PRINT);
+    /** Repositories by name, in the reader's language where there is one. */
+    private function repositories(): \Illuminate\Support\Collection
+    {
+        return DB::table('repository as r')
+            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'r.id'))
+            ->whereNotNull(I18nFallback::col('ai', 'authorized_form_of_name'))
+            ->select('r.id', I18nFallback::col('ai', 'authorized_form_of_name', 'name'))
+            ->orderBy(I18nFallback::col('ai', 'authorized_form_of_name'))->get();
     }
 
     // =========================================================================
@@ -538,10 +425,10 @@ class RightsAdminController extends Controller
 
     public function expiringEmbargoes(Request $request)
     {
-        $days = (int) $request->input('days', 30);
-        $expiring = $this->service->getExpiringEmbargoes($days);
+        $days = min(365, max(1, (int) $request->input('days', 30)));
+        $embargoes = $this->service->getExpiringEmbargoes($days);
         $formOptions = $this->service->getFormOptions();
 
-        return view('ahg-extended-rights::admin.expiring-embargoes', compact('expiring', 'days', 'formOptions'));
+        return view('ahg-extended-rights::admin.expiring-embargoes', compact('embargoes', 'days', 'formOptions'));
     }
 }

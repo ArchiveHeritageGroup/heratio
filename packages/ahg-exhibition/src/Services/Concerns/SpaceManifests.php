@@ -270,7 +270,7 @@ trait SpaceManifests
             if (! isset($sections[$key])) {
                 $sections[$key] = [
                     'key' => $key,
-                    'label' => $this->catalogueZoneLabel($zone),
+                    'label' => $this->zoneLabel($zone),
                     'entries' => [],
                 ];
             }
@@ -348,23 +348,28 @@ trait SpaceManifests
         return $out;
     }
 
-    /** Human label for a catalogue section from a wall/zone key. */
-    private function catalogueZoneLabel(?string $zone): string
+    /**
+     * The name a visitor sees for a stored wall or zone code. Numbered walls and
+     * interior walls are named as in the builder: "edge:0" is Wall 1.
+     */
+    public function zoneLabel(?string $zone): string
     {
-        $zone = trim((string) $zone);
-        if ($zone === '') {
-            return 'Catalogue';
-        }
+        $k = strtolower(trim((string) $zone));
         $named = [
+            '' => 'Floor', 'floor' => 'Floor', 'corridor' => 'Corridor',
             'north' => 'North wall', 'south' => 'South wall',
             'east' => 'East wall', 'west' => 'West wall',
-            'corridor' => 'Corridor',
         ];
-        $key = strtolower($zone);
-        if (isset($named[$key])) {
-            return $named[$key];
+        if (isset($named[$k])) {
+            return __($named[$k]);
+        }
+        if (preg_match('/^edge:(\d+)$/', $k, $m)) {
+            return __('Wall').' '.((int) $m[1] + 1);
+        }
+        if (str_starts_with($k, 'wall-')) {
+            return __('Interior wall');
         }
 
-        return ucwords(str_replace(['-', '_'], ' ', $zone));
+        return ucwords(str_replace(['-', '_'], ' ', trim((string) $zone)));
     }
 }

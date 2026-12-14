@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.grant.index', $project->id ?? 0) }}">{{ __('Grant Engine') }}</a></li>
         <li class="breadcrumb-item active">{{ __('Tracked calls') }}</li>
     </ol>
@@ -59,7 +59,7 @@
                         <label class="form-label">{{ __('Status') }}</label>
                         <select name="status" class="form-select">
                             @foreach($statusOptions as $code => $label)
-                                <option value="{{ e($code) }}">{{ e($label) }}</option>
+                                <option value="{{ $code }}">{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -94,23 +94,23 @@
         <tbody>
             @foreach($calls as $c)
             <tr>
-                <td>{{ e($c['funder']) }}</td>
+                <td>{{ $c['funder'] }}</td>
                 <td>
                     @if(!empty($c['url']))
-                        <a href="{{ e($c['url']) }}" target="_blank" rel="noopener noreferrer">{{ e($c['title']) }} <i class="fas fa-external-link-alt small"></i></a>
+                        <a href="{{ $c['url'] }}" target="_blank" rel="noopener noreferrer">{{ $c['title'] }} <i class="fas fa-external-link-alt small"></i></a>
                     @else
-                        {{ e($c['title']) }}
+                        {{ $c['title'] }}
                     @endif
-                    @if(!empty($c['notes']))<div class="text-muted small">{{ e($c['notes']) }}</div>@endif
+                    @if(!empty($c['notes']))<div class="text-muted small">{{ $c['notes'] }}</div>@endif
                 </td>
-                <td class="text-muted small">{{ e($c['deadline'] ?: '-') }}</td>
+                <td class="text-muted small">{{ $c['deadline'] ?: '-' }}</td>
                 <td>
                     <form method="POST" action="{{ route('research.grant.calls.update', [$project->id ?? 0, $c['id']]) }}" class="d-flex gap-1">
                         @csrf
                         @method('PUT')
                         <select name="status" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
                             @foreach($statusOptions as $code => $label)
-                                <option value="{{ e($code) }}" @selected($c['status'] === $code)>{{ e($label) }}</option>
+                                <option value="{{ $code }}" @selected($c['status'] === $code)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </form>

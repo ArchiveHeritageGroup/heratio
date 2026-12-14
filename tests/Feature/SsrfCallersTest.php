@@ -280,7 +280,7 @@ class SsrfCallersTest extends TestCase
         $this->assertSame([], $this->invokeHidden(app(\AhgResearch\Services\ImpactTrackingService::class), 'fetchOpenAlex', '10.1000/x'));
         $this->quietly(fn () => app(\AhgResearch\Services\OrcidService::class)->fetchPublicRecord('0000-0002-1825-0097'));
 
-        foreach (['www.wikidata.org', 'viaf.org', 'openlibrary.org', 'id.loc.gov', 'vocab.getty.edu', 'api.crossref.org', 'api.openalex.org'] as $host) {
+        foreach (['www.wikidata.org', 'viaf.org', 'openlibrary.org', 'id.loc.gov', 'services.getty.edu', 'api.crossref.org', 'api.openalex.org'] as $host) {
             $this->assertContains($host, $this->checked);
         }
         Http::assertNothingSent();

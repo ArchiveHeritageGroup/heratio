@@ -13,6 +13,7 @@
 @endsection
 
 @php
+if (! function_exists('levelsGetSectorIcon')) {
 function levelsGetSectorIcon(string $sector): string {
     return match($sector) {
         'archive' => 'archive',
@@ -22,6 +23,7 @@ function levelsGetSectorIcon(string $sector): string {
         'dam'     => 'photo-video',
         default   => 'folder',
     };
+}
 }
 @endphp
 
@@ -87,7 +89,7 @@ function levelsGetSectorIcon(string $sector): string {
                            id="level_{{ $level->id }}"
                            {{ in_array($level->id, $sectorLevelIds) ? 'checked' : '' }}>
                     <label class="form-check-label" for="level_{{ $level->id }}">
-                      {{ e($level->name) }}
+                      {{ $level->name }}
                       @if ($level->slug)
                         <a href="{{ route('term.show', ['slug' => $level->slug]) }}"
                            class="text-muted ms-1" title="{{ __('Edit in Taxonomy') }}" target="_blank">
@@ -132,7 +134,7 @@ function levelsGetSectorIcon(string $sector): string {
             <tbody>
               @foreach ($sectorLevels as $level)
                 <tr>
-                  <td>{{ e($level->name) }}</td>
+                  <td>{{ $level->name }}</td>
                   <td>
                     <input type="number" class="form-control form-control-sm"
                            name="order[{{ $level->id }}]"

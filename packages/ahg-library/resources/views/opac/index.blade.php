@@ -311,7 +311,7 @@
                             <strong>{{ number_format($results->total()) }}</strong>
                             {{ __('result(s)') }}
                             @if($q)
-                                {{ __('for') }} <em>"{{ e($q) }}"</em>
+                                {{ __('for') }} <em>"{{ $q }}"</em>
                             @endif
                         @else
                             {{ __('No results found.') }}
@@ -339,7 +339,7 @@
                                     <div class="col-auto">
                                         <a href="{{ route('library.opac-view', $item->slug ?? $item->id) }}">
                                             <img src="{{ $item->cover_url }}"
-                                                 alt="{{ e($item->title) }}"
+                                                 alt="{{ $item->title }}"
                                                  class="img-thumbnail"
                                                  style="max-width:80px;max-height:120px;object-fit:contain">
                                         </a>
@@ -358,7 +358,7 @@
                                     @if($item->creator)
                                         <p class="mb-1 text-secondary small">
                                             <i class="fas fa-user me-1"></i>
-                                            {{ e($item->creator) }}
+                                            {{ $item->creator }}
                                         </p>
                                     @endif
 
@@ -428,7 +428,7 @@
                                         <div class="mt-2">
                                             <small class="text-muted">
                                                 <i class="fas fa-tag me-1"></i>
-                                                {{ e($item->call_number) }}
+                                                {{ $item->call_number }}
                                             </small>
                                         </div>
                                     @endif
@@ -443,7 +443,7 @@
                             <i class="fas fa-search fa-2x text-muted mb-3"></i>
                             <h5 class="text-muted">{{ __('No results found') }}</h5>
                             <p class="text-muted mb-3">
-                                {{ __('No items matched') }} <em>"{{ e($q) }}"</em>.
+                                {{ __('No items matched') }} <em>"{{ $q }}"</em>.
                             </p>
                             <a href="{{ route('library.opac') }}" class="btn btn-outline-secondary btn-sm">
                                 <i class="fas fa-redo me-1"></i>{{ __('Clear search') }}
@@ -474,7 +474,7 @@
                                     @if(!empty($item->cover_url))
                                         <img src="{{ $item->cover_url }}"
                                              class="card-img-top"
-                                             alt="{{ e($item->title ?? '') }}"
+                                             alt="{{ $item->title ?? '' }}"
                                              style="height:160px;object-fit:contain;padding:8px">
                                     @else
                                         <div class="bg-light d-flex align-items-center justify-content-center"
@@ -484,8 +484,8 @@
                                     @endif
                                     <div class="card-body p-2">
                                         <p class="card-text small text-truncate fw-semibold mb-1"
-                                           title="{{ e($item->title ?? '') }}">
-                                            {{ e(Str::limit($item->title ?? __('Untitled'), 40)) }}
+                                           title="{{ $item->title ?? '' }}">
+                                            {{ Str::limit($item->title ?? __('Untitled'), 40) }}
                                         </p>
                                         <a href="{{ route('library.opac-view', $item->slug ?? $item->id) }}"
                                            class="btn btn-outline-primary btn-sm w-100">
@@ -509,7 +509,7 @@
                                     @if(!empty($item->cover_url))
                                         <img src="{{ $item->cover_url }}"
                                              class="card-img-top"
-                                             alt="{{ e($item->title ?? '') }}"
+                                             alt="{{ $item->title ?? '' }}"
                                              style="height:160px;object-fit:contain;padding:8px">
                                     @else
                                         <div class="bg-light d-flex align-items-center justify-content-center"
@@ -519,8 +519,8 @@
                                     @endif
                                     <div class="card-body p-2">
                                         <p class="card-text small text-truncate fw-semibold mb-1"
-                                           title="{{ e($item->title ?? '') }}">
-                                            {{ e(Str::limit($item->title ?? __('Untitled'), 40)) }}
+                                           title="{{ $item->title ?? '' }}">
+                                            {{ Str::limit($item->title ?? __('Untitled'), 40) }}
                                         </p>
                                         <a href="{{ route('library.opac-view', $item->slug ?? $item->id) }}"
                                            class="btn btn-outline-primary btn-sm w-100">

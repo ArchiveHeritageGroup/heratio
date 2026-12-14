@@ -6,14 +6,14 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.snapshots', $project->id) }}">{{ __('Snapshots') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($snapshot->title) }}</li>
+        <li class="breadcrumb-item active">{{ $snapshot->title }}</li>
     </ol>
 </nav>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h2">{{ e($snapshot->title) }}</h1>
+    <h1 class="h2">{{ $snapshot->title }}</h1>
     <span class="badge bg-{{ ($snapshot->status ?? '') === 'active' ? 'success' : 'secondary' }} fs-6">{{ __(ucfirst(str_replace('_', ' ', $snapshot->status ?? 'active'))) }}</span>
 </div>
 
@@ -24,7 +24,7 @@
         <dl class="row mb-0">
             @if($snapshot->description ?? null)
             <dt class="col-sm-3">{{ __('Description') }}</dt>
-            <dd class="col-sm-9">{{ e($snapshot->description) }}</dd>
+            <dd class="col-sm-9">{{ $snapshot->description }}</dd>
             @endif
             <dt class="col-sm-3">{{ __('Items') }}</dt>
             <dd class="col-sm-9">{{ (int)($snapshot->item_count ?? 0) }}</dd>
@@ -62,9 +62,9 @@
                     <td>{{ $i + 1 }}</td>
                     <td>
                         @if($item->slug ?? null)
-                            <a href="{{ url('/' . $item->slug) }}">{{ e($item->object_title ?? __('Untitled')) }}</a>
+                            <a href="{{ url('/' . $item->slug) }}">{{ $item->object_title ?? __('Untitled') }}</a>
                         @else
-                            {{ e($item->object_title ?? 'Object #' . $item->object_id) }}
+                            {{ $item->object_title ?? 'Object #' . $item->object_id }}
                         @endif
                     </td>
                     <td><span class="badge bg-light text-dark">{{ $item->object_type ?? 'information_object' }}</span></td>

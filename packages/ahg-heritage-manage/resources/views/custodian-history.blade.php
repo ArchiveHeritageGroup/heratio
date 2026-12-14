@@ -55,7 +55,7 @@ $total = $historyData['total'] ?? 0;
                 <td><span class="badge bg-{{ $color }}">{{ ucfirst($log->action) }}</span></td>
                 <td>@if($log->object_id){{ mb_strimwidth($log->object_title ?? "Object #{$log->object_id}", 0, 40, '...') }}@else -@endif</td>
                 <td>@if($log->field_name)<small><strong>{{ $log->field_name }}</strong>: @if($log->old_value)<span class="text-danger text-decoration-line-through">{{ mb_strimwidth($log->old_value, 0, 20, '...') }}</span>@endif &rarr; <span class="text-success">{{ mb_strimwidth($log->new_value ?? '', 0, 20, '...') }}</span></small>@else -@endif</td>
-                <td><button type="button" class="btn btn-sm atom-btn-white"><i class="fas fa-eye"></i></button></td>
+                <td>@if($log->entity_slug && stripos((string) $log->entity_type, 'information') !== false)<a href="{{ url('/'.$log->entity_slug) }}" class="btn btn-sm atom-btn-white" title="{{ __('View record') }}" aria-label="{{ __('View record') }}"><i class="fas fa-eye"></i></a>@endif</td>
               </tr>
               @endforeach
             </tbody>

@@ -180,6 +180,10 @@ return [
     // Set to 0 to force sync always; set very high to force queue always.
     'ingest' => [
         'queue_threshold' => (int) env('HERATIO_INGEST_QUEUE_THRESHOLD', 500),
+        // Folders on the server (comma-separated) that anyone who may import
+        // can read files from. Administrators may also use the uploads and
+        // storage folders; files that belong to records are never read.
+        'source_dirs' => array_filter(array_map('trim', explode(',', (string) env('HERATIO_INGEST_SOURCE_DIRS', '')))),
     ],
 
     /*

@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Assertions') }}</li>
     </ol>
 </nav>
@@ -115,9 +115,9 @@
                 <tbody>
                     @foreach($assertions as $a)
                     <tr>
-                        <td>{{ e($a->subject_label ?? '') }}</td>
-                        <td>{{ e($a->predicate ?? '') }}</td>
-                        <td>{{ e($a->object_label ?? $a->object_value ?? '') }}</td>
+                        <td>{{ $a->subject_label ?? '' }}</td>
+                        <td>{{ $a->predicate ?? '' }}</td>
+                        <td>{{ $a->object_label ?? $a->object_value ?? '' }}</td>
                         <td>
                             <span class="badge bg-info">{{ ucfirst($a->assertion_type ?? '') }}</span>
                         </td>

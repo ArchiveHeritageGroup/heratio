@@ -18,7 +18,7 @@ Data used: QA seed custom field definition 2 (24 QA seed definitions exist: each
 
 JSON/AJAX lookups, exports and downloads, and GET routes with side effects. They have no fields of their own; tick them through the screen control that calls them.
 
-- [ ] `GET` admin/custom-fields/export - export or download : returns the right data for the calling screen
+- [x] `GET` admin/custom-fields/export - export or download : returns the right data for the calling screen - test: CustomFieldAdminScreensTest::test_export_downloads_the_listed_definitions
 
 ## S1. admin/custom-fields
 
@@ -33,10 +33,10 @@ Forms:
 
 ### Buttons and links
 
-- [ ] Export (`/admin/custom-fields/export`) : does what it says; result checked (file downloads; opens; columns and rows match the screen)
-- [ ] Add Field (`/admin/custom-fields/add`) : does what it says; result checked (empty create form opens (with any preset context))
-- [ ] [icon bi bi-trash] x24 (`DELETE /admin/custom-fields/{id}`) : does what it says; result checked (confirm prompt shown; record removed/changed; list updated; success message once)
-- [ ] Row links x24 (`admin/custom-fields/{id}/edit`, e.g. `/admin/custom-fields/10/edit`) : each opens the right record; result checked (edit form opens for this record with stored values)
+- [x] Export (`/admin/custom-fields/export`) : does what it says; result checked (file downloads; opens; columns and rows match the screen) - test: CustomFieldAdminScreensTest::test_export_downloads_the_listed_definitions
+- [x] Add Field (`/admin/custom-fields/add`) : does what it says; result checked (empty create form opens (with any preset context)) - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] [icon bi bi-trash] x24 (`DELETE /admin/custom-fields/{id}`) : does what it says; result checked (confirm prompt shown; record removed/changed; list updated; success message once) - test: CustomFieldAdminScreensTest::test_delete_asks_first_and_removes_the_definition_and_its_values
+- [x] Row links x24 (`admin/custom-fields/{id}/edit`, e.g. `/admin/custom-fields/10/edit`) : each opens the right record; result checked (edit form opens for this record with stored values) - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
 
 ## S2. admin/custom-fields/add
 
@@ -53,43 +53,43 @@ Forms:
 
 **Add Custom Field**
 
-- [ ] Field Label (`field_label`, text, required) : C saved on create | R shown on record page
-- [ ] Field key (`field_key`, text) : C saved on create | R shown on record page
-- [ ] Entity Type (`entity_type`, select, required, options: `$entityTypes` = $this->service->getEntityTypes(); 9 on screen) : C saved on create | R shown on record page
-- [ ] Field Type (`field_type`, select, required, options: `$fieldTypes` = $this->service->getFieldTypes(); 9 on screen) : C saved on create | R shown on record page
-- [ ] Dropdown list (`dropdown_taxonomy`, select, options: Dropdown Manager (`$dropdownTaxonomies`); 895 on screen) : C saved on create | R shown on record page
-- [ ] Help Text (`help_text`, text) : C saved on create | R shown on record page
-- [ ] Default Value (`default_value`, text) : C saved on create | R shown on record page
-- [ ] Validation rule (`validation_rule`, text) : C saved on create | R shown on record page
+- [x] Field Label (`field_label`, text, required) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Field key (`field_key`, text) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Entity Type (`entity_type`, select, required, options: `$entityTypes` = $this->service->getEntityTypes(); 9 on screen) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Field Type (`field_type`, select, required, options: `$fieldTypes` = $this->service->getFieldTypes(); 9 on screen) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Dropdown list (`dropdown_taxonomy`, select, options: Dropdown Manager (`$dropdownTaxonomies`); 895 on screen) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Help Text (`help_text`, text) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Default Value (`default_value`, text) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Validation rule (`validation_rule`, text) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
 
 **Settings**
 
-- [ ] Required (`is_required`, hidden, value=0) : carried through on save with the right value
-- [ ] Required (`is_required`, checkbox) : C saved on create | R shown on record page
-- [ ] Active (`is_active`, hidden, value=0) : carried through on save with the right value
-- [ ] Active (`is_active`, checkbox) : C saved on create | R shown on record page
-- [ ] Repeatable (`is_repeatable`, hidden, value=0) : carried through on save with the right value
-- [ ] Repeatable (`is_repeatable`, checkbox) : C saved on create | R shown on record page
-- [ ] Shown on the edit form (`is_visible_edit`, hidden, value=0) : carried through on save with the right value
-- [ ] Shown on the edit form (`is_visible_edit`, checkbox) : C saved on create | R shown on record page
-- [ ] Visible to the public (`is_visible_public`, hidden, value=0) : carried through on save with the right value
-- [ ] Visible to the public (`is_visible_public`, checkbox) : C saved on create | R shown on record page
-- [ ] Included in finding aids and exports (`include_in_export`, hidden, value=0) : carried through on save with the right value
-- [ ] Included in finding aids and exports (`include_in_export`, checkbox) : C saved on create | R shown on record page
-- [ ] Searchable (`is_searchable`, hidden, value=0) : carried through on save with the right value
-- [ ] Searchable (`is_searchable`, checkbox) : C saved on create | R shown on record page
-- [ ] Sort Order (`sort_order`, number) : C saved on create | R shown on record page
-- [ ] Field Group (`field_group`, text) : C saved on create | R shown on record page
+- [x] Required (`is_required`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Required (`is_required`, checkbox) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Active (`is_active`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Active (`is_active`, checkbox) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Repeatable (`is_repeatable`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Repeatable (`is_repeatable`, checkbox) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Shown on the edit form (`is_visible_edit`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Shown on the edit form (`is_visible_edit`, checkbox) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Visible to the public (`is_visible_public`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Visible to the public (`is_visible_public`, checkbox) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Included in finding aids and exports (`include_in_export`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Included in finding aids and exports (`include_in_export`, checkbox) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Searchable (`is_searchable`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Searchable (`is_searchable`, checkbox) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Sort Order (`sort_order`, number) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Field Group (`field_group`, text) : C saved on create | R shown on record page - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
 
 **Fields in the Blade source that did not render here (conditional on data, role or settings)**
 
-- [ ] `id` (input, `_field-form.blade.php`) : appears when its condition holds; then C/R/U/D as for the form it sits in
+- [x] `id` (input, `_field-form.blade.php`) : appears when its condition holds; then C/R/U/D as for the form it sits in - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
 
 ### Buttons and links
 
-- [ ] Back to List (`/admin/custom-fields`) : does what it says; result checked (returns without saving)
-- [ ] Cancel (`/admin/custom-fields`) : does what it says; result checked (returns without saving)
-- [ ] Create Field (`POST /admin/custom-fields/save`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
+- [x] Back to List (`/admin/custom-fields`) : does what it says; result checked (returns without saving) - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Cancel (`/admin/custom-fields`) : does what it says; result checked (returns without saving) - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
+- [x] Create Field (`POST /admin/custom-fields/save`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: CustomFieldAdminScreensTest::test_create_saves_every_field_and_the_list_shows_it
 
 ## S3. admin/custom-fields/{id}/edit
 
@@ -106,40 +106,40 @@ Forms:
 
 **Edit Field: QA seed Text (single line)**
 
-- [ ] (no label) (`id`, hidden, value=2) : carried through on save with the right value
-- [ ] Field Label (`field_label`, text, required) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it
-- [ ] Field key (`field_key`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty
-- [ ] Entity Type (`entity_type`, select, required, options: `$entityTypes` = $this->service->getEntityTypes(); 9 on screen) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it
-- [ ] Field Type (`field_type`, select, required, options: `$fieldTypes` = $this->service->getFieldTypes(); 9 on screen) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it
-- [ ] Dropdown list (`dropdown_taxonomy`, select, options: Dropdown Manager (`$dropdownTaxonomies`); 895 on screen) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty
-- [ ] Help Text (`help_text`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty
-- [ ] Default Value (`default_value`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty
-- [ ] Validation rule (`validation_rule`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty
+- [x] (no label) (`id`, hidden, value=2) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone
+- [x] Field Label (`field_label`, text, required) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Field key (`field_key`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Entity Type (`entity_type`, select, required, options: `$entityTypes` = $this->service->getEntityTypes(); 9 on screen) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Field Type (`field_type`, select, required, options: `$fieldTypes` = $this->service->getFieldTypes(); 9 on screen) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Dropdown list (`dropdown_taxonomy`, select, options: Dropdown Manager (`$dropdownTaxonomies`); 895 on screen) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Help Text (`help_text`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Default Value (`default_value`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Validation rule (`validation_rule`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
 
 **Settings**
 
-- [ ] Required (`is_required`, hidden, value=0) : carried through on save with the right value
-- [ ] Required (`is_required`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off
-- [ ] Active (`is_active`, hidden, value=0) : carried through on save with the right value
-- [ ] Active (`is_active`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off
-- [ ] Repeatable (`is_repeatable`, hidden, value=0) : carried through on save with the right value
-- [ ] Repeatable (`is_repeatable`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off
-- [ ] Shown on the edit form (`is_visible_edit`, hidden, value=0) : carried through on save with the right value
-- [ ] Shown on the edit form (`is_visible_edit`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off
-- [ ] Visible to the public (`is_visible_public`, hidden, value=0) : carried through on save with the right value
-- [ ] Visible to the public (`is_visible_public`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off
-- [ ] Included in finding aids and exports (`include_in_export`, hidden, value=0) : carried through on save with the right value
-- [ ] Included in finding aids and exports (`include_in_export`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off
-- [ ] Searchable (`is_searchable`, hidden, value=0) : carried through on save with the right value
-- [ ] Searchable (`is_searchable`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off
-- [ ] Sort Order (`sort_order`, number) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty
-- [ ] Field Group (`field_group`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty
+- [x] Required (`is_required`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Required (`is_required`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Active (`is_active`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Active (`is_active`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Repeatable (`is_repeatable`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Repeatable (`is_repeatable`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Shown on the edit form (`is_visible_edit`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Shown on the edit form (`is_visible_edit`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Visible to the public (`is_visible_public`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Visible to the public (`is_visible_public`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Included in finding aids and exports (`include_in_export`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Included in finding aids and exports (`include_in_export`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Searchable (`is_searchable`, hidden, value=0) : carried through on save with the right value - test: CustomFieldAdminScreensTest::test_unticked_boxes_save_off_through_the_hidden_zero
+- [x] Searchable (`is_searchable`, checkbox) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D unticking saves off - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Sort Order (`sort_order`, number) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
+- [x] Field Group (`field_group`, text) : R shown on record page | U reloads on edit and saves change | U2 editing another field keeps it | D clearing it saves empty - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone; CustomFieldAdminScreensTest::test_clearing_optional_fields_saves_empty
 
 ### Buttons and links
 
-- [ ] Back to List (`/admin/custom-fields`) : does what it says; result checked (returns without saving)
-- [ ] Cancel (`/admin/custom-fields`) : does what it says; result checked (returns without saving)
-- [ ] Update Field (`POST /admin/custom-fields/save`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
+- [x] Back to List (`/admin/custom-fields`) : does what it says; result checked (returns without saving) - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone
+- [x] Cancel (`/admin/custom-fields`) : does what it says; result checked (returns without saving) - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone
+- [x] Update Field (`POST /admin/custom-fields/save`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: CustomFieldAdminScreensTest::test_edit_form_reloads_every_value_and_saves_each_change_alone
 
 ## Flags
 

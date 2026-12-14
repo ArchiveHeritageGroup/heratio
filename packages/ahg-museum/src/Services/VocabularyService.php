@@ -37,13 +37,6 @@ use Illuminate\Support\Facades\Log;
 class VocabularyService
 {
     /**
-     * Getty SPARQL endpoint. The .json variant returns
-     * application/sparql-results+json by default which matches the
-     * autocomplete consumer shape.
-     */
-    public const GETTY_SPARQL_ENDPOINT = 'https://vocab.getty.edu/sparql.json';
-
-    /**
      * Cache TTL for Getty AAT lookups (24h).
      */
     public const GETTY_CACHE_TTL = 86400;
@@ -77,7 +70,7 @@ class VocabularyService
 
         $fresh = $this->fetchGettyAat($query, $limit);
         // Only cache non-empty responses - empty results are usually
-        // transient SPARQL endpoint failures and should retry on next hit.
+        // transient service failures and should retry on next hit.
         if (!empty($fresh)) {
             Cache::put($cacheKey, $fresh, self::GETTY_CACHE_TTL);
         }
@@ -85,78 +78,15 @@ class VocabularyService
     }
 
     /**
-     * Live SPARQL fetch. Returns [] on transport / parse failure so the
+     * Live fetch. Returns [] on transport / parse failure so the
      * autocomplete dropdown stays silent instead of throwing.
      */
     private function fetchGettyAat(string $query, int $limit): array
     {
-        $termEscaped = str_replace('"', '\\"', $query);
-        $aatScheme = 'http://vocab.getty.edu/aat/';
-
-        $sparql = <<<SPARQL
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-PREFIX gvp: <http://vocab.getty.edu/ontology#>
-PREFIX xl: <http://www.w3.org/2008/05/skos-xl#>
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-
-SELECT DISTINCT ?subject ?prefLabel ?scopeNote ?parent ?parentLabel WHERE {
-    ?subject a skos:Concept ;
-             skos:inScheme <{$aatScheme}> ;
-             gvp:prefLabelGVP/xl:literalForm ?prefLabel .
-    OPTIONAL { ?subject skos:scopeNote/rdf:value ?scopeNote }
-    OPTIONAL {
-        ?subject gvp:broaderPreferred ?parent .
-        ?parent gvp:prefLabelGVP/xl:literalForm ?parentLabel .
-    }
-    FILTER(REGEX(STR(?prefLabel), "{$termEscaped}", "i"))
-    FILTER(LANG(?prefLabel) = "" || LANGMATCHES(LANG(?prefLabel), "en"))
-}
-ORDER BY ?prefLabel
-LIMIT {$limit}
-SPARQL;
-
-        $url = self::GETTY_SPARQL_ENDPOINT . '?query=' . urlencode($sparql);
-
         try {
-            // H-16: fixed public host, still checked and pinned, redirects off.
-            $raw = (string) app(\AhgCore\Services\SsrfGuard::class)->http($url)->timeout(10)
-                ->withHeaders(['Accept' => 'application/sparql-results+json', 'User-Agent' => 'Heratio-Museum/1.0 (issue-739)'])
-                ->get($url)->body();
-            if ($raw === false || $raw === '') {
-                return [];
-            }
-
-            $data = json_decode($raw, true);
-            if (!is_array($data) || empty($data['results']['bindings'])) {
-                return [];
-            }
-
-            // SPARQL returns one binding per parent edge; coalesce by URI.
-            $byUri = [];
-            foreach ($data['results']['bindings'] as $b) {
-                $uri = $b['subject']['value'] ?? '';
-                if ($uri === '') {
-                    continue;
-                }
-                if (!isset($byUri[$uri])) {
-                    $byUri[$uri] = [
-                        'uri'        => $uri,
-                        'label'      => $b['prefLabel']['value'] ?? '',
-                        'definition' => isset($b['scopeNote'])
-                            ? $this->truncate($b['scopeNote']['value'], 240)
-                            : '',
-                        'parents'    => [],
-                    ];
-                }
-                if (!empty($b['parent']['value'])) {
-                    $byUri[$uri]['parents'][] = [
-                        'uri'   => $b['parent']['value'],
-                        'label' => $b['parentLabel']['value'] ?? '',
-                    ];
-                }
-            }
-
-            return array_values($byUri);
+            return array_map(fn ($r) => [
+                'uri' => $r['uri'], 'label' => $r['label'], 'definition' => '', 'parents' => [],
+            ], app(\AhgCore\Services\GettyLookup::class)->search('aat', $query, $limit));
         } catch (\Throwable $e) {
             Log::warning('Museum Getty AAT fetch failed', [
                 'query'   => $query,

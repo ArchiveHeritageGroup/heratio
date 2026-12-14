@@ -26,7 +26,7 @@ class LabelTemplateController extends Controller
     {
         return view('label::templates.index', [
             'templates' => LabelTemplate::query()->orderByDesc('is_default')->orderBy('name')->get(),
-        ]);
+        ] + LabelTemplate::options());
     }
 
     public function create(): View
@@ -80,7 +80,7 @@ class LabelTemplateController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'page_size' => 'required|in:'.implode(',', LabelTemplate::PAGE_SIZES),
+            'page_size' => 'required|in:'.implode(',', array_keys(LabelTemplate::PAGE_SIZES)),
             'columns' => 'required|integer|min:1|max:20',
             'rows' => 'required|integer|min:1|max:30',
             'label_width_mm' => 'required|numeric|min:1|max:300',
@@ -88,8 +88,8 @@ class LabelTemplateController extends Controller
             'margin_mm' => 'required|numeric|min:0|max:50',
             'gutter_mm' => 'required|numeric|min:0|max:50',
             'font_size_pt' => 'required|integer|min:4|max:48',
-            'barcode_source' => 'required|in:'.implode(',', LabelTemplate::BARCODE_SOURCES),
-            'qr_target' => 'required|in:'.implode(',', LabelTemplate::QR_TARGETS),
+            'barcode_source' => 'required|in:'.implode(',', array_keys(LabelTemplate::BARCODE_SOURCES)),
+            'qr_target' => 'required|in:'.implode(',', array_keys(LabelTemplate::QR_TARGETS)),
         ]);
 
         foreach (['show_title', 'show_identifier', 'show_repository', 'show_barcode', 'show_qr', 'is_default'] as $flag) {
@@ -107,10 +107,6 @@ class LabelTemplateController extends Controller
 
     private function formOptions(): array
     {
-        return [
-            'pageSizes' => LabelTemplate::PAGE_SIZES,
-            'barcodeSources' => LabelTemplate::BARCODE_SOURCES,
-            'qrTargets' => LabelTemplate::QR_TARGETS,
-        ];
+        return LabelTemplate::options();
     }
 }

@@ -248,7 +248,9 @@ class TrustConsoleController extends Controller
                         'OAI-PMH harvest endpoint',
                         'The standards-based OAI-PMH endpoint other systems use to harvest this institution\'s metadata.',
                         'arrow-repeat',
-                        'api.oai'
+                        'api.oai',
+                        // The address alone answers "no verb given".
+                        ['route_param' => ['verb' => 'Identify']]
                     ),
                     $this->card(
                         'themes',

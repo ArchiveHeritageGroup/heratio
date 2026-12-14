@@ -276,7 +276,7 @@ class ReconstructionController extends Controller
             'body' => ['nullable', 'string', 'max:65000'],
             'date_display' => ['nullable', 'string', 'max:64'],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp,gif,svg', 'max:51200'],
-            'image_url' => ['nullable', 'string', 'max:1024', 'url'],
+            'image_url' => ['nullable', 'string', 'max:1024', 'regex:~^(https?://|/(?!/))\S+$~i'],
             'opacity' => ['nullable', 'numeric', 'between:0,1'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
@@ -301,7 +301,7 @@ class ReconstructionController extends Controller
             'body' => ['nullable', 'string', 'max:65000'],
             'date_display' => ['nullable', 'string', 'max:64'],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp,gif,svg', 'max:51200'],
-            'image_url' => ['nullable', 'string', 'max:1024', 'url'],
+            'image_url' => ['nullable', 'string', 'max:1024', 'regex:~^(https?://|/(?!/))\S+$~i'],
             'opacity' => ['nullable', 'numeric', 'between:0,1'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);

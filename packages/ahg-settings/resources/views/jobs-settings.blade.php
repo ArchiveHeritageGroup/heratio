@@ -104,7 +104,7 @@
           <div class="col-sm-9">
             <input type="email" class="form-control" id="jobs_notify_email"
                    name="settings[jobs_notify_email]"
-                   value="{{ e($settings['jobs_notify_email'] ?? '') }}" placeholder="{{ __('admin@example.com') }}">
+                   value="{{ $settings['jobs_notify_email'] ?? '' }}" placeholder="{{ __('admin@example.com') }}">
           </div>
         </div>
       </div>

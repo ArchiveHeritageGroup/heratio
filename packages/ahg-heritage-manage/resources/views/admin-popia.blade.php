@@ -28,20 +28,17 @@ $total = $flagData['total'] ?? 0;
       <div class="card-body">
         <form method="get" class="row g-3">
           <div class="col-md-4">
-            <select class="form-select" name="severity">
+            <select class="form-select" name="severity" aria-label="{{ __('Severity') }}">
               <option value="">{{ __('All Severities') }}</option>
-              @foreach(['critical','high','medium','low'] as $sev)
-              <option value="{{ $sev }}" {{ request('severity') === $sev ? 'selected' : '' }}>{{ ucfirst($sev) }}</option>
+              @foreach($severities ?? [] as $sev => $sevLabel)
+              <option value="{{ $sev }}" {{ request('severity') === $sev ? 'selected' : '' }}>{{ __($sevLabel) }}</option>
               @endforeach
             </select>
           </div>
           <div class="col-md-4">
-            <select class="form-select" name="flag_type">
+            <select class="form-select" name="flag_type" aria-label="{{ __('Type') }}">
               <option value="">{{ __('All Types') }}</option>
-              <option value="personal_info">{{ __('Personal Information') }}</option>
-              <option value="sensitive">{{ __('Sensitive Data') }}</option>
-              <option value="children">{{ __("Children's Data") }}</option>
-              <option value="health">{{ __('Health Information') }}</option>
+              @foreach($flagTypes ?? [] as $ft => $ftLabel)<option value="{{ $ft }}" {{ request('flag_type') === $ft ? 'selected' : '' }}>{{ __($ftLabel) }}</option>@endforeach
             </select>
           </div>
           <div class="col-md-4"><button type="submit" class="btn atom-btn-secondary w-100">{{ __('Filter') }}</button></div>

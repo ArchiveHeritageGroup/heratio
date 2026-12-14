@@ -26,6 +26,8 @@
 namespace AhgAccessionManage\Controllers;
 
 use AhgAccessionManage\Services\AccessionBrowseService;
+use AhgAccessionManage\Services\AccessionIntakeService;
+use AhgAccessionManage\Services\AccessionRelatedDataService;
 use AhgAccessionManage\Services\AccessionService;
 use AhgAccessionManage\Services\CaaisProfileService;
 use AhgCore\Pagination\SimplePager;
@@ -43,10 +45,16 @@ class AccessionController extends Controller
 
     protected CaaisProfileService $caais;
 
+    protected AccessionRelatedDataService $related;
+
+    protected AccessionIntakeService $intake;
+
     public function __construct()
     {
         $this->service = new AccessionService(app()->getLocale());
         $this->caais = new CaaisProfileService(app()->getLocale());
+        $this->related = new AccessionRelatedDataService(app()->getLocale());
+        $this->intake = new AccessionIntakeService(app()->getLocale());
     }
 
     public function intakeQueue(Request $request)
@@ -61,10 +69,11 @@ class AccessionController extends Controller
             })
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as status_term', 'accession.processing_status_id', $culture))
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as priority_term', 'accession.processing_priority_id', $culture))
-            ->whereNotIn('accession.processing_status_id', function ($q) {
-                // Exclude "Complete" status (term 163 in default AtoM taxonomy)
-                $q->select('id')->from('term')->where('taxonomy_id', 90);
-            })
+            // Completed accessions have left the queue; one without a status has not.
+            ->where(fn ($w) => $w->whereNull('accession.processing_status_id')
+                ->orWhereNotIn('accession.processing_status_id', fn ($q) => $q->select('term.id')->from('term')
+                    ->join('term_i18n', 'term_i18n.id', '=', 'term.id')
+                    ->where('term.taxonomy_id', 65)->where('term_i18n.culture', 'en')->where('term_i18n.name', 'Complete')))
             ->select([
                 'accession.id',
                 'accession.identifier',
@@ -434,12 +443,12 @@ class AccessionController extends Controller
         // unchanged for new-accession context.
         return view('ahg-accession-manage::edit', [
             'accession' => null,
-            'donor' => null,
-            'donorContact' => null,
             'formChoices' => $formChoices,
             'defaultIdentifier' => $this->service->nextAccessionNumber(),
-            'defaultPriorityTermId' => $this->service->defaultPriorityTermId(),
-        ] + $this->caaisFormData(null));
+            'defaultPriorityTermId' => $this->intake->defaultTermId('default_priority_id', 64) ?? $this->service->defaultPriorityTermId(),
+            'defaultStatusTermId' => $this->intake->defaultTermId('default_status_id', 65),
+            'accrualOf' => $this->service->getBySlug((string) request('accession', '')),
+        ] + $this->related->formData(null) + $this->caaisFormData(null));
     }
 
     public function edit(string $slug)
@@ -449,18 +458,6 @@ class AccessionController extends Controller
             abort(404);
         }
 
-        $donor = $this->service->getDonor($accession->id);
-        $donorContact = null;
-        if ($donor) {
-            $donorContact = DB::table('contact_information')
-                ->leftJoin('contact_information_i18n', function ($j) {
-                    $j->on('contact_information.id', '=', 'contact_information_i18n.id')
-                        ->where('contact_information_i18n.culture', '=', app()->getLocale());
-                })
-                ->where('contact_information.actor_id', $donor->id ?? 0)
-                ->select('contact_information.*', 'contact_information_i18n.*')
-                ->first();
-        }
         // All linked donors (+ decrypted primary contact) for the multi-donor
         // "Related donors" table. Each becomes a pre-populated row + hidden
         // donors[] block the modal can edit.
@@ -494,13 +491,11 @@ class AccessionController extends Controller
         return view('ahg-accession-manage::edit', [
             'accession' => $accession,
             'accessionEvents' => $this->service->getAccessionEvents($accession->id),
-            'donor' => $donor,
-            'donorContact' => $donorContact,
             'donorRows' => $donorRows,
             'formChoices' => $formChoices,
             'defaultIdentifier' => null,
             'defaultPriorityTermId' => null,
-        ] + $this->caaisFormData($accession->id, $donorRows));
+        ] + $this->related->formData($accession->id) + $this->caaisFormData($accession->id, $donorRows));
     }
 
     public function store(Request $request)
@@ -521,7 +516,7 @@ class AccessionController extends Controller
             'physical_characteristics' => 'nullable|string',
             'appraisal' => 'nullable|string',
             'processing_notes' => 'nullable|string',
-        ] + $this->caais->rules() + $this->eventRules());
+        ] + $this->caais->rules() + $this->eventRules() + $this->related->rules());
 
         $data = $request->only([
             'identifier', 'title', 'date',
@@ -537,6 +532,8 @@ class AccessionController extends Controller
         \AhgCustomFields\Services\CustomFieldService::saveFromRequest((int) $id, $request, 'accession'); // heratio#1548
         $slug = $this->service->getSlug($id);
         $this->service->saveAccessionEvents($id, (array) $request->input('events', []));
+        $this->related->saveFromRequest($id, $request);
+        $this->related->linkAccrual($id, (string) $request->input('accession', ''));
 
         $this->caais->save($id, (array) $request->input('caais', []));
         $this->caais->recordRevision($id, 'created');
@@ -603,7 +600,7 @@ class AccessionController extends Controller
             'physical_characteristics' => 'nullable|string',
             'appraisal' => 'nullable|string',
             'processing_notes' => 'nullable|string',
-        ] + $this->caais->rules() + $this->eventRules());
+        ] + $this->caais->rules() + $this->eventRules() + $this->related->rules());
 
         $data = $request->only([
             'identifier', 'title', 'date',
@@ -618,6 +615,7 @@ class AccessionController extends Controller
         $this->service->update($accession->id, $data);
         \AhgCustomFields\Services\CustomFieldService::saveFromRequest((int) $accession->id, $request, 'accession'); // heratio#1548
         $this->service->saveAccessionEvents($accession->id, (array) $request->input('events', []));
+        $this->related->saveFromRequest($accession->id, $request);
 
         $this->caais->save($accession->id, (array) $request->input('caais', []));
         $this->caais->recordRevision($accession->id, 'revised');
@@ -745,6 +743,9 @@ class AccessionController extends Controller
                     ->value('id');
                 if ($existingContactId) {
                     $contact['id'] = (int) $existingContactId;
+                    // Every contact field cleared: DonorService skips an empty
+                    // contact, so remove it instead of keeping the old values.
+                    $contact['delete'] = array_filter($contact, fn ($v, $k) => $k !== 'primary_contact' && $k !== 'id' && trim((string) $v) !== '', ARRAY_FILTER_USE_BOTH) === [];
                 }
                 $data['contacts'] = [$contact];
                 $svc->update($id, $data);
@@ -773,11 +774,17 @@ class AccessionController extends Controller
      */
     private function syncAccessionDonor(Request $request, int $accessionId): void
     {
+        // A save that carries nothing about donors leaves them as they are.
+        if (! $request->hasAny(['donors', 'donors_present', 'donor_id', 'donor_slug', 'donor_name'])) {
+            return;
+        }
         $entries = $request->input('donors');
         $entries = is_array($entries) ? array_values($entries) : [];
 
         // Back-compat: the single-donor modal posts donor_* fields flat.
-        if (empty($entries)
+        // The form's own rows (donors_present) are the whole truth: the dialog's
+        // left-over fields must not bring back a donor whose row was deleted.
+        if (empty($entries) && ! $request->boolean('donors_present')
             && ($request->filled('donor_name') || $request->filled('donor_id') || $request->filled('donor_slug'))) {
             $entries = [[
                 'id'             => $request->input('donor_id'),
@@ -946,20 +953,16 @@ class AccessionController extends Controller
 
     // ── Appraisal & Valuation ──────────────────────────────────────
 
+    private function panelOr404(int $id): object
+    {
+        return $this->fetchAccessionForPanel($id) ?? abort(404);
+    }
+
     public function appraisal(int $id)
     {
-        $accession = DB::table('accession')
-            ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', app()->getLocale()))
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->select('accession.*', I18nFallback::col('accession_i18n', 'title', 'title'), 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
-        $currentAppraisal = null;
-
-        return view('ahg-accession-manage::appraisal', compact('accession', 'currentAppraisal') + [
+        return view('ahg-accession-manage::appraisal', [
+            'accession' => $this->panelOr404($id),
+            'currentAppraisal' => $this->intake->currentAppraisal($id),
             'appraisalTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_appraisal_type', []),
             'significanceOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_significance', []),
             'recommendationOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_appraisal_recommendation', []),
@@ -968,101 +971,73 @@ class AccessionController extends Controller
 
     public function appraisalStore(Request $request, int $id)
     {
+        $this->panelOr404($id);
+        $data = $request->validate([
+            'appraisal_type' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\AhgCore\Support\DropdownOptions::resolve('accession_appraisal_type', [])))],
+            'significance' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\AhgCore\Support\DropdownOptions::resolve('accession_significance', [])))],
+            'recommendation' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\AhgCore\Support\DropdownOptions::resolve('accession_appraisal_recommendation', [])))],
+            'notes' => 'nullable|string|max:65535',
+        ]);
+        $this->intake->saveAppraisal($id, $data + ['appraisal_type' => null, 'significance' => null, 'recommendation' => null, 'notes' => null], auth()->id());
+
         return redirect()->route('accession.appraisal', $id)->with('success', __('Appraisal saved.'));
     }
 
     public function appraisalTemplates()
     {
-        $templates = collect();
-
-        return view('ahg-accession-manage::appraisal-templates', compact('templates'));
+        return view('ahg-accession-manage::appraisal-templates', ['templates' => $this->intake->appraisalTemplates()]);
     }
 
     public function valuation(int $id)
     {
-        $accession = DB::table('accession')
-            ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', app()->getLocale()))
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->select('accession.*', I18nFallback::col('accession_i18n', 'title', 'title'), 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
-        $currentValuation = null;
-        $valuations = collect();
+        $valuations = $this->intake->valuations($id);
 
-        return view('ahg-accession-manage::valuation', compact('accession', 'currentValuation', 'valuations'));
+        return view('ahg-accession-manage::valuation', [
+            'accession' => $this->panelOr404($id),
+            'currentValuation' => $valuations->first(),
+            'valuations' => $valuations,
+        ]);
     }
 
     // ── Containers & Rights ────────────────────────────────────────
 
-    public function containers(int $id)
+    public function containers(Request $request, int $id)
     {
-        $accession = DB::table('accession')
-            ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', app()->getLocale()))
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->select('accession.*', I18nFallback::col('accession_i18n', 'title', 'title'), 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
-        $containers = collect();
+        $barcode = trim((string) $request->query('barcode', ''));
 
-        return view('ahg-accession-manage::containers', compact('accession', 'containers'));
+        return view('ahg-accession-manage::containers', [
+            'accession' => $this->panelOr404($id),
+            'barcode' => $barcode,
+            'containers' => $this->intake->containers($id)->when($barcode !== '', fn ($c) => $c->where('barcode', $barcode)->values()),
+        ]);
     }
 
     public function rights(int $id)
     {
-        $accession = DB::table('accession')
-            ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', app()->getLocale()))
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->select('accession.*', I18nFallback::col('accession_i18n', 'title', 'title'), 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
-        // Was hardcoded to an empty collection, so the page always claimed
-        // "No rights records" no matter what accession_rights held.
-        $rights = Schema::hasTable('accession_rights')
-            ? DB::table('accession_rights')->where('accession_id', $id)->orderByDesc('id')->get()
-            : collect();
-
         return view('ahg-accession-manage::rights', [
-            'accession' => $accession,
-            'rights' => $rights,
-            'bases' => self::RIGHTS_BASES,
-            'restrictions' => self::RIGHTS_RESTRICTIONS,
+            'accession' => $this->panelOr404($id),
+            'rights' => DB::table('accession_rights')->where('accession_id', $id)->orderByDesc('id')->get(),
+            'bases' => \AhgCore\Support\DropdownOptions::resolve('accession_rights_basis', self::RIGHTS_BASES),
+            'restrictions' => \AhgCore\Support\DropdownOptions::resolve('accession_rights_restriction', self::RIGHTS_RESTRICTIONS),
         ]);
     }
 
-    /** Vocabulary for the rights form. PREMIS rights bases. */
-    public const RIGHTS_BASES = ['copyright', 'licence', 'statute', 'policy', 'donor', 'other'];
+    /** Fallbacks only: the values come from the Dropdown Manager (accession_rights_basis). */
+    public const RIGHTS_BASES = ['copyright' => 'Copyright', 'licence' => 'Licence', 'statute' => 'Statute', 'policy' => 'Policy', 'donor' => 'Donor', 'other' => 'Other'];
 
-    /** What the rights record does to access. */
-    public const RIGHTS_RESTRICTIONS = ['open', 'conditional', 'restricted', 'closed'];
+    /** Fallbacks only: the values come from the Dropdown Manager (accession_rights_restriction). */
+    public const RIGHTS_RESTRICTIONS = ['open' => 'Open', 'conditional' => 'Conditional', 'restricted' => 'Restricted', 'closed' => 'Closed'];
 
     /**
-     * Persist a rights record against the accession.
-     *
-     * inherit_to_children feeds the existing accession_rights_inheritance_enabled
-     * behaviour that createInformationObject() already honours, so a right
-     * captured here can flow to descriptions made from this accession.
+     * Persist a rights record against the accession. inherit_to_children
+     * feeds accession_rights_inheritance_enabled, which createInformationObject() honours.
      */
     public function rightsStore(Request $request, int $id)
     {
-        if (! Schema::hasTable('accession_rights')) {
-            return back()->with('error', __('Accession rights are not installed.'));
-        }
-        if (! DB::table('accession')->where('id', $id)->exists()) {
-            abort(404);
-        }
-
+        $this->panelOr404($id);
         $data = $request->validate([
-            'rights_basis' => 'required|string|in:'.implode(',', self::RIGHTS_BASES),
-            'restriction_type' => 'required|string|in:'.implode(',', self::RIGHTS_RESTRICTIONS),
+            'rights_basis' => ['required', 'string', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('accession_rights_basis', array_keys(self::RIGHTS_BASES)))],
+            'restriction_type' => ['required', 'string', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('accession_rights_restriction', array_keys(self::RIGHTS_RESTRICTIONS)))],
             'rights_holder' => 'nullable|string|max:255',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
@@ -1138,7 +1113,7 @@ class AccessionController extends Controller
         $data = $request->validate([
             'identifier' => 'nullable|string|max:255',
             'date' => 'nullable|date',
-            'scope_id' => 'nullable|integer',
+            'scope_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('term', 'id')->where('taxonomy_id', self::TAXONOMY_DEACCESSION_SCOPE)],
             'description' => 'nullable|string',
             'extent' => 'nullable|string',
             'reason' => 'nullable|string',
@@ -1315,110 +1290,109 @@ class AccessionController extends Controller
 
     public function attachments(int $id)
     {
-        $accession = DB::table('accession')
-            ->join('accession_i18n', 'accession.id', '=', 'accession_i18n.id')
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->where('accession_i18n.culture', app()->getLocale())
-            ->select('accession.*', 'accession_i18n.title', 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
-        $attachments = collect();
-
-        return view('ahg-accession-manage::attachments', compact('accession', 'attachments') + [
+        return view('ahg-accession-manage::attachments', [
+            'accession' => $this->panelOr404($id),
+            'attachments' => $this->intake->attachments($id),
             'categoryOptions' => \AhgCore\Support\DropdownOptions::resolve('accession_attachment_category', []),
         ]);
     }
 
     public function attachmentsStore(Request $request, int $id)
     {
+        $this->panelOr404($id);
+        $data = $request->validate([
+            'file' => 'required|file|max:51200|mimes:pdf,jpg,jpeg,png,gif,tif,tiff,webp,doc,docx,odt,xls,xlsx,ods,csv,txt,rtf,eml,msg',
+            'category' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\AhgCore\Support\DropdownOptions::resolve('accession_attachment_category', ['general' => 'General'])))],
+            'description' => 'nullable|string|max:1000',
+        ]);
+        $this->intake->storeAttachment($id, $request->file('file'), $data['category'] ?? null, $data['description'] ?? null, auth()->id());
+
         return redirect()->route('accession.attachments', $id)->with('success', __('Attachment uploaded.'));
+    }
+
+    public function attachmentDownload(int $id, int $attachmentId)
+    {
+        $file = $this->intake->attachmentPath($id, $attachmentId) ?? abort(404);
+
+        return response()->download($file['path'], $file['name'], ['Content-Type' => $file['mime']]);
     }
 
     public function checklist(int $id)
     {
-        $accession = DB::table('accession')
-            ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', app()->getLocale()))
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->select('accession.*', I18nFallback::col('accession_i18n', 'title', 'title'), 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
-        $checklistItems = collect();
-
-        return view('ahg-accession-manage::checklist', compact('accession', 'checklistItems'));
+        return view('ahg-accession-manage::checklist', [
+            'accession' => $this->panelOr404($id),
+            'checklistItems' => $this->intake->checklist($id),
+        ]);
     }
 
     public function checklistStore(Request $request, int $id)
     {
+        $this->panelOr404($id);
+        $request->validate(['items' => 'nullable|array', 'items.*' => ['string', 'regex:/^t?\d+$/']]);
+        $this->intake->saveChecklist($id, (array) $request->input('items', []), auth()->id());
+
         return redirect()->route('accession.checklist', $id)->with('success', __('Checklist saved.'));
     }
 
     public function intakeConfig()
     {
-        $config = (object) ['default_status_id' => null, 'default_priority_id' => null, 'prefix' => '', 'next_number' => 1];
-        $statuses = collect();
-        $priorities = collect();
+        $choices = $this->service->getFormChoices();
 
-        return view('ahg-accession-manage::intake-config', compact('config', 'statuses', 'priorities'));
+        return view('ahg-accession-manage::intake-config', [
+            'config' => (object) ['default_status_id' => $this->intake->config('default_status_id'), 'default_priority_id' => $this->intake->config('default_priority_id')],
+            'statuses' => $choices['processingStatuses'],
+            'priorities' => $choices['processingPriorities'],
+        ]);
     }
 
     public function intakeConfigStore(Request $request)
     {
+        $data = $request->validate([
+            'default_status_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('term', 'id')->where('taxonomy_id', 65)],
+            'default_priority_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('term', 'id')->where('taxonomy_id', 64)],
+        ]);
+        $this->intake->setConfig('default_status_id', isset($data['default_status_id']) ? (string) $data['default_status_id'] : null);
+        $this->intake->setConfig('default_priority_id', isset($data['default_priority_id']) ? (string) $data['default_priority_id'] : null);
+
         return redirect()->route('accession.intake-config')->with('success', __('Configuration saved.'));
     }
 
     public function numbering()
     {
-        $numbering = (object) ['format' => 'yyyy-nnn', 'prefix' => '', 'next_number' => 1];
-
-        return view('ahg-accession-manage::numbering', compact('numbering'));
+        return view('ahg-accession-manage::numbering', [
+            'mask' => $this->intake->numberingMask(),
+            'nextNumber' => $this->service->nextAccessionNumber(),
+        ]);
     }
 
     public function numberingStore(Request $request)
     {
+        $data = $request->validate(['mask' => ['required', 'string', 'max:255', 'regex:/\{#+\}/']]);
+        $this->intake->saveNumberingMask($data['mask'], auth()->id());
+
         return redirect()->route('accession.numbering')->with('success', __('Numbering scheme saved.'));
     }
 
     public function queue(Request $request)
     {
-        $rows = collect();
-
-        return view('ahg-accession-manage::queue', compact('rows'));
+        return view('ahg-accession-manage::queue', ['rows' => $this->intake->queueRows()]);
     }
 
     public function queueDetail(int $id)
     {
-        $accession = DB::table('accession')
-            ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', app()->getLocale()))
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->select('accession.*', I18nFallback::col('accession_i18n', 'title', 'title'), 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
+        $accession = $this->panelOr404($id);
+        $names = $this->service->getTermNames(array_filter([$accession->processing_status_id, $accession->processing_priority_id]));
+        $accession->status_name = $names[$accession->processing_status_id] ?? null;
+        $accession->priority_name = $names[$accession->processing_priority_id] ?? null;
 
         return view('ahg-accession-manage::queue-detail', compact('accession'));
     }
 
     public function timeline(int $id)
     {
-        $accession = DB::table('accession')
-            ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', app()->getLocale()))
-            ->leftJoin('slug', 'accession.id', '=', 'slug.object_id')
-            ->where('accession.id', $id)
-            ->select('accession.*', I18nFallback::col('accession_i18n', 'title', 'title'), 'slug.slug')
-            ->first();
-        if (! $accession) {
-            abort(404);
-        }
-        $events = collect();
-
-        return view('ahg-accession-manage::timeline', compact('accession', 'events'));
+        return view('ahg-accession-manage::timeline', [
+            'accession' => $this->panelOr404($id),
+            'events' => $this->intake->timeline($id),
+        ]);
     }
 }

@@ -20,10 +20,10 @@
         <div class="card h-100">
           <div class="card-body">
             <h5 class="card-title">
-              <a href="{{ route('research.viewCollection', $collection->id) }}">{{ e($collection->name) }}</a>
+              <a href="{{ route('research.viewCollection', $collection->id) }}">{{ $collection->name }}</a>
             </h5>
             @if($collection->description ?? false)
-              <p class="card-text small text-muted">{{ e(\Illuminate\Support\Str::limit($collection->description, 100)) }}</p>
+              <p class="card-text small text-muted">{{ \Illuminate\Support\Str::limit($collection->description, 100) }}</p>
             @endif
             <div class="d-flex justify-content-between align-items-center mt-2">
               <span class="badge bg-primary rounded-pill">{{ __(':count items', ['count' => $collection->items_count ?? 0]) }}</span>

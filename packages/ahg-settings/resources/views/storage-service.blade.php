@@ -50,13 +50,13 @@
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Storage service URL') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="url" name="settings[storage_service_url]" class="form-control" value="{{ e($settings['storage_service_url']) }}" placeholder="{{ __('https://storage.example.com') }}">
+                <input type="url" name="settings[storage_service_url]" class="form-control" value="{{ $settings['storage_service_url'] }}" placeholder="{{ __('https://storage.example.com') }}">
                 <small class="text-muted">{{ __('Full URL of the storage service API endpoint') }}</small>
               </div>
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Storage service username') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[storage_service_username]" class="form-control" value="{{ e($settings['storage_service_username']) }}">
+                <input type="text" name="settings[storage_service_username]" class="form-control" value="{{ $settings['storage_service_username'] }}">
               </div>
 
               <div class="mb-3">

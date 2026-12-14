@@ -37,8 +37,8 @@ class ReportService
     public function getReportStats(): array
     {
         $stats = [];
-        $stats['descriptions'] = DB::table('information_object')->tap(fn ($q) => \AhgCore\Support\TenantScope::apply($q, 'information_object.repository_id'))->count();
-        $stats['authorities'] = DB::table('actor')->count();
+        $stats['descriptions'] = DB::table('information_object')->where('id', '!=', 1)->tap(fn ($q) => \AhgCore\Support\TenantScope::apply($q, 'information_object.repository_id'))->count();
+        $stats['authorities'] = DB::table('actor')->join('object', 'object.id', '=', 'actor.id')->where('object.class_name', 'QubitActor')->count();
         $stats['repositories'] = DB::table('repository')->count();
         $stats['accessions'] = DB::table('accession')->count();
         $stats['digital_objects'] = DB::table('digital_object')->count();
@@ -170,13 +170,13 @@ class ReportService
     /** One page of a report query, in the shape the report pages expect. */
     private function paged(\Illuminate\Database\Query\Builder $query, array $params): array
     {
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
-        $total = $query->count();
-        $results = $query->orderByDesc($this->dateCol($params))->orderByDesc('object.id')
-            ->offset(($page - 1) * $limit)->limit($limit)->get();
+        return $this->slice($query->orderByDesc($this->dateCol($params))->orderByDesc('object.id'), $params);
+    }
 
-        return ['results' => $results, 'total' => $total, 'page' => $page, 'lastPage' => max(1, (int) ceil($total / $limit)), 'limit' => $limit];
+    /** The record's address name; its page is found by this, not by number. */
+    private function slugOf(string $id): \Illuminate\Contracts\Database\Query\Expression
+    {
+        return DB::raw("(SELECT s.slug FROM slug s WHERE s.object_id = {$id} LIMIT 1) as slug");
     }
 
     private function dateCol(array $params): string
@@ -184,18 +184,38 @@ class ReportService
         return ($params['dateOf'] ?? 'created_at') === 'updated_at' ? 'object.updated_at' : 'object.created_at';
     }
 
-    /** The report's date window; $since is the default start ("-1 year", "-1 month"). */
-    private function dateWindow(\Illuminate\Database\Query\Builder $query, array $params, string $since): void
+    /** How far back each report looks when no dates are asked for. */
+    private const DEFAULT_SINCE = [
+        'accessions' => '-1 year', 'authorities' => '-1 year', 'donors' => '-1 year', 'storage' => '-1 year',
+        'descriptions' => '-1 month', 'repositories' => '-1 month', 'activity' => '-1 month', 'recent' => '-1 month',
+    ];
+
+    /** The dates a report opens with, so that the page can show them in its date fields. */
+    public function defaultWindow(string $report): array
     {
-        $col = $this->dateCol($params);
-        $start = $params['dateStart'] ?? now()->modify($since)->format('Y-m-d');
-        $end = $params['dateEnd'] ?? now()->format('Y-m-d');
-        if ($start) {
-            $query->where($col, '>=', $start.' 00:00:00');
+        return ['dateStart' => now()->modify(self::DEFAULT_SINCE[$report])->format('Y-m-d'), 'dateEnd' => now()->format('Y-m-d')];
+    }
+
+    /** Limit a query to the report's dates; a date left empty is no limit. */
+    private function dateWindow(\Illuminate\Database\Query\Builder $query, array $params, string $col): void
+    {
+        if (! empty($params['dateStart'])) {
+            $query->where($col, '>=', $params['dateStart'].' 00:00:00');
         }
-        if ($end) {
-            $query->where($col, '<=', $end.' 23:59:59');
+        if (! empty($params['dateEnd'])) {
+            $query->where($col, '<=', $params['dateEnd'].' 23:59:59');
         }
+    }
+
+    /** One slice of a query: rows per page between 1 and 100, page within the result. */
+    private function slice(\Illuminate\Database\Query\Builder $query, array $params): array
+    {
+        $limit = min(max(1, (int) ($params['limit'] ?? 20) ?: 20), 100);
+        $total = $query->count();
+        $lastPage = max(1, (int) ceil($total / $limit));
+        $page = min(max((int) ($params['page'] ?? 1), 1), $lastPage);
+
+        return ['results' => $query->offset(($page - 1) * $limit)->limit($limit)->get(), 'total' => $total, 'page' => $page, 'lastPage' => $lastPage, 'limit' => $limit];
     }
 
     public function reportAccessions(array $params): array
@@ -205,7 +225,7 @@ class ReportService
 
     public function accessionsQuery(array $params): \Illuminate\Database\Query\Builder
     {
-        $culture = $params['culture'] ?? 'en';
+        $culture = $params['culture'] ?? app()->getLocale();
         $query = DB::table('accession')
             ->join('object', 'accession.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'accession_i18n', 'accession.id', $culture))
@@ -213,7 +233,7 @@ class ReportService
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as res_term', 'accession.resource_type_id', $culture))
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as proc_term', 'accession.processing_status_id', $culture))
             ->select(
-                'accession.id', 'accession.identifier', 'accession.date as accession_date',
+                'accession.id', 'accession.identifier', 'accession.date as accession_date', $this->slugOf('accession.id'),
                 I18nFallback::col('acq_term', 'name', 'acquisition_type'),
                 I18nFallback::col('res_term', 'name', 'resource_type'),
                 I18nFallback::col('proc_term', 'name', 'processing_status'),
@@ -221,7 +241,7 @@ class ReportService
                 DB::raw('COALESCE(accession_i18n.culture, accession_i18n_fb.culture) as culture'),
                 'object.created_at', 'object.updated_at'
             );
-        $this->dateWindow($query, $params, '-1 year');
+        $this->dateWindow($query, $params, $this->dateCol($params));
 
         return $query;
     }
@@ -233,7 +253,7 @@ class ReportService
 
     public function descriptionsQuery(array $params): \Illuminate\Database\Query\Builder
     {
-        $culture = $params['culture'] ?? 'en';
+        $culture = $params['culture'] ?? app()->getLocale();
         $query = DB::table('information_object as io')->tap(fn ($q) => \AhgCore\Support\TenantScope::apply($q, 'io.repository_id'))
             ->join('object', 'io.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as io_i18n', 'io.id', $culture))
@@ -245,7 +265,7 @@ class ReportService
             ->where('io.id', '!=', 1)
             ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as repo_actor_i18n', 'io.repository_id', $culture))
             ->select(array_merge(
-                ['io.id', 'io.identifier', 'io.level_of_description_id'],
+                ['io.id', 'io.identifier', 'io.level_of_description_id', $this->slugOf('io.id')],
                 array_map(fn ($c) => I18nFallback::col('io_i18n', $c, $c), [
                     'title', 'alternate_title', 'extent_and_medium', 'archival_history', 'acquisition', 'scope_and_content',
                     'appraisal', 'accruals', 'arrangement', 'access_conditions', 'reproduction_conditions',
@@ -260,7 +280,7 @@ class ReportService
                     'object.created_at', 'object.updated_at',
                 ]
             ));
-        $this->dateWindow($query, $params, '-1 month');
+        $this->dateWindow($query, $params, $this->dateCol($params));
         if (! empty($params['level'])) {
             $query->where('io.level_of_description_id', $params['level']);
         }
@@ -278,7 +298,7 @@ class ReportService
 
     public function authoritiesQuery(array $params): \Illuminate\Database\Query\Builder
     {
-        $culture = $params['culture'] ?? 'en';
+        $culture = $params['culture'] ?? app()->getLocale();
         $query = DB::table('actor')
             ->join('object', 'actor.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'actor.id', $culture))
@@ -293,7 +313,7 @@ class ReportService
                 'slug.slug',
                 'object.created_at', 'object.updated_at'
             );
-        $this->dateWindow($query, $params, '-1 year');
+        $this->dateWindow($query, $params, $this->dateCol($params));
         if (! empty($params['entityType'])) {
             $query->where('actor.entity_type_id', $params['entityType']);
         }
@@ -308,7 +328,7 @@ class ReportService
 
     public function donorsQuery(array $params): \Illuminate\Database\Query\Builder
     {
-        $culture = $params['culture'] ?? 'en';
+        $culture = $params['culture'] ?? app()->getLocale();
         // One row per donor: its first contact record only.
         $query = DB::table('donor')
             ->join('object', 'donor.id', '=', 'object.id')
@@ -319,13 +339,13 @@ class ReportService
             })
             ->tap(fn ($q) => I18nFallback::join($q, 'contact_information_i18n', 'contact_information.id', $culture))
             ->select(
-                'donor.id',
+                'donor.id', $this->slugOf('donor.id'),
                 I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'authorized_form_of_name'),
                 'contact_information.email', 'contact_information.telephone',
                 I18nFallback::col('contact_information_i18n', 'city', 'city'), I18nFallback::col('contact_information_i18n', 'region', 'region'),
                 'object.created_at', 'object.updated_at'
             );
-        $this->dateWindow($query, $params, '-1 year');
+        $this->dateWindow($query, $params, $this->dateCol($params));
 
         return $query;
     }
@@ -337,7 +357,7 @@ class ReportService
 
     public function repositoriesQuery(array $params): \Illuminate\Database\Query\Builder
     {
-        $culture = $params['culture'] ?? 'en';
+        $culture = $params['culture'] ?? app()->getLocale();
         $query = DB::table('repository')
             ->join('object', 'repository.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'repository.id', $culture))
@@ -345,7 +365,7 @@ class ReportService
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as status_term', 'repository.desc_status_id', $culture))
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as detail_term', 'repository.desc_detail_id', $culture))
             ->select(array_merge(
-                ['repository.id', 'repository.identifier', 'repository.desc_identifier',
+                ['repository.id', 'repository.identifier', 'repository.desc_identifier', $this->slugOf('repository.id'),
                     I18nFallback::col('status_term', 'name', 'desc_status'), I18nFallback::col('detail_term', 'name', 'desc_detail'),
                     I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'authorized_form_of_name')],
                 array_map(fn ($c) => I18nFallback::col('repository_i18n', $c, $c), [
@@ -355,7 +375,7 @@ class ReportService
                 ]),
                 ['object.created_at', 'object.updated_at']
             ));
-        $this->dateWindow($query, $params, '-1 month');
+        $this->dateWindow($query, $params, $this->dateCol($params));
 
         return $query;
     }
@@ -367,111 +387,66 @@ class ReportService
 
     public function storageQuery(array $params): \Illuminate\Database\Query\Builder
     {
-        $culture = $params['culture'] ?? 'en';
+        $culture = $params['culture'] ?? app()->getLocale();
         $query = DB::table('physical_object')
             ->join('object', 'physical_object.id', '=', 'object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'physical_object_i18n', 'physical_object.id', $culture))
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as type_term', 'physical_object.type_id', $culture))
             ->select(
-                'physical_object.id', 'physical_object.type_id',
+                'physical_object.id', 'physical_object.type_id', $this->slugOf('physical_object.id'),
                 I18nFallback::col('physical_object_i18n', 'name', 'name'), I18nFallback::col('physical_object_i18n', 'location', 'location'),
                 I18nFallback::col('physical_object_i18n', 'description', 'description'),
                 DB::raw('COALESCE(physical_object_i18n.culture, physical_object_i18n_fb.culture) as culture'),
                 I18nFallback::col('type_term', 'name', 'type_name'),
                 'object.created_at', 'object.updated_at'
             );
-        $this->dateWindow($query, $params, '-1 year');
+        $this->dateWindow($query, $params, $this->dateCol($params));
 
         return $query;
     }
 
     public function reportUserActivity(array $params): array
     {
-        $dateStart = $params['dateStart'] ?? now()->subMonth()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $actionUser = $params['actionUser'] ?? null;
-        $userAction = $params['userAction'] ?? null;
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
-
         $auditTable = Schema::hasTable('ahg_audit_log') ? 'ahg_audit_log' : (Schema::hasTable('audit_log') ? 'audit_log' : null);
-        if (!$auditTable) {
-            return ['results' => collect(), 'total' => 0, 'page' => 1, 'lastPage' => 1, 'limit' => $limit, 'auditTable' => null];
+        if (! $auditTable) {
+            return ['results' => collect(), 'total' => 0, 'page' => 1, 'lastPage' => 1, 'limit' => 20, 'auditTable' => null];
         }
 
-        $query = DB::table($auditTable);
+        $query = DB::table($auditTable)
+            ->when($params['actionUser'] ?? null, fn ($q, $u) => $q->where('username', $u))
+            ->when($params['userAction'] ?? null, fn ($q, $a) => $q->where('action', $a));
+        $this->dateWindow($query, $params, 'created_at');
 
-        if ($dateStart) $query->where('created_at', '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where('created_at', '<=', $dateEnd . ' 23:59:59');
-        if ($actionUser) $query->where('username', $actionUser);
-        if ($userAction) $query->where('action', $userAction);
-
-        $total = $query->count();
-        $results = $query->orderByDesc('created_at')
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return [
-            'results' => $results,
-            'total' => $total,
-            'page' => $page,
-            'lastPage' => max(1, (int) ceil($total / $limit)),
-            'limit' => $limit,
-            'auditTable' => $auditTable,
-        ];
+        return $this->slice($query->orderByDesc('created_at')->orderByDesc('id'), $params) + ['auditTable' => $auditTable];
     }
 
     public function reportUpdates(array $params): array
     {
-        $dateStart = $params['dateStart'] ?? now()->subMonth()->format('Y-m-d');
-        $dateEnd = $params['dateEnd'] ?? now()->format('Y-m-d');
-        $className = $params['className'] ?? null;
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
+        // "Date of" picks the column the window and the order use (it was
+        // sent but ignored: the report always used updated_at).
+        $col = ($params['dateOf'] ?? 'updated_at') === 'created_at' ? 'created_at' : 'updated_at';
+        $classes = ['QubitInformationObject', 'QubitActor', 'QubitRepository', 'QubitAccession', 'QubitPhysicalObject', 'QubitDonor'];
+        $class = $params['className'] ?? null;
+        $query = DB::table('object')->whereIn('class_name', in_array($class, $classes, true) ? [$class] : $classes)
+            ->select('id', 'class_name', 'created_at', 'updated_at');
+        $this->dateWindow($query, $params, $col);
+        $data = $this->slice($query->orderByDesc($col)->orderByDesc('id'), $params);
 
-        $query = DB::table('object')
-            ->where('updated_at', '>=', $dateStart . ' 00:00:00')
-            ->where('updated_at', '<=', $dateEnd . ' 23:59:59');
-
-        $classMap = [
-            'QubitInformationObject' => 'QubitInformationObject',
-            'QubitActor' => 'QubitActor',
-            'QubitRepository' => 'QubitRepository',
-            'QubitAccession' => 'QubitAccession',
-            'QubitPhysicalObject' => 'QubitPhysicalObject',
-            'QubitDonor' => 'QubitDonor',
-        ];
-
-        if ($className && isset($classMap[$className])) {
-            $query->where('class_name', $classMap[$className]);
-        } elseif (!$className) {
-            $query->whereIn('class_name', array_values($classMap));
+        // What was changed: name, identifier and a link, not only its number.
+        $names = RecordNames::for($data['results']->pluck('id'));
+        foreach ($data['results'] as $row) {
+            $n = $names[(int) $row->id] ?? null;
+            $row->name = $n->name ?? null;
+            $row->identifier = $n->identifier ?? null;
+            $row->url = $n->url ?? null;
         }
 
-        $total = $query->count();
-        $results = $query->select('id', 'class_name', 'created_at', 'updated_at')
-            ->orderByDesc('updated_at')
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return [
-            'results' => $results,
-            'total' => $total,
-            'page' => $page,
-            'lastPage' => max(1, (int) ceil($total / $limit)),
-            'limit' => $limit,
-        ];
+        return $data;
     }
 
     public function reportTaxonomies(array $params): array
     {
-        $culture = $params['culture'] ?? 'en';
-        $dateStart = $params['dateStart'] ?? null;
-        $dateEnd = $params['dateEnd'] ?? null;
-        $limit = min((int) ($params['limit'] ?? 20), 100);
-        $page = max((int) ($params['page'] ?? 1), 1);
+        $culture = $params['culture'] ?? app()->getLocale();
         $sort = $params['sort'] ?? 'nameUp';
 
         $query = DB::table('taxonomy')
@@ -486,24 +461,20 @@ class ReportService
                 DB::raw('(SELECT COUNT(*) FROM term WHERE term.taxonomy_id = taxonomy.id) as term_count')
             );
 
-        if ($dateStart) $query->where('object.created_at', '>=', $dateStart . ' 00:00:00');
-        if ($dateEnd) $query->where('object.updated_at', '<=', $dateEnd . ' 23:59:59');
+        // Both ends of the window on the "Date of" column (the start was on
+        // created_at and the end on updated_at whatever was chosen).
+        $col = $this->dateCol($params);
+        $this->dateWindow($query, $params, $col);
 
         $orderMap = [
-            'nameUp' => ['taxonomy_i18n.name', 'asc'],
-            'nameDown' => ['taxonomy_i18n.name', 'desc'],
+            'nameUp' => ['name', 'asc'],
+            'nameDown' => ['name', 'desc'],
             'updatedUp' => ['object.updated_at', 'asc'],
             'updatedDown' => ['object.updated_at', 'desc'],
         ];
-        $order = $orderMap[$sort] ?? ['taxonomy_i18n.name', 'asc'];
+        $order = $orderMap[$sort] ?? ['name', 'asc'];
 
-        $total = $query->count();
-        $results = $query->orderBy($order[0], $order[1])
-            ->offset(($page - 1) * $limit)
-            ->limit($limit)
-            ->get();
-
-        return ['results' => $results, 'total' => $total, 'page' => $page, 'lastPage' => max(1, (int) ceil($total / $limit)), 'limit' => $limit];
+        return $this->slice($query->orderBy($order[0], $order[1])->orderBy('taxonomy.id'), $params);
     }
 
     public function getLevelsOfDescription(string $culture = 'en'): \Illuminate\Support\Collection
@@ -533,6 +504,62 @@ class ReportService
             ->distinct()
             ->pluck('culture')
             ->toArray();
+    }
+
+    /** Report types on the Select Report Type page: code => route the code opens. */
+    public const SELECT_ROUTES = [
+        'accession' => 'reports.report-accession',
+        'informationObject' => 'reports.report-information-object',
+        'authorityRecord' => 'reports.report-authority-record',
+        'donor' => 'reports.report-donor',
+        'physical_storage' => 'reports.report-physical-storage',
+        'repository' => 'reports.report-repository',
+    ];
+
+    /** Labels and order from the Dropdown Manager; only codes the code acts on are offered. */
+    private function managed(string $taxonomy, array $known): array
+    {
+        $rows = \AhgCore\Support\DropdownOptions::resolve($taxonomy, []);
+
+        return array_intersect_key($rows, $known) ?: $known;
+    }
+
+    public function selectTypeOptions(): array
+    {
+        return $this->managed('report_object_type', [
+            'accession' => __('Accession'), 'informationObject' => __('Archival Description'), 'authorityRecord' => __('Authority Record / Actor'),
+            'donor' => __('Donor'), 'physical_storage' => __('Physical Storage'), 'repository' => __('Repository / Archival Institution'),
+        ]);
+    }
+
+    /** Record types the Recent Updates report covers (object.class_name codes). */
+    public function recentClassOptions(): array
+    {
+        return $this->managed('report_record_class', [
+            'QubitInformationObject' => __('Descriptions'), 'QubitActor' => __('Authority records'), 'QubitRepository' => __('Repositories'),
+            'QubitAccession' => __('Accessions'), 'QubitPhysicalObject' => __('Physical storage'), 'QubitDonor' => __('Donors'),
+        ]);
+    }
+
+    /** Publication statuses: the terms of the publication-status taxonomy (60), id => name. */
+    public function getPublicationStatuses(string $culture = 'en'): array
+    {
+        return DB::table('term')
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $culture, required: true))
+            ->where('term.taxonomy_id', self::TAXONOMY_PUBLICATION_STATUS)
+            ->orderBy('term.id')
+            ->get(['term.id', I18nFallback::col('term_i18n', 'name', 'name')])->pluck('name', 'id')->all();
+    }
+
+    private const TAXONOMY_PUBLICATION_STATUS = 60;
+
+    /** The actions recorded in the audit log, for the activity report's Action filter. */
+    public function getAuditActions(): array
+    {
+        $auditTable = Schema::hasTable('ahg_audit_log') ? 'ahg_audit_log' : 'audit_log';
+
+        return DB::table($auditTable)->whereNotNull('action')->where('action', '!=', '')
+            ->distinct()->orderBy('action')->pluck('action')->all();
     }
 
     public function getAuditUsers(): array

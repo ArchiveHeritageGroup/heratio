@@ -32,6 +32,8 @@ use Illuminate\Support\Facades\Schema;
  */
 class ChunkedUploadController extends Controller
 {
+    use \AhgIngest\Concerns\OpensIngestSession;
+
     protected IngestService $service;
 
     public function __construct()
@@ -42,7 +44,7 @@ class ChunkedUploadController extends Controller
     /** Receive one chunk. */
     public function chunk(Request $request, int $id)
     {
-        abort_unless($this->service->getSession($id), 404);
+        $this->openSession($id);
 
         $request->validate([
             'upload_id'    => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
@@ -74,7 +76,7 @@ class ChunkedUploadController extends Controller
     /** Which chunk indices are already on the server (for resume). */
     public function status(Request $request, int $id)
     {
-        abort_unless($this->service->getSession($id), 404);
+        $this->openSession($id);
         $uploadId = (string) $request->query('upload_id', '');
         $dir = $this->chunkDir($id, $uploadId);
         $received = [];
@@ -89,8 +91,7 @@ class ChunkedUploadController extends Controller
     /** Reassemble, checksum-verify, and ingest. */
     public function complete(Request $request, int $id)
     {
-        $session = $this->service->getSession($id);
-        abort_unless($session, 404);
+        $session = $this->openSession($id);
 
         $request->validate([
             'upload_id'    => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
@@ -141,29 +142,35 @@ class ChunkedUploadController extends Controller
             return response()->json(['ok' => false, 'error' => 'Checksum mismatch; the upload was corrupted. Please retry.'], 422);
         }
 
+        // Storing the file moves it, so its checksum is taken first.
+        $sha256 = (string) @hash_file('sha256', $assembled);
         try {
-            $result = $this->service->ingestFile($id, $assembled, [], $safeName);
+            $result = $this->service->ingestFile($id, $assembled, ['title' => pathinfo($safeName, PATHINFO_FILENAME)], $safeName);
+            $this->service->makeDerivatives($session, (int) ($result['do_id'] ?? 0));
         } catch (\Throwable $e) {
             $this->cleanup($dir);
             Log::warning('Chunked ingest failed', ['session' => $id, 'error' => $e->getMessage()]);
-            return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+            $said = $e instanceof \RuntimeException && ! $e instanceof \PDOException;
+
+            return response()->json(['ok' => false, 'error' => $said ? $e->getMessage() : __('The file could not be stored. The server log has the details.')], 422);
         }
 
         $ioId = (int) ($result['io_id'] ?? 0);
-        $this->emitPremisReceipt($ioId, $safeName, (string) @hash_file('sha256', $assembled), $total);
+        $this->emitPremisReceipt($ioId, $safeName, $sha256, $total);
         $this->cleanup($dir);
 
         return response()->json([
             'ok'    => true,
             'io_id' => $ioId,
             'do_id' => (int) ($result['do_id'] ?? 0),
+            'url'   => ($slug = DB::table('slug')->where('object_id', $ioId)->value('slug')) ? url('/'.$slug) : null,
         ]);
     }
 
     /** Discard a partial upload. */
     public function abort(Request $request, int $id)
     {
-        abort_unless($this->service->getSession($id), 404);
+        $this->openSession($id);
         $request->validate(['upload_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/']]);
         $this->cleanup($this->chunkDir($id, $request->input('upload_id')));
 

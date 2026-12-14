@@ -54,10 +54,10 @@
     <div class="row align-items-center">
       <div class="col-md-6">
         <h5 class="mb-1">
-          <i class="fas fa-user-graduate me-2 text-primary"></i>{{ e(($researcher->title ? $researcher->title . ' ' : '') . ($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '')) }}
+          <i class="fas fa-user-graduate me-2 text-primary"></i>{{ ($researcher->title ? $researcher->title . ' ' : '') . ($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '') }}
         </h5>
         <small class="text-muted">
-          {{ e($researcher->institution ?: 'Independent Researcher') }}
+          {{ $researcher->institution ?: 'Independent Researcher' }}
           @if($researcher->affiliation_type ?? false)
             <span class="badge bg-secondary ms-2">{{ ucfirst($researcher->affiliation_type) }}</span>
           @endif
@@ -142,7 +142,7 @@
                 <div>
                   <strong>{{ date('D, M j', strtotime($booking->booking_date)) }}</strong><br>
                   <small class="text-muted">{{ substr($booking->start_time, 0, 5) }} - {{ substr($booking->end_time, 0, 5) }}</small><br>
-                  <small>{{ e($booking->room_name) }}</small>
+                  <small>{{ $booking->room_name }}</small>
                 </div>
                 <span class="badge bg-{{ $booking->status === 'confirmed' ? 'success' : 'warning' }}">{{ __(ucfirst(str_replace('_', ' ', $booking->status ?? ''))) }}</span>
               </div>
@@ -169,7 +169,7 @@
           @foreach(array_slice($pastBookings, 0, 3) as $booking)
             <li class="list-group-item py-2">
               <small>
-                <strong>{{ date('M j, Y', strtotime($booking->booking_date)) }}</strong> - {{ e($booking->room_name) }}
+                <strong>{{ date('M j, Y', strtotime($booking->booking_date)) }}</strong> - {{ $booking->room_name }}
                 <span class="badge bg-{{ $booking->status === 'completed' ? 'success' : 'secondary' }} float-end">{{ __(ucfirst(str_replace('_', ' ', $booking->status ?? ''))) }}</span>
               </small>
             </li>
@@ -195,7 +195,7 @@
           @foreach($collections as $collection)
             <li class="list-group-item d-flex justify-content-between align-items-center py-2">
               <a href="{{ route('research.viewCollection') }}?id={{ $collection->id }}">
-                <i class="fas fa-folder-open me-2 text-muted"></i>{{ e($collection->name) }}
+                <i class="fas fa-folder-open me-2 text-muted"></i>{{ $collection->name }}
               </a>
               <div>
                 <span class="badge bg-secondary me-1">{{ $collection->item_count ?? $collection->items_count ?? 0 }}</span>
@@ -232,9 +232,9 @@
           @foreach(array_slice(is_array($savedSearches) ? $savedSearches : $savedSearches->toArray(), 0, 5) as $search)
             <li class="list-group-item py-2">
               <a href="{{ url('/informationobject/browse') }}?{{ $search->search_query ?? '' }}" class="text-decoration-none">
-                <i class="fas fa-redo me-2 text-info"></i><strong>{{ e($search->name ?? 'Unnamed Search') }}</strong>
+                <i class="fas fa-redo me-2 text-info"></i><strong>{{ $search->name ?? 'Unnamed Search' }}</strong>
               </a>
-              <br><small class="text-muted">{{ e(\Illuminate\Support\Str::limit($search->search_query ?? '', 40)) }}</small>
+              <br><small class="text-muted">{{ \Illuminate\Support\Str::limit($search->search_query ?? '', 40) }}</small>
             </li>
           @endforeach
         </ul>
@@ -256,8 +256,8 @@
           @foreach(array_slice(is_array($annotations) ? $annotations : $annotations->toArray(), 0, 4) as $annotation)
             <li class="list-group-item py-2">
               <small>
-                <strong>{{ e($annotation->title ?: \Illuminate\Support\Str::limit($annotation->content ?? '', 30) . '...') }}</strong>
-                <br><span class="text-muted">on: {{ e($annotation->object_title ?? __('Unknown item')) }}</span>
+                <strong>{{ $annotation->title ?: \Illuminate\Support\Str::limit($annotation->content ?? '', 30) . '...' }}</strong>
+                <br><span class="text-muted">on: {{ $annotation->object_title ?? __('Unknown item') }}</span>
               </small>
             </li>
           @endforeach

@@ -254,8 +254,8 @@
 
         <div class="row g-2 align-items-end mb-3">
           <div class="col-md-4">
-            <label class="form-label small mb-0 fw-semibold">{{ __('Source language') }}</label>
-            <select class="form-select form-select-sm sbs-source" data-object-id="{{ $objectId }}">
+            <label class="form-label small mb-0 fw-semibold" for="sbs-source-{{ $objectId }}">{{ __('Source language') }}</label>
+            <select class="form-select form-select-sm sbs-source" id="sbs-source-{{ $objectId }}" data-object-id="{{ $objectId }}">
               @foreach($availableCultures as $c)
                 <option value="{{ $c }}" {{ $c === $defaultSource ? 'selected' : '' }}>{{ ($cultureLabels[$c] ?? strtoupper($c)) . ' (' . $c . ')' }}</option>
               @endforeach
@@ -263,8 +263,8 @@
             <small class="text-muted">{{ __('Read-only. The text already on file in this culture.') }}</small>
           </div>
           <div class="col-md-4">
-            <label class="form-label small mb-0 fw-semibold">{{ __('Target language') }}</label>
-            <select class="form-select form-select-sm sbs-target" data-object-id="{{ $objectId }}">
+            <label class="form-label small mb-0 fw-semibold" for="sbs-target-{{ $objectId }}">{{ __('Target language') }}</label>
+            <select class="form-select form-select-sm sbs-target" id="sbs-target-{{ $objectId }}" data-object-id="{{ $objectId }}">
               @foreach($enabledLocales as $c)
                 @if($c === 'en') @continue @endif
                 <option value="{{ $c }}" {{ $c === $defaultTarget ? 'selected' : '' }}>{{ ($cultureLabels[$c] ?? strtoupper($c)) . ' (' . $c . ')' }}</option>
@@ -308,12 +308,12 @@
                   <td><code class="small">{{ $fieldKey }}</code></td>
                   <td><div class="small">{{ $fieldLabel }}</div></td>
                   <td>
-                    <input type="text" class="form-control form-control-sm sbs-lbl-tgt">
+                    <input type="text" class="form-control form-control-sm sbs-lbl-tgt" aria-label="{{ __('Translation of :field', ['field' => $fieldLabel]) }}">
                     <div class="sbs-lbl-status small mt-1" style="min-height:1em;"></div>
                   </td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}"><i class="fas fa-magic"></i></button>
-                    <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}"><i class="fas fa-save"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}" aria-label="{{ __('AI suggest') }}: {{ $fieldLabel }}"><i class="fas fa-magic"></i></button>
+                    <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}" aria-label="{{ __('Save label') }}: {{ $fieldLabel }}"><i class="fas fa-save"></i></button>
                   </td>
                 </tr>
               @endforeach
@@ -347,12 +347,12 @@
                     <td><code class="small">group_header</code></td>
                     <td><div class="small fw-bold">{{ $groupTitle }}</div></td>
                     <td>
-                      <input type="text" class="form-control form-control-sm sbs-lbl-tgt">
+                      <input type="text" class="form-control form-control-sm sbs-lbl-tgt" aria-label="{{ __('Translation of :field', ['field' => $groupTitle]) }}">
                       <div class="sbs-lbl-status small mt-1" style="min-height:1em;"></div>
                     </td>
                     <td class="text-end">
-                      <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}"><i class="fas fa-magic"></i></button>
-                      <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}"><i class="fas fa-save"></i></button>
+                      <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}" aria-label="{{ __('AI suggest') }}: {{ $groupTitle }}"><i class="fas fa-magic"></i></button>
+                      <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}" aria-label="{{ __('Save label') }}: {{ $groupTitle }}"><i class="fas fa-save"></i></button>
                     </td>
                   </tr>
                   @foreach($groupFields as $fieldKey => $fieldLabel)
@@ -360,12 +360,12 @@
                       <td><code class="small">{{ $fieldKey }}</code></td>
                       <td><div class="small">{{ $fieldLabel }}</div></td>
                       <td>
-                        <input type="text" class="form-control form-control-sm sbs-lbl-tgt">
+                        <input type="text" class="form-control form-control-sm sbs-lbl-tgt" aria-label="{{ __('Translation of :field', ['field' => $fieldLabel]) }}">
                         <div class="sbs-lbl-status small mt-1" style="min-height:1em;"></div>
                       </td>
                       <td class="text-end">
-                        <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}"><i class="fas fa-magic"></i></button>
-                        <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}"><i class="fas fa-save"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}" aria-label="{{ __('AI suggest') }}: {{ $fieldLabel }}"><i class="fas fa-magic"></i></button>
+                        <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}" aria-label="{{ __('Save label') }}: {{ $fieldLabel }}"><i class="fas fa-save"></i></button>
                       </td>
                     </tr>
                   @endforeach
@@ -394,12 +394,12 @@
                   <td><code class="small">{{ $btnKey }}</code></td>
                   <td><div class="small">{{ $btnKey }}</div></td>
                   <td>
-                    <input type="text" class="form-control form-control-sm sbs-lbl-tgt">
+                    <input type="text" class="form-control form-control-sm sbs-lbl-tgt" aria-label="{{ __('Translation of :field', ['field' => $btnKey]) }}">
                     <div class="sbs-lbl-status small mt-1" style="min-height:1em;"></div>
                   </td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}"><i class="fas fa-magic"></i></button>
-                    <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}"><i class="fas fa-save"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-lbl-mt-btn w-100" title="{{ __('AI suggest') }}" aria-label="{{ __('AI suggest') }}: {{ $btnKey }}"><i class="fas fa-magic"></i></button>
+                    <button type="button" class="btn btn-sm btn-success sbs-lbl-save-btn w-100" title="{{ __('Save label') }}" aria-label="{{ __('Save label') }}: {{ $btnKey }}"><i class="fas fa-save"></i></button>
                   </td>
                 </tr>
               @endforeach
@@ -442,12 +442,12 @@
                   <td><span class="small fw-semibold">{{ $fieldLabel }}</span><br><code class="small text-muted">{{ $fieldKey }}</code></td>
                   <td><div class="sbs-src small text-muted" style="white-space:pre-wrap;"></div></td>
                   <td>
-                    <textarea class="form-control form-control-sm sbs-tgt" rows="3"></textarea>
+                    <textarea class="form-control form-control-sm sbs-tgt" rows="3" aria-label="{{ __('Translation of :field', ['field' => $fieldLabel]) }}"></textarea>
                     <div class="sbs-status small mt-1" style="min-height:1em;"></div>
                   </td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-mt-btn w-100" title="{{ __('AI suggest from source') }}"><i class="fas fa-magic"></i></button>
-                    <button type="button" class="btn btn-sm btn-success sbs-save-btn w-100" title="{{ __('Save row') }}"><i class="fas fa-save"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-primary mb-1 sbs-mt-btn w-100" title="{{ __('AI suggest from source') }}" aria-label="{{ __('AI suggest from source') }}: {{ $fieldLabel }}"><i class="fas fa-magic"></i></button>
+                    <button type="button" class="btn btn-sm btn-success sbs-save-btn w-100" title="{{ __('Save row') }}" aria-label="{{ __('Save row') }}: {{ $fieldLabel }}"><i class="fas fa-save"></i></button>
                   </td>
                 </tr>
               @endforeach
@@ -563,11 +563,11 @@
                     <td><span class="badge bg-secondary">{{ $dd['source'] }}</span></td>
                     <td><div class="small">{{ $dd['en'] }}</div></td>
                     <td>
-                      <input type="text" class="form-control form-control-sm sbs-dd-target">
+                      <input type="text" class="form-control form-control-sm sbs-dd-target" aria-label="{{ __('Translation of :field', ['field' => __($dd['field'])]) }}">
                       <div class="sbs-dd-status small mt-1" style="min-height:1em;"></div>
                     </td>
                     <td class="text-end">
-                      <button type="button" class="btn btn-sm btn-success sbs-dd-save w-100" title="{{ __('Save translation') }}">
+                      <button type="button" class="btn btn-sm btn-success sbs-dd-save w-100" title="{{ __('Save translation') }}" aria-label="{{ __('Save translation') }}: {{ __($dd['field']) }}">
                         <i class="fas fa-save"></i>
                       </button>
                     </td>
@@ -596,6 +596,11 @@
 
 <script>
 (function () {
+  function say(el, cls, text) {
+    var b = document.createElement('span'); b.className = cls; b.textContent = text;
+    el.replaceChildren(b);
+  }
+
   // i18n data preloaded server-side. Switching source language just re-renders
   // from this map - no extra round trip.
   window.__sbsData = window.__sbsData || {};
@@ -718,18 +723,18 @@
         .then(function (d) {
           if (d && d.ok) {
             if (d.state === 'pending') {
-              status.innerHTML = '<span class="text-warning">⏱ submitted for review</span>';
+              say(status, 'text-warning', '⏱ ' + @js(__('submitted for review')));
             } else {
-              status.innerHTML = '<span class="text-success">✓ approved</span>';
+              say(status, 'text-success', '✓ ' + @js(__('approved')));
               window.__sbsLabels[{{ $objectId }}] = window.__sbsLabels[{{ $objectId }}] || {};
               window.__sbsLabels[{{ $objectId }}][target] = window.__sbsLabels[{{ $objectId }}][target] || {};
               window.__sbsLabels[{{ $objectId }}][target][srcLabel] = input.value;
             }
           } else {
-            status.innerHTML = '<span class="text-danger">✗ ' + ((d && d.error) || 'save failed') + '</span>';
+            say(status, 'text-danger', '✗ ' + ((d && d.error) || @js(__('save failed'))));
           }
         })
-        .catch(function (e) { status.innerHTML = '<span class="text-danger">✗ ' + e.message + '</span>'; })
+        .catch(function (e) { say(status, 'text-danger', '✗ ' + e.message); })
         .finally(function () { btn.disabled = false; });
       });
     });
@@ -741,19 +746,19 @@
         var input    = row.querySelector('.sbs-lbl-tgt');
         var status   = row.querySelector('.sbs-lbl-status');
         var target   = tgtSel.value;
-        btn.disabled = true; status.textContent = 'fetching MT...';
+        btn.disabled = true; status.textContent = @js(__('fetching a suggestion...'));
         var u = mtUrl + '?locale=' + encodeURIComponent(target) + '&text=' + encodeURIComponent(srcLabel);
         fetch(u, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
           .then(function (r) { return r.json(); })
           .then(function (d) {
             if (d && d.ok && d.translated) {
               input.value = d.translated;
-              status.innerHTML = '<span class="text-info">MT - review then save</span>';
+              say(status, 'text-info', @js(__('suggestion - check it, then save')));
             } else {
-              status.innerHTML = '<span class="text-danger">✗ ' + ((d && d.error) || 'MT failed') + '</span>';
+              say(status, 'text-danger', '✗ ' + ((d && d.error) || @js(__('no suggestion came back'))));
             }
           })
-          .catch(function (e) { status.innerHTML = '<span class="text-danger">✗ ' + e.message + '</span>'; })
+          .catch(function (e) { say(status, 'text-danger', '✗ ' + e.message); })
           .finally(function () { btn.disabled = false; });
       });
     });
@@ -787,19 +792,19 @@
         .then(function (d) {
           if (d && d.ok) {
             if (d.state === 'pending') {
-              status.innerHTML = '<span class="text-warning">⏱ submitted for review</span>';
+              say(status, 'text-warning', '⏱ ' + @js(__('submitted for review')));
             } else {
-              status.innerHTML = '<span class="text-success">✓ approved</span>';
+              say(status, 'text-success', '✓ ' + @js(__('approved')));
               // Live-update the cached i18n so reopening the modal shows the new value
               window.__sbsData[objectId] = window.__sbsData[objectId] || {};
               window.__sbsData[objectId][target] = window.__sbsData[objectId][target] || {};
               window.__sbsData[objectId][target][field] = value;
             }
           } else {
-            status.innerHTML = '<span class="text-danger">✗ ' + ((d && d.error) || 'save failed') + '</span>';
+            say(status, 'text-danger', '✗ ' + ((d && d.error) || @js(__('save failed'))));
           }
         })
-        .catch(function (e) { status.innerHTML = '<span class="text-danger">✗ ' + e.message + '</span>'; })
+        .catch(function (e) { say(status, 'text-danger', '✗ ' + e.message); })
         .finally(function () { btn.disabled = false; });
       });
     });
@@ -816,10 +821,10 @@
         var status  = row.querySelector('.sbs-status');
         var tgtArea = row.querySelector('.sbs-tgt');
         var target  = tgtSel.value;
-        if (!srcText) { status.innerHTML = '<span class="text-muted">no source text</span>'; return; }
+        if (!srcText) { say(status, 'text-muted', @js(__('no source text'))); return; }
 
-        btn.disabled = true; status.textContent = 'fetching MT suggestion...';
-        var u = mtUrl + '?locale=' + encodeURIComponent(target) + '&text=' + encodeURIComponent(srcText);
+        btn.disabled = true; status.textContent = @js(__('fetching a suggestion...'));
+        var u = mtUrl + '?locale=' + encodeURIComponent(target) + '&source=' + encodeURIComponent(srcSel.value) + '&text=' + encodeURIComponent(srcText);
         fetch(u, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
           .then(function (r) { return r.json(); })
           .then(function (d) {
@@ -827,12 +832,12 @@
               // Prefix with [AI] so admins can spot machine-translated values at
               // a glance and decide whether to confirm or edit before saving.
               tgtArea.value = (d.translated.indexOf('[AI]') === 0 ? d.translated : '[AI] ' + d.translated);
-              status.innerHTML = '<span class="text-info">MT suggestion - review then save</span>';
+              say(status, 'text-info', @js(__('suggestion - check it, then save')));
             } else {
-              status.innerHTML = '<span class="text-danger">✗ MT failed: ' + ((d && d.error) || 'unknown') + '</span>';
+              say(status, 'text-danger', '✗ ' + ((d && d.error) || @js(__('unknown'))));
             }
           })
-          .catch(function (e) { status.innerHTML = '<span class="text-danger">✗ MT error: ' + e.message + '</span>'; })
+          .catch(function (e) { say(status, 'text-danger', '✗ ' + e.message); })
           .finally(function () { btn.disabled = false; });
       });
     });

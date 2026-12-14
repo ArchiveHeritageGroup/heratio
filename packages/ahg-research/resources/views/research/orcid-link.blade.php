@@ -66,7 +66,7 @@
             <h6 class="mb-2"><i class="fab fa-orcid me-1 text-success"></i>{{ __('Linked') }}</h6>
             <dl class="row mb-0">
                 <dt class="col-sm-3">{{ __('ORCID iD') }}</dt>
-                <dd class="col-sm-9"><a href="https://orcid.org/{{ e($link->orcid_id) }}" target="_blank">{{ e($link->orcid_id) }}</a></dd>
+                <dd class="col-sm-9"><a href="https://orcid.org/{{ $link->orcid_id }}" target="_blank">{{ $link->orcid_id }}</a></dd>
 
                 <dt class="col-sm-3">{{ __('Profile synced') }}</dt>
                 <dd class="col-sm-9">{{ ($link->last_profile_synced_at ?? null) ?: '-' }}</dd>
@@ -76,7 +76,7 @@
 
                 @if($link->last_error)
                     <dt class="col-sm-3 text-danger">{{ __('Last error') }}</dt>
-                    <dd class="col-sm-9 text-danger">{{ e($link->last_error) }}</dd>
+                    <dd class="col-sm-9 text-danger">{{ $link->last_error }}</dd>
                 @endif
             </dl>
         </div>

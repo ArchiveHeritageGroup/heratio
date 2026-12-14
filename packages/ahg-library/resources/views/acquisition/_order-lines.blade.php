@@ -14,9 +14,9 @@
 @forelse($lines??[] as $l)
 @php $splits = $lineSplits[$l->id] ?? []; @endphp
 <tr data-line-id="{{ $l->id }}">
-    <td>{{ e($l->title??'') }}</td>
-    <td>{{ e($l->isbn??'') }}</td>
-    <td>{{ e($l->author??'') }}</td>
+    <td>{{ $l->title??'' }}</td>
+    <td>{{ $l->isbn??'' }}</td>
+    <td>{{ $l->author??'' }}</td>
     <td class="text-end">{{ (int)($l->quantity??0) }}</td>
     <td class="text-end">{{ (int)($l->quantity_received??0) }}</td>
     <td class="text-end">{{ number_format((float)($l->unit_price??0),2) }}</td>
@@ -27,19 +27,19 @@
             <span class="badge bg-info" title="{{ __('Split across :n funds', ['n' => count($splits)]) }}"><i class="fas fa-code-branch me-1"></i>{{ count($splits) }}</span>
             <ul class="list-unstyled small mb-0">
                 @foreach($splits as $sp)
-                    <li><span class="text-muted">{{ e($sp->fund_code) }}</span>: {{ number_format((float)$sp->amount, 2) }}</li>
+                    <li><span class="text-muted">{{ $sp->fund_code }}</span>: {{ number_format((float)$sp->amount, 2) }}</li>
                 @endforeach
             </ul>
         @elseif(!empty($l->fund_code))
-            <span class="text-muted small">{{ e($l->fund_code) }}</span>
+            <span class="text-muted small">{{ $l->fund_code }}</span>
         @else
             <span class="text-muted small">{{ __('-') }}</span>
         @endif
         @if($editable ?? false)
-            <button type="button" class="btn btn-link btn-sm p-0 acq-split-btn" data-line-id="{{ $l->id }}" data-line-total="{{ (float)($l->line_total??0) }}" data-line-title="{{ e($l->title??'') }}"><i class="fas fa-code-branch me-1"></i>{{ __('Split funds') }}</button>
+            <button type="button" class="btn btn-link btn-sm p-0 acq-split-btn" data-line-id="{{ $l->id }}" data-line-total="{{ (float)($l->line_total??0) }}" data-line-title="{{ $l->title??'' }}"><i class="fas fa-code-branch me-1"></i>{{ __('Split funds') }}</button>
         @endif
     </td>
-    <td><span class="badge bg-secondary">{{ e($l->status??'') }}</span></td>
+    <td><span class="badge bg-secondary">{{ $l->status??'' }}</span></td>
 </tr>
 @empty
 <tr><td colspan="10" class="text-muted text-center py-3">{{ __('No lines yet.') }}</td></tr>

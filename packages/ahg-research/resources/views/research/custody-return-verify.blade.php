@@ -13,8 +13,8 @@
             @csrf
             <input type="hidden" name="checkout_id" value="{{ $checkout->id ?? 0 }}">
             <div class="row mb-3">
-                <div class="col-md-6"><label class="form-label">{{ __('Item') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" value="{{ e($checkout->item_title ?? '') }}" readonly></div>
-                <div class="col-md-6"><label class="form-label">{{ __('Researcher') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" value="{{ e(($checkout->first_name ?? '') . ' ' . ($checkout->last_name ?? '')) }}" readonly></div>
+                <div class="col-md-6"><label class="form-label">{{ __('Item') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" value="{{ $checkout->item_title ?? '' }}" readonly></div>
+                <div class="col-md-6"><label class="form-label">{{ __('Researcher') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" value="{{ ($checkout->first_name ?? '') . ' ' . ($checkout->last_name ?? '') }}" readonly></div>
             </div>
             <div class="row mb-3">
                 <div class="col-md-4"><label class="form-label">{{ __('Checked Out') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="text" class="form-control" value="{{ $checkout->checkout_date ?? '' }}" readonly></div>

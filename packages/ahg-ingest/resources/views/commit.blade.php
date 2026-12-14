@@ -12,7 +12,7 @@
 --}}
 @extends('theme::layouts.1col')
 
-@section('title', 'Commit & Report')
+@section('title', __('Commit & Report'))
 
 @section('content')
 @php
@@ -28,7 +28,8 @@
 
     if ($job) {
         $isRunning = in_array($job->status ?? '', ['queued', 'running'], true);
-        $isCompleted = ($job->status ?? '') === 'completed';
+        $isCompleted = in_array($job->status ?? '', ['completed', 'completed_with_errors'], true);
+        $withErrors = ($job->status ?? '') === 'completed_with_errors';
         $isFailed = ($job->status ?? '') === 'failed';
         $pct = !empty($job->total_rows) ? (int) round((($job->processed_rows ?? 0) / $job->total_rows) * 100) : 0;
         $errorList = json_decode($job->error_log ?? '[]', true) ?: [];
@@ -44,7 +45,7 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('ingest.index') }}">{{ __('Ingestion Manager') }}</a></li>
-        <li class="breadcrumb-item">{{ $session->title ?? ('Session #' . ($session->id ?? '')) }}</li>
+        <li class="breadcrumb-item">{{ ($session->title ?? '') ?: __('Session #:id', ['id' => $session->id ?? '']) }}</li>
         <li class="breadcrumb-item active" aria-current="page">{{ __('Commit') }}</li>
     </ol>
 </nav>
@@ -111,10 +112,10 @@
     @if($isCompleted || $isFailed)
         {{-- Completion Report --}}
         <div class="card mb-4">
-            <div class="card-header bg-{{ $isCompleted ? 'success' : 'danger' }} text-white">
+            <div class="card-header bg-{{ $isFailed ? 'danger' : ($withErrors ? 'warning' : 'success') }} {{ $withErrors ? 'text-dark' : 'text-white' }}">
                 <h5 class="mb-0">
                     <i class="fas fa-{{ $isCompleted ? 'check-circle' : 'exclamation-circle' }} me-2"></i>
-                    {{ $isCompleted ? 'Ingest Completed' : 'Ingest Completed with Errors' }}
+                    {{ $isFailed ? __('The commit stopped before the end') : ($withErrors ? __('Ingest Completed with Errors') : __('Ingest Completed')) }}
                 </h5>
             </div>
             <div class="card-body">
@@ -156,11 +157,21 @@
                 {{-- Action Buttons --}}
                 <div class="d-flex flex-wrap gap-2 justify-content-center mb-3">
                     @if(!empty($job->created_records) && $job->created_records > 0)
-                        <a href="/glam/browse" class="btn btn-outline-success">
+                        <a href="{{ ($session->entity_type ?? '') === 'accession' ? route('accession.browse') : route('glam.browse') }}" class="btn btn-outline-success">
                             <i class="fas fa-list me-1"></i>{{ __('Browse Records') }}
                         </a>
                     @endif
                 </div>
+
+                @if(count($created ?? []) > 0)
+                    <h6>{{ __('Records') }}</h6>
+                    <ul class="small" id="created-records">
+                        @foreach($created as $c)
+                            <li>#{{ $c->row_number }} @if($c->url)<a href="{{ $c->url }}">{{ $c->title ?: __('Untitled') }}</a>@else{{ $c->title }}@endif</li>
+                        @endforeach
+                    </ul>
+                    @if(($job->created_records ?? 0) > count($created))<p class="small text-muted">{{ __('First :n of :total records', ['n' => count($created), 'total' => $job->created_records]) }}</p>@endif
+                @endif
 
                 @if(!empty($job->sip_package_id))
                     <div class="alert alert-info mb-2">
@@ -200,13 +211,15 @@
                                 @foreach($errorList as $err)
                                     <tr>
                                         <td>
-                                            @if(isset($err['row']))
+                                            @if(($err['row'] ?? null) === 'packaging')
+                                                {{ __('Packages') }}
+                                            @elseif(isset($err['row']))
                                                 {{ __('Row #:row', ['row' => $err['row']]) }}
                                             @elseif(isset($err['stage']))
                                                 {{ ucfirst($err['stage']) }}
                                             @endif
                                         </td>
-                                        <td><code>{{ $err['error'] ?? '' }}</code></td>
+                                        <td>{{ $err['error'] ?? '' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -217,18 +230,26 @@
         @endif
     @endif
 
-@else
-    {{-- No job yet - show start button --}}
+@endif
+
+@if(($problemRows ?? 0) > 0 && ! $isRunning)
+    <div class="alert alert-warning">
+        {{ __(':n rows have a problem and were not imported.', ['n' => $problemRows]) }}
+        <a href="{{ route('ingest.validate', ['id' => $session->id ?? 0]) }}" class="alert-link">{{ __('Fix or leave them out on the Validate step') }}</a>
+    </div>
+@endif
+
+@if(! $isRunning && ($readyRows ?? 0) > 0)
+    {{-- Rows waiting to be imported: before the first commit, or after fixing some --}}
     <div class="card mb-4">
         <div class="card-body text-center py-5">
             <i class="fas fa-rocket fa-3x text-primary mb-3"></i>
             <h5>{{ __('Ready to commit') }}</h5>
-            <p class="text-muted">{{ __('This will create records in Heratio based on your validated data.') }}</p>
+            <p class="text-muted">{{ (int) ($session->output_create_records ?? 1) === 1 ? __('This will create :n records from your checked data.', ['n' => $readyRows]) : __('"Create records" is off on the Configure step: :n rows will be checked and nothing will be created.', ['n' => $readyRows]) }}</p>
             <form method="post" action="{{ route('ingest.commit', ['id' => $session->id ?? 0]) }}">
                 @csrf
-                <button type="submit" class="btn btn-lg btn-success"
-                        onclick="return confirm('Start committing records to Heratio?')">
-                    <i class="fas fa-play me-1"></i>{{ __('Start Commit') }}
+                <button type="submit" class="btn btn-lg btn-success">
+                    <i class="fas fa-play me-1" aria-hidden="true"></i>{{ __('Start Commit') }}
                 </button>
             </form>
         </div>
@@ -246,8 +267,8 @@
 document.addEventListener('DOMContentLoaded', function() {
     var totalRows = {{ (int) ($job->total_rows ?? 0) }};
     var pollInterval = setInterval(function() {
-        fetch('{{ route('ingest.commit', ['id' => $session->id ?? 0]) }}?job_id={{ $job->id ?? 0 }}', {
-            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        fetch('{{ route('ingest.commit', ['id' => $session->id ?? 0]) }}', {
+            headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}
         })
         .then(function(r) { return r.json(); })
         .then(function(data) {
@@ -271,9 +292,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 var ppInfo = document.getElementById('post-processing-info');
                 if (ppInfo) ppInfo.style.display = 'block';
                 var lbl = document.getElementById('progress-label');
-                if (lbl) lbl.textContent = 'Post-processing...';
+                if (lbl) lbl.textContent = @js(__('Post-processing...'));
             }
-            if (data.status === 'completed' || data.status === 'failed') {
+            if (['completed', 'completed_with_errors', 'failed'].indexOf(data.status) !== -1) {
                 clearInterval(pollInterval);
                 location.reload();
             }

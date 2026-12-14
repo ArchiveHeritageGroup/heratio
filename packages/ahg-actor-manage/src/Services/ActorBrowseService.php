@@ -76,6 +76,33 @@ class ActorBrowseService extends BrowseService
         return $query;
     }
 
+    /** Actor occupations (78, used here before, is Genre). */
+    public const OCCUPATION_TAXONOMY = 80;
+
+    /** Taxonomy of the ways one authority record relates to another. */
+    public const ACTOR_RELATION_TYPE_TAXONOMY = 55;
+
+    /** Advanced search field => the text it searches (current language, else the fallback). */
+    private const SEARCH_FIELDS = [
+        'authorizedFormOfName' => "COALESCE(actor_cur.authorized_form_of_name, actor_fb.authorized_form_of_name, '')",
+        'datesOfExistence' => "COALESCE(actor_cur.dates_of_existence, actor_fb.dates_of_existence, '')",
+        'history' => "COALESCE(actor_cur.history, actor_fb.history, '')",
+        'places' => "COALESCE(actor_cur.places, actor_fb.places, '')",
+        'legalStatus' => "COALESCE(actor_cur.legal_status, actor_fb.legal_status, '')",
+        'generalContext' => "COALESCE(actor_cur.general_context, actor_fb.general_context, '')",
+        'institutionResponsibleIdentifier' => "COALESCE(actor_cur.institution_responsible_identifier, actor_fb.institution_responsible_identifier, '')",
+        'sources' => "COALESCE(actor_cur.sources, actor_fb.sources, '')",
+        'descriptionIdentifier' => "COALESCE(actor.description_identifier, '')",
+    ];
+
+    /** Advanced search field => the other_name types it searches (parallel; other and standardised). */
+    private const NAME_TYPES = ['parallelNames' => '148', 'otherNames' => '149, 165'];
+
+    private static function like(string $term): string
+    {
+        return '%'.addcslashes($term, '\\%_').'%';
+    }
+
     protected function applySearch($query, string $subquery)
     {
         if ($subquery !== '') {
@@ -270,12 +297,11 @@ class ActorBrowseService extends BrowseService
      */
     public function getOccupationFacets(): array
     {
-        // Occupation taxonomy ID = 313 in AtoM
         $rows = DB::table('object_term_relation')
             ->join('term', 'object_term_relation.term_id', '=', 'term.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $this->culture, required: true))
             ->join('actor', 'object_term_relation.object_id', '=', 'actor.id')
-            ->where('term.taxonomy_id', 313)
+            ->where('term.taxonomy_id', self::OCCUPATION_TAXONOMY)
             ->where('actor.id', '!=', 3)->where('actor.id', '!=', 4)
             ->select('term.id', I18nFallback::col('term_i18n', 'name', 'name'), DB::raw('COUNT(DISTINCT object_term_relation.object_id) as cnt'))
             ->groupBy('term.id', I18nFallback::col('term_i18n', 'name'))
@@ -382,6 +408,16 @@ class ActorBrowseService extends BrowseService
             ->count();
     }
 
+    /** The four relationship categories and the types under them, for the advanced search. */
+    public function getRelationTypes(): \Illuminate\Support\Collection
+    {
+        return DB::table('term')
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $this->culture, required: true))
+            ->where('term.taxonomy_id', self::ACTOR_RELATION_TYPE_TAXONOMY)
+            ->orderBy('term.id')
+            ->get(['term.id', 'term.parent_id', I18nFallback::col('term_i18n', 'name', 'name')]);
+    }
+
     /**
      * Get repositories for the advanced search dropdown.
      */
@@ -441,67 +477,79 @@ class ActorBrowseService extends BrowseService
             });
         }
 
-        // Empty field filter
-        if (! empty($params['emptyField'])) {
-            $field = $params['emptyField'];
-            $allowed = ['authorized_form_of_name', 'dates_of_existence', 'history', 'places',
-                'legal_status', 'general_context', 'description_identifier'];
-            if (in_array($field, $allowed)) {
-                if ($field === 'description_identifier') {
-                    $query->where(function ($q) {
-                        $q->whereNull('actor.description_identifier')
-                            ->orWhere('actor.description_identifier', '');
-                    });
-                } else {
-                    $query->where(function ($q) use ($field) {
-                        $q->whereNull("actor_i18n.{$field}")
-                            ->orWhere("actor_i18n.{$field}", '');
-                    });
-                }
+        // Sidebar facets: the same links the facet counts are made from.
+        if (! empty($params['languages'])) {
+            $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))->from('actor_i18n as lang_i18n')
+                ->whereColumn('lang_i18n.id', 'actor.id')
+                ->where('lang_i18n.culture', (string) $params['languages'])
+                ->where('lang_i18n.authorized_form_of_name', '!=', ''));
+        }
+        foreach (['occupation', 'place', 'subject'] as $facet) {
+            if (! empty($params[$facet])) {
+                $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))->from('object_term_relation')
+                    ->whereColumn('object_term_relation.object_id', 'actor.id')
+                    ->where('object_term_relation.term_id', (int) $params[$facet]));
             }
         }
+        if (! empty($params['mediaType'])) {
+            $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))->from('digital_object')
+                ->whereColumn('digital_object.object_id', 'actor.id')
+                ->where('digital_object.media_type_id', (int) $params['mediaType']));
+        }
 
-        // Advanced search criteria (sq0, sf0, so0, sq1, sf1, so1, ...)
+        // Relationship to another authority record, whichever side it was entered from.
+        $relatedType = (int) ($params['relatedType'] ?? 0);
+        $relatedName = trim((string) ($params['relatedAuthority'] ?? ''));
+        if ($relatedType || $relatedName !== '') {
+            $query->whereExists(function ($sub) use ($relatedType, $relatedName) {
+                $sub->select(DB::raw(1))
+                    ->from('relation as rel')
+                    ->join('term as rel_type', 'rel_type.id', '=', 'rel.type_id')
+                    ->join('actor as other', 'other.id', '=', DB::raw('IF(rel.subject_id = actor.id, rel.object_id, rel.subject_id)'))
+                    ->where('rel_type.taxonomy_id', self::ACTOR_RELATION_TYPE_TAXONOMY)
+                    ->where(fn ($q) => $q->whereColumn('rel.subject_id', 'actor.id')->orWhereColumn('rel.object_id', 'actor.id'));
+                if ($relatedType) {
+                    $sub->where(fn ($q) => $q->where('rel.type_id', $relatedType)->orWhere('rel_type.parent_id', $relatedType));
+                }
+                if ($relatedName !== '') {
+                    $sub->whereExists(fn ($n) => $n->select(DB::raw(1))->from('actor_i18n as other_i18n')
+                        ->whereColumn('other_i18n.id', 'other.id')
+                        ->where('other_i18n.authorized_form_of_name', 'LIKE', self::like($relatedName)));
+                    // a hidden record's name must not be confirmed by searching for it
+                    \AhgCore\Services\AclService::addActorVisibilityCriteria($sub, 'other.id');
+                }
+            });
+        }
+
+        // Empty field filter
+        $empty = (string) ($params['emptyField'] ?? '');
+        if (isset(self::SEARCH_FIELDS[$empty])) {
+            $query->whereRaw('TRIM('.self::SEARCH_FIELDS[$empty].") = ''");
+        }
+
+        // Advanced search criteria (sq0, sf0, so0, sq1, sf1, so1, ...), read left to right.
+        $sql = '';
+        $bind = [];
         for ($i = 0; $i < 10; $i++) {
-            $term = trim($params["sq{$i}"] ?? '');
+            $term = trim((string) ($params["sq{$i}"] ?? ''));
             if ($term === '') {
                 continue;
             }
-
-            $field = $params["sf{$i}"] ?? '';
-            $bool = $params["so{$i}"] ?? 'and';
-
-            $method = ($bool === 'not') ? 'whereNot' : (($bool === 'or') ? 'orWhere' : 'where');
-
-            if ($field === '' || $field === 'any') {
-                // Search all text fields
-                $query->{$method}(function ($q) use ($term) {
-                    $q->where('actor_i18n.authorized_form_of_name', 'LIKE', "%{$term}%")
-                        ->orWhere('actor_i18n.history', 'LIKE', "%{$term}%")
-                        ->orWhere('actor_i18n.places', 'LIKE', "%{$term}%")
-                        ->orWhere('actor_i18n.legal_status', 'LIKE', "%{$term}%")
-                        ->orWhere('actor_i18n.general_context', 'LIKE', "%{$term}%")
-                        ->orWhere('actor_i18n.sources', 'LIKE', "%{$term}%");
-                });
+            $field = (string) ($params["sf{$i}"] ?? '');
+            if (isset(self::NAME_TYPES[$field])) {
+                $part = 'EXISTS (SELECT 1 FROM other_name crit_on JOIN other_name_i18n crit_oni ON crit_oni.id = crit_on.id WHERE crit_on.object_id = actor.id AND crit_on.type_id IN ('.self::NAME_TYPES[$field].') AND crit_oni.name LIKE ?)';
+                $bind[] = self::like($term);
             } else {
-                $colMap = [
-                    'authorizedFormOfName' => 'actor_i18n.authorized_form_of_name',
-                    'parallelNames' => 'actor_i18n.parallel_forms_of_name',
-                    'otherNames' => 'actor_i18n.standardized_forms_of_name',
-                    'datesOfExistence' => 'actor_i18n.dates_of_existence',
-                    'history' => 'actor_i18n.history',
-                    'places' => 'actor_i18n.places',
-                    'legalStatus' => 'actor_i18n.legal_status',
-                    'generalContext' => 'actor_i18n.general_context',
-                    'descriptionIdentifier' => 'actor.description_identifier',
-                    'institutionResponsibleIdentifier' => 'actor_i18n.institution_responsible_identifier',
-                    'sources' => 'actor_i18n.sources',
-                ];
-                $col = $colMap[$field] ?? null;
-                if ($col) {
-                    $query->{$method}($col, 'LIKE', "%{$term}%");
-                }
+                $cols = isset(self::SEARCH_FIELDS[$field]) ? [self::SEARCH_FIELDS[$field]] : array_values(self::SEARCH_FIELDS);
+                $part = '('.implode(' OR ', array_map(fn ($c) => "{$c} LIKE ?", $cols)).')';
+                array_push($bind, ...array_fill(0, count($cols), self::like($term)));
             }
+            $bool = $params["so{$i}"] ?? 'and';
+            $part = $bool === 'not' ? "NOT {$part}" : $part;
+            $sql = $sql === '' ? $part : "({$sql} ".($bool === 'or' ? 'OR' : 'AND')." {$part})";
+        }
+        if ($sql !== '') {
+            $query->whereRaw($sql, $bind);
         }
 
         return $query;

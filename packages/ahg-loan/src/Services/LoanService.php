@@ -61,6 +61,16 @@ class LoanService
     public const RETURNABLE_STATUSES = ['dispatched', 'in_transit', 'received', 'on_loan', 'return_requested'];
 
     /**
+     * The status groups the dashboard counts and links to (loan list ?group=),
+     * so a figure and the list it opens always cover the same loans.
+     */
+    public const STATUS_GROUPS = [
+        'active' => self::ACTIVE_STATUSES,
+        'arranging' => ['draft', 'submitted', 'under_review', 'approved', 'preparing'],
+        'completed' => ['returned', 'closed'],
+    ];
+
+    /**
      * Status badge colour map.
      */
     public const STATUS_COLOURS = [
@@ -96,9 +106,18 @@ class LoanService
             $query->where('l.loan_type', $params['type']);
         }
 
-        // Filter: status
+        // Filter: status, or a dashboard status group
         if (! empty($params['status'])) {
             $query->where('l.status', $params['status']);
+        }
+        if (! empty($params['group']) && isset(self::STATUS_GROUPS[$params['group']])) {
+            $query->whereIn('l.status', self::STATUS_GROUPS[$params['group']]);
+        }
+
+        // Filter: loans carrying one object (from the record's Loans link)
+        if (! empty($params['object_id'])) {
+            $query->whereExists(fn ($e) => $e->from('ahg_loan_object as lo')->whereColumn('lo.loan_id', 'l.id')
+                ->where('lo.information_object_id', (int) $params['object_id']));
         }
 
         // Filter: search (loan_number, title, partner_institution)
@@ -111,10 +130,10 @@ class LoanService
             });
         }
 
-        // Filter: overdue
+        // Filter: overdue (same statuses the dashboard's Overdue figure counts)
         if (! empty($params['overdue'])) {
             $query->where('l.end_date', '<', now()->toDateString())
-                ->whereIn('l.status', ['on_loan', 'dispatched', 'in_transit', 'received']);
+                ->whereIn('l.status', self::ACTIVE_STATUSES);
         }
 
         // Filter: sector
@@ -164,6 +183,9 @@ class LoanService
     public function create(array $data, int $userId): int
     {
         $loanNumber = $this->generateLoanNumber($data['loan_type'] ?? 'out', $data['sector'] ?? 'museum');
+        // An optional field the form sent empty stays empty; one a caller left
+        // out gets the column's usual default.
+        $opt = fn (string $key, $default) => array_key_exists($key, $data) ? $data[$key] : $default;
 
         $id = DB::table('ahg_loan')->insertGetId([
             'loan_number' => $loanNumber,
@@ -171,7 +193,7 @@ class LoanService
             'sector' => $data['sector'] ?? 'museum',
             'title' => $data['title'] ?? null,
             'description' => $data['description'] ?? null,
-            'purpose' => $data['purpose'] ?? 'exhibition',
+            'purpose' => $opt('purpose', 'exhibition'),
             'partner_institution' => $data['partner_institution'],
             'partner_contact_name' => $data['partner_contact_name'] ?? null,
             'partner_contact_email' => $data['partner_contact_email'] ?? null,
@@ -180,13 +202,13 @@ class LoanService
             'request_date' => $data['request_date'] ?? now(),
             'start_date' => $data['start_date'] ?? null,
             'end_date' => $data['end_date'] ?? null,
-            'insurance_type' => $data['insurance_type'] ?? 'borrower',
+            'insurance_type' => $opt('insurance_type', 'borrower'),
             'insurance_value' => $data['insurance_value'] ?? null,
-            'insurance_currency' => $data['insurance_currency'] ?? 'ZAR',
+            'insurance_currency' => $opt('insurance_currency', 'ZAR'),
             'insurance_policy_number' => $data['insurance_policy_number'] ?? null,
             'insurance_provider' => $data['insurance_provider'] ?? null,
             'loan_fee' => $data['loan_fee'] ?? null,
-            'loan_fee_currency' => $data['loan_fee_currency'] ?? 'ZAR',
+            'loan_fee_currency' => $opt('loan_fee_currency', 'ZAR'),
             'status' => 'draft',
             'repository_id' => $data['repository_id'] ?? null,
             'notes' => $data['notes'] ?? null,
@@ -339,8 +361,10 @@ class LoanService
                 $join->on('lo.information_object_id', '=', 'ioi.id')
                     ->where('ioi.culture', '=', 'en');
             })
+            // The record link goes to its slug: /{id} is not a record address.
+            ->leftJoin('slug as s', 'lo.information_object_id', '=', 's.object_id')
             ->where('lo.loan_id', $loanId)
-            ->select('lo.*', 'ioi.title as io_title')
+            ->select('lo.*', 'ioi.title as io_title', 's.slug as io_slug')
             ->orderBy('lo.created_at')
             ->get()
             ->all();
@@ -477,12 +501,12 @@ class LoanService
         $today = now()->toDateString();
 
         return [
-            'activeCount' => $q()->whereIn('status', self::ACTIVE_STATUSES)->count(),
+            'activeCount' => $q()->whereIn('status', self::STATUS_GROUPS['active'])->count(),
             'overdueCount' => $q()->whereIn('status', self::ACTIVE_STATUSES)->where('end_date', '<', $today)->count(),
             'returningCount' => $q()->whereIn('status', self::ACTIVE_STATUSES)
                 ->whereBetween('end_date', [$today, now()->addDays(30)->toDateString()])->count(),
-            'completedCount' => $q()->whereIn('status', ['returned', 'closed'])->count(),
-            'pendingCount' => $q()->whereIn('status', ['draft', 'submitted', 'under_review', 'approved', 'preparing'])->count(),
+            'completedCount' => $q()->whereIn('status', self::STATUS_GROUPS['completed'])->count(),
+            'pendingCount' => $q()->whereIn('status', self::STATUS_GROUPS['arranging'])->count(),
         ];
     }
 

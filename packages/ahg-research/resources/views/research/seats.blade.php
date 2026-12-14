@@ -62,10 +62,10 @@
                         <tbody>
                         @foreach($seats as $seat)
                             <tr class="{{ ($seat->is_active ?? 1) ? '' : 'table-secondary' }}">
-                                <td><strong>{{ e($seat->seat_number ?? $seat->id) }}</strong></td>
-                                <td>{{ e($seat->seat_label ?? '-') }}</td>
+                                <td><strong>{{ $seat->seat_number ?? $seat->id }}</strong></td>
+                                <td>{{ $seat->seat_label ?? '-' }}</td>
                                 <td><span class="badge bg-secondary">{{ ucfirst($seat->seat_type ?? 'standard') }}</span></td>
-                                <td>{{ e($seat->zone ?? '-') }}</td>
+                                <td>{{ $seat->zone ?? '-' }}</td>
                                 <td>
                                     @if($seat->has_power ?? false)<i class="fas fa-plug text-success me-1" title="{{ __('Power') }}"></i>@endif
                                     @if($seat->has_lamp ?? false)<i class="fas fa-lightbulb text-warning me-1" title="{{ __('Lamp') }}"></i>@endif
@@ -77,12 +77,12 @@
                                     @php $sc = ['available'=>'success','occupied'=>'danger','reserved'=>'warning','maintenance'=>'secondary','inactive'=>'dark']; @endphp
                                     <span class="badge bg-{{ $sc[$seatStatus] ?? 'secondary' }}">{{ ucfirst($seatStatus) }}</span>
                                 </td>
-                                <td>{{ e($seat->researcher_name ?? '-') }}</td>
+                                <td>{{ $seat->researcher_name ?? '-' }}</td>
                                 <td>
                                     <div class="d-flex gap-1">
                                         <button type="button" class="btn btn-sm btn-outline-primary" onclick='editSeat(@json($seat))'><i class="fas fa-edit"></i></button>
                                         @if($seatStatus === 'available')
-                                            <button class="btn btn-sm btn-outline-success assign-btn" data-id="{{ $seat->id }}" data-number="{{ e($seat->seat_number ?? $seat->id) }}"><i class="fas fa-user-plus"></i></button>
+                                            <button class="btn btn-sm btn-outline-success assign-btn" data-id="{{ $seat->id }}" data-number="{{ $seat->seat_number ?? $seat->id }}"><i class="fas fa-user-plus"></i></button>
                                         @endif
                                         @if(in_array($seatStatus, ['occupied', 'reserved']))
                                             <form method="POST" class="d-inline">@csrf<input type="hidden" name="form_action" value="release"><input type="hidden" name="seat_id" value="{{ $seat->id }}"><input type="hidden" name="room_id" value="{{ $roomId }}"><button class="btn btn-sm btn-outline-warning" title="{{ __('Release') }}"><i class="fas fa-sign-out-alt"></i></button></form>

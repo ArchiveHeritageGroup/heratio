@@ -112,10 +112,13 @@
       <i class="fas fa-book me-1"></i> {{ __('Finding aid') }}
     </div>
     <div class="list-group list-group-flush">
-      <a href="{{ route('informationobject.findingaid.generate', $slug) }}" class="list-group-item list-group-item-action small">
-        <i class="fas fa-file-alt me-1"></i> {{ __('Generate finding aid') }}
-      </a>
       @if(\AhgCore\Services\AclService::check($io ?? null, 'update'))
+      <form action="{{ route('informationobject.findingaid.generate', $slug) }}" method="POST" onsubmit="this.querySelector('button').disabled=true">
+        @csrf
+        <button type="submit" class="list-group-item list-group-item-action small border-0 text-start w-100">
+          <i class="fas fa-file-alt me-1" aria-hidden="true"></i> {{ __('Generate finding aid') }}
+        </button>
+      </form>
       <a href="{{ route('informationobject.findingaid.upload.form', $slug) }}" class="list-group-item list-group-item-action small">
         <i class="fas fa-upload me-1"></i> {{ __('Upload finding aid') }}
       </a>

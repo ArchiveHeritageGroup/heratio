@@ -490,7 +490,7 @@ Alert categories:
 | `/heritage/collections` | Featured collections |
 | `/heritage/trending` | Trending items |
 | `/heritage/login` | Contributor login |
-| `/heritage/register` | Contributor registration |
+| `/heritage/register` | Create an account (opens the site's own sign-up, or the sign-in page when sign-up is switched off) |
 | `/heritage/contribute/:slug` | Contribution form |
 | `/heritage/my/contributions` | My contributions |
 | `/heritage/my/access-requests` | My access requests |

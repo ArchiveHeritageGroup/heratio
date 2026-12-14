@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Embargo Status')
+@section('title', __('Embargo Status'))
 @section('body-class', 'extended-rights embargo-status')
 
 @section('title-block')
@@ -14,6 +14,7 @@
   </div>
   <div class="card-body">
     @if(isset($objectId) && $objectId)
+      <p class="lead"><a href="{{ url('/'.$record->slug) }}">{{ $record->title ?: $record->slug }}</a></p>
       @include('ahg-rights-holder-manage::extendedRights._embargo-status', ['embargo' => $embargo ?? null])
     @else
       <div class="alert alert-info">

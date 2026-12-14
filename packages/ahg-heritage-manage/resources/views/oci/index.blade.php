@@ -17,10 +17,10 @@
     @endif
 
     <form method="get" class="row g-2 mb-3">
-      <div class="col-md-3"><input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-control" placeholder="{{ __('From') }}"></div>
-      <div class="col-md-3"><input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="form-control" placeholder="{{ __('To') }}"></div>
+      <div class="col-md-3"><input type="date" name="from" aria-label="{{ __('From') }}" title="{{ __('From') }}" value="{{ $filters['from'] ?? '' }}" class="form-control" placeholder="{{ __('From') }}"></div>
+      <div class="col-md-3"><input type="date" name="to" aria-label="{{ __('To') }}" title="{{ __('To') }}" value="{{ $filters['to'] ?? '' }}" class="form-control" placeholder="{{ __('To') }}"></div>
       <div class="col-md-3">
-        <select name="movement_type" class="form-select">
+        <select name="movement_type" aria-label="{{ __('Movement Type') }}" class="form-select">
           <option value="">{{ __('All movement types') }}</option>
           @foreach($movementTypes as $mt => $ml)
             <option value="{{ $mt }}" {{ ($filters['movement_type'] ?? '') === $mt ? 'selected' : '' }}>{{ __($ml) }}</option>
@@ -64,14 +64,14 @@
               @forelse($items as $m)
                 <tr>
                   <td>{{ $m->valuation_date }}</td>
-                  <td>{{ $m->heritage_asset_id ?? '-' }}</td>
+                  <td>@if($m->heritage_asset_id)<a href="{{ route('heritage.accounting.view', $m->heritage_asset_id) }}">{{ $m->heritage_asset_id }}</a>@else - @endif @if($m->information_object_id)<small class="text-muted">{{ __('Record') }} {{ $m->information_object_id }}</small>@endif</td>
                   <td><span class="badge bg-secondary">{{ __($movementTypes[$m->movement_type] ?? $m->movement_type) }}</span></td>
                   <td class="text-end {{ $m->amount < 0 ? 'text-danger' : '' }}">{{ number_format((float) $m->amount, 2) }}</td>
                   <td>{{ $m->currency }}</td>
                   <td>{{ $m->posted_to }}</td>
                   <td>{{ $m->valuation_method ?: '-' }}</td>
                   <td>{{ $m->valuer_name ?? '-' }}</td>
-                  <td>{{ Str::limit((string) $m->reason, 80) ?: '-' }}</td>
+                  <td>{{ $m->reason ?: '-' }}</td>
                 </tr>
               @empty
                 <tr><td colspan="9" class="text-center text-muted py-3">{{ __('No movements recorded yet.') }}</td></tr>

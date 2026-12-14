@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Grant Engine') }}</li>
     </ol>
 </nav>
@@ -45,7 +45,7 @@
                         <select name="funder_template" class="form-select" required>
                             <option value="">{{ __('Choose a template...') }}</option>
                             @foreach($templates as $t)
-                                <option value="{{ e($t['code']) }}">{{ e($t['name']) }}</option>
+                                <option value="{{ $t['code'] }}">{{ $t['name'] }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -81,16 +81,16 @@
         <tbody>
             @foreach($drafts as $d)
             <tr>
-                <td><a href="{{ route('research.grant.show', [$project->id ?? 0, $d['id']]) }}">{{ e($d['title']) }}</a></td>
-                <td><span class="text-muted small">{{ e($d['funder_template']) }}</span></td>
+                <td><a href="{{ route('research.grant.show', [$project->id ?? 0, $d['id']]) }}">{{ $d['title'] }}</a></td>
+                <td><span class="text-muted small">{{ $d['funder_template'] }}</span></td>
                 <td>
                     @php
                         $st = $d['status'] ?? 'draft';
                         $badge = match($st) { 'submitted' => 'success', 'ready' => 'primary', 'in_review' => 'info', default => 'secondary' };
                     @endphp
-                    <span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span>
+                    <span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span>
                 </td>
-                <td class="text-muted small">{{ e($d['updated_at']) }}</td>
+                <td class="text-muted small">{{ $d['updated_at'] }}</td>
                 <td class="text-end">
                     <a href="{{ route('research.grant.edit', [$project->id ?? 0, $d['id']]) }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-pen me-1"></i>{{ __('Edit') }}</a>
                     <a href="{{ route('research.grant.show', [$project->id ?? 0, $d['id']]) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>
@@ -111,10 +111,10 @@
     @foreach(array_slice($calls, 0, 5) as $c)
     <li class="list-group-item d-flex justify-content-between align-items-center">
         <span>
-            <strong>{{ e($c['funder']) }}</strong> - {{ e($c['title']) }}
-            @if(!empty($c['deadline']))<span class="text-muted small ms-2"><i class="fas fa-calendar-day me-1"></i>{{ e($c['deadline']) }}</span>@endif
+            <strong>{{ $c['funder'] }}</strong> - {{ $c['title'] }}
+            @if(!empty($c['deadline']))<span class="text-muted small ms-2"><i class="fas fa-calendar-day me-1"></i>{{ $c['deadline'] }}</span>@endif
         </span>
-        <span class="badge bg-secondary">{{ e(ucfirst(str_replace('_',' ',$c['status']))) }}</span>
+        <span class="badge bg-secondary">{{ ucfirst(str_replace('_',' ',$c['status'])) }}</span>
     </li>
     @endforeach
 </ul>

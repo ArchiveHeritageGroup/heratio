@@ -197,7 +197,7 @@
           @php
             $fusekiAdmin = preg_replace('#/[^/]+$#', '/', $settings['fuseki_endpoint'] ?? config('ric.fuseki_endpoint', 'http://localhost:3030/ric'));
           @endphp
-          <a href="{{ e($fusekiAdmin) }}" target="_blank" class="btn btn-outline-secondary">
+          <a href="{{ $fusekiAdmin }}" target="_blank" class="btn btn-outline-secondary">
             <i class="fas fa-database me-1"></i>{{ __('Fuseki Admin') }}
           </a>
         </div>

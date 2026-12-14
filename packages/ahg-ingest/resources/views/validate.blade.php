@@ -12,7 +12,7 @@
 --}}
 @extends('theme::layouts.1col')
 
-@section('title', 'Validation Report')
+@section('title', __('Validation Report'))
 
 @section('content')
 @php
@@ -41,7 +41,7 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('ingest.index') }}">{{ __('Ingestion Manager') }}</a></li>
-        <li class="breadcrumb-item">{{ $session->title ?? ('Session #' . ($session->id ?? '')) }}</li>
+        <li class="breadcrumb-item">{{ ($session->title ?? '') ?: __('Session #:id', ['id' => $session->id ?? '']) }}</li>
         <li class="breadcrumb-item active" aria-current="page">{{ __('Validate') }}</li>
     </ol>
 </nav>
@@ -128,14 +128,14 @@
                                     <span class="badge bg-info">{{ __('Info') }}</span>
                                 @endif
                             </td>
-                            <td><code>{{ $err->field_name ?? '' }}</code></td>
+                            <td>{{ $err->field_name ?? '' }}</td>
                             <td>{{ $err->message ?? '' }}</td>
                             <td>
                                 <div class="btn-group btn-group-sm">
                                     @if(!empty($err->field_name))
                                         <button type="button" class="btn btn-outline-primary btn-fix"
                                                 data-row="{{ $err->row_number ?? '' }}"
-                                                data-field="{{ $err->field_name }}">
+                                                data-field="{{ $fieldCodes[$err->field_name] ?? $err->field_name }}" data-label="{{ $err->field_name }}" data-value="{{ $err->value ?? '' }}">
                                             <i class="fas fa-edit"></i> {{ __('Fix') }}
                                         </button>
                                     @endif
@@ -162,8 +162,27 @@
     </div>
 @endif
 
+@if(count($excludedRows ?? []) > 0)
+<div class="card mb-4">
+    <div class="card-header"><h5 class="mb-0">{{ __('Rows left out') }}</h5></div>
+    <ul class="list-group list-group-flush">
+        @foreach($excludedRows as $x)
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>#{{ $x->row_number }} {{ $x->title }}</span>
+            <form method="post" action="{{ route('ingest.validate', ['id' => $session->id ?? 0]) }}">
+                @csrf
+                <input type="hidden" name="form_action" value="include">
+                <input type="hidden" name="row_number" value="{{ $x->row_number }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ __('Include again') }}</button>
+            </form>
+        </li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
 {{-- Inline Fix Modal --}}
-<div class="modal fade" id="fixModal" tabindex="-1">
+<div class="modal fade" id="fixModal" tabindex="-1" aria-labelledby="fixModalTitle" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="post" action="{{ route('ingest.validate', ['id' => $session->id ?? 0]) }}">
@@ -172,15 +191,15 @@
                 <input type="hidden" name="row_number" id="fix_row_number">
                 <input type="hidden" name="field_name" id="fix_field_name">
                 <div class="modal-header">
-                    <h5 class="modal-title">{{ __('Fix Field Value') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title" id="fixModalTitle">{{ __('Fix Field Value') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Row:') }} <strong id="fix_row_label"></strong></label>
+                        <p class="mb-0">{{ __('Row:') }} <strong id="fix_row_label"></strong></p>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Field:') }} <code id="fix_field_label"></code></label>
+                        <p class="mb-0">{{ __('Field:') }} <strong id="fix_field_label"></strong></p>
                     </div>
                     <div class="mb-3">
                         <label for="fix_value" class="form-label">{{ __('New value') }}</label>
@@ -233,8 +252,8 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('fix_row_number').value = this.dataset.row;
             document.getElementById('fix_field_name').value = this.dataset.field;
             document.getElementById('fix_row_label').textContent = '#' + this.dataset.row;
-            document.getElementById('fix_field_label').textContent = this.dataset.field;
-            document.getElementById('fix_value').value = '';
+            document.getElementById('fix_field_label').textContent = this.dataset.label;
+            document.getElementById('fix_value').value = this.dataset.value || '';
             if (typeof bootstrap !== 'undefined') {
                 new bootstrap.Modal(document.getElementById('fixModal')).show();
             }

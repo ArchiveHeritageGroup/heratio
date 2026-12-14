@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Milestones & Deliverables') }}</li>
     </ol>
 </nav>
@@ -67,8 +67,8 @@
             <i class="fas fa-arrow-right me-2"></i>
             <div class="small">
                 {{ __('Next upcoming:') }}
-                <a href="{{ route('research.milestones.show', [$project->id ?? 0, $nx['id']]) }}" class="alert-link">{{ e($nx['title']) }}</a>
-                <span class="text-muted">&middot; {{ __('due') }} {{ e($nx['due_date']) }}</span>
+                <a href="{{ route('research.milestones.show', [$project->id ?? 0, $nx['id']]) }}" class="alert-link">{{ $nx['title'] }}</a>
+                <span class="text-muted">&middot; {{ __('due') }} {{ $nx['due_date'] }}</span>
                 @if($nx['is_overdue'])<span class="badge bg-danger ms-1">{{ __('Overdue') }}</span>
                 @elseif($nx['is_due_soon'])<span class="badge bg-warning text-dark ms-1">{{ __('Due soon') }}</span>@endif
             </div>
@@ -79,13 +79,13 @@
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By status') }}</div>
                 @foreach($summary['by_status'] as $s)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($s['label']) }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $s['label'] }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
                 @endforeach
             </div>
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By type') }}</div>
                 @foreach($summary['by_type'] as $t)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($t['label']) }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $t['label'] }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
                 @endforeach
             </div>
         </div>
@@ -120,14 +120,14 @@
             @endphp
             <tr @class(['table-danger' => ! empty($m['is_overdue'])])>
                 <td>
-                    <a href="{{ route('research.milestones.show', [$project->id ?? 0, $m['id']]) }}">{{ e($m['title']) }}</a>
+                    <a href="{{ route('research.milestones.show', [$project->id ?? 0, $m['id']]) }}">{{ $m['title'] }}</a>
                     @if(! empty($m['is_overdue']))<span class="badge bg-danger ms-1"><i class="fas fa-triangle-exclamation me-1"></i>{{ __('Overdue') }}</span>
                     @elseif(! empty($m['is_due_soon']))<span class="badge bg-warning text-dark ms-1"><i class="fas fa-clock me-1"></i>{{ __('Due soon') }}</span>@endif
-                    @if($m['deliverable'] !== '')<div class="text-muted small"><i class="fas fa-box me-1"></i>{{ e($m['deliverable']) }}</div>@endif
+                    @if($m['deliverable'] !== '')<div class="text-muted small"><i class="fas fa-box me-1"></i>{{ $m['deliverable'] }}</div>@endif
                 </td>
-                <td><span class="text-muted small">{{ e($typeOptions[$m['milestone_type']] ?? ucfirst(str_replace('_',' ',$m['milestone_type']))) }}</span></td>
-                <td class="small">{{ $m['due_date'] !== '' ? e($m['due_date']) : '-' }}</td>
-                <td><span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span></td>
+                <td><span class="text-muted small">{{ $typeOptions[$m['milestone_type']] ?? ucfirst(str_replace('_',' ',$m['milestone_type'])) }}</span></td>
+                <td class="small">{{ $m['due_date'] !== '' ? $m['due_date'] : '-' }}</td>
+                <td><span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span></td>
                 <td>
                     <div class="progress" style="height: 6px;" role="progressbar" aria-valuenow="{{ $m['progress_pct'] }}" aria-valuemin="0" aria-valuemax="100">
                         <div class="progress-bar {{ $st === 'completed' ? 'bg-success' : 'bg-primary' }}" style="width: {{ $m['progress_pct'] }}%"></div>

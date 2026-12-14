@@ -47,26 +47,26 @@ class EmbargoProcessCommand extends Command
 
         $notified = 0;
         if (! $liftOnly) {
-            $expiring = $svc->getExpiringEmbargoes(30);
-            $this->info("embargoes expiring in 30 days: {$expiring->count()}");
+            // Each embargo is reminded once, its own number of days before the end.
+            $expiring = DB::table('embargo')
+                ->tap(fn ($q) => \AhgCore\Support\EmbargoScope::current($q))
+                ->where(fn ($q) => $q->where('notify_on_expiry', 1)->orWhereNull('notify_on_expiry'))
+                ->where(fn ($q) => $q->where('notification_sent', 0)->orWhereNull('notification_sent'))
+                ->whereRaw('end_date <= DATE_ADD(CURDATE(), INTERVAL COALESCE(notify_days_before, 30) DAY)')
+                ->get();
+            $this->info("embargoes due a reminder: {$expiring->count()}");
+            $mailer = app(\AhgExtendedRights\Services\EmbargoNotificationService::class);
             foreach ($expiring as $e) {
-                if (! ($e->notify_on_expiry ?? 1)) {
-                    continue;
-                }
                 if ($dry) {
                     $this->line("  would notify embargo id={$e->id}");
                     $notified++;
 
                     continue;
                 }
-                // Notification is delegated to EmbargoNotificationService via the service layer's
-                // event hooks; we just record the trigger here.
-                DB::table('embargo_notification_log')->insert([
-                    'embargo_id' => $e->id,
-                    'notified_at' => now(),
-                    'days_before' => $e->notify_days_before ?? 30,
-                ]);
-                $notified++;
+                $days = (int) now()->startOfDay()->diffInDays($e->end_date, false);
+                if ($mailer->sendExpiryNotification($e, $days, staffOnly: true)) {
+                    $notified++;
+                }
             }
         }
 

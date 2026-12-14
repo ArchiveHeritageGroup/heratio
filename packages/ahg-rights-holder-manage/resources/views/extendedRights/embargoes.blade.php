@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Embargo Management')
+@section('title', __('Embargo Management'))
 @section('body-class', 'extended-rights embargoes')
 
 @section('title-block')
@@ -24,15 +24,11 @@
           @foreach($embargoes as $embargo)
             <tr>
               <td>
-                @if(!empty($embargo->slug))
-                  <a href="{{ route('informationobject.show', $embargo->slug) }}">{{ $embargo->title ?? 'Untitled' }}</a>
-                @else
-                  {{ $embargo->title ?? 'Untitled' }}
-                @endif
+                @if($embargo->slug)<a href="{{ url('/'.$embargo->slug) }}">{{ $embargo->object_title ?: '#'.$embargo->object_id }}</a>@else{{ $embargo->object_title ?: '#'.$embargo->object_id }}@endif
               </td>
               <td>
                 <span class="badge bg-{{ ($embargo->embargo_type ?? 'full') === 'full' ? 'danger' : 'warning' }}">
-                  {{ ucfirst($embargo->embargo_type ?? 'full') }}
+                  {{ $formOptions['embargo_type_options'][$embargo->embargo_type] ?? ucfirst(str_replace('_', ' ', (string) $embargo->embargo_type)) }}
                 </span>
               </td>
               <td>{{ $embargo->start_date ?? '-' }}</td>
@@ -44,7 +40,7 @@
                 @endif
               </td>
               <td>
-                <form method="POST" action="{{ route('extended-rights.lift-embargo', $embargo->id) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to lift this embargo?');">
+                <form method="POST" action="{{ route('extended-rights.lift-embargo', $embargo->id) }}" class="d-inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Are you sure you want to lift this embargo?')) }})">
                   @csrf
                   <button type="submit" class="btn btn-sm atom-btn-white">
                     <i class="fas fa-unlock"></i> {{ __('Lift') }}
@@ -55,6 +51,7 @@
           @endforeach
         </tbody>
       </table>
+      {{ $embargoes->links() }}
     @else
       <div class="alert alert-info"><i class="fas fa-info-circle"></i> {{ __('No active embargoes found.') }}</div>
     @endif

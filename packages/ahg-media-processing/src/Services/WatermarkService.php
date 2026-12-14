@@ -246,6 +246,29 @@ class WatermarkService
     }
 
     /**
+     * Remove the record's stored watermarked previews (reference_x.wm.jpg), so
+     * the next view makes them again with the watermark as it is now set.
+     * These are only copies: the reference image and the original stay.
+     */
+    public function forgetPreviewCopies(int $objectId): int
+    {
+        $masters = DB::table('digital_object')->where('object_id', $objectId)->pluck('id');
+        $gone = 0;
+        foreach (DB::table('digital_object')->whereIn('id', $masters)->orWhereIn('parent_id', $masters)->get() as $row) {
+            $src = \AhgCore\Services\DigitalObjectService::resolveDiskPath($row);
+            if (! $src || ! preg_match('/\.(jpe?g|png)$/i', $src)) {
+                continue;
+            }
+            $copy = dirname($src).'/'.preg_replace('/(\.[^.\/]+)$/', '.wm$1', basename($src));
+            if (is_file($copy) && @unlink($copy)) {
+                $gone++;
+            }
+        }
+
+        return $gone;
+    }
+
+    /**
      * Get the complete watermark configuration for an object.
      *
      * Priority:

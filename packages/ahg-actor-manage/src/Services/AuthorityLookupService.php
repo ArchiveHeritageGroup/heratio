@@ -155,7 +155,7 @@ class AuthorityLookupService
     // =========================================================================
 
     /**
-     * Search ULAN via Getty SPARQL endpoint.
+     * Search ULAN through the Getty name lookup.
      */
     public function searchUlan(string $query, int $limit = 10): array
     {
@@ -163,43 +163,15 @@ class AuthorityLookupService
             return ['error' => 'ULAN is not enabled'];
         }
 
-        $sparql = sprintf(
-            'SELECT ?subject ?name ?bio WHERE {
-                ?subject a gvp:PersonConcept ;
-                         gvp:prefLabelGVP/xl:literalForm ?name ;
-                         foaf:focus/gvp:biographyPreferred/schema:description ?bio .
-                FILTER(CONTAINS(LCASE(?name), "%s"))
-            } LIMIT %d',
-            strtolower(addslashes($query)),
-            $limit
-        );
-
-        $url = 'https://vocab.getty.edu/sparql.json?'.http_build_query([
-            'query' => $sparql,
-        ]);
-
-        $response = $this->httpGet($url);
-        if (! $response) {
+        try {
+            $rows = app(\AhgCore\Services\GettyLookup::class)->search('ulan', $query, $limit);
+        } catch (\Throwable $e) {
             return ['error' => 'Failed to connect to ULAN'];
         }
 
-        $data = json_decode($response, true);
-        $bindings = $data['results']['bindings'] ?? [];
-
-        $results = [];
-        foreach ($bindings as $item) {
-            $uri = $item['subject']['value'] ?? '';
-            $id = basename($uri);
-            $results[] = [
-                'id' => $id,
-                'label' => $item['name']['value'] ?? '',
-                'description' => $item['bio']['value'] ?? '',
-                'uri' => $uri,
-                'source' => 'ulan',
-            ];
-        }
-
-        return ['results' => $results];
+        return ['results' => array_map(fn ($r) => [
+            'id' => $r['id'], 'label' => $r['label'], 'description' => '', 'uri' => $r['uri'], 'source' => 'ulan',
+        ], $rows)];
     }
 
     // =========================================================================

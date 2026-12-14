@@ -10,7 +10,7 @@
     <div class="card-body">
       <form method="GET" class="row g-2">
         <div class="col-md-8">
-          <input type="text" name="q" class="form-control" value="{{ e($query ?? '') }}" placeholder="{{ __('Search by title, identifier, or scope...') }}" autofocus>
+          <input type="text" name="q" class="form-control" value="{{ $query ?? '' }}" placeholder="{{ __('Search by title, identifier, or scope...') }}" autofocus>
         </div>
         <div class="col-md-2">
           <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search"></i> {{ __('Search') }}</button>
@@ -20,7 +20,7 @@
   </div>
 
   @if(!empty($query))
-  <p class="text-muted">{{ __(':value1 result(s) for ":value2"', ['value1' => $total, 'value2' => e($query)]) }}</p>
+  <p class="text-muted">{{ __(':value1 result(s) for ":value2"', ['value1' => $total, 'value2' => $query]) }}</p>
 
   <div class="card">
     <div class="card-body table-responsive">
@@ -30,12 +30,12 @@
           @forelse($results as $row)
           <tr>
             <td>{{ $row->id }}</td>
-            <td><code>{{ e($row->identifier ?? '') }}</code></td>
+            <td><code>{{ $row->identifier ?? '' }}</code></td>
             <td>
               @if($row->slug)
-                <a href="/{{ $row->slug }}">{{ e($row->title ?? 'Untitled') }}</a>
+                <a href="/{{ $row->slug }}">{{ $row->title ?? 'Untitled' }}</a>
               @else
-                {{ e($row->title ?? 'Untitled') }}
+                {{ $row->title ?? 'Untitled' }}
               @endif
             </td>
             <td>

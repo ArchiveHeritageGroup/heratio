@@ -87,17 +87,17 @@
   <div class="card-header"><h5 class="mb-0">{{ __('Venue & Team') }}</h5></div>
   <div class="card-body">
     <div class="row">
-      @if($venues->isNotEmpty())
-        <div class="col-md-6 mb-3">
-          <label class="form-label" for="ex-venue">{{ __('Venue') }}</label>
-          <select id="ex-venue" name="venue_id" class="form-select">
-            <option value="">{{ __('-- Select venue --') }}</option>
-            @foreach($venues as $venue)
-              <option value="{{ $venue->id }}" @selected($v('venue_id') == $venue->id)>{{ $venue->name }}</option>
-            @endforeach
-          </select>
-        </div>
-      @endif
+      @php $currentVenueId = (int) $v('venue_id'); @endphp
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="ex-venue">{{ __('Venue') }}</label>
+        <select id="ex-venue" name="venue_id" class="form-select">
+          <option value="">{{ $venues->isEmpty() ? __('-- No venues yet --') : __('-- Select venue --') }}</option>
+          @foreach($venues as $venue)
+            <option value="{{ $venue->id }}" @selected($currentVenueId === (int) $venue->id)>{{ $venue->name }}</option>
+          @endforeach
+        </select>
+        <div class="form-text"><a href="{{ route('exhibition.venues') }}" target="_blank" rel="noopener">{{ __('Manage venues') }}</a></div>
+      </div>
       <div class="col-md-6 mb-3">
         <label class="form-label" for="ex-venue-name">{{ __('Venue Name') }}</label>
         <input type="text" id="ex-venue-name" name="venue_name" class="form-control" maxlength="255" value="{{ $v('venue_name') }}">
@@ -161,6 +161,62 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header"><h5 class="mb-0">{{ __('Planning & Results') }}</h5></div>
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-planning-start">{{ __('Planning starts') }}</label>
+        <input type="date" id="ex-planning-start" name="planning_start_date" class="form-control" value="{{ $v('planning_start_date') }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-preparation-start">{{ __('Preparation starts') }}</label>
+        <input type="date" id="ex-preparation-start" name="preparation_start_date" class="form-control" value="{{ $v('preparation_start_date') }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-installation-start">{{ __('Installation starts') }}</label>
+        <input type="date" id="ex-installation-start" name="installation_start_date" class="form-control" value="{{ $v('installation_start_date') }}">
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-actual-closing">{{ __('Actual closing date') }}</label>
+        <input type="date" id="ex-actual-closing" name="actual_closing_date" class="form-control" value="{{ $v('actual_closing_date') }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-actual-cost">{{ __('Actual cost') }}</label>
+        <input type="number" id="ex-actual-cost" name="actual_cost" class="form-control" step="0.01" min="0" value="{{ $v('actual_cost') }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-actual-visitors">{{ __('Actual visitors') }}</label>
+        <input type="number" id="ex-actual-visitors" name="actual_visitors" class="form-control" min="0" value="{{ $v('actual_visitors') }}">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header"><h5 class="mb-0">{{ __('Insurance & Sponsors') }}</h5></div>
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-insurance-value">{{ __('Total insurance value') }}</label>
+        <input type="number" id="ex-insurance-value" name="total_insurance_value" class="form-control" step="0.01" min="0" value="{{ $v('total_insurance_value') }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-insurance-provider">{{ __('Insurance provider') }}</label>
+        <input type="text" id="ex-insurance-provider" name="insurance_provider" class="form-control" maxlength="255" value="{{ $v('insurance_provider') }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label" for="ex-insurance-policy">{{ __('Policy number') }}</label>
+        <input type="text" id="ex-insurance-policy" name="insurance_policy_number" class="form-control" maxlength="100" value="{{ $v('insurance_policy_number') }}">
+      </div>
+    </div>
+    <label class="form-label" for="ex-sponsored-by">{{ __('Sponsored by') }}</label>
+    <textarea id="ex-sponsored-by" name="sponsored_by" class="form-control" rows="2">{{ $v('sponsored_by') }}</textarea>
   </div>
 </div>
 

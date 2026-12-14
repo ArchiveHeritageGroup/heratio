@@ -20,10 +20,9 @@
         <div class="col-md-6 mb-3">
           <label for="embargo_type" class="form-label">{{ __('Embargo Type') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
           <select name="embargo_type" id="embargo_type" class="form-select" required>
-            <option value="full" @selected(($e->embargo_type ?? '') === 'full')>{{ __('Full - Hide completely') }}</option>
-            <option value="metadata_only" @selected(($e->embargo_type ?? '') === 'metadata_only')>{{ __('Metadata Only - Hide digital objects') }}</option>
-            <option value="digital_object" @selected(($e->embargo_type ?? '') === 'digital_object')>{{ __('Digital Object - Restrict downloads') }}</option>
-            <option value="custom" @selected(($e->embargo_type ?? '') === 'custom')>{{ __('Custom') }}</option>
+            @foreach($embargoTypes as $value => $label)
+            <option value="{{ $value }}" @selected(old('embargo_type', $e->embargo_type ?? 'full') === $value)>{{ $label }}</option>
+            @endforeach
           </select>
         </div>
       </div>
@@ -50,17 +49,17 @@
 
       <div class="mb-3">
         <label for="reason" class="form-label">{{ __('Reason') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <input type="text" name="reason" id="reason" class="form-control" value="{{ $e->reason ?? '' }}" placeholder="{{ __('e.g., Donor restriction, Privacy concerns, Legal hold') }}">
+        <input type="text" name="reason" id="reason" class="form-control" value="{{ old('reason', $e->reason ?? '') }}" placeholder="{{ __('e.g., Donor restriction, Privacy concerns, Legal hold') }}">
       </div>
 
       <div class="mb-3">
         <label for="public_message" class="form-label">{{ __('Public Message') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <textarea name="public_message" id="public_message" class="form-control" rows="2" placeholder="{{ __('Message displayed to users when they encounter this embargo') }}"></textarea>
+        <textarea name="public_message" id="public_message" class="form-control" rows="2" placeholder="{{ __('Message displayed to users when they encounter this embargo') }}">{{ old('public_message', $e->public_message ?? '') }}</textarea>
       </div>
 
       <div class="mb-3">
         <label for="notes" class="form-label">{{ __('Internal Notes') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        <textarea name="notes" id="notes" class="form-control" rows="3"></textarea>
+        <textarea name="notes" id="notes" class="form-control" rows="3">{{ old('notes', $e->notes ?? '') }}</textarea>
       </div>
     </div>
   </div>
@@ -79,7 +78,7 @@
           <input class="form-check-input" type="checkbox" name="apply_to_children" value="1" id="apply_to_children">
           <label class="form-check-label" for="apply_to_children">
             <strong>{{ __('Apply to all descendants') }}</strong>
-            <span class="badge bg-info ms-2">{{ $descendantCount }} {{ $descendantCount === 1 ? 'record' : 'records' }}</span>
+            <span class="badge bg-info ms-2">{{ $descendantCount }} {{ $descendantCount === 1 ? __('record') : __('records') }}</span>
           </label>
           <div class="form-text text-muted">
             {{ __('This will create the same embargo on all child records below this item in the hierarchy.') }}

@@ -18,7 +18,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Analysis Bridge') }}</li>
     </ol>
 </nav>
@@ -131,9 +131,9 @@
                 <tbody>
                     @foreach($resultRows as $r)
                         <tr>
-                            <td><a href="{{ route('research.analysis.show', [$project->id, $r->id]) }}">{{ e(\Illuminate\Support\Str::limit($r->title ?? __('Untitled'), 80)) }}</a></td>
+                            <td><a href="{{ route('research.analysis.show', [$project->id, $r->id]) }}">{{ \Illuminate\Support\Str::limit($r->title ?? __('Untitled'), 80) }}</a></td>
                             <td><span class="badge bg-{{ $typeBadges[$r->result_type] ?? 'secondary' }}">{{ __($resultTypes[$r->result_type] ?? $r->result_type) }}</span></td>
-                            <td class="small text-muted">{{ e(\Illuminate\Support\Str::limit($r->source_data_ref ?? '-', 50)) }}@if(!empty($r->source_data_version))<span class="text-muted"> · {{ e($r->source_data_version) }}</span>@endif</td>
+                            <td class="small text-muted">{{ \Illuminate\Support\Str::limit($r->source_data_ref ?? '-', 50) }}@if(!empty($r->source_data_version))<span class="text-muted"> · {{ $r->source_data_version }}</span>@endif</td>
                             <td class="small">{{ $r->generated_at ? \Illuminate\Support\Carbon::parse($r->generated_at)->format('Y-m-d') : '-' }}</td>
                             <td>@if(($r->link_count ?? 0) > 0)<span class="badge bg-info">{{ $r->link_count }}</span>@else<span class="text-muted small">{{ __('none') }}</span>@endif</td>
                             <td class="text-end">
@@ -165,7 +165,7 @@
                     <div class="d-flex flex-wrap gap-2">
                         @foreach($themeTags as $t)
                             <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle p-2">
-                                {{ e($t->label) }}
+                                {{ $t->label }}
                                 <form method="POST" action="{{ route('research.analysis.codes.delete', [$project->id, $t->id]) }}" class="d-inline">
                                     @csrf
                                     <button type="submit" class="btn btn-link btn-sm p-0 ms-1 text-danger" title="{{ __('Remove') }}"><i class="fas fa-times"></i></button>
@@ -195,13 +195,13 @@
                         @foreach($memos as $m)
                             <li class="list-group-item px-0">
                                 <div class="d-flex justify-content-between">
-                                    <strong class="small">{{ e($m->label) }}</strong>
+                                    <strong class="small">{{ $m->label }}</strong>
                                     <form method="POST" action="{{ route('research.analysis.codes.delete', [$project->id, $m->id]) }}" class="d-inline">
                                         @csrf
                                         <button type="submit" class="btn btn-link btn-sm p-0 text-danger" title="{{ __('Remove') }}"><i class="fas fa-times"></i></button>
                                     </form>
                                 </div>
-                                @if(!empty($m->body))<div class="small text-muted">{{ e(\Illuminate\Support\Str::limit($m->body, 300)) }}</div>@endif
+                                @if(!empty($m->body))<div class="small text-muted">{{ \Illuminate\Support\Str::limit($m->body, 300) }}</div>@endif
                             </li>
                         @endforeach
                     </ul>

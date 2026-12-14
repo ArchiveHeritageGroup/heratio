@@ -45,6 +45,7 @@ class FindingAidController extends Controller
         if (!$io) {
             abort(404);
         }
+        abort_unless(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'update', (int) $io->id), 403);
 
         // Remove existing finding aid if present (regenerate)
         $existingPath = $this->getFindingAidPath($io->id);

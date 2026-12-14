@@ -73,6 +73,18 @@ class ExtendedRightsService
         $this->culture = app()->getLocale() ?: 'en';
     }
 
+    /**
+     * Rights statement names in the current culture with the source culture as
+     * fallback, under $alias and {$alias}_fb (I18nFallback joins on `id`; this
+     * table is keyed by rights_statement_id).
+     */
+    private function joinStatementNames($query, string $alias): void
+    {
+        foreach ([$alias => $this->culture, $alias.'_fb' => I18nFallback::fallback()] as $as => $culture) {
+            $query->leftJoin("rights_statement_i18n as {$as}", fn ($j) => $j->on("{$as}.rights_statement_id", '=', 'rs.id')->where("{$as}.culture", '=', $culture));
+        }
+    }
+
     // =========================================================================
     // RIGHTS RECORDS
     // =========================================================================
@@ -89,10 +101,7 @@ class ExtendedRightsService
         return DB::table('rights_record as r')
             ->tap(fn ($q) => I18nFallback::join($q, 'rights_record_i18n as ri', 'r.id', $this->culture))
             ->leftJoin('rights_statement as rs', 'r.rights_statement_id', '=', 'rs.id')
-            ->leftJoin('rights_statement_i18n as rsi', function ($join) {
-                $join->on('rs.id', '=', 'rsi.rights_statement_id')
-                    ->where('rsi.culture', '=', $this->culture);
-            })
+            ->tap(fn ($q) => $this->joinStatementNames($q, 'rsi'))
             ->leftJoin('rights_cc_license as cc', 'r.cc_license_id', '=', 'cc.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'rights_cc_license_i18n as cci', 'cc.id', $this->culture))
             ->where('r.object_id', $objectId)
@@ -102,7 +111,7 @@ class ExtendedRightsService
                 I18nFallback::col('ri', 'restriction_note', 'restriction_note'),
                 'rs.code as rights_statement_code',
                 'rs.uri as rights_statement_uri',
-                'rsi.name as rights_statement_name',
+                I18nFallback::col('rsi', 'name', 'rights_statement_name'),
                 'cc.code as cc_license_code',
                 'cc.uri as cc_license_uri',
                 'cc.badge_url as cc_badge_url',
@@ -153,7 +162,11 @@ class ExtendedRightsService
         unset($snapshot['id'], $snapshot['created_at'], $snapshot['updated_at'], $snapshot['created_by']);
         \AhgCore\Support\AuditLog::captureDelete($id, 'rights_record', $snapshot);
 
+        DB::table('rights_grant_i18n')->whereIn('id', DB::table('rights_grant')->where('rights_record_id', $id)->pluck('id'))->delete();
         DB::table('rights_grant')->where('rights_record_id', $id)->delete();
+        if (Schema::hasTable('rights_territory')) {
+            DB::table('rights_territory')->where('rights_record_id', $id)->delete();
+        }
         DB::table('rights_record_i18n')->where('id', $id)->delete();
 
         return DB::table('rights_record')->where('id', $id)->delete() > 0;
@@ -207,43 +220,60 @@ class ExtendedRightsService
     // EMBARGO MANAGEMENT
     // =========================================================================
 
+    /** The embargo in force on a record today (EmbargoScope), or null. */
     public function getEmbargo(int $objectId): ?object
     {
-        if (!Schema::hasTable('embargo')) {
-            return null;
-        }
-
-        return DB::table('embargo as e')
-            ->where('e.object_id', $objectId)
-            ->where('e.status', 'active')
-            ->select(['e.*', 'e.public_message as reason_note', 'e.notes as internal_note'])
-            ->first();
+        return $this->withNoteNames(app(EmbargoService::class)->getActiveEmbargo($objectId));
     }
 
-    public function getActiveEmbargoes(?string $status = 'active'): Collection
+    /** The embargo a form edits: in force, or waiting for its start date. */
+    public function getOpenEmbargo(int $objectId): ?object
     {
-        if (!Schema::hasTable('embargo')) {
-            return collect();
+        return Schema::hasTable('embargo') ? $this->withNoteNames(app(EmbargoService::class)->getOpenEmbargo($objectId)) : null;
+    }
+
+    /** The forms call public_message "reason_note" and notes "internal_note". */
+    private function withNoteNames(?object $embargo): ?object
+    {
+        if ($embargo) {
+            $embargo->reason_note = $embargo->public_message;
+            $embargo->internal_note = $embargo->notes;
         }
 
+        return $embargo;
+    }
+
+    /**
+     * Embargoes for the admin list: active (in force today, by the shared rule
+     * of heratio#1588), pending (start date still to come), lifted, expired or all.
+     */
+    public function embargoQuery(?string $status = 'active'): \Illuminate\Database\Query\Builder
+    {
         $query = DB::table('embargo as e')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'e.object_id', $this->culture))
             ->leftJoin('slug as s', 's.object_id', '=', 'e.object_id')
             ->select([
                 'e.*',
-                'e.reason as reason_note',
+                'e.public_message as reason_note',
                 I18nFallback::col('ioi', 'title', 'object_title'),
                 's.slug',
             ]);
 
-        // 'active' means in force today, by the shared rule (heratio#1588).
         if ($status === 'active') {
             \AhgCore\Support\EmbargoScope::current($query, 'e');
+        } elseif ($status === 'pending') {
+            $query->whereIn('e.status', ['active', 'pending'])->where(fn ($w) => $w->where('e.is_active', 1)->orWhereNull('e.is_active'))
+                ->whereDate('e.start_date', '>', now()->toDateString());
         } elseif ($status !== 'all') {
             $query->where('e.status', $status);
         }
 
-        return $query->orderBy('e.end_date')->limit(100)->get();
+        return $query->orderByRaw('e.end_date is null')->orderBy('e.end_date')->orderBy('e.id');
+    }
+
+    public function getActiveEmbargoes(?string $status = 'active'): Collection
+    {
+        return Schema::hasTable('embargo') ? $this->embargoQuery($status)->get() : collect();
     }
 
     public function getExpiringEmbargoes(int $days = 30): Collection
@@ -261,7 +291,8 @@ class ExtendedRightsService
             ->where('e.end_date', '>=', now()->toDateString())
             ->select(['e.*', I18nFallback::col('ioi', 'title', 'object_title'), 's.slug'])
             ->orderBy('e.end_date')
-            ->get();
+            ->get()
+            ->each(fn ($e) => $e->days_remaining = (int) now()->startOfDay()->diffInDays($e->end_date, false));
     }
 
     public function getEmbargoesForReview(): Collection
@@ -273,7 +304,7 @@ class ExtendedRightsService
         return DB::table('embargo as e')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'e.object_id', $this->culture))
             ->leftJoin('slug as s', 's.object_id', '=', 'e.object_id')
-            ->where('e.status', 'active')
+            ->where(fn ($q) => \AhgCore\Support\EmbargoScope::current($q, 'e'))
             ->whereNotNull('e.review_date')
             ->where('e.review_date', '<=', now()->toDateString())
             ->select(['e.*', I18nFallback::col('ioi', 'title', 'object_title'), 's.slug'])
@@ -295,20 +326,13 @@ class ExtendedRightsService
 
     public function getEmbargoLog(int $embargoId): Collection
     {
-        if (!Schema::hasTable('rights_embargo_log')) {
-            return collect();
-        }
-
-        return DB::table('rights_embargo_log')
-            ->where('embargo_id', $embargoId)
-            ->orderBy('performed_at', 'desc')
-            ->get();
+        return app(EmbargoService::class)->history($embargoId);
     }
 
     public function createEmbargo(array $data): int
     {
         $id = app(RightsRecordWriter::class)->createEmbargo($data);
-        $this->logEmbargoAction($id, 'created', null, 'active');
+        $this->logEmbargoAction($id, 'created', null, (string) DB::table('embargo')->where('id', $id)->value('status'));
 
         return $id;
     }
@@ -329,8 +353,8 @@ class ExtendedRightsService
     public function liftEmbargo(int $id, ?string $reason = null, ?int $userId = null): bool
     {
         $embargo = DB::table('embargo')->where('id', $id)->first();
-        if (!$embargo) {
-            return false;
+        if (! $embargo || $embargo->status === 'lifted') {
+            return false;   // the first lift's date and reason stay
         }
 
         DB::table('embargo')->where('id', $id)->update([
@@ -338,7 +362,7 @@ class ExtendedRightsService
             'is_active' => 0,
             'lifted_at' => now(),
             'lifted_by' => $userId ?? auth()->id(),
-            'lift_reason' => $reason,
+            'lift_reason' => $reason ?: null,
             'updated_at' => now(),
         ]);
 
@@ -350,8 +374,8 @@ class ExtendedRightsService
     public function extendEmbargo(int $id, string $newEndDate, ?string $reason = null, ?int $userId = null): bool
     {
         $embargo = DB::table('embargo')->where('id', $id)->first();
-        if (!$embargo) {
-            return false;
+        if (! $embargo || $embargo->status === 'lifted') {
+            return false;   // a lifted embargo is not brought back by extending it
         }
 
         $oldEndDate = $embargo->end_date;
@@ -359,6 +383,8 @@ class ExtendedRightsService
         DB::table('embargo')->where('id', $id)->update([
             'end_date' => $newEndDate,
             'status' => 'active',
+            'is_active' => 1,
+            'is_perpetual' => 0,
             'notification_sent' => 0,
             'updated_at' => now(),
         ]);
@@ -375,7 +401,7 @@ class ExtendedRightsService
         }
 
         $expired = DB::table('embargo')
-            ->where('status', 'active')
+            ->whereIn('status', ['active', 'pending'])
             ->where('auto_release', 1)
             ->whereNotNull('end_date')
             ->where('end_date', '<', now()->toDateString())
@@ -385,9 +411,10 @@ class ExtendedRightsService
         foreach ($expired as $embargo) {
             DB::table('embargo')->where('id', $embargo->id)->update([
                 'status' => 'expired',
+                'is_active' => 0,
                 'updated_at' => now(),
             ]);
-            $this->logEmbargoAction($embargo->id, 'auto_released', 'active', 'expired');
+            $this->logEmbargoAction($embargo->id, 'auto_released', $embargo->status, 'expired');
             ++$count;
         }
 
@@ -425,12 +452,8 @@ class ExtendedRightsService
     // ORPHAN WORKS
     // =========================================================================
 
-    public function getOrphanWorks(?string $status = 'all'): Collection
+    public function orphanWorkQuery(?string $status = 'all'): \Illuminate\Database\Query\Builder
     {
-        if (!Schema::hasTable('rights_orphan_work')) {
-            return collect();
-        }
-
         $query = DB::table('rights_orphan_work as o')
             ->tap(fn ($q) => I18nFallback::join($q, 'rights_orphan_work_i18n as oi', 'o.id', $this->culture))
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'o.object_id', $this->culture))
@@ -441,13 +464,19 @@ class ExtendedRightsService
                 I18nFallback::col('oi', 'search_summary', 'search_summary'),
                 I18nFallback::col('ioi', 'title', 'object_title'),
                 's.slug',
-            ]);
+            ])
+            ->selectSub(DB::table('rights_orphan_search_step')->selectRaw('count(*)')->whereColumn('orphan_work_id', 'o.id'), 'step_count');
 
         if ($status !== 'all') {
             $query->where('o.status', $status);
         }
 
-        return $query->orderBy('o.created_at', 'desc')->limit(100)->get();
+        return $query->orderByDesc('o.created_at')->orderByDesc('o.id');
+    }
+
+    public function getOrphanWorks(?string $status = 'all'): Collection
+    {
+        return Schema::hasTable('rights_orphan_work') ? $this->orphanWorkQuery($status)->get() : collect();
     }
 
     public function getOrphanWork(int $objectId): ?object
@@ -460,6 +489,7 @@ class ExtendedRightsService
             ->tap(fn ($q) => I18nFallback::join($q, 'rights_orphan_work_i18n as oi', 'o.id', $this->culture))
             ->where('o.object_id', $objectId)
             ->select(['o.*', I18nFallback::col('oi', 'notes', 'notes'), I18nFallback::col('oi', 'search_summary', 'search_summary')])
+            ->orderByDesc('o.id')
             ->first();
     }
 
@@ -495,9 +525,10 @@ class ExtendedRightsService
             'status' => 'in_progress',
             'work_type' => $data['work_type'],
             'search_started_date' => $data['search_started_date'] ?? now()->toDateString(),
-            'search_jurisdiction' => $data['search_jurisdiction'] ?? 'ZA',
+            'search_jurisdiction' => ($data['search_jurisdiction'] ?? null) ?: null,
             'intended_use' => $data['intended_use'] ?? null,
             'proposed_fee' => $data['proposed_fee'] ?? null,
+            'contact_response' => $data['contact_response'] ?? null,
             'created_by' => $data['created_by'] ?? auth()->id(),
             'created_at' => now(),
         ]);
@@ -515,11 +546,11 @@ class ExtendedRightsService
     {
         DB::table('rights_orphan_work')->where('id', $id)->update([
             'work_type' => $data['work_type'],
-            'search_jurisdiction' => $data['search_jurisdiction'] ?? 'ZA',
+            'search_jurisdiction' => ($data['search_jurisdiction'] ?? null) ?: null,
             'intended_use' => $data['intended_use'] ?? null,
             'proposed_fee' => $data['proposed_fee'] ?? null,
             'updated_at' => now(),
-        ]);
+        ] + array_intersect_key($data, ['search_started_date' => 1, 'contact_response' => 1]));
 
         DB::table('rights_orphan_work_i18n')->updateOrInsert(
             ['id' => $id, 'culture' => $this->culture],
@@ -547,7 +578,8 @@ class ExtendedRightsService
 
     public function completeOrphanWorkSearch(int $id, bool $rightsHolderFound = false): bool
     {
-        return DB::table('rights_orphan_work')->where('id', $id)->update([
+        // Only a search in progress is completed, so its first completion date stays.
+        return DB::table('rights_orphan_work')->where('id', $id)->where('status', 'in_progress')->update([
             'status' => $rightsHolderFound ? 'rights_holder_found' : 'completed',
             'search_completed_date' => now()->toDateString(),
             'rights_holder_found' => $rightsHolderFound ? 1 : 0,
@@ -614,13 +646,18 @@ class ExtendedRightsService
             ->get();
     }
 
-    /** Recent assignments across all objects, for the admin listing. */
+    /** Label assignments across all objects, newest first. */
     public function getTkLabelAssignments(): Collection
     {
         if (! Schema::hasTable('icip_tk_label') || ! Schema::hasTable('icip_tk_label_type')) {
             return collect();
         }
 
+        return $this->tkAssignmentQuery()->get();
+    }
+
+    public function tkAssignmentQuery(): \Illuminate\Database\Query\Builder
+    {
         $culture = $this->culture;
 
         return DB::table('icip_tk_label as otl')
@@ -639,8 +676,7 @@ class ExtendedRightsService
                 'slug.slug as object_slug',
             ])
             ->orderByDesc('otl.created_at')
-            ->limit(100)
-            ->get();
+            ->orderByDesc('otl.id');
     }
 
     /**
@@ -708,12 +744,9 @@ class ExtendedRightsService
         }
 
         return DB::table('rights_statement as rs')
-            ->leftJoin('rights_statement_i18n as rsi', function ($join) {
-                $join->on('rs.id', '=', 'rsi.rights_statement_id')
-                    ->where('rsi.culture', '=', $this->culture);
-            })
+            ->tap(fn ($q) => $this->joinStatementNames($q, 'rsi'))
             ->where('rs.is_active', 1)
-            ->select(['rs.*', 'rsi.name', 'rsi.definition', 'rsi.scope_note'])
+            ->select(['rs.*', I18nFallback::col('rsi', 'name', 'name'), I18nFallback::col('rsi', 'definition', 'definition'), I18nFallback::col('rsi', 'scope_note', 'scope_note')])
             ->orderBy('rs.sort_order')
             ->get();
     }
@@ -746,10 +779,33 @@ class ExtendedRightsService
             ->get();
     }
 
+    /** Top-level records for the object pickers. */
+    public function topLevelRecords(int $limit = 1000): Collection
+    {
+        return DB::table('information_object as io')
+            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $this->culture))
+            ->where('io.parent_id', 1)
+            ->select('io.id', 'io.identifier', I18nFallback::col('ioi', 'title', 'title'))
+            ->orderBy(I18nFallback::col('ioi', 'title'))
+            ->limit($limit)->get();
+    }
+
+    /** What both batch screens offer. */
+    public function batchFormData(): array
+    {
+        return [
+            'topLevelRecords' => $this->topLevelRecords(),
+            'rightsStatements' => $this->getRightsStatements(),
+            'ccLicenses' => $this->getCcLicenses(),
+            'tkLabels' => $this->getTkLabels(),
+            'donors' => $this->getRightsHolderOptions(),
+            'formOptions' => $this->getFormOptions(),
+        ];
+    }
+
     /**
      * Form options. Every enumerated list comes from the Dropdown Manager
-     * (ahg_dropdown); only the orphan-work search sources have no list there
-     * yet, so they keep their in-code fallback until one is added.
+     * (ahg_dropdown).
      */
     public function getFormOptions(): array
     {
@@ -763,11 +819,12 @@ class ExtendedRightsService
             'embargo_type_options' => $dd('embargo_type'),
             'embargo_reason_options' => $dd('embargo_reason'),
             'work_type_options' => $dd('work_type'),
-            // ponytail: no orphan_search_source list in ahg_dropdown yet; seed one and drop this fallback.
-            'search_source_options' => $dd('orphan_search_source', [
-                'copyright_registry' => 'Copyright Registry', 'author_society' => 'Author/Artist Society',
-                'publisher_records' => 'Publisher Records', 'library_catalog' => 'Library Catalog',
-                'internet_search' => 'Internet Search', 'newspaper_archive' => 'Newspaper Archive', 'other' => 'Other',
+            'search_source_options' => $dd('orphan_search_source', ['other' => 'Other']),
+            'embargo_status_options' => \AhgCore\Support\DropdownOptions::known('embargo_status', [
+                'active' => 'Active', 'pending' => 'Pending', 'lifted' => 'Lifted', 'expired' => 'Expired',
+            ]),
+            'orphan_work_status_options' => \AhgCore\Support\DropdownOptions::known('orphan_work_status', [
+                'in_progress' => 'In progress', 'completed' => 'Completed', 'rights_holder_found' => 'Rights holder found', 'abandoned' => 'Abandoned',
             ]),
             'rights_holders' => $this->getRightsHolderOptions(),
             'rights_statements' => $this->getRightsStatements(),
@@ -835,12 +892,14 @@ class ExtendedRightsService
     public function getStatistics(): array
     {
         $stats = [
+            'objects_with_rights' => 0,
             'total_rights_records' => Schema::hasTable('rights_record')
                 ? DB::table('rights_record')->count() : 0,
             'by_basis' => [],
             'active_embargoes' => 0,
             'expiring_soon' => 0,
             'orphan_works_in_progress' => 0,
+            'orphan_works' => 0,
             'tk_label_assignments' => 0,
             'by_rights_statement' => [],
             'by_cc_license' => [],
@@ -869,19 +928,29 @@ class ExtendedRightsService
         }
 
         if (Schema::hasTable('embargo')) {
-            $stats['active_embargoes'] = DB::table('embargo')
-                ->where('status', 'active')->count();
-            $stats['expiring_soon'] = DB::table('embargo')
-                ->where('status', 'active')
-                ->whereNotNull('end_date')
-                ->whereRaw('end_date <= DATE_ADD(NOW(), INTERVAL 30 DAY)')
-                ->where('end_date', '>=', now()->toDateString())
-                ->count();
+            $stats['active_embargoes'] = $this->embargoQuery('active')->count();
+            $stats['expiring_soon'] = $this->getExpiringEmbargoes(30)->count();
         }
+
+        if (Schema::hasTable('icip_tk_label')) {
+            $stats['tk_label_assignments'] = DB::table('icip_tk_label')->count();
+        }
+
+        // Coverage: records with a rights record here or a PREMIS right
+        // (relation type 168, written in either direction by older screens).
+        $with = Schema::hasTable('rights_record') ? DB::table('rights_record')->distinct()->pluck('object_id')->all() : [];
+        $stats['objects_with_rights'] = count($with);
+        $premis = DB::table('relation')->join('rights', fn ($j) => $j->on('rights.id', '=', 'relation.subject_id')->orOn('rights.id', '=', 'relation.object_id'))
+            ->where('relation.type_id', 168)->distinct()
+            ->selectRaw('case when rights.id = relation.subject_id then relation.object_id else relation.subject_id end as io')->pluck('io')->all();
+        $stats['total_objects'] = DB::table('information_object')->where('id', '!=', 1)->count();
+        $stats['objects_with_any_rights'] = DB::table('information_object')->whereIn('id', array_unique(array_merge($with, $premis)))->count();
+        $stats['objects_without_rights'] = $stats['total_objects'] - $stats['objects_with_any_rights'];
 
         if (Schema::hasTable('rights_orphan_work')) {
             $stats['orphan_works_in_progress'] = DB::table('rights_orphan_work')
                 ->where('status', 'in_progress')->count();
+            $stats['orphan_works'] = DB::table('rights_orphan_work')->count();
         }
 
         return $stats;
@@ -904,64 +973,52 @@ class ExtendedRightsService
                 return $this->getTkLabelAssignments();
 
             default:
-                return $this->getStatistics();
+                return $this->getStatistics() + ['by_rights_holder' => $this->recordsByHolder()];
         }
     }
 
-    public function exportReportCsv(string $type, $data): void
+    /** Rights records per holder: the linked person or the typed name. */
+    private function recordsByHolder(): array
     {
-        $filename = "rights_{$type}_" . date('Y-m-d') . '.csv';
+        return DB::table('rights_record as r')
+            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'r.copyright_holder_actor_id', $this->culture))
+            ->select(DB::raw('COALESCE('.I18nFallback::sql('ai', 'authorized_form_of_name').", NULLIF(r.copyright_holder, '')) as holder"), DB::raw('count(*) as n'))
+            ->groupBy('holder')->havingNotNull('holder')->orderByDesc('n')->limit(50)->pluck('n', 'holder')->all();
+    }
 
-        header('Content-Type: text/csv');
-        header("Content-Disposition: attachment; filename=\"{$filename}\"");
+    /**
+     * The report as headings and rows, the same on screen and in the CSV.
+     * Each row carries the record's slug beside its cells.
+     *
+     * @return array{headings: array<int,string>, rows: array<int, array{slug:?string, cells:array<int,string>}>}
+     */
+    public function reportTable(string $type, Collection $data): array
+    {
+        $opts = $this->getFormOptions();
+        $label = fn (string $list, $code) => (string) ($opts[$list][$code] ?? ucfirst(str_replace('_', ' ', (string) $code)));
+        $title = fn ($r) => (string) ($r->object_title ?: 'ID: '.$r->object_id);
 
-        $output = fopen('php://output', 'w');
+        [$headings, $cells] = match ($type) {
+            'embargoes' => [
+                [__('Object'), __('Type'), __('Reason'), __('Start Date'), __('End Date'), __('Status')],
+                fn ($r) => [$title($r), $label('embargo_type_options', $r->embargo_type), $label('embargo_reason_options', $r->reason),
+                    $r->start_date, $r->end_date ?: __('Indefinite'), $label('embargo_status_options', $r->status)],
+            ],
+            'orphan_works' => [
+                [__('Object'), __('Work Type'), __('Status'), __('Started'), __('Completed'), __('Jurisdiction'), __('Search Steps')],
+                fn ($r) => [$title($r), $label('work_type_options', $r->work_type), $label('orphan_work_status_options', $r->status),
+                    $r->search_started_date, $r->search_completed_date, $r->search_jurisdiction, (string) $r->step_count],
+            ],
+            default => [
+                [__('Object'), __('Label Code'), __('Label Name'), __('Community and notes'), __('Applied by'), __('Assigned')],
+                fn ($r) => [$title($r), $r->code, $r->name, $r->community_name, ucfirst((string) $r->applied_by), substr((string) $r->created_at, 0, 10)],
+            ],
+        };
 
-        switch ($type) {
-            case 'embargoes':
-                fputcsv($output, ['Object', 'Type', 'Reason', 'Start Date', 'End Date', 'Status']);
-                foreach ($data as $row) {
-                    fputcsv($output, [
-                        $row->object_title ?? $row->object_id,
-                        $row->embargo_type,
-                        $row->reason,
-                        $row->start_date,
-                        $row->end_date,
-                        $row->status,
-                    ]);
-                }
-                break;
-
-            case 'tk_labels':
-                fputcsv($output, ['Object', 'Label Code', 'Label Name', 'Community', 'Verified']);
-                foreach ($data as $row) {
-                    fputcsv($output, [
-                        $row->object_title ?? $row->object_id,
-                        $row->code,
-                        $row->label_name,
-                        $row->community_name ?? '',
-                        ($row->verified ?? 0) ? 'Yes' : 'No',
-                    ]);
-                }
-                break;
-
-            case 'orphan_works':
-                fputcsv($output, ['Object', 'Work Type', 'Status', 'Started', 'Completed', 'Jurisdiction']);
-                foreach ($data as $row) {
-                    fputcsv($output, [
-                        $row->object_title ?? $row->object_id,
-                        $row->work_type,
-                        $row->status,
-                        $row->search_started_date ?? '',
-                        $row->search_completed_date ?? '',
-                        $row->search_jurisdiction ?? '',
-                    ]);
-                }
-                break;
-        }
-
-        fclose($output);
-        exit;
+        return ['headings' => $headings, 'rows' => $data->map(fn ($r) => [
+            'slug' => $r->slug ?? $r->object_slug ?? null,
+            'cells' => array_map('strval', $cells($r)),
+        ])->all()];
     }
 
     // =========================================================================
@@ -1039,10 +1096,7 @@ class ExtendedRightsService
             return DB::table('rights_record as er')
                 ->tap(fn ($q) => I18nFallback::join($q, 'rights_record_i18n as eri', 'er.id', $this->culture))
                 ->leftJoin('rights_statement as rs', 'er.rights_statement_id', '=', 'rs.id')
-                ->leftJoin('rights_statement_i18n as rs_i18n', function ($j) {
-                    $j->on('rs.id', '=', 'rs_i18n.rights_statement_id')
-                        ->where('rs_i18n.culture', '=', $this->culture);
-                })
+                ->tap(fn ($q) => $this->joinStatementNames($q, 'rs_i18n'))
                 ->leftJoin('rights_cc_license as cc', 'er.cc_license_id', '=', 'cc.id')
                 ->where('er.object_id', $objectId)
                 ->select([
@@ -1057,8 +1111,8 @@ class ExtendedRightsService
                     'rs.code as rights_statement_code',
                     'rs.uri as rights_statement_uri',
                     DB::raw("COALESCE(rs.icon_filename, '') as rights_statement_icon"),
-                    'rs_i18n.name as rights_statement_name',
-                    'rs_i18n.definition as rights_statement_definition',
+                    I18nFallback::col('rs_i18n', 'name', 'rights_statement_name'),
+                    I18nFallback::col('rs_i18n', 'definition', 'rights_statement_definition'),
                     'cc.code as cc_license_code',
                     'cc.uri as cc_license_uri',
                 ])
@@ -1104,23 +1158,6 @@ class ExtendedRightsService
     }
 
     /**
-     * Snapshot for the security_audit_log before/after diff.
-     */
-    private function rightSnapshot(int $rightsId): array
-    {
-        $row = DB::table('rights_record')->where('id', $rightsId)->first();
-        if (!$row) return [];
-        $arr = (array) $row;
-        unset($arr['id'], $arr['created_at'], $arr['updated_at'], $arr['created_by'], $arr['updated_by']);
-        $i18n = (array) (DB::table('rights_record_i18n')
-            ->where('id', $rightsId)
-            ->where('culture', $this->culture)
-            ->select('rights_note', 'restriction_note')
-            ->first() ?? []);
-        return array_merge($arr, $i18n);
-    }
-
-    /**
      * Create an extended right for an object (the record page's short form and
      * the manage form). Same write path as the full editor.
      */
@@ -1139,19 +1176,16 @@ class ExtendedRightsService
     }
 
     /**
-     * Delete an extended right and its i18n + TK label rows.
+     * Delete an extended right with its notes and grants.
      */
     public function deleteExtendedRight(int $rightsId): void
     {
-        \AhgCore\Support\AuditLog::captureDelete($rightsId, 'rights_record', $this->rightSnapshot($rightsId));
-
         // TK/BC labels are deliberately NOT deleted here. In the ICIP model they
         // are attached to the OBJECT, not to a rights record, and they carry a
         // community's own assertion of authority. Deleting a rights record must
         // not strip that - especially as an object can hold more than one
         // record, so the labels may not even relate to the one being removed.
-        DB::table('rights_record_i18n')->where('id', $rightsId)->delete();
-        DB::table('rights_record')->where('id', $rightsId)->delete();
+        $this->deleteRightsRecord($rightsId);
     }
 
     /**
@@ -1473,10 +1507,7 @@ class ExtendedRightsService
     {
         $culture = $culture ?? $this->culture;
 
-        return DB::table('term_i18n')
-            ->where('id', $termId)
-            ->where('culture', $culture)
-            ->value('name');
+        return I18nFallback::value('term_i18n', $termId, 'name', $culture);
     }
 
     /**
@@ -1484,9 +1515,6 @@ class ExtendedRightsService
      */
     protected function getRightsHolderName(int $actorId): ?string
     {
-        return DB::table('actor_i18n')
-            ->where('id', $actorId)
-            ->where('culture', $this->culture)
-            ->value('authorized_form_of_name');
+        return I18nFallback::value('actor_i18n', $actorId, 'authorized_form_of_name', $this->culture);
     }
 }

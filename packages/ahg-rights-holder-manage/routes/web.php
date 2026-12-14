@@ -2,7 +2,6 @@
 
 use AhgRightsHolderManage\Controllers\EmbargoController;
 use AhgRightsHolderManage\Controllers\ExtendedRightsController;
-use AhgRightsHolderManage\Controllers\RightsAdminController;
 use AhgRightsHolderManage\Controllers\RightsController;
 use AhgRightsHolderManage\Controllers\RightsHolderController;
 use Illuminate\Support\Facades\Route;
@@ -29,13 +28,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/embargo/{id}/lift', [EmbargoController::class, 'lift'])->middleware('staff')->name('embargo.lift')->middleware('acl:update')->where('id', '[0-9]+');
 
     // Extended Rights routes
-    Route::get('/extended-rights', [ExtendedRightsController::class, 'index'])->name('extended-rights.index');
-    Route::get('/extended-rights/dashboard', [ExtendedRightsController::class, 'dashboard'])->name('extended-rights.dashboard');
-    Route::get('/extended-rights/batch', [ExtendedRightsController::class, 'batch'])->name('extended-rights.batch');
-    Route::post('/extended-rights/batch', [ExtendedRightsController::class, 'batchStore'])->name('extended-rights.batch.store')->middleware('acl:create');
-    Route::get('/extended-rights/embargoes', [ExtendedRightsController::class, 'embargoes'])->name('extended-rights.embargoes');
-    Route::get('/extended-rights/expiring-embargoes', [ExtendedRightsController::class, 'expiringEmbargoes'])->name('extended-rights.expiring-embargoes');
-    Route::get('/extended-rights/export', [ExtendedRightsController::class, 'export'])->name('extended-rights.export');
+    Route::middleware('staff')->get('/extended-rights', [ExtendedRightsController::class, 'index'])->name('extended-rights.index');
+    Route::middleware('staff')->get('/extended-rights/dashboard', [ExtendedRightsController::class, 'dashboard'])->name('extended-rights.dashboard');
+    Route::middleware('staff')->get('/extended-rights/batch', [ExtendedRightsController::class, 'batch'])->name('extended-rights.batch');
+    Route::post('/extended-rights/batch', [ExtendedRightsController::class, 'batchStore'])->middleware(['staff', 'acl:create'])->name('extended-rights.batch.store');
+    Route::middleware('staff')->get('/extended-rights/embargoes', [ExtendedRightsController::class, 'embargoes'])->name('extended-rights.embargoes');
+    Route::middleware('staff')->get('/extended-rights/expiring-embargoes', [ExtendedRightsController::class, 'expiringEmbargoes'])->name('extended-rights.expiring-embargoes');
+    Route::middleware('staff')->get('/extended-rights/export', [ExtendedRightsController::class, 'export'])->name('extended-rights.export');
     Route::get('/extended-rights/embargo-status', [ExtendedRightsController::class, 'embargoStatus'])->name('extended-rights.embargo-status');
     Route::get('/extended-rights/embargo-blocked', [ExtendedRightsController::class, 'embargoBlocked'])->name('extended-rights.embargo-blocked');
     Route::get('/extended-rights/{slug}/view', [ExtendedRightsController::class, 'view'])->name('extended-rights.view');
@@ -58,17 +57,15 @@ Route::middleware('admin')->group(function () {
     Route::get('/rightsholder/{slug}/delete', [RightsHolderController::class, 'confirmDelete'])->name('rightsholder.confirmDelete');
     Route::delete('/rightsholder/{slug}/delete', [RightsHolderController::class, 'destroy'])->name('rightsholder.destroy')->middleware('acl:delete');
 
-    // Rights Admin routes
-    Route::get('/rights-admin', [RightsAdminController::class, 'index'])->name('rights-admin.index');
-    Route::get('/rights-admin/embargoes', [RightsAdminController::class, 'embargoes'])->name('rights-admin.embargoes');
-    Route::get('/rights-admin/embargoes/{id}/edit', [RightsAdminController::class, 'embargoEdit'])->name('rights-admin.embargo-edit')->where('id', '[0-9]+');
-    Route::put('/rights-admin/embargoes/{id}', [RightsAdminController::class, 'embargoUpdate'])->name('rights-admin.embargo-update')->middleware('acl:update')->where('id', '[0-9]+');
-    Route::get('/rights-admin/orphan-works', [RightsAdminController::class, 'orphanWorks'])->name('rights-admin.orphan-works');
-    Route::get('/rights-admin/orphan-works/{id}/edit', [RightsAdminController::class, 'orphanWorkEdit'])->name('rights-admin.orphan-work-edit')->where('id', '[0-9]+');
-    Route::put('/rights-admin/orphan-works/{id}', [RightsAdminController::class, 'orphanWorkUpdate'])->name('rights-admin.orphan-work-update')->middleware('acl:update')->where('id', '[0-9]+');
-    Route::get('/rights-admin/report', [RightsAdminController::class, 'report'])->name('rights-admin.report');
-    Route::get('/rights-admin/statements', [RightsAdminController::class, 'statements'])->name('rights-admin.statements');
-    Route::get('/rights-admin/tk-labels', [RightsAdminController::class, 'tkLabels'])->name('rights-admin.tk-labels');
+    // Rights administration has one set of screens, /ext-rights-admin; the
+    // second set that lived here sends its old addresses there.
+    foreach ([
+        '' => 'index', '/embargoes' => 'embargoes', '/orphan-works' => 'orphan-works',
+        '/report' => 'report', '/statements' => 'statements', '/tk-labels' => 'tk-labels',
+        '/embargoes/{id}/edit' => 'embargo-edit', '/orphan-works/{id}/edit' => 'orphan-work-edit',
+    ] as $path => $name) {
+        Route::redirect('/rights-admin'.$path, '/ext-rights-admin'.$path)->name('rights-admin.'.$name);
+    }
 });
 
 Route::get('/rightsholder/{slug}', [RightsHolderController::class, 'show'])->name('rightsholder.show')->middleware('auth');

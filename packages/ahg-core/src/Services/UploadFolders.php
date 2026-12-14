@@ -101,13 +101,41 @@ class UploadFolders
         } catch (\Throwable $e) {
             $ioId = null;
         }
+
+        return self::recordReadable((int) $ioId);
+    }
+
+    /**
+     * May the signed-in user see material kept about this record (condition
+     * reports, checks, photos)? They must be allowed to read it, and for anyone
+     * but staff it must be published and unrestricted. No record: staff only.
+     */
+    public static function recordReadable(int $ioId): bool
+    {
+        $user = auth()->user();
+        if ($user === null) {
+            return false;
+        }
         if (! $ioId) {
             return MediaProtection::isStaff($user);
         }
-        if (! AclService::hasPermission((int) $user->id, 'read', (int) $ioId)) {
+        if (! AclService::hasPermission((int) $user->id, 'read', $ioId)) {
             return false;
         }
 
-        return MediaProtection::isStaff($user) || app(DisclosureGate::class)->allows((int) $ioId);
+        return MediaProtection::isStaff($user) || app(DisclosureGate::class)->allows($ioId);
+    }
+
+    /**
+     * SECURITY: material kept about a record (condition, rights, embargoes)
+     * follows the record. Stops with 404 when the signed-in user may not read
+     * the record (so its existence is not confirmed), and with 403 when they
+     * may read it but not $action it.
+     */
+    public static function authorise(int $ioId, string $action = 'read'): void
+    {
+        $exists = $ioId && \Illuminate\Support\Facades\DB::table('information_object')->where('id', $ioId)->exists();
+        abort_unless(self::recordReadable($exists ? $ioId : 0), 404);
+        abort_unless($action === 'read' || AclService::hasPermission((int) auth()->id(), $action, $exists ? $ioId : null), 403);
     }
 }

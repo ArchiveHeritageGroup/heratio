@@ -8,7 +8,7 @@ $statsBlockId = 'stats-' . uniqid();
 @endphp
 
 @if (!empty($title))
-  <h2 class="h4 text-center mb-4">{{ e($title) }}</h2>
+  <h2 class="h4 text-center mb-4">{{ $title }}</h2>
 @endif
 
 <div class="statistics-block {{ $layout === 'vertical' ? '' : 'd-flex justify-content-around flex-wrap' }}" id="{{ $statsBlockId }}">
@@ -18,7 +18,7 @@ $statsBlockId = 'stats-' . uniqid();
       <div class="stat-counter h2 mb-1" data-count="{{ (int)($stat['count'] ?? 0) }}">
         {{ number_format($stat['count'] ?? 0) }}
       </div>
-      <div class="stat-label text-muted">{{ e($stat['label'] ?? '') }}</div>
+      <div class="stat-label text-muted">{{ $stat['label'] ?? '' }}</div>
     </div>
   @endforeach
 </div>

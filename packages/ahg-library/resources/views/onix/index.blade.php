@@ -43,8 +43,8 @@
         @forelse($ingests as $i)
           <tr>
             <td><a href="{{ route('library.onix-show', $i->id) }}">{{ $i->id }}</a></td>
-            <td>{{ e($i->filename ?? '(pasted)') }} <span class="badge bg-light text-dark">{{ $i->source }}</span></td>
-            <td>{{ e($i->onix_version ?? '-') }}</td>
+            <td>{{ $i->filename ?? '(pasted)' }} <span class="badge bg-light text-dark">{{ $i->source }}</span></td>
+            <td>{{ $i->onix_version ?? '-' }}</td>
             <td>
               @php $sc = ['parsed' => 'bg-info', 'committed' => 'bg-success', 'failed' => 'bg-danger'][$i->status] ?? 'bg-secondary'; @endphp
               <span class="badge {{ $sc }}">{{ ucfirst($i->status) }}</span>

@@ -132,7 +132,7 @@ Route::middleware('admin')->prefix('admin/reports')->group(function () {
 
     // Browse & Publish
     Route::get('/browse', [ReportController::class, 'browse'])->name('reports.browse');
-    Route::match(['get', 'post'], '/browse-publish', [ReportController::class, 'browsePublish'])->name('reports.browse-publish');
+    Route::get('/browse-publish', [ReportController::class, 'browsePublish'])->name('reports.browse-publish');
 
     // Report Select & Generic Report
     Route::get('/select', [ReportController::class, 'reportSelect'])->name('reports.select');
@@ -161,11 +161,10 @@ Route::middleware('admin')->prefix('admin/reports')->group(function () {
     Route::get('/audit/taxonomy', [ReportController::class, 'auditTaxonomy'])->name('reports.audit.taxonomy');
 
     // Report Builder
-    Route::prefix('builder')->group(function () {
+    Route::prefix('builder')->where(['id' => '[0-9]+'])->group(function () {
         Route::get('/', [ReportBuilderController::class, 'index'])->name('reports.builder.index');
         Route::get('/create', [ReportBuilderController::class, 'create'])->name('reports.builder.create');
         Route::post('/store', [ReportBuilderController::class, 'store'])->name('reports.builder.store');
-        Route::get('/templates', [ReportBuilderController::class, 'templates'])->name('reports.builder.templates');
         Route::get('/archive', [ReportBuilderController::class, 'archive'])->name('reports.builder.archive');
         Route::get('/{id}/preview', [ReportBuilderController::class, 'preview'])->name('reports.builder.preview');
         Route::get('/{id}/edit', [ReportBuilderController::class, 'edit'])->name('reports.builder.edit');
@@ -178,11 +177,13 @@ Route::middleware('admin')->prefix('admin/reports')->group(function () {
         Route::get('/{id}/history', [ReportBuilderController::class, 'history'])->name('reports.builder.history');
         Route::get('/{id}/widget', [ReportBuilderController::class, 'widget'])->name('reports.builder.widget');
         Route::get('/{id}/export/{format}', [ReportBuilderController::class, 'export'])->name('reports.builder.export');
-        Route::get('/{id}/clone', [ReportBuilderController::class, 'cloneReport'])->name('reports.builder.clone');
+        // A copy is a new row: POST, never a GET a crawler or a prefetch could fire.
+        Route::post('/{id}/clone', [ReportBuilderController::class, 'cloneReport'])->name('reports.builder.clone');
         Route::post('/{id}/delete', [ReportBuilderController::class, 'apiDelete'])->name('reports.builder.delete');
-        Route::get('/template/{id}/edit', [ReportBuilderController::class, 'editTemplate'])->name('reports.builder.edit-template');
-        Route::get('/template/{id}/preview', [ReportBuilderController::class, 'previewTemplate'])->name('reports.builder.preview-template');
-        Route::delete('/template/{id}', [ReportBuilderController::class, 'deleteTemplate'])->name('reports.builder.delete-template');
+        // No template routes: the narrative report templates (report_template,
+        // sections and cards) belong to a section-based builder Heratio does
+        // not have. The old routes redirected a template id to the saved
+        // report with the same id, an unrelated record (QA 8 Dec 2026).
     });
 
 });
@@ -207,7 +208,6 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/report-builder/{id}/edit', fn ($id) => redirect("/admin/reports/builder/{$id}/edit", 301))->where('id', '[0-9]+');
     Route::get('/admin/report-builder/{id}/preview', fn ($id) => redirect("/admin/reports/builder/{$id}/preview", 301))->where('id', '[0-9]+');
     Route::get('/admin/report-builder/{id}/export/{format}', fn ($id, $format) => redirect("/admin/reports/builder/{$id}/export/{$format}", 301))->where('id', '[0-9]+');
-    Route::get('/admin/report-builder/{id}/clone', fn ($id) => redirect("/admin/reports/builder/{$id}/clone", 301))->where('id', '[0-9]+');
     Route::get('/admin/report-builder/archive', fn () => redirect('/admin/reports/builder/archive', 301));
     Route::post('/admin/report-builder/{id}/schedule', [ReportBuilderController::class, 'scheduleStore'])->where('id', '[0-9]+');
     Route::post('/admin/report-builder/{id}/delete', [ReportBuilderController::class, 'apiDelete'])->where('id', '[0-9]+');

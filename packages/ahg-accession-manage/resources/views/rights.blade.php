@@ -6,7 +6,7 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('accession.browse') }}">{{ __('Accessions') }}</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('accession.show', $accession->slug ?? '') }}">{{ e($accession->identifier ?? '') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('accession.show', $accession->slug ?? '') }}">{{ $accession->identifier ?? '' }}</a></li>
     <li class="breadcrumb-item active">{{ __('Rights') }}</li>
   </ol>
 </nav>
@@ -36,6 +36,7 @@
           <th>{{ __('Start') }}</th>
           <th>{{ __('End') }}</th>
           <th>{{ __('Inherits') }}</th>
+          <th>{{ __('Conditions') }}</th>
           <th>{{ __('Notes') }}</th>
           <th></th>
         </tr>
@@ -43,13 +44,14 @@
       <tbody>
         @forelse($rights ?? [] as $r)
           <tr>
-            <td>{{ ucfirst($r->rights_basis ?? '') }}</td>
-            <td>{{ e($r->rights_holder ?? '') }}</td>
-            <td>{{ ucfirst($r->restriction_type ?? '') }}</td>
+            <td>{{ __($bases[$r->rights_basis] ?? ucfirst($r->rights_basis ?? '')) }}</td>
+            <td>{{ $r->rights_holder ?? '' }}</td>
+            <td>{{ __($restrictions[$r->restriction_type] ?? ucfirst($r->restriction_type ?? '')) }}</td>
             <td>{{ $r->start_date ?? '' }}</td>
             <td>{{ $r->end_date ?? '' }}</td>
             <td>{!! ($r->inherit_to_children ?? 0) ? '<i class="fas fa-check text-success"></i>' : '' !!}</td>
-            <td>{{ \Illuminate\Support\Str::limit($r->notes ?? '', 50) }}</td>
+            <td>{{ $r->conditions ?? '' }}</td>
+            <td>{{ $r->notes ?? '' }}</td>
             <td class="text-end">
               <form method="post" action="{{ route('accession.rights-destroy', [$accession->id, $r->id]) }}"
                     onsubmit="return confirm({{ Js::from(__('Remove this rights record?')) }});" class="d-inline">
@@ -61,7 +63,7 @@
             </td>
           </tr>
         @empty
-          <tr><td colspan="8" class="text-muted text-center py-3">{{ __('No rights records.') }}</td></tr>
+          <tr><td colspan="9" class="text-muted text-center py-3">{{ __('No rights records.') }}</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -77,16 +79,16 @@
         <div class="col-md-4 mb-3">
           <label class="form-label" for="rights_basis">{{ __('Basis') }} <span class="text-danger">*</span></label>
           <select id="rights_basis" name="rights_basis" class="form-select" required>
-            @foreach($bases as $b)
-              <option value="{{ $b }}" {{ old('rights_basis') === $b ? 'selected' : '' }}>{{ __(ucfirst($b)) }}</option>
+            @foreach($bases as $code => $label)
+              <option value="{{ $code }}" {{ old('rights_basis') === (string) $code ? 'selected' : '' }}>{{ __($label) }}</option>
             @endforeach
           </select>
         </div>
         <div class="col-md-4 mb-3">
           <label class="form-label" for="restriction_type">{{ __('Restriction') }} <span class="text-danger">*</span></label>
           <select id="restriction_type" name="restriction_type" class="form-select" required>
-            @foreach($restrictions as $r)
-              <option value="{{ $r }}" {{ old('restriction_type') === $r ? 'selected' : '' }}>{{ __(ucfirst($r)) }}</option>
+            @foreach($restrictions as $code => $label)
+              <option value="{{ $code }}" {{ old('restriction_type') === (string) $code ? 'selected' : '' }}>{{ __($label) }}</option>
             @endforeach
           </select>
         </div>

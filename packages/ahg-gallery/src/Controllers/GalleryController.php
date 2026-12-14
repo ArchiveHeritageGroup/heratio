@@ -33,6 +33,7 @@ use AhgCore\Constants\TermId;
 use AhgCore\Pagination\SimplePager;
 use AhgCore\Services\DigitalObjectService;
 use AhgCore\Services\SettingHelper;
+use AhgGallery\Services\GalleryItemLocation;
 use AhgGallery\Services\GalleryService;
 use AhgGallery\Services\GalleryStatsService;
 use AhgGallery\Services\GalleryValuationService;
@@ -270,11 +271,11 @@ class GalleryController extends Controller
             $parentId = $parent->parent_id;
         }
 
-        // Related gallery artist record (if creator_identity matches)
+        // Related gallery artist record (by the artist named on the artwork)
         $galleryArtist = null;
-        if ($artwork->creator_identity) {
+        if ($artistName = ($artwork->creator_display ?? null) ?: $artwork->creator_identity) {
             $galleryArtist = DB::table('gallery_artist')
-                ->where('display_name', $artwork->creator_identity)
+                ->where('display_name', $artistName)
                 ->first();
         }
 
@@ -349,6 +350,8 @@ class GalleryController extends Controller
             'breadcrumbs' => $breadcrumbs,
             'galleryArtist' => $galleryArtist,
             'marketplaceListing' => $marketplaceListing,
+            'itemLocation' => auth()->check() ? app(GalleryItemLocation::class)->load((int) $artwork->id, $culture) : [],
+            'itemLocationLabels' => auth()->check() ? ($this->service->getFormChoices($culture)['dropdowns'] ?? []) : [],
         ]);
     }
 
@@ -404,17 +407,25 @@ class GalleryController extends Controller
             'cataloging_date' => 'nullable|string|max:255',
             'repository_id' => 'nullable|integer',
             'template' => 'nullable|string|max:64',
+            'parent' => 'nullable|string|max:255',
             'creator' => 'nullable|integer|exists:actor,id',
-        ] + CcoFields::rules());
+        ] + CcoFields::rules() + GalleryItemLocation::rules());
 
         \AhgCustomFields\Services\CustomFieldService::validateRequest($request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
         if ($refused = CcoTemplateService::refuse($request, 'gallery', true)) {
             return $refused;
         }
 
-        $slug = $this->service->create(CcoTemplateService::mapFormInput($request->all()), app()->getLocale());
+        $data = CcoTemplateService::mapFormInput($request->all());
+        // "Add new" on a record sends that record's slug: the new artwork goes under it.
+        if ($request->filled('parent')) {
+            $data['parent_id'] = (int) DB::table('slug')->join('information_object as io', 'io.id', '=', 'slug.object_id')
+                ->where('slug.slug', (string) $request->input('parent'))->value('io.id');
+        }
+        $slug = $this->service->create($data, app()->getLocale());
         CcoTemplateService::remember($slug, $request);
         \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
+        app(GalleryItemLocation::class)->saveFromRequest((int) DB::table('slug')->where('slug', $slug)->value('object_id'), $request);
 
         return redirect()
             ->route('gallery.show', $slug)
@@ -483,7 +494,7 @@ class GalleryController extends Controller
             'repository_id' => 'nullable|integer',
             'template' => 'nullable|string|max:64',
             'creator' => 'nullable|integer|exists:actor,id',
-        ] + CcoFields::rules());
+        ] + CcoFields::rules() + GalleryItemLocation::rules());
 
         \AhgCustomFields\Services\CustomFieldService::validateRequest($request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
         if ($refused = CcoTemplateService::refuse($request, 'gallery', false)) {
@@ -493,6 +504,7 @@ class GalleryController extends Controller
         $this->service->update($slug, CcoTemplateService::mapFormInput($request->all()), app()->getLocale());
         CcoTemplateService::remember($slug, $request);
         \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::GALLERY);
+        app(GalleryItemLocation::class)->saveFromRequest((int) DB::table('slug')->where('slug', $slug)->value('object_id'), $request);
 
         return redirect()
             ->route('gallery.show', $slug)
@@ -797,7 +809,15 @@ class GalleryController extends Controller
         return view('ahg-gallery::galleryReports.loans', ['items' => $stats->loans()]);
     }
 
-    public function reportsSpaces() { $items = Schema::hasTable('gallery_space') ? DB::table('gallery_space')->orderBy('name')->get() : collect(); return view('ahg-gallery::galleryReports.spaces', compact('items')); }
+    public function reportsSpaces()
+    {
+        // The venue name and height columns were never read (venue always "-", height from columns that do not exist).
+        $items = Schema::hasTable('gallery_space') ? DB::table('gallery_space as s')
+            ->leftJoin('gallery_venue as v', 'v.id', '=', 's.venue_id')
+            ->orderBy('s.name')->select('s.*', 'v.name as venue_name')->get() : collect();
+
+        return view('ahg-gallery::galleryReports.spaces', compact('items'));
+    }
 
     public function reportsValuations(GalleryValuationService $valuations, GalleryStatsService $stats)
     {
@@ -815,37 +835,66 @@ class GalleryController extends Controller
      */
     public function storeArtist(Request $request)
     {
-        $request->validate([
-            'display_name' => 'required|string|max:1024',
-            'sort_name' => 'nullable|string|max:1024',
-            'birth_date' => 'nullable|string|max:255',
-            'birth_place' => 'nullable|string|max:1024',
-            'death_date' => 'nullable|string|max:255',
-            'death_place' => 'nullable|string|max:1024',
-            'nationality' => 'nullable|string|max:255',
-            'artist_type' => 'nullable|string|max:255',
-            'medium_specialty' => 'nullable|string|max:1024',
-            'movement_style' => 'nullable|string|max:1024',
-            'active_period' => 'nullable|string|max:255',
-            'represented' => 'nullable|boolean',
-            'biography' => 'nullable|string|max:65535',
-            'artist_statement' => 'nullable|string|max:65535',
-            'cv' => 'nullable|string|max:65535',
-            'email' => 'nullable|email|max:255',
-            'phone' => 'nullable|string|max:255',
-            'website' => 'nullable|string|max:1024',
-            'studio_address' => 'nullable|string|max:1024',
-            'instagram' => 'nullable|string|max:255',
-            'twitter' => 'nullable|string|max:255',
-            'facebook' => 'nullable|string|max:255',
-            'notes' => 'nullable|string|max:65535',
-            'is_active' => 'nullable|boolean',
-        ]);
+        $this->validateArtist($request);
 
         $id = $this->service->createArtist($request->all());
 
         return redirect()
             ->route('gallery.artists.show', $id)
             ->with('success', __('Gallery artist created successfully.'));
+    }
+
+    public function editArtist(int $id)
+    {
+        $artist = DB::table('gallery_artist')->where('id', $id)->first();
+        abort_if(! $artist, 404);
+
+        return view('ahg-gallery::gallery.artist-create', [
+            'artist' => $artist,
+            'artistTypes' => $this->service->getFormChoices(app()->getLocale())['artistTypes'],
+        ]);
+    }
+
+    public function updateArtist(Request $request, int $id)
+    {
+        $artist = DB::table('gallery_artist')->where('id', $id)->first();
+        abort_if(! $artist, 404);
+        $this->validateArtist($request, $artist);
+        $this->service->updateArtist($id, $request->all());
+
+        return redirect()->route('gallery.artists.show', $id)->with('success', __('Gallery artist saved.'));
+    }
+
+    /** A stored artist type that has since left the Dropdown Manager list stays valid for its own record. */
+    private function validateArtist(Request $request, ?object $artist = null): void
+    {
+        $request->validate([
+            'display_name' => 'required|string|max:255',
+            'sort_name' => 'nullable|string|max:255',
+            'actor_id' => 'nullable|integer|exists:actor,id',
+            // The columns are dates: free text such as "ca. 1900" failed with a database error.
+            'birth_date' => 'nullable|date_format:Y-m-d',
+            'birth_place' => 'nullable|string|max:255',
+            'death_date' => 'nullable|date_format:Y-m-d|after_or_equal:birth_date',
+            'death_place' => 'nullable|string|max:255',
+            'nationality' => 'nullable|string|max:100',
+            'artist_type' => ['nullable', 'string', 'max:48', ...(($types = \AhgCore\Support\DropdownOptions::codes('artist_type', [])) ? [\Illuminate\Validation\Rule::in(array_merge($types, array_filter([$artist->artist_type ?? null])))] : [])],
+            'medium_specialty' => 'nullable|string|max:1024',
+            'movement_style' => 'nullable|string|max:1024',
+            'active_period' => 'nullable|string|max:100',
+            'represented' => 'nullable|boolean',
+            'biography' => 'nullable|string|max:65535',
+            'artist_statement' => 'nullable|string|max:65535',
+            'cv' => 'nullable|string|max:65535',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:50',
+            'website' => 'nullable|string|max:255',
+            'studio_address' => 'nullable|string|max:1024',
+            'instagram' => 'nullable|string|max:100',
+            'twitter' => 'nullable|string|max:100',
+            'facebook' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:65535',
+            'is_active' => 'nullable|boolean',
+        ]);
     }
 }

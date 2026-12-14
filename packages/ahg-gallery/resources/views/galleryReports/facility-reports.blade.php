@@ -37,7 +37,7 @@
     <tbody>
       @forelse($items as $r)
       <tr>
-        <td><strong>{{ e($r->institution_name ?? '-') }}</strong></td>
+        <td><strong>{{ $r->institution_name ?? '-' }}</strong></td>
         <td>{{ $r->loan_id ?? '-' }}</td>
         <td>{{ ucfirst($r->report_type ?? $r->report_type ?? '-') }}</td>
         <td class="text-center">

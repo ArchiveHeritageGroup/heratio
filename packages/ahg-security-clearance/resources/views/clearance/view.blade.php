@@ -6,7 +6,7 @@
 <div class="container-fluid mt-3">
   <nav aria-label="{{ __('breadcrumb') }}"><ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('security-clearance.index') }}">{{ __('Security Clearances') }}</a></li>
-    <li class="breadcrumb-item active">{{ e($targetUser->authorized_form_of_name ?? $targetUser->username ?? 'User') }}</li>
+    <li class="breadcrumb-item active">{{ $targetUser->authorized_form_of_name ?? $targetUser->username ?? 'User' }}</li>
   </ol></nav>
 
 <div class="row">
@@ -15,8 +15,8 @@
       <div class="card mb-3">
         <div class="card-header"><h5 class="mb-0"><i class="fas fa-user"></i> {{ __('User Information') }}</h5></div>
         <div class="card-body">
-          <p><strong>{{ __('Name:') }}</strong> {{ e($targetUser->authorized_form_of_name ?? $targetUser->username ?? '') }}</p>
-          <p><strong>{{ __('Email:') }}</strong> {{ e($targetUser->email ?? '') }}</p>
+          <p><strong>{{ __('Name:') }}</strong> {{ $targetUser->authorized_form_of_name ?? $targetUser->username ?? '' }}</p>
+          <p><strong>{{ __('Email:') }}</strong> {{ $targetUser->email ?? '' }}</p>
           <p><strong>{{ __('Active:') }}</strong>
             @if(($targetUser->active ?? 1))
               <span class="badge bg-success">{{ __('Yes') }}</span>
@@ -32,12 +32,12 @@
         <div class="card-header"><h5 class="mb-0"><i class="fas fa-shield-alt"></i> {{ __('Current Clearance') }}</h5></div>
         <div class="card-body">
           @if($clearance)
-            <p><strong>{{ __('Level:') }}</strong> <span class="badge" style="background-color: {{ $clearance->color ?? '#666' }}">{{ e($clearance->classification_name ?? 'Unknown') }}</span></p>
+            <p><strong>{{ __('Level:') }}</strong> <span class="badge" style="background-color: {{ $clearance->color ?? '#666' }}">{{ $clearance->classification_name ?? 'Unknown' }}</span></p>
             <p><strong>{{ __('Granted:') }}</strong> {{ $clearance->granted_at ?? '' }}</p>
             <p><strong>{{ __('Expires:') }}</strong> {{ $clearance->expires_at ?? 'Never' }}</p>
-            <p><strong>{{ __('Granted By:') }}</strong> {{ e($clearance->granted_by_name ?? '') }}</p>
+            <p><strong>{{ __('Granted By:') }}</strong> {{ $clearance->granted_by_name ?? '' }}</p>
             @if(!empty($clearance->notes))
-              <p><strong>{{ __('Notes:') }}</strong> {{ e($clearance->notes) }}</p>
+              <p><strong>{{ __('Notes:') }}</strong> {{ $clearance->notes }}</p>
             @endif
           @else
             <p class="text-muted">{{ __('No clearance granted.') }}</p>
@@ -89,8 +89,8 @@
             <tbody>
               @forelse($accessGrants ?? [] as $grant)
               <tr>
-                <td>{{ e($grant->object_title ?? 'Object #' . ($grant->object_id ?? '')) }}</td>
-                <td><span class="badge" style="background-color: {{ $grant->color ?? '#666' }}">{{ e($grant->classification_name ?? '') }}</span></td>
+                <td>{{ $grant->object_title ?? 'Object #' . ($grant->object_id ?? '') }}</td>
+                <td><span class="badge" style="background-color: {{ $grant->color ?? '#666' }}">{{ $grant->classification_name ?? '' }}</span></td>
                 <td>{{ $grant->granted_at ?? '' }}</td>
                 <td>{{ $grant->expires_at ?? 'Never' }}</td>
                 <td>
@@ -124,9 +124,9 @@
                     {{ ucfirst($entry->action ?? '') }}
                   </span>
                 </td>
-                <td>{{ e($entry->classification_name ?? '') }}</td>
-                <td>{{ e($entry->performed_by_name ?? '') }}</td>
-                <td>{{ e($entry->notes ?? '') }}</td>
+                <td>{{ $entry->classification_name ?? '' }}</td>
+                <td>{{ $entry->performed_by_name ?? '' }}</td>
+                <td>{{ $entry->notes ?? '' }}</td>
                 <td>{{ $entry->created_at ?? '' }}</td>
               </tr>
               @empty

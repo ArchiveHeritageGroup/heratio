@@ -58,6 +58,15 @@ class HeritageValuationService
         'nominal'             => 'Nominal / R1',
     ];
 
+    /**
+     * The methods offered on the form: the heritage_valuation_method list in the
+     * Dropdown Manager, seeded with METHODS (which stays as the fallback).
+     */
+    public static function methods(): array
+    {
+        return \AhgCore\Support\DropdownOptions::resolve('heritage_valuation_method', self::METHODS);
+    }
+
     /** Is the accounting side installed at all? */
     public function available(): bool
     {

@@ -179,36 +179,36 @@
             <label class="form-label" for="voice_stt_model">{{ __('Transcription Model') }}</label>
             <input type="text" class="form-control" id="voice_stt_model"
                    name="settings[voice_stt_model]"
-                   value="{{ e($settings['voice_stt_model'] ?? '') }}" placeholder="whisper-large-v3">
+                   value="{{ $settings['voice_stt_model'] ?? '' }}" placeholder="whisper-large-v3">
             <div class="form-text">{{ __('Model name the AI gateway serves for transcription. Leave empty to keep the server fallback off.') }}</div>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="voice_stt_path">{{ __('Gateway Transcription Route') }}</label>
             <input type="text" class="form-control" id="voice_stt_path"
                    name="settings[voice_stt_path]"
-                   value="{{ e($settings['voice_stt_path'] ?? '/ai/v1/audio/transcriptions') }}" placeholder="/ai/v1/audio/transcriptions">
+                   value="{{ $settings['voice_stt_path'] ?? '/ai/v1/audio/transcriptions' }}" placeholder="/ai/v1/audio/transcriptions">
             <div class="form-text">{{ __('A path on the AI gateway, joined to the gateway address in AI Services settings.') }}</div>
           </div>
           <div class="col-md-3">
             <label class="form-label" for="voice_stt_max_seconds">{{ __('Longest Recording (seconds)') }}</label>
             <input type="number" class="form-control" id="voice_stt_max_seconds" name="settings[voice_stt_max_seconds]"
-                   value="{{ e($settings['voice_stt_max_seconds'] ?? '15') }}" min="3" max="60">
+                   value="{{ $settings['voice_stt_max_seconds'] ?? '15' }}" min="3" max="60">
           </div>
           <div class="col-md-3">
             <label class="form-label" for="voice_stt_max_kb">{{ __('Largest Upload (KB)') }}</label>
             <input type="number" class="form-control" id="voice_stt_max_kb" name="settings[voice_stt_max_kb]"
-                   value="{{ e($settings['voice_stt_max_kb'] ?? '1024') }}" min="64" max="10240">
+                   value="{{ $settings['voice_stt_max_kb'] ?? '1024' }}" min="64" max="10240">
           </div>
           <div class="col-md-3">
             <label class="form-label" for="voice_stt_rate_limit">{{ __('Recordings per Minute') }}</label>
             <input type="number" class="form-control" id="voice_stt_rate_limit" name="settings[voice_stt_rate_limit]"
-                   value="{{ e($settings['voice_stt_rate_limit'] ?? '10') }}" min="1" max="600">
+                   value="{{ $settings['voice_stt_rate_limit'] ?? '10' }}" min="1" max="600">
             <div class="form-text">{{ __('Per user, or per IP address for visitors.') }}</div>
           </div>
           <div class="col-md-3">
             <label class="form-label" for="voice_stt_timeout">{{ __('Gateway Timeout (seconds)') }}</label>
             <input type="number" class="form-control" id="voice_stt_timeout" name="settings[voice_stt_timeout]"
-                   value="{{ e($settings['voice_stt_timeout'] ?? '20') }}" min="3" max="120">
+                   value="{{ $settings['voice_stt_timeout'] ?? '20' }}" min="3" max="120">
           </div>
         </div>
       </div>
@@ -234,7 +234,7 @@
             <label class="form-label" for="voice_daily_cloud_limit">{{ __('Daily Cloud Limit') }}</label>
             <input type="number" class="form-control" id="voice_daily_cloud_limit"
                    name="settings[voice_daily_cloud_limit]"
-                   value="{{ e($settings['voice_daily_cloud_limit'] ?? '50') }}" min="0" max="10000">
+                   value="{{ $settings['voice_daily_cloud_limit'] ?? '50' }}" min="0" max="10000">
             <div class="form-text">{{ __('Maximum cloud API calls per day (0 = unlimited).') }}</div>
           </div>
         </div>
@@ -246,7 +246,7 @@
             <label class="form-label" for="voice_local_llm_url">{{ __('Local LLM URL') }}</label>
             <input type="text" class="form-control" id="voice_local_llm_url"
                    name="settings[voice_local_llm_url]"
-                   value="{{ e($settings['voice_local_llm_url'] ?? 'http://localhost:11434') }}"
+                   value="{{ $settings['voice_local_llm_url'] ?? 'http://localhost:11434' }}"
                    placeholder="{{ __('http://localhost:11434') }}">
             <div class="form-text">{{ __('Ollama or compatible API endpoint.') }}</div>
           </div>
@@ -254,7 +254,7 @@
             <label class="form-label" for="voice_local_llm_model">{{ __('Local LLM Model') }}</label>
             <input type="text" class="form-control" id="voice_local_llm_model"
                    name="settings[voice_local_llm_model]"
-                   value="{{ e($settings['voice_local_llm_model'] ?? 'llava:7b') }}"
+                   value="{{ $settings['voice_local_llm_model'] ?? 'llava:7b' }}"
                    placeholder="{{ __('llava:7b') }}">
             <div class="form-text">{{ __('Vision-capable model name (e.g. llava:7b, bakllava).') }}</div>
           </div>
@@ -262,7 +262,7 @@
             <label class="form-label" for="voice_local_llm_timeout">{{ __('Timeout (seconds)') }}</label>
             <input type="number" class="form-control" id="voice_local_llm_timeout"
                    name="settings[voice_local_llm_timeout]"
-                   value="{{ e($settings['voice_local_llm_timeout'] ?? '30') }}" min="5" max="300">
+                   value="{{ $settings['voice_local_llm_timeout'] ?? '30' }}" min="5" max="300">
             <div class="form-text">{{ __('Request timeout for local LLM API calls.') }}</div>
           </div>
         </div>
@@ -282,7 +282,7 @@
             <label class="form-label" for="voice_cloud_model">{{ __('Cloud Model') }}</label>
             <input type="text" class="form-control" id="voice_cloud_model"
                    name="settings[voice_cloud_model]"
-                   value="{{ e($settings['voice_cloud_model'] ?? 'claude-sonnet-4-20250514') }}"
+                   value="{{ $settings['voice_cloud_model'] ?? 'claude-sonnet-4-20250514' }}"
                    placeholder="{{ __('claude-sonnet-4-20250514') }}">
             <div class="form-text">{{ __('Anthropic model ID for image descriptions.') }}</div>
           </div>

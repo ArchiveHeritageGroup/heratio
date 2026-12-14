@@ -14,7 +14,7 @@
 @section('content')
 <div class="multiline-header d-flex flex-column mb-3">
     <h1 class="mb-0">{{ __('Import multiple digital objects') }}</h1>
-    <span class="small text-muted">{{ e($io->title ?? __('Untitled')) }}</span>
+    <span class="small text-muted">{{ $io->title ?? __('Untitled') }}</span>
 </div>
 
 <div class="multifileupload-form"
@@ -88,7 +88,7 @@
                             <select class="form-select" id="levelOfDescription" name="levelOfDescription">
                                 <option value="">-</option>
                                 @foreach($levels as $level)
-                                    <option value="{{ $level->id }}">{{ e($level->name) }}</option>
+                                    <option value="{{ $level->id }}">{{ $level->name }}</option>
                                 @endforeach
                             </select>
                         </div>

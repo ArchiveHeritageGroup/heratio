@@ -124,7 +124,7 @@
                              value="{{ $val ?: '#000000' }}"
                              onchange="document.getElementById('setting-{{ $key }}').value = this.value">
                       <input type="text" class="form-control" name="settings[{{ $key }}]" id="setting-{{ $key }}"
-                             value="{{ e($val) }}" placeholder="{{ __('#000000') }}" pattern="^#[0-9a-fA-F]{6}$"
+                             value="{{ $val }}" placeholder="{{ __('#000000') }}" pattern="^#[0-9a-fA-F]{6}$"
                              onchange="document.getElementById('setting-{{ $key }}-picker').value = this.value">
                     </div>
                     @if($setting->description)
@@ -138,7 +138,7 @@
                     <label for="setting-{{ $key }}" class="form-label fw-semibold">{{ $label }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                     <div class="input-group" style="max-width: 500px;">
                       <input type="password" class="form-control" name="settings[{{ $key }}]" id="setting-{{ $key }}"
-                             value="{{ e($val) }}" autocomplete="off">
+                             value="{{ $val }}" autocomplete="off">
                       <button class="btn atom-btn-white" type="button"
                               onclick="var i = document.getElementById('setting-{{ $key }}'); i.type = i.type === 'password' ? 'text' : 'password';">
                         <i class="fas fa-eye"></i>
@@ -154,7 +154,7 @@
                   <div class="mb-3">
                     <label for="setting-{{ $key }}" class="form-label fw-semibold">{{ $label }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                     <textarea name="settings[{{ $key }}]" id="setting-{{ $key }}" class="form-control font-monospace"
-                              rows="8">{{ e($val) }}</textarea>
+                              rows="8">{{ $val }}</textarea>
                     @if($setting->description)
                       <small class="text-muted">{{ $setting->description }}</small>
                     @endif
@@ -165,7 +165,7 @@
                   <div class="mb-3">
                     <label for="setting-{{ $key }}" class="form-label fw-semibold">{{ $label }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                     <input type="number" class="form-control" name="settings[{{ $key }}]" id="setting-{{ $key }}"
-                           value="{{ e($val) }}" style="max-width: 300px;">
+                           value="{{ $val }}" style="max-width: 300px;">
                     @if($setting->description)
                       <small class="text-muted">{{ $setting->description }}</small>
                     @endif
@@ -176,7 +176,7 @@
                   <div class="mb-3">
                     <label for="setting-{{ $key }}" class="form-label fw-semibold">{{ $label }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                     <input type="text" class="form-control" name="settings[{{ $key }}]" id="setting-{{ $key }}"
-                           value="{{ e($val) }}">
+                           value="{{ $val }}">
                     @if($setting->description)
                       <small class="text-muted">{{ $setting->description }}</small>
                     @endif

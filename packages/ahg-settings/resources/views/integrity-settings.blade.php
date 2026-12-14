@@ -71,14 +71,14 @@
             <label class="form-label" for="integrity_default_batch_size">{{ __('Default Batch Size') }}</label>
             <input type="number" class="form-control" id="integrity_default_batch_size"
                    name="settings[integrity_default_batch_size]"
-                   value="{{ e($settings['integrity_default_batch_size'] ?? '200') }}" min="0" max="50000">
+                   value="{{ $settings['integrity_default_batch_size'] ?? '200' }}" min="0" max="50000">
             <div class="form-text">{{ __('Objects per run (0 = unlimited).') }}</div>
           </div>
           <div class="col-md-4">
             <label class="form-label" for="integrity_io_throttle_ms">{{ __('IO Throttle (ms)') }}</label>
             <input type="number" class="form-control" id="integrity_io_throttle_ms"
                    name="settings[integrity_io_throttle_ms]"
-                   value="{{ e($settings['integrity_io_throttle_ms'] ?? '10') }}" min="0" max="1000">
+                   value="{{ $settings['integrity_io_throttle_ms'] ?? '10' }}" min="0" max="1000">
             <div class="form-text">{{ __('Millisecond pause between objects to reduce disk pressure.') }}</div>
           </div>
         </div>
@@ -87,19 +87,19 @@
             <label class="form-label" for="integrity_default_max_runtime">{{ __('Max Runtime (minutes)') }}</label>
             <input type="number" class="form-control" id="integrity_default_max_runtime"
                    name="settings[integrity_default_max_runtime]"
-                   value="{{ e($settings['integrity_default_max_runtime'] ?? '120') }}" min="1" max="1440">
+                   value="{{ $settings['integrity_default_max_runtime'] ?? '120' }}" min="1" max="1440">
           </div>
           <div class="col-md-4">
             <label class="form-label" for="integrity_default_max_memory">{{ __('Max Memory (MB)') }}</label>
             <input type="number" class="form-control" id="integrity_default_max_memory"
                    name="settings[integrity_default_max_memory]"
-                   value="{{ e($settings['integrity_default_max_memory'] ?? '512') }}" min="64" max="4096">
+                   value="{{ $settings['integrity_default_max_memory'] ?? '512' }}" min="64" max="4096">
           </div>
           <div class="col-md-4">
             <label class="form-label" for="integrity_dead_letter_threshold">{{ __('Dead Letter Threshold') }}</label>
             <input type="number" class="form-control" id="integrity_dead_letter_threshold"
                    name="settings[integrity_dead_letter_threshold]"
-                   value="{{ e($settings['integrity_dead_letter_threshold'] ?? '3') }}" min="1" max="100">
+                   value="{{ $settings['integrity_dead_letter_threshold'] ?? '3' }}" min="1" max="100">
             <div class="form-text">{{ __('Consecutive failures before escalation to dead letter queue.') }}</div>
           </div>
         </div>
@@ -139,7 +139,7 @@
             <label class="form-label" for="integrity_alert_email">{{ __('Default Alert Email') }}</label>
             <input type="email" class="form-control" id="integrity_alert_email"
                    name="settings[integrity_alert_email]"
-                   value="{{ e($settings['integrity_alert_email'] ?? '') }}"
+                   value="{{ $settings['integrity_alert_email'] ?? '' }}"
                    placeholder="{{ __('admin@example.com') }}">
             <div class="form-text">{{ __('Default email for integrity alerts (used by new schedules and alert rules).') }}</div>
           </div>
@@ -147,7 +147,7 @@
             <label class="form-label" for="integrity_webhook_url">{{ __('Default Webhook URL') }}</label>
             <input type="url" class="form-control" id="integrity_webhook_url"
                    name="settings[integrity_webhook_url]"
-                   value="{{ e($settings['integrity_webhook_url'] ?? '') }}"
+                   value="{{ $settings['integrity_webhook_url'] ?? '' }}"
                    placeholder="{{ __('https://hooks.slack.com/...') }}">
             <div class="form-text">{{ __('Default webhook URL for alert notifications (Slack, Teams, PagerDuty, etc).') }}</div>
           </div>

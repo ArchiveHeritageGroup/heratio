@@ -146,6 +146,12 @@ final class RightsFormMapper
     {
         $cols = self::pick(self::EMBARGO, $data, self::EMBARGO_INT);
 
+        // No end date is the same as perpetual, whichever of the two a form sends.
+        if (! empty($cols['is_perpetual'])) {
+            $cols['end_date'] = null;
+        } elseif (array_key_exists('end_date', $cols)) {
+            $cols['is_perpetual'] = $cols['end_date'] === null ? 1 : 0;
+        }
         if (array_key_exists('notify_emails', $cols)) {
             $list = array_values(array_filter(array_map('trim', explode(',', (string) $cols['notify_emails']))));
             $cols['notify_emails'] = json_encode($list);

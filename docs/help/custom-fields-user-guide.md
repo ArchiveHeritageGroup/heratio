@@ -55,6 +55,8 @@ The tick boxes:
 
 A Dropdown field offers one value from a Dropdown Manager list; a Multi-select field allows several. Choose the list under **Dropdown list** when you define the field. To add or change the values, go to **Admin > Dropdown Manager** and edit that list: every field that uses it picks up the change. The record page shows the value's label, and a multi-select shows its labels separated by semicolons.
 
+To empty a multi-select field on a record, remove every choice and save (hold Ctrl, or Cmd on a Mac, and click a chosen value to remove it).
+
 ## Gallery artworks and museum objects
 
 Fields defined for **Gallery artwork** appear on the gallery form, and fields defined for **Museum object** on the museum form. They are separate sets: a field defined for one does not appear on the other, or on archival descriptions.

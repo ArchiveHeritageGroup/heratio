@@ -86,8 +86,7 @@ class DisplayAdminController extends DisplayControllerBase
         $newType = $request->input('type');
         $recursive = $request->input('recursive');
 
-        $validTypes = ['archive', 'museum', 'gallery', 'library', 'dam', 'universal'];
-        if (!in_array($newType, $validTypes)) {
+        if (! $this->validTarget($objectId, $newType)) {
             session()->flash('error', __('Invalid type'));
             return redirect($request->headers->get('referer', route('glam.browse')));
         }
@@ -124,6 +123,12 @@ class DisplayAdminController extends DisplayControllerBase
         // crash. Redirect back with a notice instead of passing null/0 downstream.
         if ($objectId <= 0 || $type === null || $type === '') {
             session()->flash('error', __('Object ID and type are required to set the object type.'));
+
+            return redirect($request->headers->get('referer', route('glam.index')));
+        }
+
+        if (! $this->validTarget($objectId, $type)) {
+            session()->flash('error', __('Invalid type'));
 
             return redirect($request->headers->get('referer', route('glam.index')));
         }
@@ -205,7 +210,8 @@ class DisplayAdminController extends DisplayControllerBase
         $domain = $request->input('domain');
         $levels = $domain ? $this->service->getLevels($domain) : $this->service->getLevels();
         $currentDomain = $domain;
-        $domains = ['archive', 'museum', 'gallery', 'library', 'dam', 'universal'];
+        // The domains the levels actually carry, not a list kept in code.
+        $domains = DB::table('display_level')->whereNotNull('domain')->distinct()->orderBy('domain')->pluck('domain')->all();
 
         return view('ahg-display::display.levels', compact('levels', 'currentDomain', 'domains'));
     }
@@ -255,8 +261,15 @@ class DisplayAdminController extends DisplayControllerBase
         $culture = app()->getLocale();
 
         if ($request->isMethod('post')) {
-            $parentId = (int) $request->input('parent_id');
-            $type = $request->input('type');
+            // The form posts collection_id; reading parent_id (as the PSIS
+            // original does) set the type on object 0 and on nothing else.
+            $codes = array_map(fn ($t) => (string) ($t->code ?? ''), $this->service->getCollectionTypes());
+            $v = $request->validate([
+                'collection_id' => 'required|integer|exists:information_object,id',
+                'type' => ['required', 'string', \Illuminate\Validation\Rule::in($codes)],
+            ]);
+            $parentId = (int) $v['collection_id'];
+            $type = $v['type'];
             $this->service->setObjectType($parentId, $type);
             $count = $this->service->setObjectTypeRecursive($parentId, $type);
             session()->flash('success', trans_choice('{1} Updated :count object to type: :type|[2,*] Updated :count objects to type: :type', $count + 1, ['count' => $count + 1, 'type' => $type]));
@@ -275,6 +288,13 @@ class DisplayAdminController extends DisplayControllerBase
         $collectionTypes = $this->service->getCollectionTypes();
 
         return view('ahg-display::display.bulk-set-type', compact('collections', 'collectionTypes'));
+    }
+
+    /** The record exists and the type is one of the defined collection types. */
+    protected function validTarget(int $objectId, mixed $type): bool
+    {
+        return in_array($type, array_map(fn ($t) => (string) $t->code, $this->service->getCollectionTypes()), true)
+            && DB::table('information_object')->where('id', $objectId)->exists();
     }
 
     /**

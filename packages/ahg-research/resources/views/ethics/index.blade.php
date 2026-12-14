@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Research Ethics & Consent') }}</li>
     </ol>
 </nav>
@@ -54,13 +54,13 @@
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By status') }}</div>
                 @foreach($summary['by_status'] as $s)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($s['label']) }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $s['label'] }} <span class="badge bg-secondary ms-1">{{ $s['count'] }}</span></span>
                 @endforeach
             </div>
             <div class="col-md-6">
                 <div class="text-muted small text-uppercase mb-2">{{ __('By approval type') }}</div>
                 @foreach($summary['by_type'] as $t)
-                    <span class="badge bg-light text-dark border me-1 mb-1">{{ e($t['label']) }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $t['label'] }} <span class="badge bg-secondary ms-1">{{ $t['count'] }}</span></span>
                 @endforeach
             </div>
         </div>
@@ -96,15 +96,15 @@
             @endphp
             <tr>
                 <td>
-                    <a href="{{ route('research.ethics.show', [$project->id ?? 0, $r['id']]) }}">{{ e($r['title']) }}</a>
-                    @if($r['committee_name'] !== '')<div class="text-muted small">{{ e($r['committee_name']) }}@if($r['reference_number'] !== '') &middot; {{ e($r['reference_number']) }}@endif</div>@endif
+                    <a href="{{ route('research.ethics.show', [$project->id ?? 0, $r['id']]) }}">{{ $r['title'] }}</a>
+                    @if($r['committee_name'] !== '')<div class="text-muted small">{{ $r['committee_name'] }}@if($r['reference_number'] !== '') &middot; {{ $r['reference_number'] }}@endif</div>@endif
                 </td>
-                <td><span class="text-muted small">{{ e($typeOptions[$r['approval_type']] ?? ucfirst(str_replace('_',' ',$r['approval_type']))) }}</span></td>
-                <td><span class="text-muted small">{{ e($consentOptions[$r['consent_basis']] ?? ucfirst(str_replace('_',' ',$r['consent_basis']))) }}</span></td>
-                <td><span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span></td>
+                <td><span class="text-muted small">{{ $typeOptions[$r['approval_type']] ?? ucfirst(str_replace('_',' ',$r['approval_type'])) }}</span></td>
+                <td><span class="text-muted small">{{ $consentOptions[$r['consent_basis']] ?? ucfirst(str_replace('_',' ',$r['consent_basis'])) }}</span></td>
+                <td><span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span></td>
                 <td class="small">
                     @if($r['expiry_date'] !== '')
-                        {{ e($r['expiry_date']) }}
+                        {{ $r['expiry_date'] }}
                         @if($flag === 'expired')<span class="badge bg-danger ms-1">{{ __('Expired') }}</span>
                         @elseif($flag === 'soon')<span class="badge bg-warning text-dark ms-1">{{ __('Soon') }}</span>@endif
                     @else

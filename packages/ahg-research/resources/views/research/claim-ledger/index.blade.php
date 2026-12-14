@@ -18,7 +18,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Claim Ledger') }}</li>
     </ol>
 </nav>
@@ -47,7 +47,7 @@
                     <ul class="list-group list-group-flush">
                         @foreach($noCitation as $c)
                             <li class="list-group-item small">
-                                <a href="{{ route('research.claims.show', [$project->id, $c->id]) }}">{{ e(\Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? __('Untitled claim'), 120)) }}</a>
+                                <a href="{{ route('research.claims.show', [$project->id, $c->id]) }}">{{ \Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? __('Untitled claim'), 120) }}</a>
                             </li>
                         @endforeach
                     </ul>
@@ -68,7 +68,7 @@
                     <ul class="list-group list-group-flush">
                         @foreach($overDependent as $c)
                             <li class="list-group-item small d-flex justify-content-between">
-                                <a href="{{ route('research.claims.show', [$project->id, $c->id]) }}">{{ e(\Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? __('Untitled claim'), 100)) }}</a>
+                                <a href="{{ route('research.claims.show', [$project->id, $c->id]) }}">{{ \Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? __('Untitled claim'), 100) }}</a>
                                 <span class="text-muted">{{ $c->evidence_count ?? 0 }} {{ __('refs / 1 source') }}</span>
                             </li>
                         @endforeach
@@ -149,7 +149,7 @@
             </div>
             <div class="col-md-5">
                 <label class="form-label">{{ __('Search') }}</label>
-                <input type="text" name="q" value="{{ e($filters['search'] ?? '') }}" class="form-control form-control-sm" placeholder="{{ __('Search claim text...') }}">
+                <input type="text" name="q" value="{{ $filters['search'] ?? '' }}" class="form-control form-control-sm" placeholder="{{ __('Search claim text...') }}">
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-filter me-1"></i>{{ __('Filter') }}</button>
@@ -183,7 +183,7 @@
                     @foreach($claims as $c)
                     @php $st = $c->status ?? 'idea'; @endphp
                     <tr>
-                        <td>{{ e(\Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? __('Untitled claim'), 140)) }}</td>
+                        <td>{{ \Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? __('Untitled claim'), 140) }}</td>
                         <td><span class="badge bg-{{ $badges[$st] ?? 'secondary' }}">{{ __($statuses[$st] ?? ucfirst($st)) }}</span></td>
                         <td><span class="badge bg-light text-dark border">{{ ucfirst($c->meta->provenance_kind ?? 'original') }}</span></td>
                         <td class="text-center">

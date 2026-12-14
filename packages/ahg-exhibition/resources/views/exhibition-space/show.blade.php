@@ -9,7 +9,7 @@
   <div class="d-flex flex-wrap align-items-baseline mb-3 gap-2">
     <h1 class="mb-0 flex-grow-1">
       <i class="fas fa-palette me-2"></i>{{ $space->name }}
-      <span class="badge bg-secondary ms-2">{{ ucwords(str_replace('_', ' ', $space->space_type)) }}</span>
+      <span class="badge bg-secondary ms-2">{{ __($spaceTypes[$space->space_type] ?? ucwords(str_replace('_', ' ', $space->space_type))) }}</span>
     </h1>
     @include('ahg-exhibition::exhibition-space._nav-actions', ['space' => $space, 'current' => 'show'])
     @if($canEditSpace)
@@ -42,6 +42,13 @@
         <div class="card-body">
           <p class="mb-1"><small class="text-muted">{{ __('Building') }}</small><br>{{ $space->building ?: '-' }}</p>
           <p class="mb-1"><small class="text-muted">{{ __('Floor') }}</small><br>{{ $space->floor ?: '-' }}</p>
+          @if($space->room_w !== null || $space->room_d !== null || $space->room_h !== null)
+            <p class="mb-1"><small class="text-muted">{{ __('Room size (width x depth x height, m)') }}</small><br>{{ $space->room_w !== null ? (float) $space->room_w : '-' }} x {{ $space->room_d !== null ? (float) $space->room_d : '-' }} x {{ $space->room_h !== null ? (float) $space->room_h : '-' }}</p>
+          @endif
+          @if(!empty($space->building_id))
+            <p class="mb-1"><small class="text-muted">{{ __('Building ID') }}</small><br>{{ $space->building_id }}</p>
+            <p class="mb-1"><small class="text-muted">{{ __('Room order') }}</small><br>{{ (int) $space->building_seq }}</p>
+          @endif
         </div>
       </div>
       <div class="card mb-3">

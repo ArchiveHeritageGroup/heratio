@@ -81,10 +81,10 @@
           @foreach ($pendingItems as $entity)
             @php $entity = (object) $entity; @endphp
             <tr>
-              <td><strong>{{ e($entity->entity_value) }}</strong></td>
-              <td><span class="badge bg-secondary" title="{{ e($entity->entity_type) }}">{{ \AhgAiServices\Support\EntityTypeLabels::label($entity->entity_type) }}</span></td>
+              <td><strong>{{ $entity->entity_value }}</strong></td>
+              <td><span class="badge bg-secondary" title="{{ $entity->entity_type }}">{{ \AhgAiServices\Support\EntityTypeLabels::label($entity->entity_type) }}</span></td>
               <td>{{ number_format(($entity->confidence ?? 0) * 100, 1) }}%</td>
-              <td><small>{{ e($entity->source_title ?? '') }}</small></td>
+              <td><small>{{ $entity->source_title ?? '' }}</small></td>
               <td>
                 <button class="btn btn-sm btn-success btn-create-stub" data-id="{{ $entity->id }}">
                   <i class="fas fa-user-plus me-1"></i>{{ __('Create Stub') }}
@@ -124,13 +124,13 @@
               $statusColors = ['stub' => 'warning', 'promoted' => 'success', 'rejected' => 'danger'];
             @endphp
             <tr>
-              <td>{{ e($stub->entity_value) }}</td>
-              <td><span class="badge bg-secondary" title="{{ e($stub->entity_type) }}">{{ \AhgAiServices\Support\EntityTypeLabels::label($stub->entity_type) }}</span></td>
+              <td>{{ $stub->entity_value }}</td>
+              <td><span class="badge bg-secondary" title="{{ $stub->entity_type }}">{{ \AhgAiServices\Support\EntityTypeLabels::label($stub->entity_type) }}</span></td>
               <td>
                 @if ($stub->slug)
-                  <a href="{{ route('actor.show', $stub->slug) }}">{{ e($stub->actor_name ?? '') }}</a>
+                  <a href="{{ route('actor.show', $stub->slug) }}">{{ $stub->actor_name ?? '' }}</a>
                 @else
-                  {{ e($stub->actor_name ?? 'Actor #' . $stub->actor_id) }}
+                  {{ $stub->actor_name ?? 'Actor #' . $stub->actor_id }}
                 @endif
               </td>
               <td>

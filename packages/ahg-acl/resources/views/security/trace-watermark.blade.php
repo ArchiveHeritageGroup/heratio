@@ -14,7 +14,7 @@
         <div class="col-md-8">
           <input type="text" name="code" class="form-control"
                  placeholder="{{ __('Enter watermark code (12 characters)') }}"
-                 value="{{ e($searchCode ?? '') }}" pattern="[A-Z0-9]{12}">
+                 value="{{ $searchCode ?? '' }}" pattern="[A-Z0-9]{12}">
         </div>
         <div class="col-md-4">
           <button type="submit" class="btn btn-primary w-100">
@@ -36,15 +36,15 @@
       <table class="table table-borderless">
         <tr>
           <th width="25%">{{ __('Watermark Code') }}</th>
-          <td><code>{{ e($watermark->watermark_code) }}</code></td>
+          <td><code>{{ $watermark->watermark_code }}</code></td>
         </tr>
         <tr>
           <th>{{ __('Downloaded By') }}</th>
           <td>
             <a href="{{ route('acl.user-security', ['id' => $watermark->user_id]) }}">
-              {{ e($watermark->username) }}
+              {{ $watermark->username }}
             </a>
-            ({{ e($watermark->email) }})
+            ({{ $watermark->email }})
           </td>
         </tr>
         <tr>
@@ -52,7 +52,7 @@
           <td>
             @if($watermark->object_id)
             <a href="{{ route('acl.object-view', ['id' => $watermark->object_id]) }}">
-              {{ e($watermark->object_title ?? 'ID: ' . $watermark->object_id) }}
+              {{ $watermark->object_title ?? 'ID: ' . $watermark->object_id }}
             </a>
             @else
             -
@@ -65,16 +65,16 @@
         </tr>
         <tr>
           <th>{{ __('IP Address') }}</th>
-          <td>{{ e($watermark->ip_address ?? '-') }}</td>
+          <td>{{ $watermark->ip_address ?? '-' }}</td>
         </tr>
         <tr>
           <th>{{ __('Watermark Text') }}</th>
-          <td><code>{{ e($watermark->watermark_text) }}</code></td>
+          <td><code>{{ $watermark->watermark_text }}</code></td>
         </tr>
         @if($watermark->file_hash ?? null)
         <tr>
           <th>{{ __('File Hash') }}</th>
-          <td><code>{{ e($watermark->file_hash) }}</code></td>
+          <td><code>{{ $watermark->file_hash }}</code></td>
         </tr>
         @endif
       </table>

@@ -30,6 +30,7 @@ namespace AhgCondition\Controllers;
 use AhgCondition\Services\ConditionSyncException;
 use AhgCondition\Services\ConditionSyncService;
 use AhgCore\Services\AclService;
+use AhgCore\Support\I18nFallback;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -52,15 +53,15 @@ class ConditionSyncAdminController extends Controller
             'failures' => DB::table('condition_sync_log')->whereIn('result', ['refused', 'invalid', 'error'])->orderByDesc('id')->limit(20)->get(),
             'queue' => DB::table('condition_sync_queue')->where('status', 'queued')->orderBy('id')->get(),
             'profiles' => DB::table('condition_sync_profile as p')
-                ->leftJoin('actor_i18n as a', fn ($j) => $j->on('a.id', '=', 'p.repository_id')->where('a.culture', $culture))
-                ->orderBy('p.name')->get(['p.*', 'a.authorized_form_of_name as repository_name']),
-            'repositories' => DB::table('repository as r')->join('actor_i18n as a', 'a.id', '=', 'r.id')
-                ->where('a.culture', $culture)->whereNotNull('a.authorized_form_of_name')
-                ->orderBy('a.authorized_form_of_name')->pluck('a.authorized_form_of_name', 'r.id'),
+                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as a', 'p.repository_id', $culture))
+                ->orderBy('p.name')->get(['p.*', I18nFallback::col('a', 'authorized_form_of_name', 'repository_name')]),
+            'repositories' => DB::table('repository as r')->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as a', 'r.id', $culture))
+                ->get(['r.id', I18nFallback::col('a', 'authorized_form_of_name', 'name')])->filter(fn ($r) => (string) $r->name !== '')
+                ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->pluck('name', 'id'),
             'checks' => DB::table('condition_sync_link as l')->join('spectrum_condition_check as c', 'c.id', '=', 'l.local_id')
-                ->leftJoin('information_object_i18n as i', fn ($j) => $j->on('i.id', '=', 'c.object_id')->where('i.culture', $culture))
+                ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as i', 'c.object_id', $culture))
                 ->where('l.kind', 'check')->orderByDesc('c.check_date')->limit(100)
-                ->get(['c.id', 'c.object_id', 'c.check_date', 'c.overall_condition', 'c.checked_by', 'i.title', 'l.external_id']),
+                ->get(['c.id', 'c.object_id', 'c.check_date', 'c.overall_condition', 'c.checked_by', I18nFallback::col('i', 'title', 'title'), 'l.external_id']),
             'reports' => DB::table('condition_sync_report')->orderByDesc('generated_at')->limit(50)->get(),
             'templates' => DB::table('condition_sync_template')->orderBy('code')->orderByDesc('version')->get(['code', 'version', 'template_id', 'app_version', 'created_at']),
         ]);
@@ -119,7 +120,8 @@ class ConditionSyncAdminController extends Controller
 
         return view('ahg-condition::sync.check', [
             'check' => $check,
-            'title' => DB::table('information_object_i18n')->where('id', $check->object_id)->value('title'),
+            'title' => DB::table('information_object_i18n')->where('id', $check->object_id)->whereNotNull('title')
+                ->orderByRaw('culture = ? DESC, culture = ? DESC', [app()->getLocale(), (string) config('app.fallback_locale', 'en')])->value('title'),
             'slug' => DB::table('slug')->where('object_id', $check->object_id)->value('slug'),
             'link' => $link,
             'template' => $link ? DB::table('condition_sync_template')->where('id', $link->template_version_id)->first() : null,

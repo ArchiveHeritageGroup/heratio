@@ -391,7 +391,7 @@ class ActorService
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $this->culture))
             ->leftJoin('slug', 'term.id', '=', 'slug.object_id')
             ->where('object_term_relation.object_id', $actorId)
-            ->where('term.taxonomy_id', 78) // Occupation taxonomy (same as genre for IOs)
+            ->where('term.taxonomy_id', ActorBrowseService::OCCUPATION_TAXONOMY)
             ->select('object_term_relation.id as relation_id', 'term.id', I18nFallback::col('term_i18n', 'name', 'name'), 'slug.slug')
             ->get();
     }
@@ -406,7 +406,7 @@ class ActorService
         $relationIds = DB::table('object_term_relation')
             ->join('term', 'object_term_relation.term_id', '=', 'term.id')
             ->where('object_term_relation.object_id', $actorId)
-            ->where('term.taxonomy_id', 78)
+            ->where('term.taxonomy_id', ActorBrowseService::OCCUPATION_TAXONOMY)
             ->pluck('object_term_relation.id')
             ->toArray();
 

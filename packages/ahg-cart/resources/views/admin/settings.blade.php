@@ -89,7 +89,7 @@
               <div class="mb-3">
                 <label class="form-label">{{ __('VAT Number') }}</label>
                 <input type="text" name="vat_number" class="form-control"
-                       value="{{ e($settings->vat_number ?? '') }}">
+                       value="{{ $settings->vat_number ?? '' }}">
               </div>
             </div>
 
@@ -97,14 +97,14 @@
               <div class="mb-3">
                 <label class="form-label">{{ __('Admin Notification Email') }}</label>
                 <input type="email" name="admin_notification_email" class="form-control"
-                       value="{{ e($settings->admin_notification_email ?? '') }}"
+                       value="{{ $settings->admin_notification_email ?? '' }}"
                        placeholder="{{ __('orders@example.com') }}">
                 <small class="text-muted">{{ __('Receive order notifications at this email.') }}</small>
               </div>
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Terms and Conditions') }}</label>
-                <textarea name="terms_conditions" class="form-control" rows="6">{{ e($settings->terms_conditions ?? '') }}</textarea>
+                <textarea name="terms_conditions" class="form-control" rows="6">{{ $settings->terms_conditions ?? '' }}</textarea>
               </div>
             </div>
           </div>
@@ -135,11 +135,11 @@
 
       {{-- Preserve general settings so they are not blanked on payment-tab save --}}
       <input type="hidden" name="is_enabled" value="{{ ($settings->is_enabled ?? 0) ? '1' : '0' }}">
-      <input type="hidden" name="currency" value="{{ e($settings->currency ?? 'ZAR') }}">
+      <input type="hidden" name="currency" value="{{ $settings->currency ?? 'ZAR' }}">
       <input type="hidden" name="vat_rate" value="{{ $settings->vat_rate ?? 15.00 }}">
-      <input type="hidden" name="vat_number" value="{{ e($settings->vat_number ?? '') }}">
-      <input type="hidden" name="admin_notification_email" value="{{ e($settings->admin_notification_email ?? '') }}">
-      <input type="hidden" name="terms_conditions" value="{{ e($settings->terms_conditions ?? '') }}">
+      <input type="hidden" name="vat_number" value="{{ $settings->vat_number ?? '' }}">
+      <input type="hidden" name="admin_notification_email" value="{{ $settings->admin_notification_email ?? '' }}">
+      <input type="hidden" name="terms_conditions" value="{{ $settings->terms_conditions ?? '' }}">
 
       <div class="card shadow-sm">
         <div class="card-header bg-success text-white">
@@ -158,19 +158,19 @@
               <div class="mb-3">
                 <label class="form-label">{{ __('Merchant ID') }}</label>
                 <input type="text" name="payfast_merchant_id" class="form-control"
-                       value="{{ e($settings->payfast_merchant_id ?? '') }}">
+                       value="{{ $settings->payfast_merchant_id ?? '' }}">
               </div>
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Merchant Key') }}</label>
                 <input type="text" name="payfast_merchant_key" class="form-control"
-                       value="{{ e($settings->payfast_merchant_key ?? '') }}">
+                       value="{{ $settings->payfast_merchant_key ?? '' }}">
               </div>
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Passphrase') }}</label>
                 <input type="password" name="payfast_passphrase" class="form-control"
-                       value="{{ e($settings->payfast_passphrase ?? '') }}">
+                       value="{{ $settings->payfast_passphrase ?? '' }}">
                 <small class="text-muted">{{ __('Optional but recommended for security.') }}</small>
               </div>
             </div>
@@ -236,9 +236,9 @@
                   @php $currentPrice = $pricing->firstWhere('product_type_id', $pt->id); @endphp
                   <tr>
                     <td>
-                      <strong>{{ e($pt->name) }}</strong>
+                      <strong>{{ $pt->name }}</strong>
                       @if(!empty($pt->description))
-                        <br><small class="text-muted">{{ e($pt->description) }}</small>
+                        <br><small class="text-muted">{{ $pt->description }}</small>
                       @endif
                     </td>
                     <td>

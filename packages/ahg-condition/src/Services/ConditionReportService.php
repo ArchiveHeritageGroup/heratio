@@ -260,45 +260,60 @@ class ConditionReportService
         return self::labelFor($this->getRatingOptions() + self::LEGACY_RATINGS, $value);
     }
 
+    public function contextLabel(?string $value): string
+    {
+        return self::labelFor($this->getContextOptions() + self::LEGACY_CONTEXTS + ['ai_assessment' => __('AI assessment')], $value);
+    }
+
+    public function priorityLabel(?string $value): string
+    {
+        return self::labelFor($this->getPriorityOptions() + self::LEGACY_PRIORITIES, $value);
+    }
+
+    public function severityLabel(?string $value): string
+    {
+        return self::labelFor($this->getSeverityOptions() + self::LEGACY_SEVERITIES, $value);
+    }
+
     /** Damage type label for display, including retired codes. */
     public function damageTypeLabel(?string $value): string
     {
         return self::labelFor($this->getDamageTypeOptions() + self::LEGACY_DAMAGE_TYPES, $value);
     }
 
-    /**
-     * Context options for condition assessments.
-     */
+    /** Why a condition assessment was made: the fallback, and labels for values stored before the Dropdown Manager list (condition_report_context). */
+    public const LEGACY_CONTEXTS = [
+        'routine'       => 'Routine',
+        'acquisition'   => 'Acquisition',
+        'loan_in'       => 'Loan In',
+        'loan_out'      => 'Loan Out',
+        'exhibition'    => 'Exhibition',
+        'conservation'  => 'Conservation',
+        'storage'       => 'Storage',
+        'transit'       => 'Transit',
+        'damage_report' => 'Damage Report',
+        'insurance'     => 'Insurance',
+        'audit'         => 'Audit',
+        'other'         => 'Other',
+    ];
+
     public function getContextOptions(): array
     {
-        return [
-            'routine'       => 'Routine',
-            'acquisition'   => 'Acquisition',
-            'loan_in'       => 'Loan In',
-            'loan_out'      => 'Loan Out',
-            'exhibition'    => 'Exhibition',
-            'conservation'  => 'Conservation',
-            'storage'       => 'Storage',
-            'transit'       => 'Transit',
-            'damage_report' => 'Damage Report',
-            'insurance'     => 'Insurance',
-            'audit'         => 'Audit',
-            'other'         => 'Other',
-        ];
+        return DropdownOptions::resolve('condition_report_context', self::LEGACY_CONTEXTS);
     }
 
-    /**
-     * Priority options.
-     */
+    /** Treatment priority: the fallback, and labels for values stored before the Dropdown Manager list (priority). */
+    public const LEGACY_PRIORITIES = [
+        'low'      => 'Low',
+        'normal'   => 'Normal',
+        'high'     => 'High',
+        'urgent'   => 'Urgent',
+        'critical' => 'Critical',
+    ];
+
     public function getPriorityOptions(): array
     {
-        return [
-            'low'      => 'Low',
-            'normal'   => 'Normal',
-            'high'     => 'High',
-            'urgent'   => 'Urgent',
-            'critical' => 'Critical',
-        ];
+        return DropdownOptions::resolve('priority', self::LEGACY_PRIORITIES);
     }
 
     /**
@@ -333,17 +348,17 @@ class ConditionReportService
         return DropdownOptions::resolve('damage_type', self::LEGACY_DAMAGE_TYPES);
     }
 
-    /**
-     * Severity options.
-     */
+    /** Damage severity: the fallback, and labels for values stored before the Dropdown Manager list (damage_severity). */
+    public const LEGACY_SEVERITIES = [
+        'negligible' => 'Negligible',
+        'minor'      => 'Minor',
+        'moderate'   => 'Moderate',
+        'severe'     => 'Severe',
+        'critical'   => 'Critical',
+    ];
+
     public function getSeverityOptions(): array
     {
-        return [
-            'negligible' => 'Negligible',
-            'minor'      => 'Minor',
-            'moderate'   => 'Moderate',
-            'severe'     => 'Severe',
-            'critical'   => 'Critical',
-        ];
+        return DropdownOptions::resolve('damage_severity', self::LEGACY_SEVERITIES);
     }
 }

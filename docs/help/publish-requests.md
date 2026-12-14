@@ -7,8 +7,8 @@ the two are intentionally independent.
 
 ## Overview
 
-A researcher (anonymous, no login required) submits a request from an
-archival-record page. The system writes a row to `ahg_publish_request`,
+A researcher (anonymous, no login required) submits a request from the
+record's request form. The system writes a row to `ahg_publish_request`,
 generates a 40-char hex token, and returns a receipt URL of the form
 `/publish-request/receipt/{token}`. The submitter can return to that URL at
 any time to see status + curator notes - no account, no password.
@@ -20,7 +20,8 @@ on submission and on decision.
 
 ## Public researcher flow
 
-1. From an archival-record page, click **Request to publish**.
+1. From a museum object page that has a digital object, click **Request to publish**. The form is at
+   `/publish-request/for/{slug}` and is not offered for records the visitor may not see.
 2. Submit name (optional), email (required), and a free-text message.
 3. The server returns to a receipt page that shows current status and any
    curator notes. Bookmark this URL - it is the only way to track status

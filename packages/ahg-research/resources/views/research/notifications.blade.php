@@ -118,13 +118,13 @@
                     <div>
                         <h6 class="mb-0 {{ empty($n->is_read) ? 'fw-bold' : 'fw-normal' }}">
                             @if($n->link ?? null)
-                                <a href="{{ $n->link }}" class="text-decoration-none">{{ e($n->title ?? $n->message ?? '') }}</a>
+                                <a href="{{ $n->link }}" class="text-decoration-none">{{ $n->title ?? $n->message ?? '' }}</a>
                             @else
-                                {{ e($n->title ?? '') }}
+                                {{ $n->title ?? '' }}
                             @endif
                         </h6>
                         @if($n->message ?? null)
-                            <p class="text-muted small mb-0 mt-1">{{ e(\Illuminate\Support\Str::limit($n->message, 150)) }}</p>
+                            <p class="text-muted small mb-0 mt-1">{{ \Illuminate\Support\Str::limit($n->message, 150) }}</p>
                         @endif
                     </div>
                     <div class="text-end ms-3 flex-shrink-0">

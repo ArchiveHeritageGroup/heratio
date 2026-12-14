@@ -6,7 +6,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Reproducibility Pack') }}</li>
     </ol>
 </nav>
@@ -61,13 +61,13 @@
     <div class="card-header"><h5 class="mb-0">{{ __('Project Metadata') }}</h5></div>
     <div class="card-body">
         <dl class="row mb-0">
-            <dt class="col-sm-3">{{ __('Title') }}</dt><dd class="col-sm-9">{{ e($project->title) }}</dd>
+            <dt class="col-sm-3">{{ __('Title') }}</dt><dd class="col-sm-9">{{ $project->title }}</dd>
             <dt class="col-sm-3">{{ __('Status') }}</dt><dd class="col-sm-9"><span class="badge bg-{{ match($project->status ?? '') { 'active' => 'success', 'completed' => 'primary', 'on_hold' => 'warning', default => 'secondary' } }}">{{ __(ucfirst(str_replace('_', ' ', $project->status ?? 'unknown'))) }}</span></dd>
             @if($project->description ?? null)
-            <dt class="col-sm-3">{{ __('Description') }}</dt><dd class="col-sm-9">{{ e($project->description) }}</dd>
+            <dt class="col-sm-3">{{ __('Description') }}</dt><dd class="col-sm-9">{{ $project->description }}</dd>
             @endif
             @if($project->institution ?? null)
-            <dt class="col-sm-3">{{ __('Institution') }}</dt><dd class="col-sm-9">{{ e($project->institution) }}</dd>
+            <dt class="col-sm-3">{{ __('Institution') }}</dt><dd class="col-sm-9">{{ $project->institution }}</dd>
             @endif
             <dt class="col-sm-3">{{ __('Created') }}</dt><dd class="col-sm-9">{{ $project->created_at ?? '' }}</dd>
             <dt class="col-sm-3">{{ __('Integrity Hash') }}</dt><dd class="col-sm-9"><code>{{ hash('sha256', json_encode([$project->id, count($assertions ?? []), count($snapshots ?? []), count($milestones ?? [])])) }}</code></dd>
@@ -89,7 +89,7 @@
                 <tbody>
                 @foreach($snapshots as $snap)
                     <tr>
-                        <td>{{ e($snap->title ?? __('Snapshot')) }}</td>
+                        <td>{{ $snap->title ?? __('Snapshot') }}</td>
                         <td><small>{{ $snap->created_at ?? '' }}</small></td>
                         <td>{{ (int)($snap->item_count ?? 0) }}</td>
                     </tr>
@@ -111,7 +111,7 @@
         <ul class="list-group list-group-flush">
             @foreach($searchQueries as $sq)
             <li class="list-group-item px-0">
-                <code>{{ e($sq->search_query ?? $sq->query ?? '') }}</code>
+                <code>{{ $sq->search_query ?? $sq->query ?? '' }}</code>
                 <small class="text-muted d-block">{{ $sq->created_at ?? '' }}</small>
             </li>
             @endforeach
@@ -131,7 +131,7 @@
     <ul class="list-group list-group-flush">
         @forelse($milestones ?? [] as $m)
         <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>{{ e($m->title ?? '') }}</span>
+            <span>{{ $m->title ?? '' }}</span>
             <span class="badge bg-{{ match($m->status ?? '') { 'completed' => 'success', 'approved' => 'success', 'in_progress' => 'primary', default => 'secondary' } }}">{{ ucfirst(str_replace('_', ' ', $m->status ?? 'pending')) }}</span>
         </li>
         @empty
@@ -151,10 +151,10 @@
                     @foreach($assertions as $a)
                     <li class="list-group-item px-0 py-1">
                         <small>
-                            <span class="badge bg-light text-dark">{{ e($a->assertion_type ?? '') }}</span>
-                            <strong>{{ e($a->subject_label ?? '') }}</strong>
-                            {{ e($a->predicate ?? '') }}
-                            <strong>{{ e($a->object_label ?? $a->object_value ?? '') }}</strong>
+                            <span class="badge bg-light text-dark">{{ $a->assertion_type ?? '' }}</span>
+                            <strong>{{ $a->subject_label ?? '' }}</strong>
+                            {{ $a->predicate ?? '' }}
+                            <strong>{{ $a->object_label ?? $a->object_value ?? '' }}</strong>
                         </small>
                     </li>
                     @endforeach
@@ -175,7 +175,7 @@
                     @foreach($extractionJobs as $ej)
                     <li class="list-group-item px-0 py-1">
                         <small>
-                            <span class="badge bg-light text-dark">{{ e($ej->extraction_type ?? '') }}</span>
+                            <span class="badge bg-light text-dark">{{ $ej->extraction_type ?? '' }}</span>
                             {{ __(ucfirst(str_replace('_', ' ', $ej->status ?? ''))) }} - {{ (int)($ej->processed_items ?? 0) }}/{{ (int)($ej->total_items ?? 0) }}
                         </small>
                     </li>
@@ -197,9 +197,9 @@
         <li class="list-group-item d-flex justify-content-between align-items-center">
             <span>
                 @if($r->external_url ?? null)
-                <a href="{{ e($r->external_url) }}" target="_blank">{{ e($r->title ?? $r->external_url) }} <i class="fas fa-external-link-alt fa-xs"></i></a>
+                <a href="{{ $r->external_url }}" target="_blank">{{ $r->title ?? $r->external_url }} <i class="fas fa-external-link-alt fa-xs"></i></a>
                 @else
-                {{ e($r->title ?? '') }}
+                {{ $r->title ?? '' }}
                 @endif
             </span>
             <span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $r->resource_type ?? '')) }}</span>
@@ -216,7 +216,7 @@
     <ul class="list-group list-group-flush">
         @forelse($hypotheses ?? [] as $h)
         <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>{{ e(Str::limit($h->statement ?? '', 80)) }}</span>
+            <span>{{ Str::limit($h->statement ?? '', 80) }}</span>
             <span class="badge bg-{{ match($h->status ?? '') { 'supported' => 'success', 'refuted' => 'danger', 'testing' => 'info', default => 'warning' } }}">{{ __(ucfirst(str_replace('_', ' ', $h->status ?? 'proposed'))) }}</span>
         </li>
         @empty

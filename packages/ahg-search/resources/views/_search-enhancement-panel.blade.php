@@ -28,9 +28,9 @@ $savedSearches = $isAuthenticated ? $searchService->getSavedSearches($userId) : 
     <div class="d-flex flex-wrap gap-2">
       @foreach($templates as $template)
       <a href="{{ route('searchEnhancement.runTemplate', ['id' => $template->id]) }}"
-         class="btn btn-sm btn-outline-{{ e($template->color) }}">
-        <i class="fa {{ e($template->icon) }} me-1"></i>
-        {{ e($template->name) }}
+         class="btn btn-sm btn-outline-{{ $template->color }}">
+        <i class="fa {{ $template->icon }} me-1"></i>
+        {{ $template->name }}
       </a>
       @endforeach
     </div>
@@ -51,7 +51,7 @@ $savedSearches = $isAuthenticated ? $searchService->getSavedSearches($userId) : 
             @php $params = json_decode($item->search_params, true) ?: []; @endphp
             <a href="{{ route($entityType . '.browse') . '?' . http_build_query($params) }}"
                class="text-decoration-none">
-              {{ e($item->search_query ?: __('(Advanced)')) }}
+              {{ $item->search_query ?: __('(Advanced)') }}
               <span class="text-muted">({{ $item->result_count }})</span>
             </a>
           </li>
@@ -75,7 +75,7 @@ $savedSearches = $isAuthenticated ? $searchService->getSavedSearches($userId) : 
           <li class="mb-1">
             <a href="{{ route('searchEnhancement.runSavedSearch', ['id' => $saved->id]) }}"
                class="text-decoration-none">
-              {{ e($saved->name) }}
+              {{ $saved->name }}
               @if($saved->notify_new_results)
                 <i class="fa fa-bell text-info" title="{{ __('Notifications enabled') }}"></i>
               @endif
@@ -100,7 +100,7 @@ $savedSearches = $isAuthenticated ? $searchService->getSavedSearches($userId) : 
       @php $params = json_decode($p->search_params, true) ?: []; @endphp
       <a href="{{ route($entityType . '.browse') . '?' . http_build_query($params) }}"
          class="badge bg-light text-dark text-decoration-none">
-        {{ e($p->search_query) }}
+        {{ $p->search_query }}
         <span class="text-muted">({{ $p->search_count }})</span>
       </a>
       @endforeach

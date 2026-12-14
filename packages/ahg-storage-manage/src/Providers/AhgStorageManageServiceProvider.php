@@ -49,7 +49,10 @@ class AhgStorageManageServiceProvider extends ServiceProvider
         }
         try {
             if (Schema::hasTable('ahg_dropdown')
-                && DB::table('ahg_dropdown')->where('taxonomy', 'storage_location_type')->doesntExist()) {
+                && DB::table('ahg_dropdown')->whereIn('taxonomy', ['storage_location_type', 'strongroom_capacity_unit'])
+                    ->distinct()->count('taxonomy') < 2) {
+                // Every statement is INSERT IGNORE, so a re-run only adds the
+                // taxonomies an older install is missing.
                 DB::unprepared((string) file_get_contents(__DIR__.'/../../database/seed_dropdowns.sql'));
             }
         } catch (\Throwable $e) {

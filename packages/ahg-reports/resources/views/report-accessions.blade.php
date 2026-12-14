@@ -22,30 +22,30 @@
   <div class="card-body">
     <form method="get" action="{{ route('reports.accessions') }}">
       <div class="mb-3">
-        <label class="form-label">{{ __('Date start') }}</label>
-        <input type="date" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
+        <label class="form-label" for="rep-dateStart">{{ __('Date start') }}</label>
+        <input type="date" id="rep-dateStart" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Date end') }}</label>
-        <input type="date" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
+        <label class="form-label" for="rep-dateEnd">{{ __('Date end') }}</label>
+        <input type="date" id="rep-dateEnd" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Date of') }}</label>
-        <select name="dateOf" class="form-select form-select-sm">
+        <label class="form-label" for="rep-dateOf">{{ __('Date of') }}</label>
+        <select id="rep-dateOf" name="dateOf" class="form-select form-select-sm">
           <option value="created_at" {{ ($params['dateOf'] ?? 'created_at') === 'created_at' ? 'selected' : '' }}>{{ __('Creation date') }}</option>
           <option value="updated_at" {{ ($params['dateOf'] ?? '') === 'updated_at' ? 'selected' : '' }}>{{ __('Modification date') }}</option>
         </select>
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Results per page') }}</label>
-        <select name="limit" class="form-select form-select-sm">
+        <label class="form-label" for="rep-limit">{{ __('Results per page') }}</label>
+        <select id="rep-limit" name="limit" class="form-select form-select-sm">
           @foreach([10, 20, 50, 100] as $lim)
             <option value="{{ $lim }}" {{ ($params['limit'] ?? 20) == $lim ? 'selected' : '' }}>{{ $lim }}</option>
           @endforeach
         </select>
       </div>
       <button type="submit" class="btn btn-primary btn-sm w-100 mb-2">{{ __('Search') }}</button>
-      <button type="button" onclick="exportTableToCSV()" class="btn btn-outline-secondary btn-sm w-100">
+      <button type="submit" name="export" value="csv" class="btn btn-outline-secondary btn-sm w-100">
         <i class="fas fa-download me-1"></i>{{ __('Export CSV') }}
       </button>
     </form>
@@ -65,7 +65,7 @@
     <strong>{{ __('Show/Hide Columns:') }}</strong><br>
     @php $columns = ['Identifier','Title','Accession Date','Acquisition Type','Resource Type','Processing Status','Culture','Created']; @endphp
     @foreach($columns as $i => $col)
-      <label><input type="checkbox" onclick="toggleColumn({{ $i }})" checked> {{ $col }}</label>
+      <label><input type="checkbox" onclick="toggleColumn({{ $i }})" checked> {{ __($col) }}</label>
     @endforeach
   </div>
 
@@ -86,7 +86,7 @@
       <tbody>
         @foreach($results as $item)
         <tr>
-          <td>@if($item->identifier)<a href="{{ url('/accession/' . $item->id) }}">{{ $item->identifier }}</a>@else - @endif</td>
+          <td>@if($item->slug)<a href="{{ url('/accession/'.$item->slug) }}">{{ $item->identifier ?: __('[Untitled]') }}</a>@else{{ $item->identifier ?? '-' }}@endif</td>
           <td>{{ $item->title ?? '-' }}</td>
           <td>{{ $item->accession_date ?? '-' }}</td>
           <td>{{ $item->acquisition_type ?? '-' }}</td>
@@ -113,23 +113,6 @@ function toggleColumn(colNum) {
     var cell = rows[i].cells[colNum];
     if (cell) { cell.style.display = cell.style.display === 'none' ? '' : 'none'; }
   }
-}
-function exportTableToCSV() {
-  var table = document.getElementById('reportTable');
-  var csv = [];
-  var rows = table.querySelectorAll('tr');
-  for (var i = 0; i < rows.length; i++) {
-    var row = [], cols = rows[i].querySelectorAll('td, th');
-    for (var j = 0; j < cols.length; j++) {
-      if (cols[j].style.display !== 'none') { row.push('"' + cols[j].innerText.replace(/"/g, '""') + '"'); }
-    }
-    csv.push(row.join(','));
-  }
-  var blob = new Blob([csv.join('\n')], {type: 'text/csv'});
-  var link = document.createElement('a');
-  link.download = 'accession_report_' + new Date().getTime() + '.csv';
-  link.href = URL.createObjectURL(blob);
-  link.style.display = 'none'; document.body.appendChild(link); link.click(); document.body.removeChild(link);
 }
 </script>
 @endsection

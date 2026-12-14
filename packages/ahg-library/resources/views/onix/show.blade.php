@@ -13,8 +13,8 @@
   <div class="card mb-4">
     <div class="card-body">
       <dl class="row mb-0">
-        <dt class="col-sm-2">{{ __('File / source') }}</dt><dd class="col-sm-4">{{ e($ingest->filename ?? '(pasted)') }} <span class="badge bg-light text-dark">{{ $ingest->source }}</span></dd>
-        <dt class="col-sm-2">{{ __('ONIX version') }}</dt><dd class="col-sm-4">{{ e($ingest->onix_version ?? '-') }}</dd>
+        <dt class="col-sm-2">{{ __('File / source') }}</dt><dd class="col-sm-4">{{ $ingest->filename ?? '(pasted)' }} <span class="badge bg-light text-dark">{{ $ingest->source }}</span></dd>
+        <dt class="col-sm-2">{{ __('ONIX version') }}</dt><dd class="col-sm-4">{{ $ingest->onix_version ?? '-' }}</dd>
         <dt class="col-sm-2">{{ __('Status') }}</dt>
         <dd class="col-sm-4">
           @php $sc = ['parsed' => 'bg-info', 'committed' => 'bg-success', 'failed' => 'bg-danger'][$ingest->status] ?? 'bg-secondary'; @endphp
@@ -53,14 +53,14 @@
         @forelse($lines as $l)
           <tr>
             <td>
-              {{ e($l->title ?? '(untitled)') }}
-              @if($l->subtitle)<div class="text-muted small">{{ e($l->subtitle) }}</div>@endif
-              @if($l->error)<div class="text-danger small"><i class="fas fa-exclamation-triangle me-1"></i>{{ e($l->error) }}</div>@endif
+              {{ $l->title ?? '(untitled)' }}
+              @if($l->subtitle)<div class="text-muted small">{{ $l->subtitle }}</div>@endif
+              @if($l->error)<div class="text-danger small"><i class="fas fa-exclamation-triangle me-1"></i>{{ $l->error }}</div>@endif
             </td>
-            <td>{{ e($l->author ?? '-') }}</td>
-            <td><code>{{ e($l->isbn ?? $l->issn ?? '-') }}</code></td>
-            <td>{{ e($l->publisher ?? '-') }}</td>
-            <td class="text-end">{{ $l->price !== null ? number_format($l->price, 2) . ' ' . e($l->currency ?? '') : '-' }}</td>
+            <td>{{ $l->author ?? '-' }}</td>
+            <td><code>{{ $l->isbn ?? $l->issn ?? '-' }}</code></td>
+            <td>{{ $l->publisher ?? '-' }}</td>
+            <td class="text-end">{{ $l->price !== null ? number_format($l->price, 2) . ' ' . ($l->currency ?? '') : '-' }}</td>
             <td>
               @php $lc = ['valid' => 'bg-success', 'invalid' => 'bg-danger', 'duplicate' => 'bg-warning text-dark', 'imported' => 'bg-primary', 'skipped' => 'bg-secondary', 'parsed' => 'bg-info'][$l->status] ?? 'bg-secondary'; @endphp
               <span class="badge {{ $lc }}">{{ ucfirst($l->status) }}</span>

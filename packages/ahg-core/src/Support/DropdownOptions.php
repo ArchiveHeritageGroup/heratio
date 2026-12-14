@@ -89,6 +89,31 @@ class DropdownOptions
     }
 
     /**
+     * Options for a value the code acts on (a workflow status, a page size):
+     * the Dropdown Manager supplies the labels, the order and which codes are
+     * switched on, but only codes in $known are offered, since the code has
+     * no behaviour for any other. A known code the taxonomy does not hold at
+     * all is still offered with its $known label; one switched off there is
+     * not.
+     *
+     * @param  array<string,string>  $known  code => fallback label
+     * @return array<string,string>
+     */
+    public static function known(string $taxonomy, array $known): array
+    {
+        $active = array_intersect_key(self::resolve($taxonomy, []), $known);
+        try {
+            $held = Schema::hasTable('ahg_dropdown')
+                ? DB::table('ahg_dropdown')->where('taxonomy', $taxonomy)->pluck('code')->map(fn ($c) => (string) $c)->all()
+                : [];
+        } catch (\Throwable $e) {
+            $held = [];
+        }
+
+        return $active + array_diff_key($known, array_flip($held));
+    }
+
+    /**
      * ahg_dropdown rows grouped by metadata.group (for <optgroup>), as
      * group => [code => label]; rows without a group go under ''. Returns
      * $fallback (same shape) when the taxonomy is missing or empty.

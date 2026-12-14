@@ -10,7 +10,7 @@
 
     <h1 class="multiline">
       {{ __('User security clearance') }}
-      <span class="sub">{{ e($user->username ?? '') }}</span>
+      <span class="sub">{{ $user->username ?? '' }}</span>
     </h1>
 
     @if(session('success'))
@@ -195,7 +195,7 @@
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <p>{{ __('Are you sure you want to revoke the security clearance for') }} <strong>{{ e($user->username ?? '') }}</strong>?</p>
+          <p>{{ __('Are you sure you want to revoke the security clearance for') }} <strong>{{ $user->username ?? '' }}</strong>?</p>
           <div class="mb-3">
             <label class="form-label">{{ __('Reason') }} <span class="text-danger">*</span></label>
             <textarea name="revoke_reason" class="form-control" rows="2" required></textarea>

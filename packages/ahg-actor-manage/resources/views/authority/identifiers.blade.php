@@ -11,7 +11,7 @@
       <a href="{{ route('actor.dashboard') }}">{{ __('Authority Dashboard') }}</a>
     </li>
     <li class="breadcrumb-item">
-      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ e($actor->name ?? '') }}</a>
+      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ $actor->name ?? '' }}</a>
     </li>
     <li class="breadcrumb-item active">{{ __('External Identifiers') }}</li>
   </ol>
@@ -49,15 +49,15 @@
               </td>
               <td>
                 @if ($ident->uri)
-                  <a href="{{ e($ident->uri) }}" target="_blank" rel="noopener">
-                    {{ e($ident->identifier_value) }}
+                  <a href="{{ $ident->uri }}" target="_blank" rel="noopener">
+                    {{ $ident->identifier_value }}
                     <i class="fas fa-external-link-alt ms-1 small"></i>
                   </a>
                 @else
-                  {{ e($ident->identifier_value) }}
+                  {{ $ident->identifier_value }}
                 @endif
               </td>
-              <td>{{ e($ident->label ?? '') }}</td>
+              <td>{{ $ident->label ?? '' }}</td>
               <td>
                 @if ($ident->is_verified)
                   <span class="badge bg-success"><i class="fas fa-check"></i> {{ __('Verified') }}</span>

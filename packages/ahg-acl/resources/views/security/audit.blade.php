@@ -33,11 +33,11 @@
       <div class="row">
         <div class="col-md-2">
           <label class="form-label">{{ __('Date From') }}</label>
-          <input type="date" name="date_from" class="form-control" value="{{ e($filters['date_from'] ?? '') }}">
+          <input type="date" name="date_from" class="form-control" value="{{ $filters['date_from'] ?? '' }}">
         </div>
         <div class="col-md-2">
           <label class="form-label">{{ __('Date To') }}</label>
-          <input type="date" name="date_to" class="form-control" value="{{ e($filters['date_to'] ?? '') }}">
+          <input type="date" name="date_to" class="form-control" value="{{ $filters['date_to'] ?? '' }}">
         </div>
         <div class="col-md-2">
           <label class="form-label">{{ __('Action') }}</label>
@@ -62,7 +62,7 @@
             <option value="">{{ __('All') }}</option>
             @foreach($classifications ?? [] as $c)
             <option value="{{ $c->id }}" {{ ($c->id == ($filters['classification_id'] ?? '')) ? 'selected' : '' }}>
-              {{ e($c->name) }}
+              {{ $c->name }}
             </option>
             @endforeach
           </select>
@@ -103,16 +103,16 @@
         <tr class="{{ ($log->access_granted ?? true) ? '' : 'table-danger' }}">
           <td>{{ date('Y-m-d H:i:s', strtotime($log->created_at)) }}</td>
           <td>
-            <a href="{{ route('acl.user-security', ['id' => $log->user_id]) }}">{{ e($log->username ?? '') }}</a>
+            <a href="{{ route('acl.user-security', ['id' => $log->user_id]) }}">{{ $log->username ?? '' }}</a>
           </td>
           <td>
             @if($log->object_id ?? null)
-              <a href="{{ route('acl.object-view', ['id' => $log->object_id]) }}">{{ e($log->object_title ?? 'ID: ' . $log->object_id) }}</a>
+              <a href="{{ route('acl.object-view', ['id' => $log->object_id]) }}">{{ $log->object_title ?? 'ID: ' . $log->object_id }}</a>
             @else
               -
             @endif
           </td>
-          <td>{{ e($log->classification_name ?? '-') }}</td>
+          <td>{{ $log->classification_name ?? '-' }}</td>
           <td>
             <span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $log->action ?? '')) }}</span>
           </td>
@@ -122,11 +122,11 @@
             @else
               <span class="badge bg-danger">{{ __('Denied') }}</span>
               @if($log->denial_reason ?? null)
-                <br><small class="text-muted">{{ e($log->denial_reason) }}</small>
+                <br><small class="text-muted">{{ $log->denial_reason }}</small>
               @endif
             @endif
           </td>
-          <td><small>{{ e($log->ip_address ?? '') }}</small></td>
+          <td><small>{{ $log->ip_address ?? '' }}</small></td>
         </tr>
         @endforeach
       </tbody>

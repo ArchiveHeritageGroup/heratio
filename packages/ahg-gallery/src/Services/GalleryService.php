@@ -212,8 +212,10 @@ class GalleryService
             $query->where(function ($q) use ($like) {
                 $q->where(I18nFallback::col('i18n', 'title'), 'like', $like)
                     ->orWhere('io.identifier', 'like', $like)
+                    ->orWhere('mm.creator_display', 'like', $like)
                     ->orWhere('mm.creator_identity', 'like', $like)
                     ->orWhere('mm.materials', 'like', $like)
+                    ->orWhere('mm.materials_display', 'like', $like)
                     ->orWhere('mm.techniques', 'like', $like)
                     ->orWhere('mm.classification', 'like', $like)
                     ->orWhere('mm.work_type', 'like', $like);
@@ -237,7 +239,7 @@ class GalleryService
                 $query->orderBy('io.identifier', 'asc');
                 break;
             case 'artist':
-                $query->orderBy('mm.creator_identity', 'asc');
+                $query->orderByRaw(GalleryArtistIndex::ARTIST_NAME.' asc');
                 break;
             default: // alphabetic
                 $query->orderBy(I18nFallback::col('i18n', 'title'), 'asc');
@@ -253,7 +255,7 @@ class GalleryService
                 I18nFallback::col('i18n', 'title', 'name'),
                 'slug.slug',
                 'obj.updated_at',
-                'mm.creator_identity',
+                DB::raw(GalleryArtistIndex::ARTIST_NAME.' as creator_identity'),
                 'mm.work_type',
                 'mm.materials',
                 'mm.techniques',
@@ -784,7 +786,15 @@ class GalleryService
                 ->select('history', 'places', 'legal_status', 'functions', 'mandates', 'internal_structures', 'general_context')
                 ->first();
             $artist->actor_info = $actorInfo;
+            // The linked authority record, for the link on the artist page.
+            $artist->actor = DB::table('actor')->join('slug', 'slug.object_id', '=', 'actor.id')
+                ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'actor.id', $culture))
+                ->where('actor.id', $artist->actor_id)
+                ->select('slug.slug', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'))
+                ->first();
         }
+        $artist->artist_type_label = $artist->artist_type
+            ? (\AhgCore\Support\DropdownOptions::resolve('artist_type', [])[$artist->artist_type] ?? $artist->artist_type) : null;
 
         return $artist;
     }
@@ -825,6 +835,22 @@ class GalleryService
         ]);
     }
 
+    private const ARTIST_FIELDS = ['actor_id', 'display_name', 'sort_name', 'birth_date', 'birth_place', 'death_date', 'death_place', 'nationality',
+        'artist_type', 'medium_specialty', 'movement_style', 'active_period', 'represented', 'biography', 'artist_statement', 'cv', 'email', 'phone',
+        'website', 'studio_address', 'instagram', 'twitter', 'facebook', 'notes', 'is_active'];
+
+    /** Update the fields that were sent; a blank one is saved empty, one that was not sent is kept. */
+    public function updateArtist(int $id, array $data): void
+    {
+        $row = array_map(fn ($v) => $v === '' ? null : $v, array_intersect_key($data, array_flip(self::ARTIST_FIELDS)));
+        if (array_key_exists('sort_name', $row)) {
+            $row['sort_name'] ??= $row['display_name'] ?? null;
+        }
+        $before = (array) DB::table('gallery_artist')->where('id', $id)->first();
+        DB::table('gallery_artist')->where('id', $id)->update($row + ['updated_at' => now()]);
+        \AhgCore\Support\AuditLog::captureEdit($id, 'gallery_artist', $before, (array) DB::table('gallery_artist')->where('id', $id)->first());
+    }
+
     /**
      * Get dropdown choices for gallery forms.
      */
@@ -845,50 +871,6 @@ class GalleryService
             ->select('repository.id', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'))
             ->get();
 
-        // Work types for gallery
-        $workTypes = [
-            'Painting',
-            'Sculpture',
-            'Drawing',
-            'Print',
-            'Photograph',
-            'Mixed Media',
-            'Installation',
-            'Video Art',
-            'Performance',
-            'Other',
-        ];
-
-        // Creator roles for gallery
-        $creatorRoles = [
-            'Artist',
-            'Collaborator',
-            'Workshop',
-            'Studio',
-            'School of',
-            'Circle of',
-            'Follower of',
-            'Attributed to',
-            'After',
-            'Unknown',
-        ];
-
-        // Artist types
-        $artistTypes = [
-            'Painter',
-            'Sculptor',
-            'Printmaker',
-            'Photographer',
-            'Mixed Media Artist',
-            'Installation Artist',
-            'Video Artist',
-            'Performance Artist',
-            'Ceramicist',
-            'Textile Artist',
-            'Digital Artist',
-            'Other',
-        ];
-
         // Enumerated vocabularies from the Dropdown Manager (ahg_dropdown).
         $dropdowns = [
             'work_type_qualifier' => \AhgCore\Support\DropdownOptions::resolve('gallery_work_type_qualifier', []),
@@ -900,8 +882,10 @@ class GalleryService
             'condition_status' => \AhgCore\Support\DropdownOptions::resolve('condition_rating', []),
             'access_status' => \AhgCore\Support\DropdownOptions::resolve('physical_access_status', []),
         ];
+        // Gallery artist type: code => label (the hard-coded practice list could not be managed and did not match the column).
+        $artistTypes = \AhgCore\Support\DropdownOptions::resolve('artist_type', []);
 
-        return compact('levels', 'repositories', 'workTypes', 'creatorRoles', 'artistTypes', 'dropdowns');
+        return compact('levels', 'repositories', 'artistTypes', 'dropdowns');
     }
 
     /**
@@ -927,17 +911,7 @@ class GalleryService
         }
 
         // Item location data
-        $itemLocation = [];
-        if ($objectId) {
-            try {
-                $loc = DB::table('item_physical_location')->where('object_id', $objectId)->first();
-                if ($loc) {
-                    $itemLocation = (array) $loc;
-                }
-            } catch (\Exception $e) {
-                // Table may not exist
-            }
-        }
+        $itemLocation = $objectId ? app(GalleryItemLocation::class)->load((int) $objectId, $culture) : [];
 
         // Display standards
         $displayStandards = [];

@@ -28,15 +28,15 @@
         <tbody>
           @forelse($requests ?? [] as $req)
           <tr class="{{ in_array($req->priority ?? '', ['urgent','immediate']) ? 'table-warning' : '' }}">
-            <td>{{ e($req->username ?? '') }}</td>
-            <td>{{ e($req->object_title ?? '-') }}</td>
+            <td>{{ $req->username ?? '' }}</td>
+            <td>{{ $req->object_title ?? '-' }}</td>
             <td>{{ ucfirst(str_replace('_', ' ', $req->request_type ?? '')) }}</td>
             <td>
               <span class="badge bg-{{ ($req->priority ?? '') === 'immediate' ? 'danger' : (($req->priority ?? '') === 'urgent' ? 'warning' : 'secondary') }}">
                 {{ ucfirst($req->priority ?? 'normal') }}
               </span>
             </td>
-            <td>{{ \Illuminate\Support\Str::limit(e($req->justification ?? ''), 50) }}</td>
+            <td>{{ \Illuminate\Support\Str::limit(($req->justification ?? ''), 50) }}</td>
             <td>{{ isset($req->created_at) ? date('Y-m-d H:i', strtotime($req->created_at)) : '' }}</td>
             <td>
               <a href="{{ route('security-clearance.view-request', ['id' => $req->id]) }}" class="btn btn-sm btn-primary">{{ __('Review') }}</a>

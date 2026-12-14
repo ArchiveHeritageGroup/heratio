@@ -135,7 +135,9 @@ class HeritageAdminService
                 'compliance_rules_installed' => $rules,
             ];
         } catch (\Throwable $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
+            \Illuminate\Support\Facades\Log::error('heritage region pack failed', ['region' => $code, 'error' => $e->getMessage()]);
+
+            return ['success' => false, 'error' => __('The region pack could not be loaded; the reason is in the system log.')];
         }
     }
 

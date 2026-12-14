@@ -38,8 +38,10 @@
 
 <h6 class="text-muted px-1 mb-2">{{ __('Actions') }}</h6>
 <div class="list-group mb-3">
-  <a href="{{ route('ext-rights-admin.process-expired') }}" class="list-group-item list-group-item-action"
-     onclick="return confirm('Process all expired embargoes?');">
-    <i class="fas fa-sync me-2"></i>{{ __('Process Expired') }}
-  </a>
+  <form method="POST" action="{{ route('ext-rights-admin.process-expired') }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Process all expired embargoes?')) }})">
+    @csrf
+    <button type="submit" class="list-group-item list-group-item-action border-0">
+      <i class="fas fa-sync me-2"></i>{{ __('Process Expired') }}
+    </button>
+  </form>
 </div>

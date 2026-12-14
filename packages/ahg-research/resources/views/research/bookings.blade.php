@@ -30,15 +30,15 @@
         <tbody>
           @foreach($pendingBookings as $booking)
             <tr>
-              <td>{{ e($booking->date ?? $booking->booking_date ?? '') }}</td>
+              <td>{{ $booking->date ?? $booking->booking_date ?? '' }}</td>
               <td>{{ substr($booking->start_time ?? '', 0, 5) }} - {{ substr($booking->end_time ?? '', 0, 5) }}</td>
               <td>
                 <a href="{{ route('research.viewResearcher', $booking->researcher_id ?? 0) }}">
-                  <strong>{{ e($booking->researcher_name ?? '-') }}</strong>
+                  <strong>{{ $booking->researcher_name ?? '-' }}</strong>
                 </a><br>
-                <small class="text-muted">{{ e($booking->email ?? '') }}</small>
+                <small class="text-muted">{{ $booking->email ?? '' }}</small>
               </td>
-              <td>{{ e($booking->room_name ?? '-') }}</td>
+              <td>{{ $booking->room_name ?? '-' }}</td>
               <td>
                 <a href="{{ route('research.viewBooking', $booking->id) }}" class="btn btn-sm btn-primary">
                   <i class="fas fa-eye me-1"></i>{{ __('Review') }}
@@ -91,7 +91,7 @@
               @php $isToday = ($booking->booking_date ?? $booking->date ?? '') === date('Y-m-d'); @endphp
               <tr class="{{ $isToday ? 'table-info' : '' }}">
                 <td>
-                  {{ e($booking->date ?? $booking->booking_date ?? '') }}
+                  {{ $booking->date ?? $booking->booking_date ?? '' }}
                   @if($isToday)
                     <span class="badge bg-info">{{ __('Today') }}</span>
                   @endif
@@ -99,10 +99,10 @@
                 <td>{{ substr($booking->start_time ?? '', 0, 5) }} - {{ substr($booking->end_time ?? '', 0, 5) }}</td>
                 <td>
                   <a href="{{ route('research.viewResearcher', $booking->researcher_id ?? 0) }}">
-                    {{ e($booking->researcher_name ?? '-') }}
+                    {{ $booking->researcher_name ?? '-' }}
                   </a>
                 </td>
-                <td>{{ e($booking->room_name ?? '-') }}</td>
+                <td>{{ $booking->room_name ?? '-' }}</td>
                 <td>
                   @if(!empty($booking->checked_in_at))
                     <span class="badge bg-success"><i class="fas fa-check me-1"></i>{{ date('H:i', strtotime($booking->checked_in_at)) }}</span>

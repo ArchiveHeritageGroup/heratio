@@ -68,8 +68,8 @@
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">{{ __('Status determination date') }}</label>
-                                <input type="date" name="copyright_status_date" class="form-control" value="{{ old('copyright_status_date', $right->copyright_determination_date ?? '') }}">
+                                <label for="copyright_status_date" class="form-label">{{ __('Status determination date') }}</label>
+                                <input type="date" name="copyright_status_date" id="copyright_status_date" class="form-control" value="{{ old('copyright_status_date', $right->copyright_determination_date ?? '') }}">
                             </div>
                         </div>
                         <div class="row">
@@ -79,8 +79,8 @@
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('Copyright note') }}</label>
-                            <textarea name="copyright_note" class="form-control" rows="2">{{ old('copyright_note', $right->copyright_note ?? '') }}</textarea>
+                            <label for="copyright_note" class="form-label">{{ __('Copyright note') }}</label>
+                            <textarea name="copyright_note" id="copyright_note" class="form-control" rows="2">{{ old('copyright_note', $right->copyright_note ?? '') }}</textarea>
                         </div>
                     </div>
 
@@ -99,12 +99,12 @@
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('License identifier') }}</label>
-                            <input type="text" name="license_identifier" class="form-control" value="{{ old('license_identifier', $right->license_identifier ?? '') }}">
+                            <label for="license_identifier" class="form-label">{{ __('License identifier') }}</label>
+                            <input type="text" name="license_identifier" id="license_identifier" class="form-control" value="{{ old('license_identifier', $right->license_identifier ?? '') }}">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('License terms') }}</label>
-                            <textarea name="license_terms" class="form-control" rows="3">{{ old('license_terms', $right->license_terms ?? '') }}</textarea>
+                            <label for="license_terms" class="form-label">{{ __('License terms') }}</label>
+                            <textarea name="license_terms" id="license_terms" class="form-control" rows="3">{{ old('license_terms', $right->license_terms ?? '') }}</textarea>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="license_note">{{ __('License note') }}</label>
@@ -117,21 +117,21 @@
                         <hr><h6 class="text-muted mb-3">{{ __('Statute Information') }}</h6>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">{{ __('Jurisdiction') }}</label>
-                                <input type="text" name="statute_jurisdiction" class="form-control" maxlength="10" placeholder="{{ __('Country code, e.g. GB') }}" value="{{ old('statute_jurisdiction', $right->statute_jurisdiction ?? '') }}">
+                                <label for="statute_jurisdiction" class="form-label">{{ __('Jurisdiction') }}</label>
+                                <input type="text" name="statute_jurisdiction" id="statute_jurisdiction" class="form-control" maxlength="10" placeholder="{{ __('Country code, e.g. GB') }}" value="{{ old('statute_jurisdiction', $right->statute_jurisdiction ?? '') }}">
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">{{ __('Determination date') }}</label>
-                                <input type="date" name="statute_determination_date" class="form-control" value="{{ old('statute_determination_date', $right->statute_determination_date ?? '') }}">
+                                <label for="statute_determination_date" class="form-label">{{ __('Determination date') }}</label>
+                                <input type="date" name="statute_determination_date" id="statute_determination_date" class="form-control" value="{{ old('statute_determination_date', $right->statute_determination_date ?? '') }}">
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('Statute citation') }}</label>
-                            <input type="text" name="statute_citation" class="form-control" value="{{ old('statute_citation', $right->statute_citation ?? '') }}">
+                            <label for="statute_citation" class="form-label">{{ __('Statute citation') }}</label>
+                            <input type="text" name="statute_citation" id="statute_citation" class="form-control" value="{{ old('statute_citation', $right->statute_citation ?? '') }}">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('Statute note') }}</label>
-                            <textarea name="statute_note" class="form-control" rows="2">{{ old('statute_note', $right->statute_note ?? '') }}</textarea>
+                            <label for="statute_note" class="form-label">{{ __('Statute note') }}</label>
+                            <textarea name="statute_note" id="statute_note" class="form-control" rows="2">{{ old('statute_note', $right->statute_note ?? '') }}</textarea>
                         </div>
                     </div>
 
@@ -139,8 +139,8 @@
                     <div id="donorFields" class="basis-fields" style="display: none;">
                         <hr><h6 class="text-muted mb-3">{{ __('Donor Information') }}</h6>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('Donor name') }}</label>
-                            <input type="text" name="donor_name" class="form-control" value="{{ old('donor_name', $right->donor_name ?? '') }}">
+                            <label for="donor_name" class="form-label">{{ __('Donor name') }}</label>
+                            <input type="text" name="donor_name" id="donor_name" class="form-control" value="{{ old('donor_name', $right->donor_name ?? '') }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="donor_note">{{ __('Donor note') }}</label>
@@ -152,8 +152,8 @@
                     <div id="policyFields" class="basis-fields" style="display: none;">
                         <hr><h6 class="text-muted mb-3">{{ __('Policy Information') }}</h6>
                         <div class="mb-3">
-                            <label class="form-label">{{ __('Policy identifier') }}</label>
-                            <input type="text" name="policy_identifier" class="form-control" value="{{ old('policy_identifier', $right->policy_identifier ?? '') }}">
+                            <label for="policy_identifier" class="form-label">{{ __('Policy identifier') }}</label>
+                            <input type="text" name="policy_identifier" id="policy_identifier" class="form-control" value="{{ old('policy_identifier', $right->policy_identifier ?? '') }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="policy_note">{{ __('Policy note') }}</label>
@@ -165,12 +165,12 @@
                     <hr>
                     <div class="row">
                         <div class="col-md-5 mb-3">
-                            <label class="form-label">{{ __('Start date') }}</label>
-                            <input type="date" name="start_date" class="form-control" value="{{ old('start_date', $right->start_date ?? '') }}">
+                            <label for="start_date" class="form-label">{{ __('Start date') }}</label>
+                            <input type="date" name="start_date" id="start_date" class="form-control" value="{{ old('start_date', $right->start_date ?? '') }}">
                         </div>
                         <div class="col-md-5 mb-3">
-                            <label class="form-label">{{ __('End date') }}</label>
-                            <input type="date" name="end_date" class="form-control" value="{{ old('end_date', $right->end_date ?? '') }}">
+                            <label for="end_date" class="form-label">{{ __('End date') }}</label>
+                            <input type="date" name="end_date" id="end_date" class="form-control" value="{{ old('end_date', $right->end_date ?? '') }}">
                         </div>
                         <div class="col-md-2 mb-3">
                             <label class="form-label">&nbsp;</label>
@@ -268,7 +268,7 @@
                         @foreach($grantedRights as $i => $g)
                         <div class="granted-right-row row mb-2">
                             <div class="col-md-4">
-                                <select name="acts[]" class="form-select form-select-sm">
+                                <select name="acts[]" aria-label="{{ __('Act') }}" class="form-select form-select-sm">
                                     <option value="">{{ __('-- Select act --') }}</option>
                                     @foreach($formOptions['act_options'] as $v => $l)
                                         <option value="{{ $v }}" {{ (is_object($g) ? ($g->act ?? '') : ($g['act'] ?? '')) === $v ? 'selected' : '' }}>{{ $l }}</option>
@@ -276,17 +276,17 @@
                                 </select>
                             </div>
                             <div class="col-md-3">
-                                <select name="restrictions[]" class="form-select form-select-sm">
+                                <select name="restrictions[]" aria-label="{{ __('Restriction') }}" class="form-select form-select-sm">
                                     @foreach($formOptions['restriction_options'] as $v => $l)
                                         <option value="{{ $v }}" {{ (is_object($g) ? ($g->restriction ?? 'allow') : ($g['restriction'] ?? 'allow')) === $v ? 'selected' : '' }}>{{ $l }}</option>
                                     @endforeach
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <input type="text" name="restriction_reasons[]" class="form-control form-control-sm" placeholder="{{ __('Reason (optional)') }}" value="{{ is_object($g) ? ($g->restriction_note ?? '') : ($g['restriction_reason'] ?? '') }}">
+                                <input type="text" name="restriction_reasons[]" aria-label="{{ __('Reason (optional)') }}" class="form-control form-control-sm" placeholder="{{ __('Reason (optional)') }}" value="{{ is_object($g) ? ($g->restriction_note ?? '') : ($g['restriction_reason'] ?? '') }}">
                             </div>
                             <div class="col-md-1">
-                                <button type="button" class="btn btn-sm btn-outline-danger remove-grant" title="{{ __('Remove') }}">
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-grant" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}">
                                     <i class="fas fa-times"></i>
                                 </button>
                             </div>
@@ -341,7 +341,8 @@ document.addEventListener('DOMContentLoaded', function() {
         var container = document.getElementById('grantedRightsContainer');
         var template = container.querySelector('.granted-right-row').cloneNode(true);
         template.querySelectorAll('input, select').forEach(function(el) {
-            el.value = '';
+            // A select needs a choice: with none it is not sent and the rows shift.
+            if (el.tagName === 'SELECT') { el.selectedIndex = 0; } else { el.value = ''; }
         });
         container.appendChild(template);
     });

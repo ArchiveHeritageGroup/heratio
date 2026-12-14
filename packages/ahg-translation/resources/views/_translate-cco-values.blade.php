@@ -94,8 +94,8 @@
 
         <div class="row g-2 align-items-end mb-3">
           <div class="col-md-4">
-            <label class="form-label small mb-0 fw-semibold">{{ __('Source language') }}</label>
-            <select class="form-select form-select-sm cco-source" data-object-id="{{ $objectId }}">
+            <label class="form-label small mb-0 fw-semibold" for="cco-source-{{ $objectId }}">{{ __('Source language') }}</label>
+            <select class="form-select form-select-sm cco-source" id="cco-source-{{ $objectId }}" data-object-id="{{ $objectId }}">
               @foreach(array_keys($ccoByCulture) as $c)
                 <option value="{{ $c }}" {{ $c === 'en' ? 'selected' : '' }}>{{ ($ccoCultureLabels[$c] ?? strtoupper($c)) . ' (' . $c . ')' }}</option>
               @endforeach
@@ -103,8 +103,8 @@
             <small class="text-muted">{{ __('Read-only. The text already stored in this culture.') }}</small>
           </div>
           <div class="col-md-4">
-            <label class="form-label small mb-0 fw-semibold">{{ __('Target language') }}</label>
-            <select class="form-select form-select-sm cco-target" data-object-id="{{ $objectId }}">
+            <label class="form-label small mb-0 fw-semibold" for="cco-target-{{ $objectId }}">{{ __('Target language') }}</label>
+            <select class="form-select form-select-sm cco-target" id="cco-target-{{ $objectId }}" data-object-id="{{ $objectId }}">
               @foreach($ccoEnabledLocales as $c)
                 @if($c === 'en') @continue @endif
                 <option value="{{ $c }}" {{ $c === $ccoDefaultTarget ? 'selected' : '' }}>{{ ($ccoCultureLabels[$c] ?? strtoupper($c)) . ' (' . $c . ')' }}</option>
@@ -164,12 +164,12 @@
                       <td><span class="small fw-semibold">{{ __($fieldLabel) }}</span><br><code class="small text-muted">{{ $fieldKey }}</code></td>
                       <td><div class="cco-src small text-muted" style="white-space:pre-wrap;"></div></td>
                       <td>
-                        <textarea class="form-control form-control-sm cco-tgt" rows="2"></textarea>
+                        <textarea class="form-control form-control-sm cco-tgt" rows="2" aria-label="{{ __('Translation of :field', ['field' => __($fieldLabel)]) }}"></textarea>
                         <div class="cco-status small mt-1" style="min-height:1em;"></div>
                       </td>
                       <td class="text-end">
-                        <button type="button" class="btn btn-sm btn-outline-primary mb-1 cco-mt-btn w-100" title="{{ __('AI suggest from source') }}"><i class="fas fa-magic"></i></button>
-                        <button type="button" class="btn btn-sm btn-success cco-save-btn w-100" title="{{ __('Save row') }}"><i class="fas fa-save"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-primary mb-1 cco-mt-btn w-100" title="{{ __('AI suggest from source') }}" aria-label="{{ __('AI suggest from source') }}: {{ __($fieldLabel) }}"><i class="fas fa-magic"></i></button>
+                        <button type="button" class="btn btn-sm btn-success cco-save-btn w-100" title="{{ __('Save row') }}" aria-label="{{ __('Save row') }}: {{ __($fieldLabel) }}"><i class="fas fa-save"></i></button>
                       </td>
                     </tr>
                   @endforeach
@@ -192,6 +192,11 @@
 
 <script>
 (function () {
+  function say(el, cls, text) {
+    var b = document.createElement('span'); b.className = cls; b.textContent = text;
+    el.replaceChildren(b);
+  }
+
   window.__ccoData = window.__ccoData || {};
   window.__ccoData[{{ $objectId }}] = @json($ccoByCulture);
 
@@ -289,18 +294,18 @@
         .then(function (d) {
           if (d && d.ok) {
             if (d.state === 'pending') {
-              status.innerHTML = '<span class="text-warning">⏱ submitted for review</span>';
+              say(status, 'text-warning', '⏱ ' + @js(__('submitted for review')));
             } else {
-              status.innerHTML = '<span class="text-success">✓ approved</span>';
+              say(status, 'text-success', '✓ ' + @js(__('approved')));
               window.__ccoData[objectId] = window.__ccoData[objectId] || {};
               window.__ccoData[objectId][target] = window.__ccoData[objectId][target] || {};
               window.__ccoData[objectId][target][field] = value;
             }
           } else {
-            status.innerHTML = '<span class="text-danger">✗ ' + ((d && d.error) || 'save failed') + '</span>';
+            say(status, 'text-danger', '✗ ' + ((d && d.error) || @js(__('save failed'))));
           }
         })
-        .catch(function (e) { status.innerHTML = '<span class="text-danger">✗ ' + e.message + '</span>'; })
+        .catch(function (e) { say(status, 'text-danger', '✗ ' + e.message); })
         .finally(function () { btn.disabled = false; });
       });
     });
@@ -312,9 +317,9 @@
         var status = row.querySelector('.cco-status');
         var tgtArea = row.querySelector('.cco-tgt');
         var target = tgtSel.value;
-        if (!srcText) { status.innerHTML = '<span class="text-muted">no source text</span>'; return; }
-        btn.disabled = true; status.textContent = 'fetching MT suggestion...';
-        var u = mtUrl + '?locale=' + encodeURIComponent(target) + '&text=' + encodeURIComponent(srcText);
+        if (!srcText) { say(status, 'text-muted', @js(__('no source text'))); return; }
+        btn.disabled = true; status.textContent = @js(__('fetching a suggestion...'));
+        var u = mtUrl + '?locale=' + encodeURIComponent(target) + '&source=' + encodeURIComponent(srcSel.value) + '&text=' + encodeURIComponent(srcText);
         fetch(u, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
           .then(function (r) { return r.json(); })
           .then(function (d) {
@@ -323,12 +328,12 @@
               // marked in the field and stays marked once saved into
               // museum_metadata_i18n. Strip it later when an admin confirms.
               tgtArea.value = (d.translated.indexOf('[AI]') === 0 ? d.translated : '[AI] ' + d.translated);
-              status.innerHTML = '<span class="text-info">MT suggestion - review then save</span>';
+              say(status, 'text-info', @js(__('suggestion - check it, then save')));
             } else {
-              status.innerHTML = '<span class="text-danger">✗ MT failed: ' + ((d && d.error) || 'unknown') + '</span>';
+              say(status, 'text-danger', '✗ ' + ((d && d.error) || @js(__('unknown'))));
             }
           })
-          .catch(function (e) { status.innerHTML = '<span class="text-danger">✗ MT error: ' + e.message + '</span>'; })
+          .catch(function (e) { say(status, 'text-danger', '✗ ' + e.message); })
           .finally(function () { btn.disabled = false; });
       });
     });

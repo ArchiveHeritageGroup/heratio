@@ -18,12 +18,12 @@
                         @foreach($notebooks as $nb)
                             <li class="list-group-item d-flex justify-content-between align-items-start">
                                 <div>
-                                    <a class="fw-semibold text-decoration-none" href="{{ route('research.notebookShow', $nb->id) }}">{{ e($nb->title) }}</a>
+                                    <a class="fw-semibold text-decoration-none" href="{{ route('research.notebookShow', $nb->id) }}">{{ $nb->title }}</a>
                                     @if($nb->promoted_to_project_id)
                                         <span class="badge bg-success ms-2">{{ __('Promoted') }}</span>
                                     @endif
                                     @if($nb->summary)
-                                        <div class="small text-muted">{{ e(\Illuminate\Support\Str::limit($nb->summary, 160)) }}</div>
+                                        <div class="small text-muted">{{ \Illuminate\Support\Str::limit($nb->summary, 160) }}</div>
                                     @endif
                                 </div>
                                 <small class="text-muted">{{ \Carbon\Carbon::parse($nb->updated_at)->diffForHumans() }}</small>

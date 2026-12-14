@@ -71,10 +71,13 @@
                     @endphp
                     <tr>
                       <td><span class="badge bg-{{ $badge }} text-uppercase">{{ $row['ref'] }}</span></td>
-                      <td>{{ $row['label'] ?: '-' }}</td>
+                      <td>{{ $row['label'] ?: '-' }}
+                        @if(!empty($row['place']))<div class="small text-muted">{{ $row['place'] }}</div>@endif
+                        @if(!empty($row['notes']))<div class="small fst-italic">{{ $row['notes'] }}</div>@endif
+                      </td>
                       <td><span class="text-nowrap">{{ $row['start'] }}</span></td>
                       <td><span class="text-nowrap">{{ $row['end'] }}</span></td>
-                      <td><small class="text-muted">{{ str_replace('_', ' ', (string) $row['status']) }}</small></td>
+                      <td><small class="text-muted">{{ $row['source'] === 'tour' ? __(\AhgLoan\Services\LoanVocabulary::label($tourStatusOptions ?? [], $row['status'])) : str_replace('_', ' ', (string) $row['status']) }}</small></td>
                       <td class="text-end">
                         @if($row['source'] === 'tour' && !empty($row['booking_id']))
                           <form method="POST"
@@ -164,8 +167,7 @@
             <div class="mb-3">
               <label class="form-label">{{ __('Commitment') }}</label>
               <select name="status" class="form-select">
-                <option value="committed" @selected(($attempt['status'] ?? 'committed') === 'committed')>{{ __('Committed (firm)') }}</option>
-                <option value="tentative" @selected(($attempt['status'] ?? '') === 'tentative')>{{ __('Tentative (pencilled in)') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $tourStatusOptions ?? [], 'selected' => $attempt['status'] ?? 'committed'])
               </select>
             </div>
 

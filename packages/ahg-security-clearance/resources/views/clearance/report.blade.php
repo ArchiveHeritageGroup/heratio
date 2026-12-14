@@ -43,7 +43,7 @@
             <tbody>
               @foreach($clearances_by_level ?? [] as $level)
               <tr>
-                <td><span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ e($level->name) }}</span></td>
+                <td><span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ $level->name }}</span></td>
                 <td>{{ $level->count }}</td>
                 <td>{{ $total_clearances ? round($level->count / $total_clearances * 100, 1) : 0 }}%</td>
               </tr>
@@ -64,7 +64,7 @@
             <tbody>
               @foreach($objects_by_level ?? [] as $level)
               <tr>
-                <td><span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ e($level->name) }}</span></td>
+                <td><span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ $level->name }}</span></td>
                 <td>{{ $level->count }}</td>
               </tr>
               @endforeach
@@ -86,9 +86,9 @@
           <tr>
             <td>{{ $activity->created_at ?? '' }}</td>
             <td><span class="badge bg-{{ ($activity->action ?? '') === 'grant' ? 'success' : (($activity->action ?? '') === 'revoke' ? 'danger' : 'info') }}">{{ ucfirst($activity->action ?? '') }}</span></td>
-            <td>{{ e($activity->performed_by_name ?? '') }}</td>
-            <td>{{ e($activity->target_name ?? '') }}</td>
-            <td>{{ e($activity->notes ?? '') }}</td>
+            <td>{{ $activity->performed_by_name ?? '' }}</td>
+            <td>{{ $activity->target_name ?? '' }}</td>
+            <td>{{ $activity->notes ?? '' }}</td>
           </tr>
           @empty
           <tr><td colspan="5" class="text-muted">{{ __('No activity in this period.') }}</td></tr>

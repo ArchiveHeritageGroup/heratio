@@ -54,8 +54,12 @@ You can filter the list with:
 
 - **Search** - matches loan number, title, or partner institution.
 - **Type** - all types, loans out, or loans in.
-- **Status** - for example pending, approved, active (on loan), or returned.
-- **Overdue** - show only loans past their end date that are still active.
+- **Status** - any status in the loan workflow (draft through closed, rejected or cancelled).
+- **Overdue** - show only loans past their end date that are still out (dispatched, in transit, received, on loan or return requested).
+
+The filters work together, and **Clear** removes them. The page links keep the filters when you move to the next page. When you open the list from a record's loans link, it shows only the loans that carry that record.
+
+The names and order of the loan types and statuses come from the Dropdown Manager (`/admin/dropdowns`, lists **loan_type** and **loan_status**). You can rename, reorder or switch off a value there. The list of codes itself is fixed, because each status drives the workflow: a code the workflow does not know is never offered.
 
 The list can be sorted by loan number, title, partner institution, start date, end date, status, created date, or updated date.
 
@@ -69,7 +73,7 @@ The create form requires:
 - **Sector**
 - **Partner institution**
 
-Optional fields include title, description, purpose (exhibition, research, conservation, photography, education, or other), partner contact details and address, request / start / end dates, insurance type, value, currency, policy number and provider, loan fee and fee currency, repository, and notes. New loans are created with the status **draft**, and an initial status-history entry is recorded.
+Optional fields include title, description, purpose (exhibition, research, conservation, photography, education, or other), partner contact details and address, request / start / end dates, insurance type, value, currency, policy number and provider, loan fee and fee currency, repository, and notes. Purpose, insurance type and the two currencies have an empty choice, so you can leave them unset on a new loan or clear them later on the edit form. The record page shows the repository's name when one is set. New loans are created with the status **draft**, and an initial status-history entry is recorded.
 
 ### View and edit a loan
 
@@ -117,7 +121,7 @@ When the objects come back, use **Record Return** on the loan page and enter the
 
 ### Loan dashboard
 
-**/loan/dashboard** shows how many loans are active (dispatched, in transit, received, on loan or return requested), how many of those are overdue, how many are due back in the next 30 days, how many are still being arranged, and how many are returned or closed. Add `?sector=gallery` (or museum, library, archive) to count one sector only. Click a card to open the matching loans.
+**/loan/dashboard** shows how many loans are active (dispatched, in transit, received, on loan or return requested), how many of those are overdue, how many are due back in the next 30 days, how many are still being arranged, and how many are returned or closed. Add `?sector=gallery` (or museum, library, archive) to count one sector only. Click a card to open the matching loans: the list it opens holds exactly the loans the card counts (Active, Overdue, Being arranged, Returned or closed).
 
 ### Delete a loan
 
@@ -133,7 +137,7 @@ To book a venue, enter a venue name (and optionally city, country, status, and n
 2. Committed outgoing loans carrying the same object (any active loan status from submitted through return requested)
 3. On-display windows in the digital-twin exhibition, when that data is present
 
-Date windows are inclusive on both ends; two windows conflict when one starts on or before the other ends and vice versa. If any conflict is found, nothing is saved and the conflicts are listed. If the window is clear, the booking is saved with a status of **tentative** or **committed**. Cancelling a booking sets its status to cancelled and frees the window for reuse, while keeping the row for audit.
+Date windows are inclusive on both ends; two windows conflict when one starts on or before the other ends and vice versa. If any conflict is found, nothing is saved and the conflicts are listed. If the window is clear, the booking is saved with a status of **tentative** or **committed**. Cancelling a booking sets its status to cancelled and frees the window for reuse, while keeping the row for audit. The timeline shows each tour stop's venue with its city, country and notes. The commitment choices (Committed, Tentative) are named in the Dropdown Manager list **loan_tour_status**.
 
 ## Configuration
 

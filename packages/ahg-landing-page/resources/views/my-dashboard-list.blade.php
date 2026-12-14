@@ -32,7 +32,7 @@
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-start mb-2">
                 <h5 class="card-title mb-0">
-                  {{ e($page->name) }}
+                  {{ $page->name }}
                 </h5>
                 <div>
                   @if ($page->is_default ?? false)
@@ -43,7 +43,7 @@
 
               <p class="card-text text-muted small mb-3">
                 @if ($page->description)
-                  {{ e(\Illuminate\Support\Str::limit($page->description, 100)) }}
+                  {{ \Illuminate\Support\Str::limit($page->description, 100) }}
                 @else
                   <em>{{ __('No description') }}</em>
                 @endif

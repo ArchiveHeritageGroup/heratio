@@ -19,19 +19,19 @@ if ($showVersion) {
     }
 }
 @endphp
-<div class="copyright-bar py-2{{ $sticky ? ' sticky-bottom' : '' }}" style="background-color: {{ e($bgColor) }}; color: {{ e($textColor) }};{{ $sticky ? ' position: sticky; bottom: 0; z-index: 1000;' : '' }}">
+<div class="copyright-bar py-2{{ $sticky ? ' sticky-bottom' : '' }}" style="background-color: {{ $bgColor }}; color: {{ $textColor }};{{ $sticky ? ' position: sticky; bottom: 0; z-index: 1000;' : '' }}">
   <div class="container">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-center small">
-      <span>{{ e($copyright) }}</span>
+      <span>{{ $copyright }}</span>
       <span>
         @if (!empty($poweredBy))
-          {{ __('Powered by') }} <a href="{{ e($poweredByUrl) }}" class="text-decoration-none" style="color: {{ e($textColor) }};" target="_blank">{{ e($poweredBy . $appVersion) }}</a>
+          {{ __('Powered by') }} <a href="{{ $poweredByUrl }}" class="text-decoration-none" style="color: {{ $textColor }};" target="_blank">{{ $poweredBy . $appVersion }}</a>
         @endif
         @if (!empty($poweredBy) && !empty($enhancedBy))
           <span class="mx-1">|</span>
         @endif
         @if (!empty($enhancedBy))
-          {{ __('Enhanced by') }} <a href="{{ e($enhancedByUrl) }}" class="text-decoration-none" style="color: {{ e($textColor) }};" target="_blank">{{ e($enhancedBy) }}</a>
+          {{ __('Enhanced by') }} <a href="{{ $enhancedByUrl }}" class="text-decoration-none" style="color: {{ $textColor }};" target="_blank">{{ $enhancedBy }}</a>
         @endif
       </span>
     </div>

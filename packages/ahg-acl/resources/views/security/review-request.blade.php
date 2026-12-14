@@ -23,13 +23,13 @@
         <dl class="row">
           <dt class="col-sm-3">{{ __('Requester') }}</dt>
           <dd class="col-sm-9">
-            <strong>{{ e($accessRequest->username ?? '') }}</strong><br>
-            <small>{{ e($accessRequest->email ?? '') }}</small>
+            <strong>{{ $accessRequest->username ?? '' }}</strong><br>
+            <small>{{ $accessRequest->email ?? '' }}</small>
           </dd>
 
           <dt class="col-sm-3">{{ __('Resource') }}</dt>
           <dd class="col-sm-9">
-            {{ e($accessRequest->object_title ?? 'N/A') }}
+            {{ $accessRequest->object_title ?? 'N/A' }}
           </dd>
 
           <dt class="col-sm-3">{{ __('Request Type') }}</dt>

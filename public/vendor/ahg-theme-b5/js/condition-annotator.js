@@ -30,6 +30,7 @@ class ConditionAnnotator {
     this.originalImageSize = { width: 0, height: 0 };
     this.scale = 1;
     this.isDirty = false;
+    this.marksLoaded = false; // until then, saving would wipe the stored marks
 
     this._colorClassCache = new Map();
     this._styleSheetEl = null;
@@ -181,6 +182,7 @@ class ConditionAnnotator {
         self.currentCategory = e.target.value;
         var option = e.target.options[e.target.selectedIndex];
         self.currentColor = option.dataset.color;
+        self.canvas.freeDrawingBrush.color = self.currentColor;
         var cp = document.getElementById(self.containerId + "-color");
         if (cp) cp.value = self.currentColor;
       });
@@ -190,6 +192,7 @@ class ConditionAnnotator {
     if (colorPicker) {
       colorPicker.addEventListener("change", function(e) {
         self.currentColor = e.target.value.toUpperCase();
+        self.canvas.freeDrawingBrush.color = self.currentColor;
       });
     }
 
@@ -208,12 +211,27 @@ class ConditionAnnotator {
     this.canvas.on("selection:updated", function(e) { self.highlightLegendItem(e); });
     this.canvas.on("selection:cleared", function() { self.highlightLegendItem(null); });
 
-    document.addEventListener("keydown", function(e) {
+    // A freehand line becomes a mark like the others, so it is saved too.
+    this.canvas.on("path:created", function(e) {
+      e.path.annotationData = {
+        id: "ann_" + Date.now() + "_" + Math.random().toString(36).slice(2, 11),
+        type: "freehand",
+        category: self.currentCategory,
+        label: self.categories[self.currentCategory]?.label || "Note",
+        color: self.currentColor,
+        created_at: new Date().toISOString()
+      };
+      self.markDirty();
+      self.updateLegend();
+    });
+
+    this._onKeydown = function(e) {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       if (e.key === "Delete" || e.key === "Backspace") self.deleteSelected();
       else if (e.ctrlKey && e.key === "z") self.undo();
-      else if (e.ctrlKey && e.key === "s") { e.preventDefault(); self.save(); }
-    });
+      else if (e.ctrlKey && e.key === "s") { e.preventDefault(); if (!self.options.readonly) self.save().catch(function() {}); }
+    };
+    document.addEventListener("keydown", this._onKeydown);
   }
 
   bindButton(id, handler) {
@@ -360,12 +378,17 @@ class ConditionAnnotator {
       case "circle":
         return new fabric.Ellipse({ left: Math.min(start.x, end.x), top: Math.min(start.y, end.y), rx: Math.abs(end.x - start.x) / 2, ry: Math.abs(end.y - start.y) / 2, ...opts });
       case "arrow":
-        var angle = Math.atan2(end.y - start.y, end.x - start.x);
-        var line = new fabric.Line([start.x, start.y, end.x, end.y], { ...opts, fill: null });
-        var head = new fabric.Triangle({ left: end.x, top: end.y, width: 15, height: 15, fill: this.currentColor, angle: (angle * 180) / Math.PI + 90, originX: "center", originY: "center", selectable: false, evented: false });
-        return new fabric.Group([line, head], { selectable: !this.options.readonly, evented: !this.options.readonly });
+        return this.makeArrow(start.x, start.y, end.x, end.y, opts, this.currentColor);
       default: return null;
     }
+  }
+
+  makeArrow(x1, y1, x2, y2, opts, colour) {
+    var angle = Math.atan2(y2 - y1, x2 - x1);
+    var line = new fabric.Line([x1, y1, x2, y2], { ...opts, left: undefined, top: undefined, fill: null });
+    line.set({ left: Math.min(x1, x2), top: Math.min(y1, y2) });
+    var head = new fabric.Triangle({ left: x2, top: y2, width: 15, height: 15, fill: colour, angle: (angle * 180) / Math.PI + 90, originX: "center", originY: "center", selectable: false });
+    return new fabric.Group([line, head], { selectable: !this.options.readonly, evented: !this.options.readonly });
   }
 
   addTextLabel(pointer) {
@@ -400,6 +423,7 @@ class ConditionAnnotator {
 
   deleteSelected() {
     var self = this;
+    if (this.options.readonly) return;
     var objs = this.canvas.getActiveObjects();
     if (!objs.length) return;
     objs.forEach(function(obj) { if (obj.annotationData) self.canvas.remove(obj); });
@@ -463,11 +487,11 @@ class ConditionAnnotator {
       var category = self.categories[ann.category] || { label: ann.category || "Note" };
       var cls = self.ensureColorClass(color);
       var icon = self.getTypeIcon(ann.type);
-      return '<div class="legend-item ' + cls + '" data-id="' + ann.id + '">' +
+      return '<div class="legend-item ' + cls + '" data-id="' + self.escapeAttr(ann.id) + '">' +
         '<div class="legend-leftbar" aria-hidden="true"></div>' +
         '<div class="legend-body">' +
           '<div class="legend-row">' +
-            '<div class="legend-title"><span class="legend-badge">' + (idx + 1) + '</span>' + category.label + '</div>' +
+            '<div class="legend-title"><span class="legend-badge">' + (idx + 1) + '</span>' + self.escapeHtml(category.label) + (ann.ai_generated ? ' <span class="badge bg-info">AI</span>' : '') + '</div>' +
             '<div class="legend-icon">' + icon + '</div>' +
           '</div>' +
           (ann.notes ? '<div class="legend-notes">"' + self.escapeHtml(ann.notes) + '"</div>' : '') +
@@ -500,6 +524,10 @@ class ConditionAnnotator {
     return icons[type] || '<i class="fas fa-draw-polygon"></i>';
   }
 
+  escapeAttr(text) {
+    return this.escapeHtml(text == null ? "" : String(text)).replace(/"/g, "&quot;");
+  }
+
   escapeHtml(text) {
     var div = document.createElement("div");
     div.textContent = text;
@@ -511,7 +539,9 @@ class ConditionAnnotator {
     if (!this.options.photoId) return;
     var url = this.options.getUrl + "?photo_id=" + this.options.photoId;
     fetch(url).then(function(res) { return res.json(); }).then(function(data) {
-      if (data.success && Array.isArray(data.annotations) && data.annotations.length > 0) {
+      if (!data.success) throw new Error(data.error || "not available");
+      self.marksLoaded = true;
+      if (Array.isArray(data.annotations) && data.annotations.length > 0) {
         self.fromJSON(data.annotations);
         self.setStatus("Loaded " + data.annotations.length + " annotations");
       } else {
@@ -519,7 +549,7 @@ class ConditionAnnotator {
       }
     }).catch(function(e) {
       console.error("Load annotations failed:", e);
-      self.setStatus("Ready");
+      self.setStatus("The saved marks could not be loaded. Reload the page before saving.");
     });
   }
 
@@ -529,11 +559,19 @@ class ConditionAnnotator {
       this.setStatus("Error: No photo ID");
       return Promise.reject("No photo ID");
     }
+    if (!this.marksLoaded) {
+      this.setStatus("Not saved: the photo and its saved marks have not loaded. Reload the page.");
+      return Promise.reject(new Error("The photo and its saved marks have not loaded."));
+    }
     this.setStatus("Saving...");
     var annotations = this.toJSON();
     return fetch(this.options.saveUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-CSRF-TOKEN": (document.querySelector('meta[name="csrf-token"]') || {}).content || ""
+      },
       body: JSON.stringify({ photo_id: this.options.photoId, annotations: annotations })
     }).then(function(res) { return res.json(); }).then(function(data) {
       if (data.success) {
@@ -557,23 +595,34 @@ class ConditionAnnotator {
           type: obj.type,
           left: obj.left / self.scale,
           top: obj.top / self.scale,
+          angle: obj.angle || 0,
           width: (obj.width || 0) * (obj.scaleX || 1) / self.scale,
           height: (obj.height || 0) * (obj.scaleY || 1) / self.scale,
           stroke: obj.stroke,
           strokeWidth: obj.strokeWidth,
           fill: obj.fill,
-          rx: obj.rx ? obj.rx / self.scale : undefined,
-          ry: obj.ry ? obj.ry / self.scale : undefined,
+          rx: obj.rx ? obj.rx * (obj.scaleX || 1) / self.scale : undefined,
+          ry: obj.ry ? obj.ry * (obj.scaleY || 1) / self.scale : undefined,
           text: obj.text,
-          fontSize: obj.fontSize
+          fontSize: obj.fontSize ? obj.fontSize * (obj.scaleY || 1) : undefined,
+          arrow: obj.annotationData.type === "arrow" ? self.arrowVector(obj) : undefined,
+          path: obj.type === "path" ? obj.path : undefined,
+          pathScale: obj.type === "path" ? [(obj.scaleX || 1) / self.scale, (obj.scaleY || 1) / self.scale] : undefined
         }
       };
-    });
+    }).concat(this.unshown || []);
+  }
+
+  // Which way an arrow points, and how long it is, in image pixels.
+  arrowVector(group) {
+    var line = group.item(0);
+    return [(line.x2 - line.x1) * (group.scaleX || 1) / this.scale, (line.y2 - line.y1) * (group.scaleY || 1) / this.scale];
   }
 
   fromJSON(annotations) {
     var self = this;
     if (!Array.isArray(annotations)) return;
+    this.unshown = []; // marks this version cannot draw are kept as they are
     annotations.forEach(function(ann) {
       var fd = ann.fabricData || ann;
       var obj = null;
@@ -586,19 +635,32 @@ class ConditionAnnotator {
         selectable: !self.options.readonly,
         evented: !self.options.readonly
       };
-      if (fd.type === "rect") {
+      if (fd.type === "path" && Array.isArray(fd.path)) {
+        var ps = fd.pathScale || [1, 1];
+        obj = new fabric.Path(fd.path, { ...opts, fill: null, scaleX: ps[0] * self.scale, scaleY: ps[1] * self.scale });
+      } else if (Array.isArray(fd.arrow)) {
+        var colour = ann.color || fd.stroke || "#FF0000";
+        var dx = fd.arrow[0] * self.scale, dy = fd.arrow[1] * self.scale;
+        obj = self.makeArrow(0, 0, dx, dy, { ...opts, stroke: colour, fill: null }, colour);
+        obj.set({ left: opts.left, top: opts.top });
+        obj.setCoords();
+      } else if (fd.type === "rect") {
         obj = new fabric.Rect({ ...opts, width: (fd.width || 50) * self.scale, height: (fd.height || 50) * self.scale });
       } else if (fd.type === "ellipse" || fd.type === "circle") {
         obj = new fabric.Ellipse({ ...opts, rx: (fd.rx || 25) * self.scale, ry: (fd.ry || 25) * self.scale });
       } else if (fd.type === "i-text" || fd.type === "text") {
-        obj = new fabric.IText(fd.text || ann.label || "Note", { ...opts, fontSize: fd.fontSize || 16, fill: fd.stroke || ann.color || "#FF0000", backgroundColor: "rgba(255,255,255,0.9)" });
+        obj = new fabric.IText(fd.text || ann.label || "Note", { ...opts, stroke: null, strokeWidth: 1, fontSize: fd.fontSize || 16, fill: ann.color || fd.stroke || "#FF0000", backgroundColor: "rgba(255,255,255,0.9)" });
       } else if (fd.type === "group" || fd.type === "marker") {
         var c = new fabric.Circle({ radius: 14, fill: fd.stroke || ann.color || "#FF0000", originX: "center", originY: "center" });
         var n = new fabric.Text(ann.label && ann.label.replace ? ann.label.replace("Marker ", "") : "?", { fontSize: 14, fill: "#FFF", fontWeight: "bold", originX: "center", originY: "center" });
         obj = new fabric.Group([c, n], { left: opts.left, top: opts.top, selectable: opts.selectable, evented: opts.evented });
       }
-      if (obj) {
-        obj.annotationData = { id: ann.id, type: ann.type || fd.type, category: ann.category || "note", label: ann.label || "Annotation", notes: ann.notes || "", color: ann.color || fd.stroke, created_at: ann.created_at };
+      if (!obj) { self.unshown.push(ann); return; }
+      if (fd.angle) obj.rotate(fd.angle);
+      {
+        var kept = { ...ann };
+        delete kept.fabricData;
+        obj.annotationData = { ...kept, id: ann.id, type: ann.type || fd.type, category: ann.category || "note", label: ann.label || "Annotation", notes: ann.notes || "", color: ann.color || fd.stroke, created_at: ann.created_at };
         self.canvas.add(obj);
       }
     });
@@ -607,6 +669,7 @@ class ConditionAnnotator {
   }
 
   destroy() {
+    document.removeEventListener("keydown", this._onKeydown);
     if (this.canvas) this.canvas.dispose();
     this.container.innerHTML = "";
   }

@@ -13,7 +13,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.ethics.index', $project->id ?? 0) }}">{{ __('Research Ethics & Consent') }}</a></li>
         <li class="breadcrumb-item active">{{ $isEdit ? __('Edit') : __('New') }}</li>
     </ol>
@@ -44,7 +44,7 @@
                     <label class="form-label">{{ __('Approval type') }} <span class="text-danger">*</span></label>
                     <select name="approval_type" class="form-select" required>
                         @foreach($typeOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('approval_type', $record['approval_type'] ?? 'human_subjects') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('approval_type', $record['approval_type'] ?? 'human_subjects') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -60,7 +60,7 @@
                     <label class="form-label">{{ __('Status') }} <span class="text-danger">*</span></label>
                     <select name="status" class="form-select" required>
                         @foreach($statusOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('status', $record['status'] ?? 'pending') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('status', $record['status'] ?? 'pending') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -86,7 +86,7 @@
                     <label class="form-label">{{ __('Consent basis') }} <span class="text-danger">*</span></label>
                     <select name="consent_basis" class="form-select" required>
                         @foreach($consentOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('consent_basis', $record['consent_basis'] ?? 'informed_consent') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('consent_basis', $record['consent_basis'] ?? 'informed_consent') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -94,7 +94,7 @@
                     <label class="form-label">{{ __('Data sensitivity') }} <span class="text-danger">*</span></label>
                     <select name="data_sensitivity" class="form-select" required>
                         @foreach($sensOptions as $code => $label)
-                            <option value="{{ e($code) }}" @selected(old('data_sensitivity', $record['data_sensitivity'] ?? 'none') === $code)>{{ e($label) }}</option>
+                            <option value="{{ $code }}" @selected(old('data_sensitivity', $record['data_sensitivity'] ?? 'none') === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -116,7 +116,7 @@
                     <select name="dmp_id" class="form-select">
                         <option value="">{{ __('None') }}</option>
                         @foreach($dmpOptions as $id => $label)
-                            <option value="{{ $id }}" @selected((int) old('dmp_id', $record['dmp_id'] ?? 0) === (int) $id)>{{ e($label) }}</option>
+                            <option value="{{ $id }}" @selected((int) old('dmp_id', $record['dmp_id'] ?? 0) === (int) $id)>{{ $label }}</option>
                         @endforeach
                     </select>
                     <div class="form-text">{{ __('Link this record to the project data management plan that governs its data.') }}</div>

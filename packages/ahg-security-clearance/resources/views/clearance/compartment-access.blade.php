@@ -21,9 +21,9 @@
         <tbody>
           @forelse($grants ?? [] as $grant)
           <tr>
-            <td>{{ e($grant->username ?? '') }}</td>
-            <td><code>{{ e($grant->compartment_name ?? '') }}</code></td>
-            <td>{{ e($grant->granted_by_name ?? '') }}</td>
+            <td>{{ $grant->username ?? '' }}</td>
+            <td><code>{{ $grant->compartment_name ?? '' }}</code></td>
+            <td>{{ $grant->granted_by_name ?? '' }}</td>
             <td>{{ $grant->granted_at ?? '' }}</td>
             <td>{{ $grant->expires_at ?? 'Never' }}</td>
             <td>

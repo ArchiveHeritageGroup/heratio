@@ -50,7 +50,7 @@
         ],
         'Impairment' => [
             ['Last impairment assessment', 'last_impairment_date', 'date'],
-            ['Impairment indicators', 'impairment_indicators', 'text'],
+            ['Impairment indicators', 'impairment_indicators', 'bool'],
             ['Indicator details', 'impairment_indicators_details', 'long'],
             ['Impairment loss', 'impairment_loss', 'money'],
             ['Recoverable amount', 'recoverable_amount', 'money'],
@@ -230,6 +230,7 @@
                   <td class="text-end {{ (float) $v->valuation_change >= 0 ? 'text-success' : 'text-danger' }}">{{ ((float) $v->valuation_change >= 0 ? '+' : '') . number_format((float) $v->valuation_change, 2) }}</td>
                   <td>{{ $v->valuer_name ?: '-' }}</td>
                 </tr>
+                @include('ahg-heritage-manage::heritage-accounting._ledger-details', ['cols' => 6, 'details' => [__('Organisation') => $v->valuer_organization, __('Credentials') => $v->valuer_credentials, __('Report reference') => $v->valuation_report_reference, __('Notes') => $v->notes]])
               @endforeach
             </tbody>
           </table>
@@ -255,6 +256,7 @@
                   <td class="text-end">{{ $imp->carrying_amount_after !== null ? number_format((float) $imp->carrying_amount_after, 2) : '-' }}</td>
                   <td>{{ $imp->assessor_name ?: '-' }}</td>
                 </tr>
+                @include('ahg-heritage-manage::heritage-accounting._ledger-details', ['cols' => 6, 'details' => [__('Physical damage') => $imp->physical_damage ? ($imp->physical_damage_details ?: __('Yes')) : $imp->physical_damage_details, __('Obsolescence') => $imp->obsolescence ? ($imp->obsolescence_details ?: __('Yes')) : $imp->obsolescence_details, __('Change in use') => $imp->change_in_use ? ($imp->change_in_use_details ?: __('Yes')) : $imp->change_in_use_details, __('External factors') => $imp->external_factors ? ($imp->external_factors_details ?: __('Yes')) : $imp->external_factors_details, __('Recoverable service amount') => $imp->recoverable_amount !== null ? number_format((float) $imp->recoverable_amount, 2) : null, __('Notes') => $imp->notes]])
               @endforeach
             </tbody>
           </table>
@@ -281,6 +283,7 @@
                   <td>{{ $m->authorized_by ?: '-' }}</td>
                   <td>{!! $yn($m->insurance_confirmed) !!}</td>
                 </tr>
+                @include('ahg-heritage-manage::heritage-accounting._ledger-details', ['cols' => 7, 'details' => [__('Expected Return Date') => $m->expected_return_date, __('Authorization Date') => $m->authorization_date, __('Insurance Value') => $m->insurance_value !== null ? number_format((float) $m->insurance_value, 2) : null, __('Reason') => $m->reason]])
               @endforeach
             </tbody>
           </table>
@@ -307,6 +310,7 @@
                   <td class="text-end fw-bold">{{ number_format((float) $j->debit_amount, 2) }}</td>
                   <td>{!! $yn($j->posted) !!}</td>
                 </tr>
+                @include('ahg-heritage-manage::heritage-accounting._ledger-details', ['cols' => 7, 'details' => [__('Credit Amount') => (float) $j->credit_amount !== (float) $j->debit_amount ? number_format((float) $j->credit_amount, 2) : null, __('Fiscal Year') => $j->fiscal_year, __('Fiscal Period') => $j->fiscal_period, __('Reference Document') => $j->reference_document, __('Description') => $j->description]])
               @endforeach
             </tbody>
           </table>

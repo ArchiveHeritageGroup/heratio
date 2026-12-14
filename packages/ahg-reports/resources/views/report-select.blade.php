@@ -13,14 +13,9 @@
       <div class="card-body">
         <form method="get" action="{{ route('reports.select') }}">
           <div class="mb-3">
-            <label class="form-label">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <select name="objectType" class="form-select">
-              <option value="accession">{{ __('Accession') }}</option>
-              <option value="informationObject">{{ __('Archival Description') }}</option>
-              <option value="authorityRecord">{{ __('Authority Record / Actor') }}</option>
-              <option value="donor">{{ __('Donor') }}</option>
-              <option value="physical_storage">{{ __('Physical Storage') }}</option>
-              <option value="repository">{{ __('Repository / Archival Institution') }}</option>
+            <label class="form-label" for="rep-objectType">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <select id="rep-objectType" name="objectType" class="form-select">
+              @include('ahg-core::components.dropdown-options', ['options' => $typeOptions ?? [], 'selected' => is_string(request('objectType')) ? request('objectType') : null])
             </select>
           </div>
           <button type="submit" class="btn atom-btn-outline-success"><i class="fas fa-check me-1"></i>{{ __('Select') }}</button>

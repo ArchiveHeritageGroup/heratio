@@ -79,31 +79,31 @@
               $inputName = 'setting_' . $key;
             @endphp
             <div class="mb-3 row">
-              <label class="col-sm-4 col-form-label" for="{{ e($inputName) }}">
-                {{ e($key) }}
+              <label class="col-sm-4 col-form-label" for="{{ $inputName }}">
+                {{ $key }}
               </label>
               <div class="col-sm-8">
                 @if($type === 'boolean')
                   <div class="form-check mt-2">
-                    <input type="hidden" name="{{ e($inputName) }}" value="0">
-                    <input type="checkbox" class="form-check-input" name="{{ e($inputName) }}"
-                           id="{{ e($inputName) }}" value="1"
+                    <input type="hidden" name="{{ $inputName }}" value="0">
+                    <input type="checkbox" class="form-check-input" name="{{ $inputName }}"
+                           id="{{ $inputName }}" value="1"
                            {{ ($value && $value !== '0' && $value !== 'false') ? 'checked' : '' }}>
-                    <label class="form-check-label" for="{{ e($inputName) }}">{{ __('Enabled') }}</label>
+                    <label class="form-check-label" for="{{ $inputName }}">{{ __('Enabled') }}</label>
                   </div>
                 @elseif($type === 'number' || $type === 'integer' || $type === 'float')
-                  <input type="number" class="form-control" name="{{ e($inputName) }}"
-                         id="{{ e($inputName) }}" value="{{ e($value) }}"
+                  <input type="number" class="form-control" name="{{ $inputName }}"
+                         id="{{ $inputName }}" value="{{ $value }}"
                          {{ $type === 'float' ? 'step="0.01"' : '' }}>
                 @elseif($type === 'json')
-                  <textarea class="form-control font-monospace" name="{{ e($inputName) }}"
-                            id="{{ e($inputName) }}" rows="3">{{ e($value) }}</textarea>
+                  <textarea class="form-control font-monospace" name="{{ $inputName }}"
+                            id="{{ $inputName }}" rows="3">{{ $value }}</textarea>
                 @else
-                  <input type="text" class="form-control" name="{{ e($inputName) }}"
-                         id="{{ e($inputName) }}" value="{{ e($value) }}">
+                  <input type="text" class="form-control" name="{{ $inputName }}"
+                         id="{{ $inputName }}" value="{{ $value }}">
                 @endif
                 @if($desc)
-                  <div class="form-text">{{ e($desc) }}</div>
+                  <div class="form-text">{{ $desc }}</div>
                 @endif
               </div>
             </div>

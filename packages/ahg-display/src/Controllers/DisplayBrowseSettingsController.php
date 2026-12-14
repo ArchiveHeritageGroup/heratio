@@ -25,7 +25,9 @@
 
 namespace AhgDisplay\Controllers;
 
+use AhgDisplay\Repositories\UserBrowseSettingsRepository;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * per-user GLAM browse settings: settings page, GLAM browse toggle, save, get and reset
@@ -48,12 +50,12 @@ class DisplayBrowseSettingsController extends DisplayControllerBase
         $settings = $this->settingsRepo->getSettings($userId);
 
         if ($request->isMethod('post')) {
-            $data = [
-                'use_glam_browse' => $request->input('use_glam_browse') ? 1 : 0,
-                'default_sort_field' => $request->input('default_sort_field', 'updated_at'),
-                'default_sort_direction' => $request->input('default_sort_direction', 'desc'),
-                'default_view' => $request->input('default_view', 'list'),
-                'items_per_page' => max(10, min(100, (int) $request->input('items_per_page', 30))),
+            $data = $request->validate([
+                'default_sort_field' => ['required', Rule::in(UserBrowseSettingsRepository::SORTS)],
+                'default_sort_direction' => ['required', Rule::in(['asc', 'desc'])],
+                'default_view' => ['required', Rule::in(UserBrowseSettingsRepository::VIEWS)],
+                'items_per_page' => 'required|integer|min:10|max:100',
+            ]) + [
                 'show_facets' => $request->input('show_facets') ? 1 : 0,
                 'remember_filters' => $request->input('remember_filters') ? 1 : 0,
             ];
@@ -64,7 +66,7 @@ class DisplayBrowseSettingsController extends DisplayControllerBase
                 session()->flash('error', __('Failed to save settings'));
             }
 
-            return redirect(route('glam.get.settings'));
+            return redirect()->route('glam.browse.settings');
         }
 
         return view('ahg-display::display.browse-settings', compact('settings'));

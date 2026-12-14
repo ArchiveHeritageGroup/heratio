@@ -54,7 +54,7 @@
     id="embed-viewer"
     src="/uploads/{{ $model->file_path }}"
     @if(!empty($model->poster_image)) poster="/uploads/{{ $model->poster_image }}" @endif
-    alt="{{ e($model->alt_text ?: ($model->model_title ?: __('3D Model'))) }}"
+    alt="{{ $model->alt_text ?: ($model->model_title ?: __('3D Model')) }}"
     camera-controls
     touch-action="pan-y"
     @if(!empty($model->ar_enabled)) ar ar-modes="{{ $__arModes }}" @if($__usdz) ios-src="{{ $__usdz }}" @endif @endif
@@ -76,10 +76,10 @@
               @if(!empty($hotspot->link_url)) data-link="{{ $hotspot->link_url }}" data-target="{{ $hotspot->link_target ?? '_blank' }}" @endif>
         <div class="hotspot-annotation">
           @if(!empty($hotspot->hotspot_title))
-            <strong>{{ e($hotspot->hotspot_title) }}</strong>
+            <strong>{{ $hotspot->hotspot_title }}</strong>
           @endif
           @if(!empty($hotspot->hotspot_description))
-            <p>{{ e($hotspot->hotspot_description) }}</p>
+            <p>{{ $hotspot->hotspot_description }}</p>
           @endif
         </div>
       </button>

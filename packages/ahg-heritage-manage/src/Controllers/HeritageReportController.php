@@ -108,12 +108,10 @@ class HeritageReportController extends Controller
             $movements = DB::table('heritage_movement_register as m')
                 ->join('heritage_asset as ha', 'm.heritage_asset_id', '=', 'ha.id')
                 ->leftJoin('information_object as io', 'io.id', '=', DB::raw('COALESCE(ha.information_object_id, ha.object_id)'))
-                ->leftJoin('information_object_i18n as ioi', function ($j) use ($culture) {
-                    $j->on('io.id', '=', 'ioi.id')->where('ioi.culture', '=', $culture);
-                })
+                ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
                 ->whereBetween('m.movement_date', [$from, $to])
                 ->orderByDesc('m.movement_date')
-                ->get(['m.*', 'io.identifier', 'ioi.title']);
+                ->get(['m.*', 'io.identifier', I18nFallback::col('ioi', 'title', 'title')]);
         }
 
         return view('ahg-heritage-manage::heritage-report.movement', [

@@ -25,147 +25,125 @@
 
 namespace AhgRightsHolderManage\Controllers;
 
+use AhgCore\Services\UploadFolders;
+use AhgCore\Support\I18nFallback;
+use AhgExtendedRights\Services\EmbargoService;
+use AhgExtendedRights\Services\ExtendedRightsService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class EmbargoController extends Controller
 {
+    public function __construct(protected EmbargoService $embargoes, protected ExtendedRightsService $rights) {}
+
     public function index()
     {
-        $activeEmbargoes = collect();
-        $expiringEmbargoes = collect();
-
-        if (Schema::hasTable('embargo')) {
-            $activeEmbargoes = \AhgCore\Support\EmbargoScope::current(DB::table('embargo'))
-                ->orderBy('created_at', 'desc')
-                ->limit(100)
-                ->get();
-
-            $expiringEmbargoes = \AhgCore\Support\EmbargoScope::current(DB::table('embargo'))
-                ->whereNotNull('end_date')
-                ->where('end_date', '>=', now())
-                ->where('end_date', '<=', now()->addDays(30))
-                ->orderBy('end_date')
-                ->get()
-                ->map(function ($e) {
-                    $e->days_remaining = (int) now()->diffInDays($e->end_date, false);
-
-                    return $e;
-                });
-        }
-
-        return view('ahg-rights-holder-manage::embargo.index', compact('activeEmbargoes', 'expiringEmbargoes'));
+        return view('ahg-rights-holder-manage::embargo.index', [
+            'activeEmbargoes' => $this->rights->embargoQuery('active')->paginate(50),
+            'pendingEmbargoes' => $this->rights->embargoQuery('pending')->get(),
+            'expiringEmbargoes' => $this->rights->getExpiringEmbargoes(30),
+            'formOptions' => $this->rights->getFormOptions(),
+        ]);
     }
 
     public function create(int $objectId)
     {
-        $resource = DB::table('information_object')
-            ->join('information_object_i18n', 'information_object.id', '=', 'information_object_i18n.id')
-            ->join('slug', 'information_object.id', '=', 'slug.object_id')
-            ->where('information_object.id', $objectId)
-            ->where('information_object_i18n.culture', app()->getLocale())
-            ->select('information_object.id', 'information_object_i18n.title', 'slug.slug',
-                'information_object.lft', 'information_object.rgt')
-            ->first();
-
-        if (! $resource) {
-            abort(404);
+        $resource = $this->record($objectId, 'update');
+        if ($open = $this->embargoes->getOpenEmbargo($objectId)) {
+            return redirect()->route('embargo.show', $open->id)->with('error', __('This record already has an embargo.'));
         }
 
         // heratio#1541: closure tables, not the nested set.
-        $descendantCount = count(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', (int) $objectId, false));
-
-        $embargoTypes = \AhgCore\Support\DropdownOptions::resolve('embargo_type', []);
+        $descendantCount = count(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', $objectId, false));
+        $embargoTypes = $this->rights->getFormOptions()['embargo_type_options'];
 
         return view('ahg-rights-holder-manage::embargo.add', compact('resource', 'objectId', 'descendantCount', 'embargoTypes'));
     }
 
     public function store(Request $request, int $objectId)
     {
-        $request->validate([
-            'embargo_type' => 'required|string',
+        $this->record($objectId, 'update');
+        $data = $request->validate([
+            'embargo_type' => ['required', 'string', Rule::in(array_keys($this->rights->getFormOptions()['embargo_type_options']))],
             'start_date' => 'required|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'reason' => 'nullable|string|max:5000',
+            'public_message' => 'nullable|string|max:5000',
+            'notes' => 'nullable|string|max:5000',
+            'notify_days_before' => 'nullable|integer|min:1|max:365',
         ]);
+        $data['is_perpetual'] = $request->boolean('is_perpetual') || empty($data['end_date']) ? 1 : 0;
+        if ($data['is_perpetual']) {
+            $data['end_date'] = null;
+        }
+        $data['notify_on_expiry'] = $request->boolean('notify_on_expiry') ? 1 : 0;
+        $data['notify_days_before'] = $data['notify_days_before'] ?? 30;
+        $data += ['object_id' => $objectId, 'created_by' => auth()->id()];
 
-        if (Schema::hasTable('embargo')) {
-            DB::table('embargo')->insert([
-                'object_id' => $objectId,
-                'embargo_type' => $request->input('embargo_type'),
-                'start_date' => $request->input('start_date'),
-                'end_date' => $request->input('end_date'),
-                'is_perpetual' => $request->boolean('is_perpetual'),
-                'is_active' => true,
-                // heratio#1588: the gate reads status; a future start waits as pending.
-                'status' => strtotime((string) $request->input('start_date')) <= time() ? 'active' : 'pending',
-                'reason' => $request->input('reason'),
-                'public_message' => $request->input('public_message'),
-                'notes' => $request->input('notes'),
-                'created_by' => auth()->id(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        $result = $this->embargoes->createEmbargoWithPropagation($objectId, $data, $request->boolean('apply_to_children'));
+        $message = __('Embargo saved on :count record(s).', ['count' => $result['created']]);
+        if ($result['skipped'] > 0) {
+            $message .= ' '.__(':count record(s) left as they were: they have their own embargo or you may not change them.', ['count' => $result['skipped']]);
+        }
+        if ($result['failed'] > 0) {
+            $message .= ' '.__(':count record(s) failed.', ['count' => $result['failed']]);
         }
 
-        return redirect()->route('embargo.index')->with('success', __('Embargo created successfully.'));
+        return redirect()->route('embargo.index')->with($result['created'] ? 'success' : 'error', $message);
     }
 
     public function show(int $id)
     {
-        $embargo = [];
-        if (Schema::hasTable('embargo')) {
-            $row = DB::table('embargo')->where('id', $id)->first();
-            if ($row) {
-                $embargo = (array) $row;
-                $embargo['status'] = $row->is_active && ! in_array($row->status, ['lifted', 'expired'], true) ? ($row->status ?: 'active') : 'lifted';
-                $embargo['exceptions'] = [];
-                $embargo['audit_log'] = [];
-            }
-        }
-        if (empty($embargo)) {
-            abort(404);
-        }
+        $embargo = $this->embargo($id, 'read');
 
-        return view('ahg-rights-holder-manage::embargo.view', compact('embargo'));
+        return view('ahg-rights-holder-manage::embargo.view', [
+            'embargo' => (array) $embargo,
+            'resource' => $this->record((int) $embargo->object_id, 'read'),
+            'exceptions' => $this->embargoes->getExceptions($id),
+            'history' => $this->embargoes->history($id),
+            'formOptions' => $this->rights->getFormOptions(),
+        ]);
     }
 
     public function liftForm(int $id)
     {
-        $embargo = null;
-        $resource = null;
-        if (Schema::hasTable('embargo')) {
-            $embargo = DB::table('embargo')->where('id', $id)->first();
-            if ($embargo) {
-                $resource = DB::table('information_object')
-                    ->join('information_object_i18n', 'information_object.id', '=', 'information_object_i18n.id')
-                    ->join('slug', 'information_object.id', '=', 'slug.object_id')
-                    ->where('information_object.id', $embargo->object_id)
-                    ->where('information_object_i18n.culture', app()->getLocale())
-                    ->select('information_object_i18n.title', 'slug.slug')
-                    ->first();
-            }
-        }
-        if (! $embargo) {
-            abort(404);
-        }
+        $embargo = $this->embargo($id, 'update');
+        $resource = $this->record((int) $embargo->object_id, 'update');
+        $formOptions = $this->rights->getFormOptions();
 
-        return view('ahg-rights-holder-manage::embargo.lift', compact('embargo', 'resource'));
+        return view('ahg-rights-holder-manage::embargo.lift', compact('embargo', 'resource', 'formOptions'));
     }
 
     public function lift(Request $request, int $id)
     {
-        if (Schema::hasTable('embargo')) {
-            DB::table('embargo')->where('id', $id)->update([
-                'is_active' => false,
-                'status' => 'lifted',
-                'lift_reason' => $request->input('lift_reason'),
-                'lifted_at' => now(),
-                'lifted_by' => auth()->id(),
-                'updated_at' => now(),
-            ]);
-        }
+        $this->embargo($id, 'update');
+        $request->validate(['lift_reason' => 'nullable|string|max:5000']);
+        $ok = $this->embargoes->liftEmbargo($id, (int) auth()->id(), (string) $request->input('lift_reason'));
 
-        return redirect()->route('embargo.index')->with('success', __('Embargo lifted successfully.'));
+        return redirect()->route('embargo.index')->with($ok ? 'success' : 'error',
+            $ok ? __('Embargo lifted successfully.') : __('This embargo was already lifted.'));
+    }
+
+    /** SECURITY: an embargo follows its record: 404 when that may not be read, 403 when not $action it. */
+    private function embargo(int $id, string $action): object
+    {
+        $embargo = DB::table('embargo')->where('id', $id)->first();
+        abort_unless($embargo, 404);
+        UploadFolders::authorise((int) $embargo->object_id, $action);
+
+        return $embargo;
+    }
+
+    private function record(int $objectId, string $action): object
+    {
+        UploadFolders::authorise($objectId, $action);
+
+        return (object) [
+            'id' => $objectId,
+            'title' => I18nFallback::value('information_object_i18n', $objectId, 'title'),
+            'slug' => DB::table('slug')->where('object_id', $objectId)->value('slug'),
+        ];
     }
 }

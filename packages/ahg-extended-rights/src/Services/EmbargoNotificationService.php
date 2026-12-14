@@ -62,9 +62,9 @@ class EmbargoNotificationService
      *
      * @return bool Success status
      */
-    public function sendExpiryNotification(object $embargo, int $daysRemaining): bool
+    public function sendExpiryNotification(object $embargo, int $daysRemaining, bool $staffOnly = false): bool
     {
-        $recipients = $this->getNotificationRecipients($embargo);
+        $recipients = $staffOnly ? $this->getStaffRecipients($embargo) : $this->getNotificationRecipients($embargo);
 
         if (empty($recipients)) {
             $this->logNotification($embargo->id, 'expiry_warning', [], $daysRemaining, false, 'No recipients configured');
@@ -83,7 +83,7 @@ class EmbargoNotificationService
             'embargo_type' => $embargoTypeLabel,
             'end_date' => $embargo->end_date,
             'days_remaining' => $daysRemaining,
-            'reason' => $embargo->reason ?? 'Not specified',
+            'reason' => $embargo->reason ? (\AhgCore\Support\DropdownOptions::resolve('embargo_reason', [])[$embargo->reason] ?? $embargo->reason) : 'Not specified',
         ]);
 
         $sent = $this->sendEmail($recipients, $subject, $body);
@@ -215,7 +215,8 @@ class EmbargoNotificationService
 
         // 1. Check embargo's notify_emails field
         if (!empty($embargo->notify_emails)) {
-            $embargoEmails = array_map('trim', explode(',', $embargo->notify_emails));
+            // Stored as a JSON list by the embargo form; older rows are comma-separated.
+            $embargoEmails = json_decode($embargo->notify_emails, true) ?? array_map('trim', explode(',', $embargo->notify_emails));
             foreach ($embargoEmails as $email) {
                 if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     $recipients[] = $email;
@@ -244,6 +245,18 @@ class EmbargoNotificationService
         }
 
         return array_values(array_unique(array_filter($recipients)));
+    }
+
+    /**
+     * Who the scheduled reminder goes to: the addresses typed on the embargo
+     * and the person who made it. Donors and repository contacts are never
+     * mailed by a schedule, only by a person running embargo:process.
+     */
+    public function getStaffRecipients(object $embargo): array
+    {
+        return $this->getNotificationRecipients((object) [
+            'object_id' => 0, 'notify_emails' => $embargo->notify_emails ?? null, 'created_by' => $embargo->created_by ?? null,
+        ]);
     }
 
     /**
@@ -284,9 +297,11 @@ class EmbargoNotificationService
         // or via object_rights_holder if that table exists
         if (Schema::hasTable('object_rights_holder')) {
             $email = DB::table('object_rights_holder as orh')
-                ->join('donor as d', 'd.id', '=', 'orh.donor_id')
+                ->join('contact_information as ci', 'ci.actor_id', '=', 'orh.donor_id')
                 ->where('orh.object_id', $objectId)
-                ->value('d.email');
+                ->whereNotNull('ci.email')
+                ->orderByDesc('ci.primary_contact')
+                ->value('ci.email');
 
             if ($email) {
                 return $email;
@@ -338,7 +353,7 @@ class EmbargoNotificationService
     }
 
     /**
-     * Get human-readable embargo type label from taxonomy.
+     * The embargo type's label from the Dropdown Manager.
      *
      * @param string $type Embargo type identifier
      *
@@ -346,25 +361,7 @@ class EmbargoNotificationService
      */
     public function getEmbargoTypeLabel(string $type): string
     {
-        // Look up the term name from the taxonomy tables
-        $label = DB::table('term')
-            ->join('term_i18n as ti', function ($join) {
-                $join->on('term.id', '=', 'ti.id')
-                    ->where('ti.culture', '=', $this->culture);
-            })
-            ->join('taxonomy', 'taxonomy.id', '=', 'term.taxonomy_id')
-            ->join('taxonomy_i18n as taxi', function ($join) {
-                $join->on('taxonomy.id', '=', 'taxi.id')
-                    ->where('taxi.culture', '=', $this->culture);
-            })
-            ->where('taxi.name', 'Embargo Type')
-            ->where(function ($query) use ($type) {
-                $query->where('ti.name', $type)
-                    ->orWhere('term.id', $type);
-            })
-            ->value('ti.name');
-
-        return $label ?? 'Access Restriction';
+        return \AhgCore\Support\DropdownOptions::resolve('embargo_type', [])[$type] ?? ucfirst(str_replace('_', ' ', $type));
     }
 
     /**
@@ -475,7 +472,7 @@ class EmbargoNotificationService
                         'sent' => $sent,
                         'error' => $error,
                     ]),
-                    'performed_at' => date('Y-m-d H:i:s'),
+                    'created_at' => date('Y-m-d H:i:s'),
                 ]);
 
                 return;

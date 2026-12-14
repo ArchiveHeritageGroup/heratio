@@ -24,7 +24,7 @@ It works for both on-site visitors planning a route and remote visitors explorin
 ## How to use it
 
 1. Go to **/exhibition-space/{slug}/wayfinding**, replacing `{slug}` with the exhibition's identifier.
-2. Read the **floor plan** to get your bearings - rooms, zones, and key features are laid out as they are arranged in the space.
+2. Read the **floor plan** to get your bearings - rooms, zones, and key features are laid out as they are arranged in the space. Walls carry the numbers used in the builder, such as Wall 1; free-standing walls are called Interior wall.
 3. Use the **directory** to search or browse for the object, room, or feature you want. Selecting an entry highlights its position on the plan.
 4. To jump straight into the immersive view focused on a specific item, follow a **`?focus=` deep link** - for example `https://your-site.example/exhibition-space/founders-hall/walkthrough?focus=cabinet-3`. The walkthrough opens already aimed at that target.
 5. Return to the wayfinding page at any time to pick another destination.

@@ -1,6 +1,6 @@
 @extends('ahg-theme-b5::layout')
 
-@section('title', 'Export Rights Data')
+@section('title', __('Export Rights Data'))
 
 @section('content')
 <div class="container-fluid mt-3">
@@ -17,11 +17,11 @@
           <form method="GET" action="{{ route('ext-rights-admin.export-csv') }}">
             <div class="mb-3">
               <label for="single_id" class="form-label">{{ __('Select object') }}</label>
-              <select name="object_id" id="single_id" class="form-select">
+              <select name="object_id" id="single_id" class="form-select" required>
                 <option value="">{{ __('-- Select an object --') }}</option>
                 @foreach($topLevelRecords ?? [] as $record)
                   <option value="{{ $record->id }}">
-                    {{ $record->title ?? 'Untitled' }}
+                    {{ $record->title ?? __('Untitled') }}
                     @if(!empty($record->identifier)) [{{ $record->identifier }}]@endif
                   </option>
                 @endforeach
@@ -51,21 +51,20 @@
           <form method="GET" action="{{ route('ext-rights-admin.export-csv') }}">
             <input type="hidden" name="format" value="csv">
             <div class="mb-3">
-              <label class="form-label">{{ __('Export Type') }}</label>
-              <select name="type" class="form-select">
+              <label class="form-label" for="er_type">{{ __('Export Type') }}</label>
+              <select name="type" id="er_type" class="form-select">
                 <option value="all">{{ __('All Rights Records') }}</option>
-                <option value="rights_statement">{{ __('Rights Statements') }}</option>
-                <option value="cc_license">{{ __('CC Licenses') }}</option>
-                <option value="tk_label">{{ __('TK Labels') }}</option>
-                <option value="embargo">{{ __('Active Embargoes') }}</option>
+                @foreach($kinds as $value => $label)
+                <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
               </select>
             </div>
             <div class="mb-3">
-              <label class="form-label">{{ __('Repository (optional)') }}</label>
-              <select name="repository" class="form-select">
+              <label class="form-label" for="er_repository">{{ __('Repository (optional)') }}</label>
+              <select name="repository" id="er_repository" class="form-select">
                 <option value="">{{ __('All') }}</option>
                 @foreach($repositories ?? [] as $repo)
-                  <option value="{{ $repo->id }}">{{ e($repo->name ?? '') }}</option>
+                  <option value="{{ $repo->id }}">{{ $repo->name ?? '' }}</option>
                 @endforeach
               </select>
             </div>
@@ -80,15 +79,13 @@
   <div class="card mb-4">
     <div class="card-header"><h5 class="mb-0">{{ __('Export Statistics') }}</h5></div>
     <div class="card-body">
-      <p>{{ __('Total objects with extended rights') }}: <strong>{{ number_format($stats['total_with_rights'] ?? ($stats['total_rights'] ?? 0)) }}</strong></p>
-      <p>{{ __('Objects with inherited rights') }}: <strong>{{ number_format($stats['inherited_rights'] ?? 0) }}</strong></p>
-      <hr>
+      <p>{{ __('Total objects with extended rights') }}: <strong>{{ number_format($stats['objects_with_rights']) }}</strong></p>
       <table class="table table-sm mb-0">
-        <tr><td>{{ __('Rights Statements') }}</td><td>{{ number_format($stats['rights_statements'] ?? 0) }}</td></tr>
-        <tr><td>{{ __('CC Licenses') }}</td><td>{{ number_format($stats['cc_licenses'] ?? 0) }}</td></tr>
-        <tr><td>{{ __('TK Labels') }}</td><td>{{ number_format($stats['tk_labels'] ?? 0) }}</td></tr>
-        <tr><td>{{ __('Active Embargoes') }}</td><td>{{ number_format($stats['active_embargoes'] ?? 0) }}</td></tr>
-        <tr><td>{{ __('Orphan Works') }}</td><td>{{ number_format($stats['orphan_works'] ?? 0) }}</td></tr>
+        <tr><td>{{ __('Rights Statements') }}</td><td>{{ number_format(array_sum($stats['by_rights_statement'])) }}</td></tr>
+        <tr><td>{{ __('CC Licenses') }}</td><td>{{ number_format(array_sum($stats['by_cc_license'])) }}</td></tr>
+        <tr><td>{{ __('TK Labels') }}</td><td>{{ number_format($stats['tk_label_assignments']) }}</td></tr>
+        <tr><td>{{ __('Active Embargoes') }}</td><td>{{ number_format($stats['active_embargoes']) }}</td></tr>
+        <tr><td>{{ __('Orphan Works') }}</td><td>{{ number_format($stats['orphan_works']) }}</td></tr>
       </table>
     </div>
   </div>

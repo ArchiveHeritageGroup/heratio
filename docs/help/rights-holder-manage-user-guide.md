@@ -79,7 +79,7 @@ Browsing rights holders and viewing rights on a record are open to all visitors.
 
 1. To embargo a record, go to `/embargo/{objectId}/add`, choose the embargo type and dates (or mark it perpetual), and enter the reason and public message. Save. (Requires create permission.)
 2. To lift an embargo, open it and use the lift action, recording the reason. (Requires update permission.)
-3. Review all embargoes at `/embargo`, those expiring soon under extended rights, or manage them in the rights-admin console.
+3. Review all embargoes at `/embargo`, those expiring soon under extended rights, or manage them under **Admin > Extended Rights**.
 
 ### Apply rights in bulk
 
@@ -90,7 +90,7 @@ Browsing rights holders and viewing rights on a record are open to all visitors.
 
 ### Administer rights
 
-1. Go to `/rights-admin` (administrators only) for the rights administration dashboard.
+1. Go to `/ext-rights-admin` (administrators only) for the rights administration dashboard.
 2. Manage **embargoes**, track **orphan works**, and review **statements** and **TK labels**.
 3. Open the **report** for rights coverage across the catalogue.
 

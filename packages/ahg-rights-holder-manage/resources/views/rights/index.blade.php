@@ -107,7 +107,7 @@
   @endif
 
   {{-- Add new rights record form --}}
-  @auth
+  @if(\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', (int) $resource->id))
     <div class="accordion mb-3" id="addRightsAccordion">
       <div class="accordion-item">
         <h2 class="accordion-header" id="addRightsHeading">
@@ -278,7 +278,7 @@
                             <div class="col-md-4">
                               <div class="mb-3">
                                 <label class="form-label">{{ __('Act') }}</label>
-                                <select class="form-select" name="granted_act[]">
+                                <select class="form-select" name="granted_act[]" aria-label="{{ __('Act') }}">
               <option value="">{{ __('-- Select act --') }}</option>
                                   @if(isset($actTerms))
                                     @foreach($actTerms as $term)
@@ -291,7 +291,7 @@
                             <div class="col-md-4">
                               <div class="mb-3">
                                 <label class="form-label">{{ __('Restriction') }}</label>
-                                <select class="form-select" name="granted_restriction[]">
+                                <select class="form-select" name="granted_restriction[]" aria-label="{{ __('Restriction') }}">
                                   <option value="0">{{ __('Allow') }}</option>
                                   <option value="1" selected>{{ __('Disallow') }}</option>
                                   <option value="2">{{ __('Conditional') }}</option>
@@ -303,19 +303,19 @@
                             <div class="col-md-3">
                               <div class="mb-3">
                                 <label class="form-label">{{ __('Start date') }}</label>
-                                <input type="date" class="form-control" name="granted_start_date[]">
+                                <input type="date" class="form-control" name="granted_start_date[]" aria-label="{{ __('Start date') }}">
                               </div>
                             </div>
                             <div class="col-md-3">
                               <div class="mb-3">
                                 <label class="form-label">{{ __('End date') }}</label>
-                                <input type="date" class="form-control" name="granted_end_date[]">
+                                <input type="date" class="form-control" name="granted_end_date[]" aria-label="{{ __('End date') }}">
                               </div>
                             </div>
                             <div class="col-md-6">
                               <div class="mb-3">
                                 <label class="form-label">{{ __('Notes') }}</label>
-                                <textarea class="form-control" name="granted_notes[]" rows="1"></textarea>
+                                <textarea class="form-control" name="granted_notes[]" aria-label="{{ __('Notes') }}" rows="1"></textarea>
                               </div>
                             </div>
                           </div>
@@ -350,7 +350,7 @@
                   <a href="{{ route($cancelRoute, $resource->slug) }}" class="btn atom-btn-outline-light">{{ __('Cancel') }}</a>
                 </li>
                 <li>
-                  <input type="submit" class="btn atom-btn-outline-success" value="Save">
+                  <input type="submit" class="btn atom-btn-outline-success" value="{{ __('Save') }}">
                 </li>
               </ul>
 
@@ -360,16 +360,16 @@
         </div>
       </div>
     </div>
-  @endauth
+  @endif
 
 @endsection
 
 @section('after-content')
-  @auth
+  @if(\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', (int) $resource->id))
     <ul class="actions mb-3 nav gap-2" style="background-color:#495057;border-radius:.375rem;padding:1rem;">
       <li><a href="{{ route('rights.add', $resource->slug ?? '') }}" class="btn atom-btn-outline-light">{{ __('Add new rights') }}</a></li>
     </ul>
-  @endauth
+  @endif
 @endsection
 
 @push('js')

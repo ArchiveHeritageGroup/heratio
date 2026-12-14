@@ -62,9 +62,10 @@
                 @else
                   {{ $artist['display_name'] ?: '[Unknown]' }}
                 @endif
+                @if(($artist['is_active'] ?? 1) == 0)<span class="badge bg-secondary ms-1">{{ __('Inactive') }}</span>@endif
               </td>
               <td>{{ $artist['nationality'] ?? '' }}</td>
-              <td>{{ $artist['artist_type'] ?? '' }}</td>
+              <td>{{ __($artist['artist_type_label'] ?? '') }}</td>
               <td>{{ $artist['medium_specialty'] ?? '' }}</td>
               <td>{{ $artist['movement_style'] ?? '' }}</td>
               <td>{{ $artist['active_period'] ?? '' }}</td>

@@ -8,19 +8,8 @@
     @include('ahg-reports::_menu')
     @include('ahg-reports::_filters', [
       'action' => route('reports.recent'),
-      'extraFilters' => '
-        <div class="mb-3">
-          <label class="form-label">{{ __('Entity type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-          <select name="className" class="form-select form-select-sm">
-            <option value="">{{ __('All types') }}</option>
-            <option value="QubitInformationObject"' . (($params['className'] ?? '') === 'QubitInformationObject' ? ' selected' : '') . '>{{ __('Descriptions') }}</option>
-            <option value="QubitActor"' . (($params['className'] ?? '') === 'QubitActor' ? ' selected' : '') . '>{{ __('Authority records') }}</option>
-            <option value="QubitRepository"' . (($params['className'] ?? '') === 'QubitRepository' ? ' selected' : '') . '>{{ __('Repositories') }}</option>
-            <option value="QubitAccession"' . (($params['className'] ?? '') === 'QubitAccession' ? ' selected' : '') . '>{{ __('Accessions') }}</option>
-            <option value="QubitPhysicalObject"' . (($params['className'] ?? '') === 'QubitPhysicalObject' ? ' selected' : '') . '>{{ __('Physical storage') }}</option>
-            <option value="QubitDonor"' . (($params['className'] ?? '') === 'QubitDonor' ? ' selected' : '') . '>{{ __('Donors') }}</option>
-          </select>
-        </div>',
+      'dateOfDefault' => 'updated_at',
+      'extraFilters' => view('ahg-reports::_record-class-filter', ['options' => $classOptions ?? [], 'selected' => $params['className'] ?? ''])->render(),
     ])
   </div>
   <div class="col-md-9">
@@ -32,19 +21,20 @@
       <table class="table table-bordered table-striped table-sm">
         <thead>
           <tr>
-            <th>#</th><th>{{ __('Type') }}</th><th>{{ __('Created') }}</th><th>{{ __('Updated') }}</th>
+            <th>{{ __('Type') }}</th><th>{{ __('Name') }}</th><th>{{ __('Identifier') }}</th><th>{{ __('Created') }}</th><th>{{ __('Updated') }}</th>
           </tr>
         </thead>
         <tbody>
           @forelse($results as $row)
             <tr>
-              <td>{{ $row->id }}</td>
-              <td>{{ str_replace('Qubit', '', $row->class_name) }}</td>
+              <td>{{ $classOptions[$row->class_name] ?? str_replace('Qubit', '', $row->class_name) }}</td>
+              <td>@if($row->url)<a href="{{ $row->url }}">{{ $row->name ?: __('[Untitled]') }}</a>@else{{ $row->name ?: '-' }}@endif</td>
+              <td>{{ $row->identifier ?: '-' }}</td>
               <td>{{ $row->created_at ? \Carbon\Carbon::parse($row->created_at)->format('Y-m-d H:i') : '' }}</td>
               <td>{{ $row->updated_at ? \Carbon\Carbon::parse($row->updated_at)->format('Y-m-d H:i') : '' }}</td>
             </tr>
           @empty
-            <tr><td colspan="4" class="text-muted text-center">{{ __('No results') }}</td></tr>
+            <tr><td colspan="5" class="text-muted text-center">{{ __('No results') }}</td></tr>
           @endforelse
         </tbody>
       </table>

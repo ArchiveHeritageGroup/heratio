@@ -9,7 +9,7 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'projects'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-bullseye me-2"></i>{{ __('Question Builder') }} - {{ e($project->title) }}</h1>
+    <h1><i class="fas fa-bullseye me-2"></i>{{ __('Question Builder') }} - {{ $project->title }}</h1>
     <p class="text-muted mb-0">{{ __('Refine your research question into a structured, versioned design brief before deep source collection.') }}</p>
 @endsection
 @section('content')
@@ -18,7 +18,7 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Question Builder') }}</li>
     </ol>
 </nav>

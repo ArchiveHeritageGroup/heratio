@@ -98,18 +98,18 @@
               @endphp
               <tr>
                 <td class="small">{{ date('Y-m-d H:i:s', strtotime($log->created_at)) }}</td>
-                <td>{{ e($log->user_name ?? __('System')) }}</td>
+                <td>{{ $log->user_name ?? __('System') }}</td>
                 <td><span class="badge bg-{{ $class }}">{{ ucfirst($log->action) }}</span></td>
                 <td><code>{{ $log->table_name }}</code></td>
                 <td><code>#{{ $log->record_id }}</code></td>
                 <td class="small">
                   @if($log->field_name)
                     <strong>{{ $log->field_name }}:</strong>
-                    <span class="text-danger">{{ e(Str::limit($log->old_value ?? '', 20)) }}</span>
+                    <span class="text-danger">{{ Str::limit($log->old_value ?? '', 20) }}</span>
                     <i class="fas fa-arrow-right mx-1 text-muted"></i>
-                    <span class="text-success">{{ e(Str::limit($log->new_value ?? '', 20)) }}</span>
+                    <span class="text-success">{{ Str::limit($log->new_value ?? '', 20) }}</span>
                   @else
-                    {{ e($log->action_description ?? '') }}
+                    {{ $log->action_description ?? '' }}
                   @endif
                 </td>
                 <td><a href="{{ route('audit.view', $log->id) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>

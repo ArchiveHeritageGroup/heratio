@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Method Studio') }}</li>
     </ol>
 </nav>
@@ -44,7 +44,7 @@
                         <select name="template_code" class="form-select" required>
                             <option value="">{{ __('Choose a template...') }}</option>
                             @foreach($templates as $t)
-                                <option value="{{ e($t['code']) }}">{{ e($t['name']) }}@if(!empty($t['discipline'])) - {{ e($t['discipline']) }}@endif</option>
+                                <option value="{{ $t['code'] }}">{{ $t['name'] }}@if(!empty($t['discipline'])) - {{ $t['discipline'] }}@endif</option>
                             @endforeach
                         </select>
                     </div>
@@ -82,16 +82,16 @@
         <tbody>
             @foreach($protocols as $p)
             <tr>
-                <td><a href="{{ route('research.method.show', [$project->id ?? 0, $p['id']]) }}">{{ e($p['title']) }}</a></td>
-                <td><span class="text-muted small">{{ e($p['template_code']) }}</span></td>
+                <td><a href="{{ route('research.method.show', [$project->id ?? 0, $p['id']]) }}">{{ $p['title'] }}</a></td>
+                <td><span class="text-muted small">{{ $p['template_code'] }}</span></td>
                 <td>
                     @php
                         $st = $p['status'] ?? 'draft';
                         $badge = match($st) { 'final' => 'success', 'in_review' => 'info', default => 'secondary' };
                     @endphp
-                    <span class="badge bg-{{ $badge }}">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span>
+                    <span class="badge bg-{{ $badge }}">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span>
                 </td>
-                <td class="text-muted small">{{ e($p['updated_at']) }}</td>
+                <td class="text-muted small">{{ $p['updated_at'] }}</td>
                 <td class="text-end">
                     <a href="{{ route('research.method.edit', [$project->id ?? 0, $p['id']]) }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-pen me-1"></i>{{ __('Edit') }}</a>
                     <a href="{{ route('research.method.show', [$project->id ?? 0, $p['id']]) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye me-1"></i>{{ __('View') }}</a>

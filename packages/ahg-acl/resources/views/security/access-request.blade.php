@@ -42,12 +42,12 @@
       <div class="card-body">
         <p>
           <strong>{{ __('Title:') }}</strong>
-          {{ e($object->title ?? __('Untitled')) }}
+          {{ $object->title ?? __('Untitled') }}
         </p>
         @if($object->identifier ?? null)
         <p>
           <strong>{{ __('Identifier:') }}</strong>
-          {{ e($object->identifier) }}
+          {{ $object->identifier }}
         </p>
         @endif
 
@@ -56,7 +56,7 @@
           <strong>{{ __('Classification:') }}</strong>
           <span class="badge" style="background-color: {{ $classification->color ?? '#666' }}">
             <i class="fas {{ $classification->icon ?? 'fa-lock' }}"></i>
-            {{ e($classification->name ?? '') }}
+            {{ $classification->name ?? '' }}
           </span>
         </p>
         @endif
@@ -67,7 +67,7 @@
     <div class="alert alert-info">
       <strong>{{ __('Your Current Clearance:') }}</strong>
       <span class="badge" style="background-color: {{ $userClearance->color ?? '#666' }}">
-        {{ e($userClearance->name ?? '') }}
+        {{ $userClearance->name ?? '' }}
       </span>
       {{ __('(Level :level)', ['level' => $userClearance->level ?? 0]) }}
     </div>

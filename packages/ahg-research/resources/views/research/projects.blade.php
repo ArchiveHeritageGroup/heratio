@@ -33,27 +33,27 @@
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-2">
               <h5 class="card-title mb-0">
-                <a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a>
+                <a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a>
               </h5>
               <span class="badge bg-{{ ($project->status ?? '') === 'active' ? 'success' : (($project->status ?? '') === 'completed' ? 'primary' : 'secondary') }}">
                 {{ __(ucfirst(str_replace('_', ' ', $project->status ?? 'active'))) }}
               </span>
             </div>
             @if($project->description ?? false)
-              <p class="card-text small text-muted">{{ e(\Illuminate\Support\Str::limit($project->description, 100)) }}</p>
+              <p class="card-text small text-muted">{{ \Illuminate\Support\Str::limit($project->description, 100) }}</p>
             @endif
             <div class="small text-muted">
               @if($project->project_type ?? false)
-                <span class="me-2"><i class="fas fa-tag me-1"></i>{{ e($project->project_type) }}</span>
+                <span class="me-2"><i class="fas fa-tag me-1"></i>{{ $project->project_type }}</span>
               @endif
               @if($project->institution ?? false)
-                <span><i class="fas fa-university me-1"></i>{{ e($project->institution) }}</span>
+                <span><i class="fas fa-university me-1"></i>{{ $project->institution }}</span>
               @endif
             </div>
             @if(($project->start_date ?? false) || ($project->expected_end_date ?? false))
               <div class="small text-muted mt-1">
                 <i class="fas fa-calendar me-1"></i>
-                {{ e($project->start_date ?? '?') }} - {{ e($project->expected_end_date ?? 'ongoing') }}
+                {{ $project->start_date ?? '?' }} - {{ $project->expected_end_date ?? 'ongoing' }}
               </div>
             @endif
           </div>

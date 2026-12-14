@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Rights - ' . ($resource->title ?? $resource->slug))
+@section('title', __('Rights').' - '.($resource->title ?? $resource->slug))
 @section('body-class', 'rights index')
 
 @section('title-block')
@@ -48,8 +48,8 @@
           <ul class="mb-0">
             @foreach($accessCheck['restrictions'] as $restriction)
             <li>
-              {{ ucfirst($restriction['type'] ?? '') }}
-              @if(isset($restriction['reason'])) - {{ ucfirst(str_replace('_', ' ', $restriction['reason'])) }} @endif
+              {{ ucfirst(str_replace('_', ' ', $restriction['type'] ?? '')) }}
+              @if(isset($restriction['reason'])) - {{ $formOptions['embargo_reason_options'][$restriction['reason']] ?? ucfirst(str_replace('_', ' ', $restriction['reason'])) }} @endif
               @if(isset($restriction['until'])) {{ __('(until :date)', ['date' => $restriction['until']]) }} @endif
             </li>
             @endforeach
@@ -86,7 +86,7 @@
   @if($embargo)
   <div class="card mb-4 border-danger">
     <div class="card-header bg-danger text-white">
-      <h5 class="mb-0"><i class="fas fa-lock me-2"></i>{{ __('Embargo') }}</h5>
+      <h5 class="mb-0"><i class="fas fa-lock me-2"></i>{{ __('Embargo') }}@if($embargo->start_date > date('Y-m-d')) <span class="badge bg-light text-dark">{{ $formOptions['embargo_status_options']['pending'] ?? __('Pending') }}</span>@endif</h5>
     </div>
     <div class="card-body">
       <dl class="row mb-0">
@@ -103,7 +103,7 @@
         <dd class="col-sm-9">
           @if($embargo->end_date)
             {{ \Carbon\Carbon::parse($embargo->end_date)->format('j F Y') }}
-            @php $daysLeft = (int) now()->diffInDays(\Carbon\Carbon::parse($embargo->end_date), false); @endphp
+            @php $daysLeft = (int) now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($embargo->end_date), false); @endphp
             @if($daysLeft > 0)
               <span class="badge bg-warning text-dark ms-2">{{ __(':count days remaining', ['count' => $daysLeft]) }}</span>
             @endif
@@ -239,7 +239,7 @@
                   @endif
                   @if($canDelete)
                   <form action="{{ route('ext-rights.delete', [$resource->slug, $right->id]) }}" method="post"
-                        onsubmit="return confirm('{{ __('Delete this rights record?') }}');" class="d-inline">
+                        onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Delete this rights record?')) }})" class="d-inline">
                     @csrf
                     <button type="submit" class="btn btn-outline-danger" title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}">
                       <i class="fas fa-trash"></i>
@@ -274,10 +274,10 @@
               'in_progress' => 'warning', 'completed' => 'success', 'rights_holder_found' => 'info', 'abandoned' => 'secondary', default => 'light'
             };
           @endphp
-          <span class="badge bg-{{ $owColor }}">{{ ucfirst(str_replace('_', ' ', $orphanWork->status ?? '')) }}</span>
+          <span class="badge bg-{{ $owColor }}">{{ $formOptions['orphan_work_status_options'][$orphanWork->status] ?? ucfirst(str_replace('_', ' ', (string) $orphanWork->status)) }}</span>
         </dd>
         <dt class="col-sm-3">{{ __('Work Type') }}</dt>
-        <dd class="col-sm-9">{{ ucfirst(str_replace('_', ' ', $orphanWork->work_type ?? '')) }}</dd>
+        <dd class="col-sm-9">{{ $formOptions['work_type_options'][$orphanWork->work_type] ?? ucfirst(str_replace('_', ' ', (string) $orphanWork->work_type)) }}</dd>
         <dt class="col-sm-3">{{ __('Search Started') }}</dt>
         <dd class="col-sm-9">{{ $orphanWork->search_started_date ?? '-' }}</dd>
         @if($orphanWork->search_completed_date ?? null)
@@ -285,9 +285,11 @@
         <dd class="col-sm-9">{{ $orphanWork->search_completed_date }}</dd>
         @endif
       </dl>
-      <a href="{{ route('ext-rights-admin.orphan-work-edit', $orphanWork->id) }}" class="btn btn-sm btn-outline-info mt-2">
-        {{ __('View Search Details') }}
-      </a>
+      @if(\AhgCore\Services\AclService::isAdministrator(auth()->user()))
+      <a href="{{ route('ext-rights-admin.orphan-work-edit', $orphanWork->id) }}" class="btn btn-sm btn-outline-info mt-2">{{ __('View Search Details') }}</a>
+      @else
+      <a href="{{ route('ext-rights.orphan-work', $resource->slug) }}" class="btn btn-sm btn-outline-info mt-2">{{ __('View Search Details') }}</a>
+      @endif
     </div>
   </div>
   @endif

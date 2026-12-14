@@ -11,58 +11,40 @@
     </div>
     <div class="card-body">
 
-      <div class="mb-3">
-        <label class="form-label fw-bold">{{ __('Strong Rooms:') }}</label>
-        <select name="dropd" id="dropd" class="form-select form-select-sm" onchange="setStrongroomCookie()">
-          <option value="Select">{{ __('Select') }}</option>
-          @foreach($strongrooms ?? [] as $room)
-            <option value="{{ $room }}">{{ $room }}</option>
-          @endforeach
-          <option value="All">{{ __('All') }}</option>
-        </select>
-      </div>
+      <form method="get" action="{{ route('reports.browse') }}">
+        <input type="hidden" name="action" value="search">
+        <div class="mb-3">
+          <label class="form-label fw-bold" for="dropd">{{ __('Strong Rooms:') }}</label>
+          <select name="dropd" id="dropd" class="form-select form-select-sm">
+            <option value="All">{{ __('All') }}</option>
+            @foreach($strongrooms ?? [] as $room)
+              <option value="{{ $room }}" @selected(request('dropd') === $room)>{{ $room }}</option>
+            @endforeach
+          </select>
+        </div>
 
-      <div class="mb-3">
-        <label class="form-label fw-bold">{{ __('Location:') }}</label>
-        <select name="dropl" id="dropl" class="form-select form-select-sm" onchange="setLocationCookie()">
-          <option value="Select">{{ __('Select') }}</option>
-          @foreach($locations ?? [] as $loc)
-            <option value="{{ $loc }}">{{ $loc }}</option>
-          @endforeach
-          <option value="All">{{ __('All') }}</option>
-        </select>
-      </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold" for="dropl">{{ __('Location:') }}</label>
+          <select name="dropl" id="dropl" class="form-select form-select-sm">
+            <option value="All">{{ __('All') }}</option>
+            @foreach($locations ?? [] as $loc)
+              <option value="{{ $loc }}" @selected(request('dropl') === $loc)>{{ $loc }}</option>
+            @endforeach
+          </select>
+        </div>
 
-      <script>
-      function setStrongroomCookie() {
-        var x = document.getElementById("dropd");
-        createCookie('strongroom', x.value, 1, '/');
-      }
-
-      function setLocationCookie() {
-        var x = document.getElementById("dropl");
-        createCookie('strongroom2', x.value, 1, '/');
-      }
-
-      function createCookie(name, value, days2expire, path) {
-        var date = new Date();
-        date.setTime(date.getTime() + (days2expire * 24 * 60 * 60 * 1000));
-        var expires = date.toUTCString();
-        document.cookie = name + '=' + value + ';expires=' + expires + ';path=' + path + ';';
-      }
-      </script>
-
-      <div class="d-grid gap-2">
-        <a href="{{ route('reports.browse', ['action' => 'search']) }}" class="btn btn-sm atom-btn-white">
-          <i class="fas fa-search me-1"></i>{{ __('Search') }}
-        </a>
-      </div>
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-sm atom-btn-white">
+            <i class="fas fa-search me-1"></i>{{ __('Search') }}
+          </button>
+        </div>
+      </form>
 
     </div>
   </div>
 
   <div class="list-group mb-3">
-    <a href="{{ route('reports.browse', ['export' => 'strongrooms']) }}" class="list-group-item list-group-item-action">
+    <a href="{{ route('reports.browse', array_filter(['export' => 'strongrooms', 'dropd' => request('dropd'), 'dropl' => request('dropl')])) }}" class="list-group-item list-group-item-action">
       <i class="fas fa-file-export me-2 text-muted"></i>{{ __('Strongrooms Export') }}
     </a>
     <a href="{{ url('/physicalobject/browse?booked_out=1') }}" class="list-group-item list-group-item-action">
@@ -81,6 +63,30 @@
 @endsection
 
 @section('content')
+@if($results !== null)
+<div class="card mb-3" id="storage-search-results">
+  <div class="card-header" style="background:var(--ahg-primary);color:#fff">
+    <i class="fas fa-box me-2"></i>{{ __('Physical storage: :count found', ['count' => number_format($results->total())]) }}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-bordered table-striped mb-0">
+      <thead><tr><th>{{ __('Strong room / container') }}</th><th>{{ __('Location') }}</th><th>{{ __('Type') }}</th></tr></thead>
+      <tbody>
+        @forelse($results as $po)
+          <tr>
+            <td>@if($po->slug)<a href="{{ url('/physicalobject/'.$po->slug) }}">{{ $po->name ?: __('Untitled') }}</a>@else{{ $po->name ?: __('Untitled') }}@endif</td>
+            <td>{{ $po->location ?: '-' }}</td>
+            <td>{{ $po->type ?: '-' }}</td>
+          </tr>
+        @empty
+          <tr><td colspan="3" class="text-center text-muted py-3">{{ __('No physical storage matches this strong room and location.') }}</td></tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="mb-3">{{ $results->links() }}</div>
+@endif
 <p class="text-muted mb-4">
   {{ __('Use the sidebar filters to select a strong room or location, then click Search to filter physical storage records. You can also export strongroom data or view booked out items.') }}
 </p>
@@ -104,7 +110,7 @@
         </tr>
         <tr>
           <td><i class="fas fa-file-export me-1 text-muted"></i>{{ __('Strongrooms Export') }}</td>
-          <td>{{ __('Export all strong room box labels as CSV') }}</td>
+          <td>{{ __('Export the strong rooms and containers (the selected ones after a search) as CSV') }}</td>
         </tr>
         <tr>
           <td><i class="fas fa-sign-out-alt me-1 text-muted"></i>{{ __('Booked Out') }}</td>
@@ -112,7 +118,7 @@
         </tr>
         <tr>
           <td><i class="fas fa-eye me-1 text-muted"></i>{{ __('Publish') }}</td>
-          <td>{{ __('Manage publication status of archival descriptions') }}</td>
+          <td>{{ __('List the archival descriptions still in draft, with a link to each record to review and publish it') }}</td>
         </tr>
       </tbody>
     </table>

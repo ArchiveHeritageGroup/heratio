@@ -37,7 +37,7 @@
             <div class="col-md-2">
                 <select name="project_id" class="form-select form-select-sm">
                     <option value="">{{ __('All Projects') }}</option>
-                    @foreach($projects as $p)<option value="{{ $p->id }}" {{ ($filters['project_id'] ?? '') == $p->id ? 'selected' : '' }}>{{ e($p->title) }}</option>@endforeach
+                    @foreach($projects as $p)<option value="{{ $p->id }}" {{ ($filters['project_id'] ?? '') == $p->id ? 'selected' : '' }}>{{ $p->title }}</option>@endforeach
                 </select>
             </div>
             <div class="col-md-2"><input type="date" class="form-control form-control-sm" name="date_from" value="{{ $filters['date_from'] ?? '' }}"></div>
@@ -81,7 +81,7 @@
         <div class="card-body py-2">
             <div class="d-flex justify-content-between">
                 <div>
-                    <a href="{{ route('research.journalEntry', $entry->id) }}" class="fw-bold text-decoration-none">{{ e($entry->title ?: 'Untitled Entry') }}</a>
+                    <a href="{{ route('research.journalEntry', $entry->id) }}" class="fw-bold text-decoration-none">{{ $entry->title ?: 'Untitled Entry' }}</a>
                     @if($entry->entry_type ?? null)<span class="badge bg-info ms-2">{{ $entry->entry_type }}</span>@endif
                     @if($entry->tags ?? null)@foreach(explode(',', $entry->tags) as $tag)<span class="badge bg-secondary ms-1">{{ trim($tag) }}</span>@endforeach @endif
                 </div>
@@ -102,7 +102,7 @@
         <div class="mb-3"><label class="form-label">{{ __('Title') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" name="title"></div>
         <div class="mb-3"><label class="form-label">{{ __('Content') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><textarea class="form-control" name="content" rows="6" required></textarea></div>
         <div class="row">
-            <div class="col-md-4"><div class="mb-3"><label class="form-label">{{ __('Project') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select name="project_id" class="form-select"><option value="">{{ __('None') }}</option>@foreach($projects as $p)<option value="{{ $p->id }}">{{ e($p->title) }}</option>@endforeach</select></div></div>
+            <div class="col-md-4"><div class="mb-3"><label class="form-label">{{ __('Project') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select name="project_id" class="form-select"><option value="">{{ __('None') }}</option>@foreach($projects as $p)<option value="{{ $p->id }}">{{ $p->title }}</option>@endforeach</select></div></div>
             <div class="col-md-3"><div class="mb-3"><label class="form-label">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select name="entry_type" class="form-select">@include('ahg-core::components.dropdown-options', ['options' => $entryTypeOptions, 'selected' => old('entry_type')])</select></div></div>
             <div class="col-md-2"><div class="mb-3"><label class="form-label">{{ __('Time (min)') }}</label><input type="number" class="form-control" name="time_spent_minutes"><span class="badge bg-secondary mt-1 d-inline-block">{{ __('Optional') }}</span></div></div>
             <div class="col-md-3"><div class="mb-3"><label class="form-label">{{ __('Date') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="date" class="form-control" name="entry_date" value="{{ date('Y-m-d') }}"></div></div>

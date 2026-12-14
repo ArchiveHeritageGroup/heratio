@@ -18,30 +18,29 @@ To create a new condition report:
 
 ### Report Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| Date of Assessment | Date picker | When the assessment was performed |
-| Assessed By | Dropdown | Staff member performing the assessment |
-| Overall Condition | Dropdown | From the Dropdown Manager list "Condition rating" (by default Excellent, Good, Fair, Poor, Critical) |
-| Completeness | Dropdown | Complete, Substantially Complete, Fragmentary |
-| Conservation Priority | Dropdown | Urgent, High, Medium, Low, None |
-| Description of Condition | Textarea | Detailed free-text description of current condition |
-| Damage Types | Dropdown per damage row | From the Dropdown Manager list "Damage Type" (abrasion, crack, tear, stain, foxing, fading, flaking and others) |
-| Structural Integrity | Dropdown | Stable, Vulnerable, Fragile, Actively Deteriorating |
-| Storage Requirements | Textarea | Special storage or handling requirements |
-| Treatment Recommendations | Textarea | Recommended conservation treatments |
-| Handling Instructions | Textarea | Instructions for safe handling |
-| Exhibition Suitability | Dropdown | Suitable, Suitable with Conditions, Not Suitable |
-| Insurance Value | Decimal | Current insurance valuation |
-| Currency | Dropdown | ZAR, USD, GBP, EUR, etc. |
-| Notes | Textarea | Additional observations |
+| Field | What to enter |
+|-------|---------------|
+| Assessment Date | When the assessment was done. Today is filled in. Required |
+| Context | Why it was done, such as routine, loan or exhibition. Starts on Routine |
+| Next Check Date | When the object should be looked at again |
+| Overall Rating | From the list "Condition rating". Required |
+| Treatment Priority | How soon treatment is needed. Starts on Normal |
+| Damage | One row for each kind of damage: type, location, severity and description. **Add Damage** adds a row, the cross removes it. A row without a damage type is not saved |
+| Summary / Description | The condition in your own words |
+| Treatment Recommendations | What should be done |
+| Environmental, Handling, Display and Storage Notes | Anything staff should know in each case |
+
+The report is saved in your name. If something is missing, the form comes back
+with everything you typed, including the damage rows. Photos are added on the
+saved report's page.
 
 ### Ratings and damage types come from the Dropdown Manager
 
 The overall rating and the damage types on the report form are the lists
 "Condition rating" and "Damage Type" in **Admin → Dropdown Manager**, the same
 lists the condition checks and the risk dashboard use. Add or rename a value
-there and the form follows. The form saves the short code (for example
+there and the form follows. Context, priority and severity are lists there too
+("Condition report context", "Priority" and "Damage severity"). The form saves the short code (for example
 `critical`), not the label.
 
 Reports saved before this change keep their values. A report that holds an older
@@ -71,14 +70,18 @@ Checks that came from ConAss are shown to administrators and editors only.
 
 ## Condition Photos
 
-Photos are a critical part of condition documentation. Upload photos directly in the condition report form.
+Photos are added on the page of a saved report or check, not on the form.
 
 ### Uploading Photos
 
-1. Click **Add Photo** in the Photos section
-2. Select one or more image files (JPEG, PNG, TIFF supported)
-3. Photos are stored in `uploads/condition_photos/` under the Heratio storage path
-4. Each photo is associated with the specific condition report
+1. Open the report or check and go to **Photos**
+2. Choose the photo type, type a caption if you want one, and choose one image (up to 10 MB)
+3. Click **Upload**. The photo appears below the form
+
+On a check's **Manage photos** page you can also drag a photo onto the marked area.
+
+**Delete** asks first, then removes the photo and its file. If another report
+shows the same file, the file is kept for that one.
 
 **Photos on a condition check.** The photo form on a condition check's page
 (`/condition/check/{id}/photos`) files the photo against that check. (Before
@@ -92,9 +95,20 @@ here: their photos are added in ConAss and synced.
 
 After uploading a photo, you can annotate it to highlight areas of damage or concern:
 
-1. Click the **Annotate** button on an uploaded photo
-2. Use the annotation tools:
-   - **Rectangle** --- draw a box around an area of interest
+1. Click the photo, or its **Annotate** button
+2. Choose a category and a colour, then a tool: rectangle, circle, arrow, freehand line, text or numbered marker
+3. Draw on the photo and type a note when asked
+4. Click **Save Annotations**
+
+Marks can be moved, resized and deleted, and they come back as you left them.
+If the photo or its earlier marks cannot be loaded, nothing is saved, so the
+earlier marks are never lost. The printed report gives the number of marks on
+each photo.
+
+People who may read the record but not change it can open a photo and see its
+marks, without the drawing tools.
+
+--- draw a box around an area of interest
    - **Circle** --- highlight a specific point
    - **Arrow** --- point to a feature
    - **Freehand** --- draw a custom outline
@@ -105,33 +119,24 @@ After uploading a photo, you can annotate it to highlight areas of damage or con
 
 ## AI Condition Scan
 
-Heratio integrates with Ollama running the LLaVA vision model to provide AI-assisted condition assessment.
+An AI service can look at a condition photo and suggest an assessment.
 
 ### How It Works
 
-1. Upload a clear photograph of the object
-2. Click **AI Condition Scan**
-3. The image is sent to the local Ollama LLaVA model for analysis
-4. The AI returns:
-   - **Detected damage types** (e.g., tears, staining, foxing)
-   - **Suggested overall condition rating**
-   - **Recommended conservation actions**
-   - **Confidence score** for each detection
-5. Review the AI suggestions and accept, modify, or reject each one
-6. Accepted suggestions are applied to the condition report fields
+1. Click **AI Scan** (the robot) on a photo
+2. The photo is sent to the AI service chosen in **Admin > Settings > Voice and AI**
+3. A new condition report is filed on the same record, with the context "AI assessment". It holds the suggested rating, damage types, description and recommendations
+4. **View Full Report** opens it
 
-### Requirements
-
-- Ollama must be installed and running on the server (or a configured remote host)
-- The LLaVA model must be pulled: `ollama pull llava`
-- Configure the Ollama endpoint in `.env`: `OLLAMA_HOST=http://localhost:11434`
+Check every AI report yourself before you rely on it. If the service does not
+answer, nothing is filed.
 
 ### Important Notes
 
 - AI scanning is an assistive tool, not a replacement for professional assessment
-- Always review and verify AI suggestions before saving
+- The report is saved straight away, so read it and compare it with the object
 - The AI works best with well-lit, high-resolution photographs
-- Processing time depends on image size and server hardware
+- A scan can take up to a minute
 
 ---
 
@@ -182,13 +187,17 @@ Condition reports can be:
 
 ## Permissions
 
-| Action | Required Role |
+Condition reports, checks and photos follow the record they are about.
+
+| Action | Who may do it |
 |--------|---------------|
-| View condition reports | Authenticated user |
-| Create condition reports | Editor or above |
-| Edit condition reports | Editor or above (own reports), Administrator (all) |
-| Delete condition reports | Administrator |
-| Run AI Condition Scan | Editor or above |
+| See condition reports, checks and photos | Signed-in people who may read the record. If the record is not published or is restricted, staff only |
+| Add a report or a photo, run the AI scan | People who may add to that record |
+| Mark a photo | People who may change that record |
+| Delete a photo | People who may delete on that record |
+| See checks synced from ConAss | Administrators and editors |
+
+Anyone else gets "page not found". Reports of a deleted record stay readable for staff.
 
 ---
 

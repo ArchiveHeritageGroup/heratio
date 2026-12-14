@@ -448,6 +448,7 @@ class ResearchService
             'search_query' => $data['search_query'],
             'search_filters' => isset($data['search_filters']) ? json_encode($data['search_filters']) : null,
             'alert_enabled' => $data['alert_enabled'] ?? 0,
+            'is_public' => empty($data['is_public']) ? 0 : 1,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
     }

@@ -164,7 +164,7 @@ class IoRightsPagesTest extends TestCase
             'start_date' => now()->subDay()->toDateString(),
             'reason' => 'Whole series closed',
             'apply_to_children' => 1,
-        ])->assertRedirect()->assertSessionHas('notice', 'Embargo created for 2 record(s).');
+        ])->assertRedirect()->assertSessionHas('notice', 'Embargo saved on 2 record(s).');
 
         $this->assertCount(1, $this->embargoes($this->io));
         $this->assertSame('Whole series closed', $this->embargoes($child)->first()->reason);

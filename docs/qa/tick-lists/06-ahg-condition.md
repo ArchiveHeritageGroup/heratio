@@ -31,14 +31,14 @@ Data used: condition report 1 (record 905228), condition check 120, photo 28, NW
 
 JSON/AJAX lookups, exports and downloads, and GET routes with side effects. They have no fields of their own; tick them through the screen control that calls them.
 
-- [ ] `GET` admin/condition-sync/photo/{id} - export or download : returns the right data for the calling screen
-- [ ] `GET` admin/condition-sync/report/{id} - AJAX/JSON lookup (crawl: HTTP 200, application/pdf) : returns the right data for the calling screen
-- [ ] `GET` api/v2/condition-sync/status - AJAX/JSON lookup (crawl: HTTP 401, application/json) : returns the right data for the calling screen
-- [ ] `GET` api/v2/condition-sync/templates/{code} - AJAX/JSON lookup (crawl: HTTP 401, application/json) : returns the right data for the calling screen
-- [ ] `GET` condition/annotation - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen
-- [ ] `GET|POST` condition/api/annotation/{id} - not opened by the crawl (GET|POST annotation endpoint; not opened) : returns the right data for the calling screen
-- [ ] `GET` condition/check - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen
-- [ ] `GET` condition/export/{id} - export or download : returns the right data for the calling screen
+- [x] `GET` admin/condition-sync/photo/{id} - export or download : returns the right data for the calling screen - test: ConditionSyncTest::test_reports_surveys_status_and_the_staff_pages - live check 2026-12-14 (dev check user, saves intercepted), :8090, 200 image
+- [x] `GET` admin/condition-sync/report/{id} - AJAX/JSON lookup (crawl: HTTP 200, application/pdf) : returns the right data for the calling screen - live check 2026-12-14 (dev check user, saves intercepted), :8090, 200 PDF
+- [x] `GET` api/v2/condition-sync/status - AJAX/JSON lookup (crawl: HTTP 401, application/json) : returns the right data for the calling screen - test: ConditionSyncTest::test_nobody_but_staff_gets_condition_sync_data, ConditionSyncTest::test_reports_surveys_status_and_the_staff_pages
+- [x] `GET` api/v2/condition-sync/templates/{code} - AJAX/JSON lookup (crawl: HTTP 401, application/json) : returns the right data for the calling screen - test: ConditionSyncTest::test_a_changed_dictionary_is_a_new_version_and_old_checks_keep_theirs
+- [x] `GET` condition/annotation - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen - test: ConditionTickTest::test_photo_upload_marks_and_delete, ConditionTickTest::test_condition_data_follows_the_record - live check 2026-12-14 (dev check user, saves intercepted), :8090, 200 JSON
+- [x] `GET|POST` condition/api/annotation/{id} - not opened by the crawl (GET|POST annotation endpoint; not opened) : returns the right data for the calling screen - test: ConditionTickTest::test_photo_upload_marks_and_delete, ConditionTickTest::test_condition_data_follows_the_record - live check 2026-12-14 (dev check user, saves intercepted), :8090, 200 JSON
+- [x] `GET` condition/check - AJAX/JSON lookup (crawl: HTTP 200, application/json) : returns the right data for the calling screen - test: ConditionTickTest::test_condition_data_follows_the_record - live check 2026-12-14 (dev check user, saves intercepted), :8090, 200 JSON
+- [x] `GET` condition/export/{id} - export or download : returns the right data for the calling screen - test: ConditionPagesTest::test_printable_report_shows_the_check, ConditionTickTest::test_condition_data_follows_the_record
 
 ## S1. Condition Reports Administration
 
@@ -49,10 +49,10 @@ Views: `packages/ahg-condition/resources/views/admin.blade.php`
 
 ### Buttons and links
 
-- [ ] Risk Assessment (`/admin/condition/risk`) : does what it says; result checked (opens the right page/record)
-- [ ] Templates (`/condition/templates`) : does what it says; result checked (opens the right page/record)
-- [ ] Condition sync (`/admin/condition-sync`) : does what it says; result checked (opens the right page/record)
-- [ ] Row links x19 (`condition/check/{id}/manage-photos`, e.g. `/condition/check/101/manage-photos`) : each opens the right record; result checked (opens the right page/record)
+- [x] Risk Assessment (`/admin/condition/risk`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Templates (`/condition/templates`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Condition sync (`/admin/condition-sync`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Row links x19 (`condition/check/{id}/manage-photos`, e.g. `/condition/check/101/manage-photos`) : each opens the right record; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S2. Condition sync
 
@@ -71,19 +71,19 @@ Forms:
 
 **Site profiles**
 
-- [ ] Repository (`repository_id`, select, options: `$repositories` = DB::table('repository as r')->join('actor_i18n as a'; 2 on screen) : C saved by this form | R shown after save
+- [x] Repository (`repository_id`, select, options: `$repositories` = DB::table('repository as r')->join('actor_i18n as a'; 2 on screen) : C saved by this form | R shown after save - test: ConditionSyncTest::test_the_sync_screen_links_retries_and_resolves
 
 **Match queue**
 
-- [ ] Record (`record`, text, required) : C saved by this form | R shown after save
+- [x] Record (`record`, text, required) : C saved by this form | R shown after save - test: ConditionSyncTest::test_the_sync_screen_links_retries_and_resolves
 
 ### Buttons and links
 
-- [ ] Save (`POST /admin/condition-sync/profile/{id}`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Try matching all again (`POST /admin/condition-sync/queue-retry`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Link (`POST /admin/condition-sync/queue/{id}`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Row links (`/admin/condition-sync/check/121`) : does what it says; result checked (opens the right page/record)
-- [ ] Row links (`/admin/condition-sync/report/1`) : does what it says; result checked (opens the right page/record)
+- [x] Save (`POST /admin/condition-sync/profile/{id}`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: ConditionSyncTest::test_the_sync_screen_links_retries_and_resolves
+- [x] Try matching all again (`POST /admin/condition-sync/queue-retry`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: ConditionSyncTest::test_the_sync_screen_links_retries_and_resolves
+- [x] Link (`POST /admin/condition-sync/queue/{id}`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: ConditionSyncTest::test_the_sync_screen_links_retries_and_resolves
+- [x] Row links (`/admin/condition-sync/check/121`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
+- [x] Row links (`/admin/condition-sync/report/1`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S3. Eend eend gaan
 
@@ -94,10 +94,10 @@ Views: `packages/ahg-condition/resources/views/sync/check.blade.php`
 
 ### Buttons and links
 
-- [ ] Condition sync (`/admin/condition-sync`) : does what it says; result checked (opens the right page/record)
-- [ ] ← Eend eend gaan (`/duck-duck-go`) : does what it says; result checked (opens the right page/record)
-- [ ] Open the record (`/duck-duck-go`) : does what it says; result checked (opens the right page/record)
-- [ ] QA seed condition report (`/admin/condition-sync/report/1`) : does what it says; result checked (opens the right page/record)
+- [x] Condition sync (`/admin/condition-sync`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] ← Eend eend gaan (`/duck-duck-go`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Open the record (`/duck-duck-go`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] QA seed condition report (`/admin/condition-sync/report/1`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
 
 ## S4. Condition Risk Assessment
 
@@ -114,13 +114,13 @@ Forms:
 
 **13**
 
-- [ ] Risk Level (`level`, select, options: hardcoded list (all, poor, critical); 3 on screen) : applies | clears | combined
+- [x] Risk Level (`level`, select, options: hardcoded list (all, poor, critical); 3 on screen) : applies | clears | combined - test: ConditionTickTest::test_risk_and_list_filters_and_row_links - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
 
 ### Buttons and links
 
-- [ ] Back to Condition Dashboard (`/admin/condition`) : does what it says; result checked (returns without saving)
-- [ ] Filter (`GET (none: posts to self)`) : does what it says; result checked (list or results update to match the inputs)
-- [ ] Row links x13 (`condition/{id}/view`, e.g. `/condition/104/view`) : each opens the right record; result checked (opens the right page/record)
+- [x] Back to Condition Dashboard (`/admin/condition`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Filter (`GET (none: posts to self)`) : does what it says; result checked (list or results update to match the inputs) - test: ConditionTickTest::test_risk_and_list_filters_and_row_links - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Row links x13 (`condition/{id}/view`, e.g. `/condition/104/view`) : each opens the right record; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S5. Condition Reports Administration
 
@@ -131,7 +131,7 @@ Views: `packages/ahg-condition/resources/views/admin.blade.php`
 
 Same screen as S1 (same view, fields and controls; reached through another route or redirect). Tick it there; here only check that this URL opens it.
 
-- [ ] `/condition/admin` opens the same screen as S1 : does what it says; result checked (same heading, data and controls)
+- [x] `/condition/admin` opens the same screen as S1 : does what it says; result checked (same heading, data and controls) - test: ConditionTickTest::test_risk_and_list_filters_and_row_links - live check 2026-12-14 (dev check user, saves intercepted), :8090, same heading and data
 
 ## S6. Condition Photos
 
@@ -148,15 +148,15 @@ Forms:
 
 **Upload Photos**
 
-- [ ] (no label) (`condition_check_id`, hidden, value=120) : carried through on save with the right value
-- [ ] (no label) (`id`, hidden, value=120) : carried through on save with the right value
-- [ ] Photo Type (`photo_type`, select, options: `$photoTypes` = $this->service->getPhotoTypes(); 11 on screen) : C saved by this form | R shown after save
-- [ ] Caption (`caption`, text) : C saved by this form | R shown after save
-- [ ] Select Photo (`photo`, file, required) : C uploaded and shown on the record
+- [x] (no label) (`condition_check_id`, hidden, value=120) : carried through on save with the right value - test: ConditionTickTest::test_photo_upload_marks_and_delete, ConditionTickTest::test_photo_form_refuses_other_files_and_types
+- [x] (no label) (`id`, hidden, value=120) : carried through on save with the right value - test: ConditionTickTest::test_photo_upload_marks_and_delete (the duplicate field was removed; condition_check_id carries the number)
+- [x] Photo Type (`photo_type`, select, options: `$photoTypes` = $this->service->getPhotoTypes(); 11 on screen) : C saved by this form | R shown after save - test: ConditionTickTest::test_photo_upload_marks_and_delete, ConditionTickTest::test_photo_form_refuses_other_files_and_types
+- [x] Caption (`caption`, text) : C saved by this form | R shown after save - test: ConditionTickTest::test_photo_upload_marks_and_delete, ConditionTickTest::test_photo_form_refuses_other_files_and_types
+- [x] Select Photo (`photo`, file, required) : C uploaded and shown on the record - test: ConditionTickTest::test_photo_upload_marks_and_delete, ConditionTickTest::test_photo_form_refuses_other_files_and_types - live check 2026-12-14 (dev check user, saves intercepted), :8090, drag and drop and click to choose work (fixed)
 
 ### Buttons and links
 
-- [ ] Upload Photo (`POST /condition/photo/upload`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
+- [x] Upload Photo (`POST /condition/photo/upload`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: ConditionTickTest::test_photo_upload_marks_and_delete, ConditionTickTest::test_photo_form_refuses_other_files_and_types
 
 ## S7. Condition Report
 
@@ -173,18 +173,18 @@ Forms:
 
 **Photos 0**
 
-- [ ] Photo Type (`image_type`, select, options: `$photoTypes` = (new \AhgCondition\Services\ConditionService())->getPhotoTypes(); 11 on screen) : C saved by this form | R shown after save
-- [ ] Caption (`caption`, text) : C saved by this form | R shown after save
-- [ ] Photo (`photo`, file, required) : C uploaded and shown on the record
+- [x] Photo Type (`image_type`, select, options: `$photoTypes` = (new \AhgCondition\Services\ConditionService())->getPhotoTypes(); 11 on screen) : C saved by this form | R shown after save - test: ConditionTickTest::test_photo_upload_marks_and_delete
+- [x] Caption (`caption`, text) : C saved by this form | R shown after save - test: ConditionTickTest::test_photo_upload_marks_and_delete
+- [x] Photo (`photo`, file, required) : C uploaded and shown on the record - test: ConditionTickTest::test_photo_upload_marks_and_delete
 
 ### Buttons and links
 
-- [ ] Upload (`POST /condition/check/{id}/photos`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] (no text: btn-close) x2 (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects)
-- [ ] Save Annotations (`data-action=save-annotations script refs [data-action] data-action=save-annotations`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] View Full Report (`href=# #aiScanViewFull script refs #aiScanViewFull`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Back (`/condition/demonstration-collections`) : does what it says; result checked (returns without saving)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Upload (`POST /condition/check/{id}/photos`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: ConditionTickTest::test_photo_upload_marks_and_delete
+- [x] (no text: btn-close) x2 (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects) - live check 2026-12-14 (dev check user, saves intercepted), :8090, closes; nothing sent
+- [x] Save Annotations (`data-action=save-annotations script refs [data-action] data-action=save-annotations`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - test: ConditionTickTest::test_photo_upload_marks_and_delete - live check 2026-12-14 (dev check user, saves intercepted), :8090, sends the marks with the form token; all six kinds of mark come back unchanged (fixed)
+- [x] View Full Report (`href=# #aiScanViewFull script refs #aiScanViewFull`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - test: ConditionTickTest::test_ai_scan_files_a_report_with_its_damage - live check 2026-12-14 (dev check user, saves intercepted), :8090, points to the new report
+- [x] Back (`/condition/demonstration-collections`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S8. Condition checks
 
@@ -195,8 +195,8 @@ Views: `packages/ahg-condition/resources/views/condition-check.blade.php`
 
 ### Buttons and links
 
-- [ ] Condition reports and checks (`/condition/mineral-current`) : does what it says; result checked (opens the right page/record)
-- [ ] Pagination / breadcrumb links x1 : move between pages and keep filters
+- [x] Condition reports and checks (`/condition/mineral-current`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Pagination / breadcrumb links x1 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S9. Condition checks
 
@@ -213,13 +213,13 @@ Forms:
 
 **(no section heading)**
 
-- [ ] Overall condition (`condition`, select, options: Dropdown Manager (`condition_rating`); 7 on screen) : applies | clears | combined
+- [x] Overall condition (`condition`, select, options: Dropdown Manager (`condition_rating`); 7 on screen) : applies | clears | combined - test: ConditionTickTest::test_risk_and_list_filters_and_row_links - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
 
 ### Buttons and links
 
-- [ ] Condition dashboard (`/admin/condition`) : does what it says; result checked (opens the right page/record)
-- [ ] Filter (`GET /condition/list`) : does what it says; result checked (list or results update to match the inputs)
-- [ ] Row links x19 (`condition/{id}/view`, e.g. `/condition/101/view`) : each opens the right record; result checked (opens the right page/record)
+- [x] Condition dashboard (`/admin/condition`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Filter (`GET /condition/list`) : does what it says; result checked (list or results update to match the inputs) - test: ConditionTickTest::test_risk_and_list_filters_and_row_links - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Row links x19 (`condition/{id}/view`, e.g. `/condition/101/view`) : each opens the right record; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S10. Annotate Condition Photo
 
@@ -230,7 +230,7 @@ Views: `packages/ahg-condition/resources/views/annotate.blade.php`
 
 ### Buttons and links
 
-- [ ] Pagination / breadcrumb links x1 : move between pages and keep filters
+- [x] Pagination / breadcrumb links x1 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S11. Condition Report
 
@@ -248,22 +248,22 @@ Forms:
 
 **Photos 2**
 
-- [ ] Photo Type (`image_type`, select, options: `$photoTypes` = (new \AhgCondition\Services\ConditionService())->getPhotoTypes(); 11 on screen) : C saved by this form | R shown after save
-- [ ] Caption (`caption`, text) : C saved by this form | R shown after save
-- [ ] Photo (`photo`, file, required) : C uploaded and shown on the record
+- [x] Photo Type (`image_type`, select, options: `$photoTypes` = (new \AhgCondition\Services\ConditionService())->getPhotoTypes(); 11 on screen) : C saved by this form | R shown after save - test: ConditionTickTest::test_photo_upload_marks_and_delete
+- [x] Caption (`caption`, text) : C saved by this form | R shown after save - test: ConditionTickTest::test_photo_upload_marks_and_delete
+- [x] Photo (`photo`, file, required) : C uploaded and shown on the record - test: ConditionTickTest::test_photo_upload_marks_and_delete
 
 ### Buttons and links
 
-- [ ] Upload (`POST /condition/report/{id}/photo`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] (no text: card-img-top) x2 (`data-action=annotate script refs [data-action] data-action=annotate [data-photo-id] [data-image-src]`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Annotate x2 (`data-action=annotate script refs [data-action] data-action=annotate [data-photo-id] [data-image-src]`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] AI Scan x2 (`data-action=ai-scan script refs [data-action] data-action=ai-scan [data-photo-id] [data-image-src]`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Delete x2 (`DELETE /condition/photo/{id}`) : does what it says; result checked (confirm prompt shown; record removed/changed; list updated; success message once)
-- [ ] (no text: btn-close) x2 (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects)
-- [ ] Save Annotations (`data-action=save-annotations script refs [data-action] data-action=save-annotations`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] View Full Report (`href=# #aiScanViewFull script refs #aiScanViewFull`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Back (`/condition/egyptian-boat`) : does what it says; result checked (returns without saving)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Upload (`POST /condition/report/{id}/photo`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: ConditionTickTest::test_photo_upload_marks_and_delete
+- [x] (no text: card-img-top) x2 (`data-action=annotate script refs [data-action] data-action=annotate [data-photo-id] [data-image-src]`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, the drawing window opens on that photo
+- [x] Annotate x2 (`data-action=annotate script refs [data-action] data-action=annotate [data-photo-id] [data-image-src]`) : does what it says; result checked (handler runs and the visible effect matches the label) - live check 2026-12-14 (dev check user, saves intercepted), :8090, the drawing window opens on that photo
+- [x] AI Scan x2 (`data-action=ai-scan script refs [data-action] data-action=ai-scan [data-photo-id] [data-image-src]`) : does what it says; result checked (handler runs and the visible effect matches the label) - test: ConditionTickTest::test_ai_scan_files_a_report_with_its_damage, ConditionTickTest::test_ai_scan_reports_on_the_photos_own_record_only - live check 2026-12-14 (dev check user, saves intercepted), :8090, shows the result as plain text (fixed)
+- [x] Delete x2 (`DELETE /condition/photo/{id}`) : does what it says; result checked (confirm prompt shown; record removed/changed; list updated; success message once) - test: ConditionTickTest::test_photo_upload_marks_and_delete - live check 2026-12-14 (dev check user, saves intercepted), :8090, asks first; nothing happens on Cancel
+- [x] (no text: btn-close) x2 (`button`) [in collapsed/hidden section] : does what it says; result checked (closes the dialog/alert without side effects) - live check 2026-12-14 (dev check user, saves intercepted), :8090, closes; nothing sent
+- [x] Save Annotations (`data-action=save-annotations script refs [data-action] data-action=save-annotations`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - test: ConditionTickTest::test_photo_upload_marks_and_delete - live check 2026-12-14 (dev check user, saves intercepted), :8090, sends the marks with the form token; all six kinds of mark come back unchanged (fixed)
+- [x] View Full Report (`href=# #aiScanViewFull script refs #aiScanViewFull`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - test: ConditionTickTest::test_ai_scan_files_a_report_with_its_damage - live check 2026-12-14 (dev check user, saves intercepted), :8090, points to the new report
+- [x] Back (`/condition/egyptian-boat`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S12. QA seed - Paintings on canvas
 
@@ -274,7 +274,7 @@ Views: `packages/ahg-condition/resources/views/template-view.blade.php`
 
 ### Buttons and links
 
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S13. Condition Assessment Templates
 
@@ -285,8 +285,8 @@ Views: `packages/ahg-condition/resources/views/template-list.blade.php`
 
 ### Buttons and links
 
-- [ ] Condition dashboard (`/admin/condition`) : does what it says; result checked (opens the right page/record)
-- [ ] Row links x3 (`condition/template/{id}`, e.g. `/condition/template/10`) : each opens the right record; result checked (opens the right page/record)
+- [x] Condition dashboard (`/admin/condition`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Row links x3 (`condition/template/{id}`, e.g. `/condition/template/10`) : each opens the right record; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S14. Condition check CC-20260804-913489
 
@@ -297,10 +297,10 @@ Views: `packages/ahg-condition/resources/views/view.blade.php`, `packages/ahg-co
 
 ### Buttons and links
 
-- [ ] Printable report (`/condition/export/120`) : does what it says; result checked (file downloads; opens; columns and rows match the screen)
-- [ ] Manage photos (`/condition/check/120/manage-photos`) : does what it says; result checked (opens the right page/record)
-- [ ] All checks for this record (`/condition/check/demonstration-collections`) : does what it says; result checked (opens the right page/record)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] Printable report (`/condition/export/120`) : does what it says; result checked (file downloads; opens; columns and rows match the screen) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Manage photos (`/condition/check/120/manage-photos`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] All checks for this record (`/condition/check/demonstration-collections`) : does what it says; result checked (opens the right page/record) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S15. condition/{slug}
 
@@ -311,10 +311,10 @@ Views: `packages/ahg-information-object-manage/resources/views/condition/index.b
 
 ### Buttons and links
 
-- [ ] Back (`/mineral-current`) : does what it says; result checked (returns without saving)
-- [ ] New Condition Report (`/condition/mineral-current/create`) : does what it says; result checked (empty create form opens (with any preset context))
-- [ ] Create First Condition Report (`/condition/mineral-current/create`) : does what it says; result checked (empty create form opens (with any preset context))
-- [ ] Pagination / breadcrumb links x1 : move between pages and keep filters
+- [x] Back (`/mineral-current`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] New Condition Report (`/condition/mineral-current/create`) : does what it says; result checked (empty create form opens (with any preset context)) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Create First Condition Report (`/condition/mineral-current/create`) : does what it says; result checked (empty create form opens (with any preset context)) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Pagination / breadcrumb links x1 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## S16. New Condition Report
 
@@ -331,39 +331,39 @@ Forms:
 
 **General Information**
 
-- [ ] Assessment Date (`assessment_date`, date, required) : C saved on create | R shown on record page
-- [ ] Context (`context`, select, options: `$contextOptions` = $this->service->getContextOptions(); 13 on screen) : C saved on create | R shown on record page
-- [ ] Next Check Date (`next_check_date`, date) : C saved on create | R shown on record page
+- [x] Assessment Date (`assessment_date`, date, required) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Context (`context`, select, options: `$contextOptions` = $this->service->getContextOptions(); 13 on screen) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Next Check Date (`next_check_date`, date) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
 
 **Condition Assessment**
 
-- [ ] Overall Rating (`overall_rating`, select, required, options: `$ratingOptions` = $this->service->getRatingOptions(); 6 on screen) : C saved on create | R shown on record page
-- [ ] Treatment Priority (`priority`, select, options: `$priorityOptions` = $this->service->getPriorityOptions(); 6 on screen) : C saved on create | R shown on record page
+- [x] Overall Rating (`overall_rating`, select, required, options: `$ratingOptions` = $this->service->getRatingOptions(); 6 on screen) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Treatment Priority (`priority`, select, options: `$priorityOptions` = $this->service->getPriorityOptions(); 6 on screen) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
 
 **Damage**
 
-- [ ] (no label) (`damage_type[]`, select, options: `$damageTypes` = $this->service->getDamageTypeOptions(); 22 on screen) : C saved on create | R shown on record page
-- [ ] Location (placeholder only, no label) (`damage_location[]`, text) : C saved on create | R shown on record page
-- [ ] (no label) (`damage_severity[]`, select, options: `$severityOptions` = $this->service->getSeverityOptions(); 5 on screen) : C saved on create | R shown on record page
-- [ ] Description (placeholder only, no label) (`damage_description[]`, text) : C saved on create | R shown on record page
+- [x] (no label) (`damage_type[]`, select, options: `$damageTypes` = $this->service->getDamageTypeOptions(); 22 on screen) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Location (placeholder only, no label) (`damage_location[]`, text) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] (no label) (`damage_severity[]`, select, options: `$severityOptions` = $this->service->getSeverityOptions(); 5 on screen) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Description (placeholder only, no label) (`damage_description[]`, text) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
 
 **Notes**
 
-- [ ] Summary / Description (`summary`, textarea) : C saved on create | R shown on record page
-- [ ] Treatment Recommendations (`recommendations`, textarea) : C saved on create | R shown on record page
-- [ ] Environmental Notes (`environmental_notes`, textarea) : C saved on create | R shown on record page
-- [ ] Handling Notes (`handling_notes`, textarea) : C saved on create | R shown on record page
-- [ ] Display Notes (`display_notes`, textarea) : C saved on create | R shown on record page
-- [ ] Storage Notes (`storage_notes`, textarea) : C saved on create | R shown on record page
+- [x] Summary / Description (`summary`, textarea) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Treatment Recommendations (`recommendations`, textarea) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Environmental Notes (`environmental_notes`, textarea) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Handling Notes (`handling_notes`, textarea) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Display Notes (`display_notes`, textarea) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Storage Notes (`storage_notes`, textarea) : C saved on create | R shown on record page - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
 
 ### Buttons and links
 
-- [ ] [icon fas fa-times] (`script refs .remove-damage`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Add Damage (`#add-damage listener:click; script refs #add-damage`) : does what it says; result checked (handler runs and the visible effect matches the label)
-- [ ] Save Condition Report (`POST /condition/{slug}/store`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted)
-- [ ] Cancel (`/condition/mineral-current`) : does what it says; result checked (returns without saving)
-- [ ] Pagination / breadcrumb links x2 : move between pages and keep filters
+- [x] [icon fas fa-times] (`script refs .remove-damage`) [in collapsed/hidden section] : does what it says; result checked (handler runs and the visible effect matches the label) - test: ConditionTickTest::test_damage_rows_come_back_after_a_mistake - live check 2026-12-14 (dev check user, saves intercepted), :8090, adds and removes one row; severities keep their own row (fixed)
+- [x] Add Damage (`#add-damage listener:click; script refs #add-damage`) : does what it says; result checked (handler runs and the visible effect matches the label) - test: ConditionTickTest::test_damage_rows_come_back_after_a_mistake - live check 2026-12-14 (dev check user, saves intercepted), :8090, adds and removes one row; severities keep their own row (fixed)
+- [x] Save Condition Report (`POST /condition/{slug}/store`) : does what it says; result checked (saves; redirects to the record or list; success message shown once; values persisted) - test: ConditionTickTest::test_every_report_field_and_damage_row_is_saved_and_shown
+- [x] Cancel (`/condition/mineral-current`) : does what it says; result checked (returns without saving) - live check 2026-12-14 (dev check user, saves intercepted), :8090, opens 200
+- [x] Pagination / breadcrumb links x2 : move between pages and keep filters - live check 2026-12-14 (dev check user, saves intercepted), :8090, every link on the screen opens 200
 
 ## Flags
 
-- [ ] S4 `admin/condition/risk`: hardcoded option list for `level` (hardcoded list (all, poor, critical))
+- [x] S4 `admin/condition/risk`: hardcoded option list for `level` (hardcoded list (all, poor, critical)) - test: ConditionTickTest::test_risk_and_list_filters_and_row_links (the choices now carry the Dropdown Manager names)

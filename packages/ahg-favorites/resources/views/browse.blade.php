@@ -12,6 +12,7 @@
    * Supports information_object, actor, repository, accession, donor, rights_holder,
    * term, function, physical_object.
    */
+  if (! function_exists('favItemUrl')) {
   function favItemUrl($item): string {
       $slug = $item->slug ?? '';
       if (empty($slug)) {
@@ -28,6 +29,7 @@
           'physical_object' => url('/physical-object/' . $slug),
           default          => url('/' . $slug),
       };
+  }
   }
 @endphp
 
@@ -143,9 +145,9 @@
         <div class="card mb-3">
           <div class="card-header" style="background:var(--ahg-primary);color:#fff">{{ __('Folder actions') }}</div>
           <div class="card-body py-2">
-            <h6 class="mb-2">{{ e($activeFolder->name) }}</h6>
+            <h6 class="mb-2">{{ $activeFolder->name }}</h6>
             @if($activeFolder->description)
-              <p class="text-muted small mb-2">{{ e($activeFolder->description) }}</p>
+              <p class="text-muted small mb-2">{{ $activeFolder->description }}</p>
             @endif
             <div class="d-flex gap-1 flex-wrap">
               <button type="button" class="btn btn-sm atom-btn-white" data-bs-toggle="modal" data-bs-target="#editFolderModal">
@@ -343,7 +345,7 @@
               </div>
               @if($item->notes)
                 <div class="card-footer bg-light small">
-                  <i class="fas fa-sticky-note me-1"></i>{{ e($item->notes) }}
+                  <i class="fas fa-sticky-note me-1"></i>{{ $item->notes }}
                 </div>
               @endif
             </div>
@@ -408,7 +410,7 @@
                 <td colspan="5">
                   <div class="input-group input-group-sm">
                     <input type="text" class="form-control notes-input" id="notes-input-{{ $item->id }}"
-                           placeholder="{{ __('Add a note...') }}" value="{{ e($item->notes ?? '') }}">
+                           placeholder="{{ __('Add a note...') }}" value="{{ $item->notes ?? '' }}">
                     <button class="btn atom-btn-white notes-save" data-fav-id="{{ $item->id }}" type="button">
                       <i class="fas fa-save"></i> {{ __('Save') }}
                     </button>
@@ -486,8 +488,8 @@
       <div class="modal-content">
         <div class="modal-header"><h5 class="modal-title"><i class="fas fa-edit me-2"></i>{{ __('Edit Folder') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
         <div class="modal-body">
-          <div class="mb-3"><label class="form-label">{{ __('Folder Name') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" name="name" class="form-control" value="{{ e($activeFolder->name) }}" required maxlength="255"></div>
-          <div class="mb-3"><label class="form-label">{{ __('Description') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><textarea name="description" class="form-control" rows="2">{{ e($activeFolder->description ?? '') }}</textarea></div>
+          <div class="mb-3"><label class="form-label">{{ __('Folder Name') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" name="name" class="form-control" value="{{ $activeFolder->name }}" required maxlength="255"></div>
+          <div class="mb-3"><label class="form-label">{{ __('Description') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><textarea name="description" class="form-control" rows="2">{{ $activeFolder->description ?? '' }}</textarea></div>
         </div>
         <div class="modal-footer"><button type="button" class="btn atom-btn-white" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button type="submit" class="btn atom-btn-outline-success"><i class="fas fa-save me-1"></i>{{ __('Save Changes') }}</button></div>
       </div>

@@ -23,6 +23,8 @@ covers the twin features that sit on top of the builder and walkthrough.
   the selected perimeter wall - click **Add window**, drag it along the wall to position it,
   and **click a window to edit its width, sill and height or remove it** (windows can also be
   added in the plan editor); they appear as glass openings in the 3D walkthrough.
+  The sill can be 0.2 to 2 metres from the floor and the window 0.4 to 3 metres high.
+  Each change saves on its own; if a save fails, the page says so.
   Size a selected work either by nudging it with **Bigger / Smaller** or by typing a
   **display scale** between 0.1 and 5.0. If you know the real dimensions, type the
   **real height in metres** instead - the two fields are the same number seen two

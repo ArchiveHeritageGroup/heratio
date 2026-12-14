@@ -39,7 +39,7 @@
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Privacy Notification Message') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <textarea name="settings[privacy_notification]" class="form-control" rows="5">{{ e($settings['privacy_notification']) }}</textarea>
+                <textarea name="settings[privacy_notification]" class="form-control" rows="5">{{ $settings['privacy_notification'] }}</textarea>
               </div>
             </div>
           </div>

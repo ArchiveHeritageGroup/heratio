@@ -4,26 +4,25 @@
   $currentType = $params['type'] ?? '';
 
   // Get levels of description
+  // (current language, else the source language)
+  $i18nName = \AhgCore\Support\I18nFallback::class;
   $levels = \Illuminate\Support\Facades\DB::table('term')
-      ->join('term_i18n', function ($j) { $j->on('term.id', '=', 'term_i18n.id')->where('term_i18n.culture', '=', 'en'); })
-      ->where('term.taxonomy_id', 34)->orderBy('term_i18n.name')
-      ->select('term.id', 'term_i18n.name')->get();
+      ->tap(fn ($q) => $i18nName::join($q, 'term_i18n as ti', 'term.id', required: true))
+      ->where('term.taxonomy_id', 34)
+      ->select('term.id', $i18nName::col('ti', 'name', 'name'))->orderBy('name')->get();
 
   // Get repositories
   $repositories = \Illuminate\Support\Facades\DB::table('repository')
-      ->join('actor_i18n', 'repository.id', '=', 'actor_i18n.id')
-      ->where('actor_i18n.culture', 'en')
-      ->whereNotNull('actor_i18n.authorized_form_of_name')
-      ->where('actor_i18n.authorized_form_of_name', '!=', '')
-      ->orderBy('actor_i18n.authorized_form_of_name')
-      ->select('repository.id', 'actor_i18n.authorized_form_of_name as name')->get();
+      ->tap(fn ($q) => $i18nName::join($q, 'actor_i18n as ai', 'repository.id', required: true))
+      ->where($i18nName::col('ai', 'authorized_form_of_name'), '!=', '')
+      ->select('repository.id', $i18nName::col('ai', 'authorized_form_of_name', 'name'))->orderBy('name')->get();
 
   // Saved searches (for authenticated users)
   $savedSearches = collect();
   if (auth()->check()) {
       try {
           $savedSearches = \Illuminate\Support\Facades\DB::table('research_saved_search')
-              ->where('user_id', auth()->id())->orderByDesc('created_at')->limit(10)->get();
+              ->whereIn('researcher_id', fn ($q) => $q->select('id')->from('research_researcher')->where('user_id', auth()->id()))->orderByDesc('created_at')->limit(10)->get();
       } catch (\Exception $e) {}
   }
 
@@ -34,10 +33,8 @@
   $levelsBySectorMap = [];
   try {
       $sectorLevels = \Illuminate\Support\Facades\DB::table('level_of_description_sector as los')
-          ->join('term_i18n as ti', function ($j) {
-              $j->on('los.term_id', '=', 'ti.id')->where('ti.culture', '=', app()->getLocale());
-          })
-          ->select('los.sector', 'los.term_id as id', 'ti.name', 'los.display_order')
+          ->tap(fn ($q) => $i18nName::join($q, 'term_i18n as ti', 'los.term_id', required: true))
+          ->select('los.sector', 'los.term_id as id', $i18nName::col('ti', 'name', 'name'), 'los.display_order')
           ->orderBy('los.display_order')
           ->get();
       foreach ($sectorLevels as $sl) {
@@ -203,11 +200,9 @@
                   <label class="form-label small fw-bold">{{ __('Sector') }} <span class="badge bg-warning ms-1">{{ __('Recommended') }}</span></label>
                   <select name="type" class="form-select" id="sector-filter-select">
                     <option value="">{{ __('All sectors') }}</option>
-                    <option value="archive" {{ $currentType === 'archive' ? 'selected' : '' }}>{{ __('Archive') }}</option>
-                    <option value="library" {{ $currentType === 'library' ? 'selected' : '' }}>{{ __('Library') }}</option>
-                    <option value="museum" {{ $currentType === 'museum' ? 'selected' : '' }}>{{ __('Museum') }}</option>
-                    <option value="gallery" {{ $currentType === 'gallery' ? 'selected' : '' }}>{{ __('Gallery') }}</option>
-                    <option value="dam" {{ $currentType === 'dam' ? 'selected' : '' }}>{{ __('Photos') }}</option>
+                    @foreach(\AhgCore\Support\DropdownOptions::resolve('glam_sector', ['archive' => 'Archive', 'library' => 'Library', 'museum' => 'Museum', 'gallery' => 'Gallery', 'dam' => 'Photos']) as $sectorCode => $sectorLabel)
+                    <option value="{{ $sectorCode }}" {{ $currentType === $sectorCode ? 'selected' : '' }}>{{ __($sectorLabel) }}</option>
+                    @endforeach
                   </select>
                 </div>
                 <div class="col-md-4">
@@ -245,11 +240,11 @@
                 </div>
                 <div class="col-12">
                   <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="topLevel" id="topLevel-all" value="0" {{ ($params['topLevel'] ?? '0') === '0' ? 'checked' : '' }}>
+                    <input class="form-check-input" type="radio" name="topLevel" id="topLevel-all" value="0" {{ ($topLevelOnly ?? '0') !== '1' ? 'checked' : '' }}>
                     <label class="form-check-label" for="topLevel-all">{{ __('All descriptions') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                   </div>
                   <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="topLevel" id="topLevel-top" value="1" {{ ($params['topLevel'] ?? '') === '1' ? 'checked' : '' }}>
+                    <input class="form-check-input" type="radio" name="topLevel" id="topLevel-top" value="1" {{ ($topLevelOnly ?? '0') === '1' ? 'checked' : '' }}>
                     <label class="form-check-label" for="topLevel-top">{{ __('Top-level only') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                   </div>
                 </div>
@@ -260,7 +255,7 @@
           <input type="hidden" name="showAdvanced" value="1">
 
           <div class="d-flex gap-2 justify-content-end mt-4 pt-3 border-top">
-            <a href="{{ url('/glam/browse') }}" class="btn atom-btn-white"><i class="fas fa-undo me-1"></i>{{ __('Reset') }}</a>
+            <a href="{{ route('glam.browse', ['type' => 'all', 'showAdvanced' => 1]) }}" class="btn atom-btn-white"><i class="fas fa-undo me-1"></i>{{ __('Reset') }}</a>
             <button type="submit" class="btn atom-btn-outline-success"><i class="fas fa-search me-1"></i>{{ __('Search') }}</button>
           </div>
         </form>
@@ -279,7 +274,7 @@
       </button>
       <ul class="dropdown-menu">
         @foreach($savedSearches as $ss)
-          <li><a class="dropdown-item" href="{{ url('/glam/browse?' . ($ss->query_string ?? '')) }}"><i class="fas fa-search me-2 text-muted"></i>{{ $ss->name ?? __('Saved search') }}</a></li>
+          <li><a class="dropdown-item" href="{{ str_contains((string) $ss->search_query, '=') ? url('/glam/browse?' . $ss->search_query) : route('glam.browse', ['query' => $ss->search_query]) }}"><i class="fas fa-search me-2 text-muted"></i>{{ $ss->name ?? __('Saved search') }}</a></li>
         @endforeach
       </ul>
     </div>
@@ -320,14 +315,6 @@
           <input class="form-check-input" type="checkbox" id="glam-save-search-public">
           <label class="form-check-label" for="glam-save-search-public"><i class="fas fa-link me-1"></i>{{ __('Make public (shareable link)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
         </div>
-        <div class="form-check mb-2">
-          <input class="form-check-input" type="checkbox" id="glam-save-search-global">
-          <label class="form-check-label" for="glam-save-search-global"><i class="fas fa-globe me-1"></i>{{ __('Global (visible to all users)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        </div>
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="glam-save-search-notify">
-          <label class="form-check-label" for="glam-save-search-notify">{{ __('Notify me of new results') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn atom-btn-white" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
@@ -339,13 +326,11 @@
 <script>
 document.getElementById('glam-save-search-btn').addEventListener('click', function() {
   var name = document.getElementById('glam-save-search-name').value;
-  if (!name) { alert('Please enter a name'); return; }
+  if (!name) { alert(@json(__('Please enter a name'))); return; }
   var data = {
     name: name,
     search_params: window.location.search.substring(1),
     is_public: document.getElementById('glam-save-search-public').checked ? 1 : 0,
-    is_global: document.getElementById('glam-save-search-global').checked ? 1 : 0,
-    notify: document.getElementById('glam-save-search-notify').checked ? 1 : 0,
     entity_type: 'informationobject',
     _token: '{{ csrf_token() }}'
   };
@@ -354,17 +339,18 @@ document.getElementById('glam-save-search-btn').addEventListener('click', functi
     headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': data._token},
     body: JSON.stringify(data)
   }).then(function(r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
+      return r.json().catch(function () { throw new Error('HTTP ' + r.status); });
     })
     .then(function(d) {
       if (d.success) {
         var modal = bootstrap.Modal.getInstance(document.getElementById('saveGlamSearchModal'));
         if (modal) modal.hide();
-        alert('Search saved!');
+        // A prompt shows the link ready to copy.
+        if (d.share_url) { window.prompt(@json(__('Search saved. Anyone with this link can open it:')), d.share_url); }
+        else { alert(@json(__('Search saved'))); }
         location.reload();
       } else {
-        alert('Error: ' + (d.error || 'Unknown error'));
+        alert('Error: ' + (d.error || d.message || 'Unknown error'));
       }
     }).catch(function(e) { alert('Error saving search: ' + e.message); });
 });
@@ -380,7 +366,7 @@ document.addEventListener('DOMContentLoaded', function() {
         new TomSelect(repoSelect, {
             create: false,
             sortField: { field: "text", direction: "asc" },
-            placeholder: 'Type to search...',
+            placeholder: @json(__('Type to search...')),
             allowEmptyOption: true
         });
     }
@@ -423,7 +409,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Field labels per sector (generated from PHP to stay in sync with server-side rendering)
         var fieldsBySector = @json(collect($fieldLabels)->map(fn($fields) =>
-            collect($fields)->map(fn($label, $key) => ['value' => $key, 'label' => $label])->values()
+            collect($fields)->map(fn($label, $key) => ['value' => $key, 'label' => __($label)])->values()
         ));
         fieldsBySector[''] = fieldsBySector['archive'];
 
@@ -432,7 +418,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var levelSelect = document.getElementById('level-filter-select');
             if (levelSelect) {
                 var currentLevel = levelSelect.value;
-                levelSelect.innerHTML = '<option value="">Any level</option>';
+                levelSelect.innerHTML = '<option value="">' + @json(__('Any level')) + '</option>';
                 var lvls = levelsBySector[sector] || levelsBySector[''] || [];
                 lvls.forEach(function(l) {
                     var opt = document.createElement('option');

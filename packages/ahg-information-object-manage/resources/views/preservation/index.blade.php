@@ -17,6 +17,7 @@
     /**
      * Format bytes into a human-readable string.
      */
+    if (! function_exists('formatBytes')) {
     function formatBytes($bytes, $precision = 2) {
         if ($bytes <= 0) {
             return '0 B';
@@ -25,6 +26,7 @@
         $pow = floor(log($bytes, 1024));
         $pow = min($pow, count($units) - 1);
         return round($bytes / pow(1024, $pow), $precision) . ' ' . $units[$pow];
+    }
     }
 
     $totalPackages = $aips->count() + $premisObjects->count();

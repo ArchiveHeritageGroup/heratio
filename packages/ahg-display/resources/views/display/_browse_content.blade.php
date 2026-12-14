@@ -52,9 +52,10 @@
      inside the Semantic Search modal. Preserves all active filters. --}}
 <form method="GET" action="{{ route('glam.browse') }}" class="mb-3">
   @foreach(($fp ?? []) as $__k => $__v)
-    @if(!in_array($__k, ['query','page'], true) && $__v !== null && $__v !== '')
-      <input type="hidden" name="{{ $__k }}" value="{{ is_array($__v) ? implode(',', $__v) : $__v }}">
-    @endif
+    @continue(in_array($__k, ['query', 'noCorrect', 'page'], true) || $__v === null || $__v === '')
+    @foreach((array) $__v as $__one)
+      <input type="hidden" name="{{ $__k }}{{ is_array($__v) ? '[]' : '' }}" value="{{ $__one }}">
+    @endforeach
   @endforeach
   <div class="input-group input-group-lg">
     <span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span>
@@ -114,6 +115,15 @@
 {{-- ========== ACTIVE FILTERS BAR ========== --}}
 @php
   $hasActiveFilters = !empty($typeFilter) || !empty($creatorFilter) || !empty($levelFilter) || !empty($repoFilter) || !empty($hasDigital) || !empty($parentId) || !empty($subjectFilter) || !empty($placeFilter) || !empty($genreFilter) || !empty($mediaFilter) || !empty($queryFilter);
+  // The advanced-search fields narrow the list too, so show each with a way to drop it.
+  $advancedChips = array_intersect_key([
+      'title' => __('Title'), 'identifier' => __('Identifier'), 'referenceCode' => __('Reference code'),
+      'scopeAndContent' => __('Scope and content'), 'extentAndMedium' => __('Extent and medium'),
+      'archivalHistory' => __('Archival history'), 'acquisition' => __('Acquisition'),
+      'creatorSearch' => __('Creator'), 'subjectSearch' => __('Subject'), 'placeSearch' => __('Place'), 'genreSearch' => __('Genre'),
+      'startDate' => __('Date from'), 'endDate' => __('Date to'),
+  ], $fp);
+  $hasActiveFilters = $hasActiveFilters || $advancedChips || !empty($fp['sq']) || ($hasDigital ?? '') === '0';
 @endphp
 @if($hasActiveFilters)
   <div class="d-flex flex-wrap align-items-center gap-2 mb-3 p-2 bg-light border rounded">
@@ -121,7 +131,25 @@
 
     @if(!empty($queryFilter))
       <a href="{{ glamBrowseUrl($fp, [], ['query', 'semantic']) }}" class="badge bg-dark text-decoration-none">
-        <i class="fas fa-search me-1"></i> "{{ e($queryFilter) }}" <i class="fas fa-times ms-1"></i>
+        <i class="fas fa-search me-1"></i> "{{ $queryFilter }}" <i class="fas fa-times ms-1"></i>
+      </a>
+    @endif
+
+    @foreach($advancedChips as $chipKey => $chipLabel)
+      <a href="{{ glamBrowseUrl($fp, [], [$chipKey]) }}" class="badge bg-secondary text-decoration-none">
+        {{ $chipLabel }}: {{ $fp[$chipKey] }} <i class="fas fa-times ms-1"></i>
+      </a>
+    @endforeach
+
+    @if(!empty($fp['sq']))
+      <a href="{{ glamBrowseUrl($fp, [], ['so', 'sq', 'sf']) }}" class="badge bg-secondary text-decoration-none">
+        {{ __('Search specific field') }}: {{ implode(', ', $fp['sq']) }} <i class="fas fa-times ms-1"></i>
+      </a>
+    @endif
+
+    @if(($hasDigital ?? '') === '0')
+      <a href="{{ glamBrowseUrl($fp, [], ['hasDigital']) }}" class="badge bg-secondary text-decoration-none">
+        {{ __('Without digital objects') }} <i class="fas fa-times ms-1"></i>
       </a>
     @endif
 
@@ -182,7 +210,7 @@
 
     @if(!empty($parentId))
       <a href="{{ glamBrowseUrl($fp, [], ['parent', 'topLevelOnly']) }}" class="badge bg-dark text-decoration-none">
-        <i class="fas fa-folder-open me-1"></i> In: {{ e(is_array($parent) ? ($parent['title'] ?? 'Parent #'.$parentId) : ($parent->title ?? 'Parent #'.$parentId)) }} <i class="fas fa-times ms-1"></i>
+        <i class="fas fa-folder-open me-1"></i> In: {{ is_array($parent) ? ($parent['title'] ?? 'Parent #'.$parentId) : ($parent->title ?? 'Parent #'.$parentId) }} <i class="fas fa-times ms-1"></i>
       </a>
     @endif
 
@@ -197,10 +225,10 @@
 @if(!empty($correctedQuery))
   <div class="alert alert-info alert-dismissible fade show mb-2" role="alert">
     <i class="fas fa-spell-check me-1"></i>
-    {{ __('Showing results for') }} <strong>"{{ e($correctedQuery) }}"</strong>.
+    {{ __('Showing results for') }} <strong>"{{ $correctedQuery }}"</strong>.
     @if(!empty($originalQuery))
       <a href="{{ glamBrowseUrl($fp, ['query' => $originalQuery, 'noCorrect' => 1]) }}" class="alert-link">
-        {{ __('Search instead for') }} "{{ e($originalQuery) }}"
+        {{ __('Search instead for') }} "{{ $originalQuery }}"
       </a>
     @endif
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('Close') }}"></button>
@@ -223,7 +251,7 @@
     <i class="fas fa-lightbulb me-1"></i>
     {{ __('Did you mean:') }}
     <a href="{{ glamBrowseUrl($fp, ['query' => $didYouMean]) }}" class="alert-link fw-bold">
-      "{{ e($didYouMean) }}"
+      "{{ $didYouMean }}"
     </a>?
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('Close') }}"></button>
   </div>
@@ -264,7 +292,7 @@
         @if(!empty($discoveryMeta['expanded_query']))
           <div class="mt-1 small">
             <i class="fas fa-expand-arrows-alt me-1"></i> <strong>{{ __('Expanded:') }}</strong>
-            <em>{{ e($discoveryMeta['expanded_query']) }}</em>
+            <em>{{ $discoveryMeta['expanded_query'] }}</em>
           </div>
         @endif
         @if(!empty($discoveryExpanded))
@@ -341,7 +369,7 @@
     @if(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'update'))
       @php
         $__gridIds = collect($objects ?? [])->pluck('id')->filter()->map(fn ($v) => (int) $v)->implode(',');
-        $__gridCollection = request('ancestor') ?: request('collection');
+        $__gridCollection = $parentId ?? null;
       @endphp
       @if($__gridCollection || $__gridIds !== '')
         <a href="{{ route('informationobject.grid', $__gridCollection ? ['collection' => $__gridCollection] : ['ids' => $__gridIds]) }}"
@@ -842,7 +870,7 @@
     </p>
     @if(!empty($queryFilter))
       <p class="text-muted">
-        {{ __('Your search for') }} <strong>"{{ e($queryFilter) }}"</strong> {{ __('did not match any records.') }}
+        {{ __('Your search for') }} <strong>"{{ $queryFilter }}"</strong> {{ __('did not match any records.') }}
       </p>
     @endif
   </div>

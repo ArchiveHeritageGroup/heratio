@@ -28,7 +28,7 @@
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.index') }}">{{ __('Vendor Management') }}</a></li>
             <li class="breadcrumb-item"><a href="{{ route('ahgvendor.transactions') }}">{{ __('Transactions') }}</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('ahgvendor.view-transaction', ['id' => $transaction->id]) }}">{{ e($transaction->transaction_number) }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('ahgvendor.view-transaction', ['id' => $transaction->id]) }}">{{ $transaction->transaction_number }}</a></li>
             <li class="breadcrumb-item active">{{ __('Edit') }}</li>
         </ol>
     </nav>
@@ -43,7 +43,7 @@
     <div class="alert alert-danger">
         <ul class="mb-0">
             @foreach ($formErrors as $field => $error)
-            <li>{{ e(is_array($error) ? implode(', ', $error) : $error) }}</li>
+            <li>{{ is_array($error) ? implode(', ', $error) : $error }}</li>
             @endforeach
         </ul>
     </div>
@@ -68,7 +68,7 @@
                                     <option value="">{{ __('Select Vendor...') }}</option>
                                     @foreach (($vendors ?? []) as $v)
                                     <option value="{{ $v->id }}" {{ ($transaction->vendor_id ?? '') == $v->id ? 'selected' : '' }}>
-                                        {{ e($v->name) }}
+                                        {{ $v->name }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -79,7 +79,7 @@
                                     <option value="">{{ __('Select Service...') }}</option>
                                     @foreach (($serviceTypes ?? []) as $st)
                                     <option value="{{ $st->id }}" {{ ($transaction->service_type_id ?? '') == $st->id ? 'selected' : '' }}>
-                                        {{ e($st->name) }}
+                                        {{ $st->name }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -90,12 +90,12 @@
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="transaction_number">{{ __('Transaction Number') }}</label>
                                 <input type="text" name="transaction_number" id="transaction_number" class="form-control"
-                                       value="{{ e($transaction->transaction_number ?? '') }}" readonly>
+                                       value="{{ $transaction->transaction_number ?? '' }}" readonly>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="reference_number">{{ __('Reference Number') }}</label>
                                 <input type="text" name="reference_number" id="reference_number" class="form-control"
-                                       value="{{ e($transaction->reference_number ?? '') }}">
+                                       value="{{ $transaction->reference_number ?? '' }}">
                             </div>
                         </div>
 
@@ -118,7 +118,7 @@
 
                         <div class="mb-3">
                             <label class="form-label" for="description">{{ __('Description') }}</label>
-                            <textarea name="description" id="description" class="form-control" rows="3">{{ e($transaction->description ?? '') }}</textarea>
+                            <textarea name="description" id="description" class="form-control" rows="3">{{ $transaction->description ?? '' }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -182,7 +182,7 @@
                         <i class="fas fa-sticky-note me-2"></i>{{ __('Notes') }}
                     </div>
                     <div class="card-body">
-                        <textarea name="notes" class="form-control" rows="4">{{ e($transaction->notes ?? '') }}</textarea>
+                        <textarea name="notes" class="form-control" rows="4">{{ $transaction->notes ?? '' }}</textarea>
                     </div>
                 </div>
             </div>
@@ -197,7 +197,7 @@
                         <div class="mb-3">
                             <label class="form-label" for="invoice_number">{{ __('Invoice Number') }}</label>
                             <input type="text" name="invoice_number" id="invoice_number" class="form-control"
-                                   value="{{ e($transaction->invoice_number ?? '') }}">
+                                   value="{{ $transaction->invoice_number ?? '' }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="invoice_date">{{ __('Invoice Date') }}</label>
@@ -229,12 +229,12 @@
                         <div class="mb-3">
                             <label class="form-label" for="requested_by">{{ __('Requested By') }}</label>
                             <input type="text" name="requested_by" id="requested_by" class="form-control"
-                                   value="{{ e($transaction->requested_by ?? '') }}">
+                                   value="{{ $transaction->requested_by ?? '' }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="assigned_to">{{ __('Assigned To') }}</label>
                             <input type="text" name="assigned_to" id="assigned_to" class="form-control"
-                                   value="{{ e($transaction->assigned_to ?? '') }}">
+                                   value="{{ $transaction->assigned_to ?? '' }}">
                         </div>
                     </div>
                 </div>

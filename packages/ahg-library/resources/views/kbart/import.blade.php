@@ -170,24 +170,24 @@
                                                 <span class="badge bg-danger"><i class="fas fa-times"></i> {{ __('Error') }}</span>
                                             @endif
                                         </td>
-                                        <td>{{ e($row['publication_title']) }}</td>
+                                        <td>{{ $row['publication_title'] }}</td>
                                         <td>
                                             @if($row['isbn'])
-                                                <code>{{ e($row['isbn']) }}</code>
+                                                <code>{{ $row['isbn'] }}</code>
                                             @else
                                                 <span class="text-muted">-</span>
                                             @endif
                                         </td>
                                         <td>
                                             @if($row['issn'])
-                                                <code>{{ e($row['issn']) }}</code>
+                                                <code>{{ $row['issn'] }}</code>
                                             @else
                                                 <span class="text-muted">-</span>
                                             @endif
                                         </td>
                                         <td>
                                             @if($row['eissn'])
-                                                <code>{{ e($row['eissn']) }}</code>
+                                                <code>{{ $row['eissn'] }}</code>
                                             @else
                                                 <span class="text-muted">-</span>
                                             @endif
@@ -196,7 +196,7 @@
                                             @if($row['errors'])
                                                 <ul class="text-danger small mb-0" style="padding-left: 1.2em;">
                                                     @foreach($row['errors'] as $error)
-                                                        <li>{{ e($error) }}</li>
+                                                        <li>{{ $error }}</li>
                                                     @endforeach
                                                 </ul>
                                             @endif
@@ -215,7 +215,7 @@
             <div class="col-sm-6">
                 <form method="POST" action="{{ route('library.kbart-commit') }}">
                     @csrf
-                    <input type="hidden" name="raw_tsv" value="{{ e($raw_tsv ?? '') }}">
+                    <input type="hidden" name="raw_tsv" value="{{ $raw_tsv ?? '' }}">
                     <button type="submit" class="btn btn-success w-100">
                         <i class="fas fa-database me-1"></i>{{ __('Commit Import') }}
                     </button>

@@ -11,7 +11,7 @@
       <a href="{{ route('actor.dashboard') }}">{{ __('Authority Dashboard') }}</a>
     </li>
     <li class="breadcrumb-item">
-      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ e($actor->name ?? '') }}</a>
+      <a href="{{ $actor->slug ? route('actor.show', $actor->slug) : '#' }}">{{ $actor->name ?? '' }}</a>
     </li>
     <li class="breadcrumb-item active">{{ __('Occupations') }}</li>
   </ol>
@@ -45,15 +45,15 @@
             <tr>
               <td>
                 @if ($occ->term_name)
-                  <span class="badge bg-info">{{ e($occ->term_name) }}</span>
+                  <span class="badge bg-info">{{ $occ->term_name }}</span>
                 @endif
                 @if ($occ->occupation_text)
-                  {{ e($occ->occupation_text) }}
+                  {{ $occ->occupation_text }}
                 @endif
               </td>
-              <td>{{ e($occ->date_from ?? '') }}</td>
-              <td>{{ e($occ->date_to ?? '') }}</td>
-              <td><small>{{ e($occ->notes ?? '') }}</small></td>
+              <td>{{ $occ->date_from ?? '' }}</td>
+              <td>{{ $occ->date_to ?? '' }}</td>
+              <td><small>{{ $occ->notes ?? '' }}</small></td>
               <td>
                 <button class="btn btn-sm btn-outline-danger btn-delete-occ" data-id="{{ $occ->id }}">
                   <i class="fas fa-trash"></i>

@@ -198,8 +198,8 @@
           <div id="winEdit" class="d-none" style="position:absolute;top:10px;right:10px;z-index:6;background:#fff;border:1px solid #adb5bd;border-radius:6px;padding:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);width:172px;">
             <div class="small fw-bold mb-2"><i class="fas fa-window-maximize me-1 text-info"></i>{{ __('Window') }}</div>
             <div class="input-group input-group-sm mb-1"><span class="input-group-text" style="width:52px">{{ __('Width') }}</span><input type="number" id="winEditW" class="form-control" min="0.4" max="6" step="0.1"><span class="input-group-text">m</span></div>
-            <div class="input-group input-group-sm mb-1"><span class="input-group-text" style="width:52px">{{ __('Sill') }}</span><input type="number" id="winEditSill" class="form-control" min="0" max="3" step="0.1"><span class="input-group-text">m</span></div>
-            <div class="input-group input-group-sm mb-2"><span class="input-group-text" style="width:52px">{{ __('Height') }}</span><input type="number" id="winEditH" class="form-control" min="0.3" max="3.5" step="0.1"><span class="input-group-text">m</span></div>
+            <div class="input-group input-group-sm mb-1"><span class="input-group-text" style="width:52px">{{ __('Sill') }}</span><input type="number" id="winEditSill" class="form-control" min="0.2" max="2" step="0.1"><span class="input-group-text">m</span></div>
+            <div class="input-group input-group-sm mb-2"><span class="input-group-text" style="width:52px">{{ __('Height') }}</span><input type="number" id="winEditH" class="form-control" min="0.4" max="3" step="0.1"><span class="input-group-text">m</span></div>
             <button type="button" id="winEditDel" class="btn btn-sm btn-danger w-100 mb-1"><i class="fas fa-trash me-1"></i>{{ __('Remove window') }}</button>
             <button type="button" id="winEditClose" class="btn btn-sm btn-outline-secondary w-100">{{ __('Done') }}</button>
           </div>
@@ -1391,7 +1391,9 @@
       fetch(WINDOWS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
         body: JSON.stringify({ room_id: SPACE_ID, windows: WINDOWS }) })
         .then(function (r) { return r.json(); })
-        .then(function (d) { if (d && d.ok && d.windows) WINDOWS = d.windows; setState('{{ __('All changes saved') }}', true); })
+        // Keep our own list: the drawn windows and the open editor point at these objects, so swapping
+        // it for the server's copy would lose every later change to them.
+        .then(function (d) { if (d && d.ok) setState('{{ __('All changes saved') }}', true); else setState('{{ __('Save failed') }}', false); })
         .catch(function () { setState('{{ __('Save failed - retrying') }}', false); setTimeout(persistWindows, 2000); });
     }
     function addWindowToWall() {
@@ -1423,8 +1425,8 @@
       function applyWin() {
         if (!selectedWin) return;
         selectedWin.width = Math.max(0.4, Math.min(6, parseFloat(wE.value) || 1.2));
-        selectedWin.sill = Math.max(0, Math.min(3, parseFloat(wS.value) || 0.9));
-        selectedWin.height = Math.max(0.3, Math.min(3.5, parseFloat(wH.value) || 1.3));
+        selectedWin.sill = Math.max(0.2, Math.min(2, wS.value === '' ? 0.9 : +wS.value));
+        selectedWin.height = Math.max(0.4, Math.min(3, parseFloat(wH.value) || 1.3));
         persistWindows(); buildWallView();
       }
       [wE, wS, wH].forEach(function (el) { if (el) el.addEventListener('change', applyWin); });
@@ -1463,7 +1465,7 @@
       // #1172 windows on this wall, at their sill/header height. Interactive in Wall view:
       // drag horizontally to position, double-click to remove (persisted via WINDOWS_URL).
       wvWindowsForWall().forEach(function (w) {
-        var wpx = (w.width / L) * ew, hY = (w.height || 1.3), sY = (w.sill || 0.9);
+        var wpx = (w.width / L) * ew, hY = (w.height || 1.3), sY = (w.sill != null ? +w.sill : 0.9);
         var wy = wvOY + eh - ((sY + hY) / Hm) * eh, wh = (hY / Hm) * eh;
         var cx = wvOX + (w.pos == null ? 0.5 : w.pos) * ew;
         var grp = new Konva.Group({

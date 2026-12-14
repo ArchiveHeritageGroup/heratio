@@ -28,10 +28,10 @@
         @foreach($dueDeclassifications as $dec)
         <tr>
           <td>
-            <a href="{{ url('/' . $dec->object_id) }}">{{ e($dec->title ?? $dec->identifier ?? 'ID: ' . $dec->object_id) }}</a>
+            <a href="{{ url('/' . $dec->object_id) }}">{{ $dec->title ?? $dec->identifier ?? 'ID: ' . $dec->object_id }}</a>
           </td>
-          <td><span class="badge bg-danger">{{ e($dec->from_classification) }}</span></td>
-          <td><span class="badge bg-success">{{ e($dec->to_classification ?? __('Public')) }}</span></td>
+          <td><span class="badge bg-danger">{{ $dec->from_classification }}</span></td>
+          <td><span class="badge bg-success">{{ $dec->to_classification ?? __('Public') }}</span></td>
           <td>{{ $dec->scheduled_date }}</td>
           <td>
             <form action="{{ route('acl.declassify-store') }}" method="post" style="display:inline">
@@ -83,10 +83,10 @@
         @php $daysUntil = (strtotime($item->scheduled_date) - time()) / 86400; @endphp
         <tr class="{{ $daysUntil <= 30 ? 'table-warning' : '' }}">
           <td>
-            <a href="{{ url('/' . $item->object_id) }}">{{ e($item->title ?? 'ID: ' . $item->object_id) }}</a>
+            <a href="{{ url('/' . $item->object_id) }}">{{ $item->title ?? 'ID: ' . $item->object_id }}</a>
           </td>
-          <td>{{ e($item->from_name ?? '') }}</td>
-          <td>{{ e($item->to_name ?? __('Public')) }}</td>
+          <td>{{ $item->from_name ?? '' }}</td>
+          <td>{{ $item->to_name ?? __('Public') }}</td>
           <td>{{ $item->scheduled_date }}</td>
           <td>{{ __(':count days', ['count' => round($daysUntil)]) }}</td>
         </tr>

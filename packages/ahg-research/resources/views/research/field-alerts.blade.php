@@ -31,7 +31,7 @@
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
     <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title ?? '') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title ?? '' }}</a></li>
     <li class="breadcrumb-item active">{{ __('Field Alerts') }}</li>
   </ol>
 </nav>
@@ -93,14 +93,14 @@
           @if($unreadRow)
             <span class="badge bg-secondary mb-1">{{ __('Unread') }}</span>
           @endif
-          <div class="fw-bold {{ $isRetr ? 'text-danger' : '' }}">{{ e($alert->title ?: __('Field alert')) }}</div>
+          <div class="fw-bold {{ $isRetr ? 'text-danger' : '' }}">{{ $alert->title ?: __('Field alert') }}</div>
           @if(!empty($alert->detail))
-            <div class="text-muted mt-1" style="white-space: pre-line;">{{ e($alert->detail) }}</div>
+            <div class="text-muted mt-1" style="white-space: pre-line;">{{ $alert->detail }}</div>
           @endif
           @if(!empty($alert->url))
             <div class="small mt-1">
               <i class="fas fa-up-right-from-square me-1 text-muted"></i>
-              <a href="{{ e($alert->url) }}" target="_blank" rel="noopener noreferrer">{{ e($alert->url) }}</a>
+              <a href="{{ $alert->url }}" target="_blank" rel="noopener noreferrer">{{ $alert->url }}</a>
             </div>
           @endif
           <div class="small text-muted mt-2">

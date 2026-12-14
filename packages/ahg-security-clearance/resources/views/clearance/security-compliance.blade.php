@@ -30,8 +30,8 @@
           <tr>
             <td>{{ $log->created_at ?? '' }}</td>
             <td>{{ ucfirst(str_replace('_', ' ', $log->event_type ?? '')) }}</td>
-            <td>{{ e($log->username ?? '') }}</td>
-            <td>{{ e($log->details ?? '') }}</td>
+            <td>{{ $log->username ?? '' }}</td>
+            <td>{{ $log->details ?? '' }}</td>
             <td>
               <span class="badge bg-{{ ($log->status ?? '') === 'pass' ? 'success' : (($log->status ?? '') === 'fail' ? 'danger' : 'warning') }}">
                 {{ ucfirst($log->status ?? 'unknown') }}

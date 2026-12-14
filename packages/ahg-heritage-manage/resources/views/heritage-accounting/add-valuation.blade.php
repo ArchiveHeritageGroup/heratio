@@ -157,7 +157,7 @@
                   <td class="text-end {{ (float) $h->valuation_change > 0 ? 'text-success' : ((float) $h->valuation_change < 0 ? 'text-danger' : '') }}">
                     {{ number_format((float) $h->valuation_change, 2) }}
                   </td>
-                  <td>{{ $h->valuation_method ? __(\AhgHeritageManage\Services\HeritageValuationService::METHODS[$h->valuation_method] ?? $h->valuation_method) : '-' }}</td>
+                  <td>{{ $h->valuation_method ? __($methods[$h->valuation_method] ?? $h->valuation_method) : '-' }}</td>
                   <td>{{ $h->valuer_name ?: '-' }}</td>
                 </tr>
               @endforeach

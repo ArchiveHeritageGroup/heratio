@@ -116,6 +116,50 @@ class EmbargoService
     }
 
     /**
+     * The embargo a form should edit: in force now, or waiting for its start
+     * date. Lifted, expired and past embargoes are history.
+     */
+    public function getOpenEmbargo(int $objectId): ?object
+    {
+        return $this->getActiveEmbargo($objectId)
+            ?? DB::table('embargo')->where('object_id', $objectId)
+                ->whereIn('status', ['active', 'pending'])
+                ->where(fn ($q) => $q->where('is_active', 1)->orWhereNull('is_active'))
+                ->whereDate('start_date', '>', date('Y-m-d'))
+                ->orderBy('start_date')->first();
+    }
+
+    /**
+     * Everything done to an embargo, newest first, from both logs it has been
+     * written to (embargo_audit and rights_embargo_log).
+     *
+     * @return Collection<int, object{at:?string, action:string, user:?string, note:?string, ip:?string}>
+     */
+    public function history(int $embargoId): Collection
+    {
+        $rows = collect();
+        if (Schema::hasTable('embargo_audit')) {
+            $rows = $rows->concat(DB::table('embargo_audit')->where('embargo_id', $embargoId)->get()->map(function ($r) {
+                $new = json_decode((string) $r->new_values, true) ?: [];
+
+                return (object) ['at' => $r->created_at, 'action' => $r->action, 'user_id' => $r->user_id,
+                    'note' => $new['lift_reason'] ?? null, 'ip' => $r->ip_address];
+            }));
+        }
+        if (Schema::hasTable('rights_embargo_log')) {
+            $rows = $rows->concat(DB::table('rights_embargo_log')->where('embargo_id', $embargoId)->get()->map(fn ($r) => (object) [
+                'at' => $r->performed_at, 'action' => $r->action, 'user_id' => $r->performed_by,
+                'note' => trim(($r->old_end_date || $r->new_end_date ? ($r->old_end_date ?: '...').' > '.($r->new_end_date ?: '...').' ' : '').$r->notes) ?: null,
+                'ip' => null,
+            ]));
+        }
+        $names = DB::table('user')->whereIn('id', $rows->pluck('user_id')->filter()->unique())->pluck('username', 'id');
+
+        return $rows->each(fn ($r) => $r->user = $r->user_id ? ($names[$r->user_id] ?? '#'.$r->user_id) : null)
+            ->sortByDesc('at')->values();
+    }
+
+    /**
      * Get all active embargoes across the system, with optional filter.
      */
     public function getActiveEmbargoes(?string $filter = null): Collection
@@ -431,6 +475,7 @@ class EmbargoService
             'object_id' => $data['object_id'],
             'embargo_type' => $embargoType,
             'reason' => $data['reason'] ?? null,
+            'public_message' => $data['public_message'] ?? null,
             'notes' => $data['notes'] ?? null,
             'start_date' => $startDate,
             'end_date' => $data['end_date'] ?? null,
@@ -519,6 +564,11 @@ class EmbargoService
         if (array_key_exists('reason', $data)) {
             $updateData['reason'] = $data['reason'];
         }
+        foreach (['public_message', 'notes'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $updateData[$field] = $data[$field];
+            }
+        }
 
         $updated = DB::table('embargo')
             ->where('id', $id)
@@ -543,7 +593,10 @@ class EmbargoService
     public function liftEmbargo(int $id, int $userId, ?string $reason = null): bool
     {
         $old = $this->getEmbargo($id);
-        $oldValues = $old ? (array) $old : [];
+        if (! $old || $old->status === 'lifted') {
+            return false;   // nothing to lift; the first lift's date and reason stay
+        }
+        $oldValues = (array) $old;
 
         $now = date('Y-m-d H:i:s');
 
@@ -552,9 +605,9 @@ class EmbargoService
             ->update([
                 'status' => 'lifted',
                 'is_active' => 0,
-                'lifted_by' => $userId,
+                'lifted_by' => $userId ?: null,
                 'lifted_at' => $now,
-                'lift_reason' => $reason,
+                'lift_reason' => $reason ?: null,
                 'updated_at' => $now,
             ]) > 0;
 
@@ -580,6 +633,7 @@ class EmbargoService
     {
         $results = [
             'created' => 0,
+            'skipped' => 0,
             'failed' => 0,
             'ids' => [],
         ];
@@ -589,7 +643,13 @@ class EmbargoService
 
         // Create embargo for the main object
         try {
-            $embargoId = $this->createEmbargo($data);
+            $open = $this->getOpenEmbargo($objectId);
+            if ($open) {
+                // Change the embargo the record has; never a second one beside it.
+                $update = array_diff_key($data, ['object_id' => 1, 'created_by' => 1]);
+                $this->updateEmbargo((int) $open->id, $update + ['updated_by' => $data['created_by'] ?? null]);
+            }
+            $embargoId = $open ? (int) $open->id : $this->createEmbargo($data);
             $results['created']++;
             $results['ids'][] = $embargoId;
         } catch (\Exception $e) {
@@ -605,6 +665,13 @@ class EmbargoService
 
                 foreach ($descendants as $childId) {
                     try {
+                        // A child with its own embargo keeps it; a record the user may not change is left alone.
+                        if ($this->getOpenEmbargo((int) $childId)
+                            || (auth()->check() && ! \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', (int) $childId))) {
+                            $results['skipped']++;
+
+                            continue;
+                        }
                         $childData = $data;
                         $childData['object_id'] = $childId;
                         $childEmbargoId = $this->createEmbargo($childData);
@@ -789,6 +856,7 @@ class EmbargoService
                 'embargo_id' => $embargoId,
                 'action' => $action,
                 'user_id' => $userId,
+                'ip_address' => app()->runningInConsole() ? null : request()->ip(),
                 'old_values' => !empty($oldValues) ? json_encode($oldValues) : null,
                 'new_values' => !empty($newValues) ? json_encode($newValues) : null,
                 'created_at' => date('Y-m-d H:i:s'),

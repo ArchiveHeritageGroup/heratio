@@ -11,7 +11,7 @@
     <div class="row g-4">
       @foreach($categories ?? [] as $cat)
       <div class="col-md-6 col-lg-4">
-        <a href="{{ route('heritage.explore', ['category'=>$cat['code']]) }}" class="card h-100 text-decoration-none" @if($cat['background_color'] ?? false) style="background-color:{{ $cat['background_color'] }};color:{{ $cat['text_color'] ?? '#fff' }}" @endif>
+        <a href="{{ route('heritage.explore-category', $cat['code']) }}" class="card h-100 text-decoration-none" @if($cat['background_color'] ?? false) style="background-color:{{ $cat['background_color'] }};color:{{ $cat['text_color'] ?? '#fff' }}" @endif>
           @if($cat['cover_image'] ?? false)<div class="card-img-top" style="height:150px;background:url('{{ $cat['cover_image'] }}') center/cover"></div>@endif
           <div class="card-body"><div class="d-flex align-items-center mb-2"><i class="{{ $cat['icon'] ?? 'fas fa-compass' }} fs-3 me-2"></i><h3 class="card-title h4 mb-0">{{ $cat['name'] }}</h3></div>@if($cat['tagline'] ?? false)<p class="card-text opacity-75">{{ $cat['tagline'] }}</p>@endif</div>
         </a>
@@ -32,14 +32,14 @@
       @if(($currentCategory['display_style'] ?? 'grid') === 'list')
       <div class="list-group">
         @foreach($items as $item)
-        <a href="{{ route('heritage.search', [$currentCategory['source_reference'] ?? 'q' => $item['name']]) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">{{ $item['name'] }}@if(isset($item['count']))<span class="badge bg-primary rounded-pill">{{ number_format($item['count']) }}</span>@endif</a>
+        <a href="{{ route('heritage.search', ['q' => $item['name']]) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">{{ $item['name'] }}@if(isset($item['count']))<span class="badge bg-primary rounded-pill">{{ number_format($item['count']) }}</span>@endif</a>
         @endforeach
       </div>
       @else
       <div class="row g-3">
         @foreach($items as $item)
         <div class="col-6 col-md-4 col-lg-3">
-      <a href="{{ route('heritage.search', [$currentCategory['source_reference'] ?? 'q' => $item['name']]) }}" class="card h-100 text-decoration-none"><div class="card-body text-center"><h5 class="card-title">{{ $item['name'] }}</h5>@if(isset($item['count']))<span class="badge bg-secondary">{{ __(':count items', ['count' => number_format($item['count'])]) }}</span>@endif</div></a>
+      <a href="{{ route('heritage.search', ['q' => $item['name']]) }}" class="card h-100 text-decoration-none"><div class="card-body text-center"><h5 class="card-title">{{ $item['name'] }}</h5>@if(isset($item['count']))<span class="badge bg-secondary">{{ __(':count items', ['count' => number_format($item['count'])]) }}</span>@endif</div></a>
         </div>
         @endforeach
       </div>

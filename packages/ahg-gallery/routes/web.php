@@ -33,6 +33,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/gallery/store', [GalleryController::class, 'store'])->name('gallery.store')->middleware('acl:create');
     Route::get('/gallery/artists/create', [GalleryController::class, 'createArtist'])->name('gallery.artists.create');
     Route::post('/gallery/artists/store', [GalleryController::class, 'storeArtist'])->name('gallery.artists.store')->middleware('acl:create');
+    Route::get('/gallery/artists/{id}/edit', [GalleryController::class, 'editArtist'])->name('gallery.artists.edit')->where('id', '[0-9]+')->middleware('acl:update');
+    Route::put('/gallery/artists/{id}', [GalleryController::class, 'updateArtist'])->name('gallery.artists.update')->where('id', '[0-9]+')->middleware('acl:update');
     Route::get('/gallery/{slug}/edit', [GalleryController::class, 'edit'])->name('gallery.edit')->where('slug', '[a-z0-9\-]+');
     Route::put('/gallery/{slug}', [GalleryController::class, 'update'])->name('gallery.update')->where('slug', '[a-z0-9\-]+')->middleware('acl:update');
     Route::post('/gallery/{slug}/delete', [GalleryController::class, 'destroy'])->name('gallery.destroy')->where('slug', '[a-z0-9\-]+')->middleware('acl:delete');

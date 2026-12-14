@@ -9,9 +9,7 @@
 @section('body-class', 'gallery create-valuation')
 @section('title-block')<h1 class="mb-0">{{ $editing ? __('Edit Valuation') : __('Create Valuation') }}</h1>@endsection
 @section('content')
-@if($errors->any())
-  <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul></div>
-@endif
+{{-- Validation errors are listed once, by the layout. --}}
 <form method="post" action="{{ $editing ? route('gallery.valuations.update', $valuation->id) : route('gallery.valuations.store') }}" autocomplete="off">@csrf
 <input type="hidden" name="_submitted" value="1">
 <div class="card mb-4"><div class="card-header" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);"><h5 class="mb-0">{{ __('Artwork') }}</h5></div>

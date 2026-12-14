@@ -93,8 +93,8 @@
                       <input type="checkbox" class="form-check-input user-select" value="{{ $user->id }}">
                     </td>
                     <td>
-                      <strong>{{ e($user->username) }}</strong>
-                      <br><small class="text-muted">{{ e($user->email) }}</small>
+                      <strong>{{ $user->username }}</strong>
+                      <br><small class="text-muted">{{ $user->email }}</small>
                       @if(!($user->active ?? true))
                         <span class="badge bg-secondary">{{ __('Inactive') }}</span>
                       @endif
@@ -102,7 +102,7 @@
                     <td>
                       @if($user->classification_name ?? null)
                         <span class="badge bg-{{ $levelClass }} fs-6">
-                          {{ e($user->classification_name) }}
+                          {{ $user->classification_name }}
                         </span>
                         <br><small class="text-muted">{{ __('Level :level', ['level' => $user->classification_level]) }}</small>
                       @else
@@ -110,7 +110,7 @@
                       @endif
                     </td>
                     <td>
-                      {{ $user->granted_by_name ? e($user->granted_by_name) : '-' }}
+                      {{ $user->granted_by_name ? $user->granted_by_name : '-' }}
                     </td>
                     <td>
                       {{ $user->granted_at ? date('M j, Y', strtotime($user->granted_at)) : '-' }}
@@ -135,7 +135,7 @@
                                 data-bs-toggle="modal"
                                 data-bs-target="#grantModal"
                                 data-user-id="{{ $user->id }}"
-                                data-username="{{ e($user->username) }}"
+                                data-username="{{ $user->username }}"
                                 data-current="{{ $user->classification_id ?? 0 }}"
                                 title="{{ __('Grant/Change Clearance') }}">
                           <i class="fas fa-key"></i>
@@ -143,7 +143,7 @@
                         @if($user->classification_id ?? null)
                           <a href="{{ route('acl.set-clearance') }}"
                              class="btn btn-outline-danger"
-                             onclick="event.preventDefault(); if(confirm('Revoke clearance for {{ e($user->username) }}?')) { document.getElementById('revoke-form-{{ $user->id }}').submit(); }"
+                             onclick="event.preventDefault(); if(confirm(@js(__('Revoke clearance for :name?', ['name' => $user->username])))) { document.getElementById('revoke-form-{{ $user->id }}').submit(); }"
                              title="{{ __('Revoke Clearance') }}">
                             <i class="fas fa-ban"></i>
                           </a>

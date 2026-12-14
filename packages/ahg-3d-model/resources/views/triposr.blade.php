@@ -4,11 +4,15 @@
 @section('body-class', 'settings triposr')
 
 @php
+  if (! function_exists('getTripoSetting3d')) {
   function getTripoSetting3d($settings, $key, $default = '') {
       return isset($settings[$key]) ? ($settings[$key]->setting_value ?? $default) : $default;
   }
+  }
+  if (! function_exists('isTripoSettingEnabled3d')) {
   function isTripoSettingEnabled3d($settings, $key) {
       return isset($settings[$key]) && ($settings[$key]->setting_value ?? '0') === '1';
+  }
   }
   $isOnline = ($health['status'] ?? '') === 'ok';
 @endphp
@@ -121,7 +125,7 @@
                 <div class="mb-3">
                   <label class="form-label">{{ __('Local API URL') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                   <input type="text" class="form-control" name="triposr_api_url"
-                         value="{{ e(getTripoSetting3d($settings, 'triposr_api_url', 'http://127.0.0.1:5050')) }}">
+                         value="{{ getTripoSetting3d($settings, 'triposr_api_url', 'http://127.0.0.1:5050') }}">
                   <div class="form-text">{{ __('Default: :url', ['url' => 'http://127.0.0.1:5050']) }}</div>
                 </div>
               </div>
@@ -173,7 +177,7 @@
                 <div class="mb-3">
                   <label class="form-label">{{ __('Remote Server URL') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                   <input type="url" class="form-control" name="triposr_remote_url"
-                         value="{{ e(getTripoSetting3d($settings, 'triposr_remote_url')) }}"
+                         value="{{ getTripoSetting3d($settings, 'triposr_remote_url') }}"
                          placeholder="{{ __('https://gpu-server.example.com:5050') }}">
                   <div class="form-text">{{ __('Full URL including port (e.g., :example)', ['example' => 'https://gpu.example.com:5050']) }}</div>
                 </div>

@@ -26,7 +26,7 @@
               @foreach($settings as $setting)
                 <div class="mb-3">
                   <label class="form-label"><code>{{ $setting->name }}</code></label>
-                  <input type="text" name="settings[{{ $setting->id }}]" class="form-control" value="{{ e($setting->value ?? '') }}">
+                  <input type="text" name="settings[{{ $setting->id }}]" class="form-control" value="{{ $setting->value ?? '' }}">
                 </div>
               @endforeach
             </div>

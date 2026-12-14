@@ -72,7 +72,7 @@
             @foreach($workspaces as $w)
               <tr data-id="{{ (int) $w['id'] }}">
                 <td>
-                  <span class="ws-name">{{ e($w['name']) }}</span>
+                  <span class="ws-name">{{ $w['name'] }}</span>
                 </td>
                 <td>
                   @if(!empty($w['is_default']))

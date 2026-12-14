@@ -43,6 +43,7 @@ class SectorRecordWriter
         'archivalHistory', 'acquisition', 'appraisal', 'accruals', 'arrangement', 'accessConditions',
         'reproductionConditions', 'physicalCharacteristics', 'findingAids', 'locationOfOriginals',
         'locationOfCopies', 'relatedUnitsOfDescription', 'alternateTitle', 'edition', 'sources', 'rules', 'revisionHistory',
+        'descriptionIdentifier', 'institutionResponsibleIdentifier',
     ];
 
     /** Mapped fields that are not form fields (handled here, not by the record service). */
@@ -89,9 +90,9 @@ class SectorRecordWriter
      * Create the gallery or museum record for a row. Returns the new
      * information_object id, or null when the session is not a sector import.
      */
-    public function create(object $session, array $f): ?int
+    public function create(object $session, array $f, ?int $parentId = null): ?int
     {
-        $sector = SectorImportFields::sectorOf($session);
+        $sector = IngestFields::isAccession($session) ? null : SectorImportFields::sectorOf($session);
         if ($sector === null) {
             return null;
         }
@@ -99,7 +100,7 @@ class SectorRecordWriter
         $service = $sector === 'gallery'
             ? new \AhgGallery\Services\GalleryService
             : new \AhgMuseum\Services\MuseumService($culture);
-        $slug = $service->create($this->formData($session, $f), $culture);
+        $slug = $service->create($this->formData($session, $f, $parentId), $culture);
         $ioId = (int) \AhgCore\Models\Slug::idFor($slug);
 
         $workType = strtolower($this->text($f, 'work_type'));
@@ -148,11 +149,12 @@ class SectorRecordWriter
         if ($ioId <= 0) {
             return;
         }
-        $this->creationEvents($ioId, $fields);
+        $culture = SectorImportFields::sectorOf($session) ? 'en' : IngestFields::culture($fields);
+        $this->creationEvents($ioId, $fields, $culture);
         // An archival row's "creators" column links (or creates) the creator authority.
-        $actorId = $this->authority(trim(explode('|', $this->text($fields, 'creators'))[0]), (int) ($session->output_create_authorities ?? 1) === 1, 'en');
+        $actorId = $this->authority(trim(explode('|', $this->text($fields, 'creators'))[0]), (int) ($session->output_create_authorities ?? 1) === 1, $culture);
         if ($actorId) {
-            EventRow::setCreator($ioId, $actorId, 'en');
+            EventRow::setCreator($ioId, $actorId, $culture);
         }
         $status = json_decode((string) ($session->config ?? ''), true)['publication_status'] ?? null;
         $statusId = ['published' => TermId::PUBLICATION_STATUS_PUBLISHED, 'draft' => TermId::PUBLICATION_STATUS_DRAFT][$status] ?? null;
@@ -170,7 +172,7 @@ class SectorRecordWriter
      * columns are read too (audit I3: they were never imported). Fail-soft: a
      * bad date never breaks the row.
      */
-    public function creationEvents(int $ioId, array $fields): void
+    public function creationEvents(int $ioId, array $fields, string $culture = 'en'): void
     {
         $split = function (string ...$keys) use ($fields) {
             $v = collect($keys)->map(fn ($k) => $fields[$k] ?? null)->first(fn ($x) => $x !== null && $x !== '');
@@ -183,12 +185,12 @@ class SectorRecordWriter
         $n = max(count($dates), count($starts), count($ends));
         for ($i = 0; $i < $n; $i++) {
             $this->creationEvent($ioId, $dates[$i] ?? '', GridEntryService::fullDate($starts[$i] ?? '', false),
-                GridEntryService::fullDate($ends[$i] ?? '', true), 'en');
+                GridEntryService::fullDate($ends[$i] ?? '', true), $culture);
         }
     }
 
     /** The row as the gallery / museum edit form would post it. */
-    private function formData(object $session, array $f): array
+    private function formData(object $session, array $f, ?int $parentId): array
     {
         $data = array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : $v, $f);
         $data = array_filter($data, fn ($v) => $v !== null && $v !== '');
@@ -205,7 +207,7 @@ class SectorRecordWriter
             $data[$col] = GridEntryService::fullDate((string) ($data[$col] ?? ''), $end);
         }
         $data = array_diff_key($data, array_flip(self::NOT_FORM));
-        $data['parent_id'] = $session->parent_id ?: 1;
+        $data['parent_id'] = $parentId ?: 1;
         $data['repository_id'] = $session->repository_id ?: null;
 
         return CcoTemplateService::mapFormInput($data);

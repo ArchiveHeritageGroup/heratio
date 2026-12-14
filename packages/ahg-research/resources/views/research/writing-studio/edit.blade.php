@@ -19,9 +19,9 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.writing.index', $project->id) }}">{{ __('Writing Studio') }}</a></li>
-        <li class="breadcrumb-item active">{{ e(\Illuminate\Support\Str::limit($doc->title ?? __('Document'), 60)) }}</li>
+        <li class="breadcrumb-item active">{{ \Illuminate\Support\Str::limit($doc->title ?? __('Document'), 60) }}</li>
     </ol>
 </nav>
 
@@ -32,7 +32,7 @@
     <div class="row g-2 align-items-end">
         <div class="col-md-6">
             <label class="form-label small fw-bold">{{ __('Title') }}</label>
-            <input type="text" name="title" class="form-control" maxlength="500" required value="{{ e($doc->title ?? '') }}" autocomplete="off">
+            <input type="text" name="title" class="form-control" maxlength="500" required value="{{ $doc->title ?? '' }}" autocomplete="off">
         </div>
         <div class="col-md-3">
             <label class="form-label small fw-bold">{{ __('Type') }}</label>
@@ -97,7 +97,7 @@
                     <form method="POST" action="{{ route('research.writing.sections.save', [$project->id, $doc->id, $s->id]) }}">
                         @csrf
                         <div class="mb-2">
-                            <input type="text" name="heading" class="form-control form-control-sm fw-bold" maxlength="500" placeholder="{{ __('Section heading (optional)') }}" value="{{ e($s->heading ?? '') }}">
+                            <input type="text" name="heading" class="form-control form-control-sm fw-bold" maxlength="500" placeholder="{{ __('Section heading (optional)') }}" value="{{ $s->heading ?? '' }}">
                         </div>
                         <textarea name="body" class="form-control" rows="8" placeholder="{{ __('Write here...') }}">{{ $s->body ?? '' }}</textarea>
                         <div class="mt-2 d-flex justify-content-between align-items-center">
@@ -162,13 +162,13 @@
                         <label class="form-label small fw-bold">{{ __('Claim') }}</label>
                         <select name="claim_id" class="form-select form-select-sm mb-2" required>
                             @foreach($claimList as $c)
-                                <option value="{{ $c->id }}">{{ e(\Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? ('Claim #'.$c->id), 70)) }}</option>
+                                <option value="{{ $c->id }}">{{ \Illuminate\Support\Str::limit($c->object_value ?? $c->subject_label ?? ('Claim #'.$c->id), 70) }}</option>
                             @endforeach
                         </select>
                         <label class="form-label small fw-bold">{{ __('Into section') }}</label>
                         <select name="section_id" class="form-select form-select-sm mb-2" required>
                             @foreach($sectionList as $s)
-                                <option value="{{ $s->id }}">{{ e(\Illuminate\Support\Str::limit($s->heading ?: ('Section #'.$s->id), 50)) }}</option>
+                                <option value="{{ $s->id }}">{{ \Illuminate\Support\Str::limit($s->heading ?: ('Section #'.$s->id), 50) }}</option>
                             @endforeach
                         </select>
                         <button type="submit" class="btn btn-sm btn-outline-primary w-100"><i class="fas fa-quote-right me-1"></i>{{ __('Cite into section') }}</button>
@@ -194,13 +194,13 @@
                         <label class="form-label small fw-bold">{{ __('Source') }}</label>
                         <select name="source_id" class="form-select form-select-sm mb-2" required>
                             @foreach($sourceList as $src)
-                                <option value="{{ $src->id }}">{{ e(\Illuminate\Support\Str::limit(trim(($src->authors ? $src->authors.' - ' : '').($src->title ?? ('Source #'.$src->id))), 70)) }}</option>
+                                <option value="{{ $src->id }}">{{ \Illuminate\Support\Str::limit(trim(($src->authors ? $src->authors.' - ' : '').($src->title ?? ('Source #'.$src->id))), 70) }}</option>
                             @endforeach
                         </select>
                         <label class="form-label small fw-bold">{{ __('Into section') }}</label>
                         <select name="section_id" class="form-select form-select-sm mb-2" required>
                             @foreach($sectionList as $s)
-                                <option value="{{ $s->id }}">{{ e(\Illuminate\Support\Str::limit($s->heading ?: ('Section #'.$s->id), 50)) }}</option>
+                                <option value="{{ $s->id }}">{{ \Illuminate\Support\Str::limit($s->heading ?: ('Section #'.$s->id), 50) }}</option>
                             @endforeach
                         </select>
                         <button type="submit" class="btn btn-sm btn-outline-info w-100"><i class="fas fa-file-import me-1"></i>{{ __('Pull into section') }}</button>

@@ -43,9 +43,9 @@
 
     <h1>{{ __('Finding Aid') }}</h1>
     <div class="meta">
-        <strong>{{ e($collection->name) }}</strong><br>
+        <strong>{{ $collection->name }}</strong><br>
         @if($collection->description)
-            {{ e($collection->description) }}<br>
+            {{ $collection->description }}<br>
         @endif
         {{ __('Prepared by: :name', ['name' => ($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '')]) }}<br>
         {{ __('Date: :date', ['date' => date('F j, Y')]) }}<br>
@@ -57,7 +57,7 @@
     <div class="toc">
         <ol>
             @foreach($items as $i => $item)
-                <li><a href="#item-{{ $item->id }}">{{ e($item->title ?: '[Untitled]') }}{{ $item->identifier ? ' (' . e($item->identifier) . ')' : '' }}</a></li>
+                <li><a href="#item-{{ $item->id }}">{{ $item->title ?: '[Untitled]' }}{{ $item->identifier ? ' (' . $item->identifier . ')' : '' }}</a></li>
             @endforeach
         </ol>
     </div>
@@ -68,48 +68,48 @@
     @foreach($items as $item)
     <div class="item" id="item-{{ $item->id }}">
         <div class="item-header">
-            <span class="item-title">{{ e($item->title ?: '[Untitled]') }}</span>
-            <span class="item-level">{{ e($item->level_of_description ?? '') }}</span>
+            <span class="item-title">{{ $item->title ?: '[Untitled]' }}</span>
+            <span class="item-level">{{ $item->level_of_description ?? '' }}</span>
         </div>
 
         @if($item->identifier)
-        <div class="field"><span class="field-label">{{ __('Identifier:') }}</span> <span class="field-value">{{ e($item->identifier) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Identifier:') }}</span> <span class="field-value">{{ $item->identifier }}</span></div>
         @endif
 
         @if($item->repository_name)
-        <div class="field"><span class="field-label">{{ __('Repository:') }}</span> <span class="field-value">{{ e($item->repository_name) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Repository:') }}</span> <span class="field-value">{{ $item->repository_name }}</span></div>
         @endif
 
         @if($item->scope_and_content)
-        <div class="field"><span class="field-label">{{ __('Scope and Content:') }}</span><br><span class="field-value">{{ e($item->scope_and_content) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Scope and Content:') }}</span><br><span class="field-value">{{ $item->scope_and_content }}</span></div>
         @endif
 
         @if($item->extent_and_medium)
-        <div class="field"><span class="field-label">{{ __('Extent and Medium:') }}</span><br><span class="field-value">{{ e($item->extent_and_medium) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Extent and Medium:') }}</span><br><span class="field-value">{{ $item->extent_and_medium }}</span></div>
         @endif
 
         @if($item->archival_history)
-        <div class="field"><span class="field-label">{{ __('Archival History:') }}</span><br><span class="field-value">{{ e($item->archival_history) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Archival History:') }}</span><br><span class="field-value">{{ $item->archival_history }}</span></div>
         @endif
 
         @if($item->arrangement)
-        <div class="field"><span class="field-label">{{ __('Arrangement:') }}</span><br><span class="field-value">{{ e($item->arrangement) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Arrangement:') }}</span><br><span class="field-value">{{ $item->arrangement }}</span></div>
         @endif
 
         @if($item->access_conditions)
-        <div class="field"><span class="field-label">{{ __('Access Conditions:') }}</span><br><span class="field-value">{{ e($item->access_conditions) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Access Conditions:') }}</span><br><span class="field-value">{{ $item->access_conditions }}</span></div>
         @endif
 
         @if($item->reproduction_conditions)
-        <div class="field"><span class="field-label">{{ __('Reproduction Conditions:') }}</span><br><span class="field-value">{{ e($item->reproduction_conditions) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Reproduction Conditions:') }}</span><br><span class="field-value">{{ $item->reproduction_conditions }}</span></div>
         @endif
 
         @if($item->physical_characteristics)
-        <div class="field"><span class="field-label">{{ __('Physical Characteristics:') }}</span><br><span class="field-value">{{ e($item->physical_characteristics) }}</span></div>
+        <div class="field"><span class="field-label">{{ __('Physical Characteristics:') }}</span><br><span class="field-value">{{ $item->physical_characteristics }}</span></div>
         @endif
 
         @if($item->researcher_notes)
-        <div class="researcher-note"><strong>{{ __('Research Notes:') }}</strong> {{ e($item->researcher_notes) }}</div>
+        <div class="researcher-note"><strong>{{ __('Research Notes:') }}</strong> {{ $item->researcher_notes }}</div>
         @endif
     </div>
     @endforeach

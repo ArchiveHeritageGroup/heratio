@@ -44,7 +44,7 @@ class CsvRowsValidateAndCommitTest extends TestCase
 
         $this->assertSame(2, $stats['valid']);
         $this->assertSame([1, 0, 1], DB::table('ingest_row')->where('session_id', $id)->orderBy('row_number')->pluck('is_valid')->map(fn ($v) => (int) $v)->all());
-        $this->assertSame('title', DB::table('ingest_validation')->where('session_id', $id)->where('row_number', 2)->value('field_name'));
+        $this->assertSame('Title', DB::table('ingest_validation')->where('session_id', $id)->where('row_number', 2)->value('field_name'));
 
         $res = app(IngestCommitRunner::class)->run($id);
         $this->assertSame(2, $res['created'], 'the two valid rows become records');

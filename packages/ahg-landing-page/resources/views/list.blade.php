@@ -32,7 +32,7 @@
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-start mb-2">
                 <h5 class="card-title mb-0">
-                  {{ e($page->name) }}
+                  {{ $page->name }}
                 </h5>
                 <div>
                   @if ($page->is_default)
@@ -46,7 +46,7 @@
 
               <p class="card-text text-muted small mb-3">
                 @if ($page->description)
-                  {{ e(\Illuminate\Support\Str::limit($page->description, 100)) }}
+                  {{ \Illuminate\Support\Str::limit($page->description, 100) }}
                 @else
                   <em>{{ __('No description') }}</em>
                 @endif
@@ -58,7 +58,7 @@
                   {{ __(':value1 blocks', ['value1' => $page->block_count ?? 0]) }}
                 </span>
                 <span>
-                  <code>/{{ e($page->slug) }}</code>
+                  <code>/{{ $page->slug }}</code>
                 </span>
               </div>
 

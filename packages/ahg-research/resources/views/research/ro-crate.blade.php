@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('RO-Crate') }}</li>
     </ol>
 </nav>
@@ -39,7 +39,7 @@
     <ul class="list-group list-group-flush">
         @forelse($collaborators ?? [] as $c)
         <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>{{ e(($c->first_name ?? '') . ' ' . ($c->last_name ?? '')) }}</span>
+            <span>{{ ($c->first_name ?? '') . ' ' . ($c->last_name ?? '') }}</span>
             <span class="badge bg-secondary">{{ ucfirst($c->role ?? '') }}</span>
         </li>
         @empty
@@ -54,7 +54,7 @@
     <ul class="list-group list-group-flush">
         @forelse($resources ?? [] as $r)
         <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span><i class="fas fa-file me-2"></i>{{ e($r->name ?? $r->title ?? '') }}</span>
+            <span><i class="fas fa-file me-2"></i>{{ $r->name ?? $r->title ?? '' }}</span>
             <span class="badge bg-secondary">{{ $r->type ?? '' }}</span>
         </li>
         @empty

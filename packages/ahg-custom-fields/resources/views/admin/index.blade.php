@@ -12,10 +12,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
-
     <div class="card">
         <div class="card-body p-0">
             @if($definitions->isEmpty())
@@ -33,7 +29,11 @@
                                 <th>{{ __('Field key') }}</th>
                                 <th>{{ __('Entity Type') }}</th>
                                 <th>{{ __('Field Type') }}</th>
+                                <th>{{ __('Field Group') }}</th>
                                 <th>{{ __('Required') }}</th>
+                                <th>{{ __('Searchable') }}</th>
+                                <th>{{ __('Public') }}</th>
+                                <th>{{ __('Repeatable') }}</th>
                                 <th>{{ __('Active') }}</th>
                                 <th>{{ __('Actions') }}</th>
                             </tr>
@@ -46,13 +46,16 @@
                                     <td><code>{{ $def->field_key }}</code></td>
                                     <td>{{ __($entityTypes[\AhgCustomFields\Services\CustomFieldService::normaliseEntity((string) $def->entity_type)] ?? $def->entity_type) }}</td>
                                     <td>{{ $def->field_type ?? '' }}</td>
-                                    <td>
-                                        @if($def->is_required ?? false)
+                                    <td>{{ $def->field_group ?? '' }}</td>
+                                    @foreach(['is_required', 'is_searchable', 'is_visible_public', 'is_repeatable'] as $flagCol)
+                                    <td data-flag="{{ $flagCol }}">
+                                        @if($def->{$flagCol} ?? false)
                                             <span class="badge bg-warning text-dark">{{ __('Yes') }}</span>
                                         @else
                                             <span class="text-muted">{{ __('No') }}</span>
                                         @endif
                                     </td>
+                                    @endforeach
                                     <td>
                                         @if($def->is_active ?? true)
                                             <span class="badge bg-success">{{ __('Active') }}</span>

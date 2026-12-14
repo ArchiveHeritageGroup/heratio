@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Export Rights Data')
+@section('title', __('Export Rights Data'))
 @section('body-class', 'extended-rights export')
 
 @section('title-block')
@@ -18,10 +18,10 @@
         <form method="get" action="{{ route('extended-rights.export') }}">
           <div class="mb-3">
             <label for="single_id" class="form-label">{{ __('Search and select object') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <select name="id" id="single_id" class="form-select">
+            <select name="id" id="single_id" class="form-select" required>
               <option value="">{{ __('-- Select an object --') }}</option>
               @foreach($topLevelRecords ?? [] as $record)
-                <option value="{{ $record->id }}">{{ $record->title ?? 'Untitled' }}@if(!empty($record->identifier)) [{{ $record->identifier }}]@endif</option>
+                <option value="{{ $record->id }}">{{ $record->title ?? __('Untitled') }}@if(!empty($record->identifier)) [{{ $record->identifier }}]@endif</option>
               @endforeach
             </select>
           </div>
@@ -53,7 +53,7 @@
             <label for="bulk_select" class="form-label">{{ __('Search and select multiple objects') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="ids[]" id="bulk_select" multiple class="form-select">
               @foreach($topLevelRecords ?? [] as $record)
-                <option value="{{ $record->id }}">{{ $record->title ?? 'Untitled' }}@if(!empty($record->identifier)) [{{ $record->identifier }}]@endif</option>
+                <option value="{{ $record->id }}">{{ $record->title ?? __('Untitled') }}@if(!empty($record->identifier)) [{{ $record->identifier }}]@endif</option>
               @endforeach
             </select>
             <small class="text-muted">{{ __('Leave empty to export all objects with rights.') }}</small>
@@ -70,9 +70,8 @@
     <h5 class="mb-0">{{ __('Export Statistics') }}</h5>
   </div>
   <div class="card-body">
-    @php $totalWithRights = $stats['total_with_rights'] ?? 0; $inheritedRights = $stats['inherited_rights'] ?? 0; @endphp
-    <p>{{ __('Total objects with extended rights:') }} <strong>{{ number_format($totalWithRights) }}</strong></p>
-    <p>{{ __('Objects with inherited rights:') }} <strong>{{ number_format($inheritedRights) }}</strong></p>
+    <p>{{ __('Total objects with extended rights:') }} <strong>{{ number_format($stats['objects_with_rights']) }}</strong></p>
+    <p class="mb-0">{{ __('Active Embargoes') }}: <strong>{{ number_format($stats['active_embargoes']) }}</strong></p>
   </div>
 </div>
 
@@ -80,3 +79,11 @@
   <a href="{{ route('extended-rights.dashboard') }}" class="btn atom-btn-white"><i class="fas fa-arrow-left me-1"></i>{{ __('Back to Dashboard') }}</a>
 </div>
 @endsection
+
+@push('css')
+<link href="/vendor/tom-select/2.2.2/tom-select.bootstrap5.min.css" rel="stylesheet">
+@endpush
+@push('js')
+<script src="/vendor/tom-select/2.2.2/tom-select.complete.min.js"></script>
+<script>['#single_id', '#bulk_select'].forEach(function (id) { new TomSelect(id, {maxOptions: 200, plugins: document.querySelector(id).multiple ? ['remove_button'] : []}); });</script>
+@endpush

@@ -5,11 +5,15 @@
 
 @php
   // Helper to read settings from keyed object collection
+  if (! function_exists('getSetting3d')) {
   function getSetting3d($settings, $key, $default = '') {
       return isset($settings[$key]) ? ($settings[$key]->setting_value ?? $default) : $default;
   }
+  }
+  if (! function_exists('isSettingEnabled3d')) {
   function isSettingEnabled3d($settings, $key) {
       return isset($settings[$key]) && ($settings[$key]->setting_value ?? '0') === '1';
+  }
   }
 @endphp
 
@@ -274,7 +278,7 @@
             <div class="mb-3">
               <label class="form-label">{{ __('Watermark Text') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
               <input type="text" class="form-control" name="watermark_text"
-                     value="{{ e(getSetting3d($settings, 'watermark_text', 'The Archive and Heritage Digital Commons Group')) }}">
+                     value="{{ getSetting3d($settings, 'watermark_text', 'The Archive and Heritage Digital Commons Group') }}">
             </div>
           </div>
         </div>
@@ -360,7 +364,7 @@
                   <div class="mb-3">
                     <label class="form-label">{{ __('Remote GPU Server URL') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                     <input type="url" class="form-control" name="triposr_remote_url"
-                           value="{{ e(getSetting3d($settings, 'triposr_remote_url')) }}"
+                           value="{{ getSetting3d($settings, 'triposr_remote_url') }}"
                            placeholder="{{ __('https://gpu-server.example.com:5050') }}">
                   </div>
                 </div>
@@ -426,7 +430,7 @@
                 <div class="mb-3">
                   <label class="form-label">{{ __('Local API URL') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                   <input type="text" class="form-control" name="triposr_api_url"
-                         value="{{ e(getSetting3d($settings, 'triposr_api_url', 'http://127.0.0.1:5050')) }}">
+                         value="{{ getSetting3d($settings, 'triposr_api_url', 'http://127.0.0.1:5050') }}">
                 </div>
               </div>
             </div>

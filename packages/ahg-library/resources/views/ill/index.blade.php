@@ -77,7 +77,7 @@
       <input type="hidden" name="overdue_only" value="1">
     @endif
     <div class="col-md-6">
-      <input type="text" name="q" value="{{ e($search_query ?? '') }}"
+      <input type="text" name="q" value="{{ $search_query ?? '' }}"
              placeholder="{{ __('Search by ILL #, title, author, ISBN, library…') }}"
              class="form-control">
     </div>
@@ -126,7 +126,7 @@
           <tr class="{{ $r->status === 'overdue' ? 'table-warning' : '' }}">
             <td>
               <a href="{{ route('library.ill-view', $r->id) }}">
-                {{ e($r->ill_number) }}
+                {{ $r->ill_number }}
               </a>
               @if($r->opac_suppress)
                 <span class="badge bg-dark ms-1" title="{{ __('Suppressed from OPAC') }}">S</span>
@@ -137,13 +137,13 @@
                 {{ ucfirst($r->type) }}
               </span>
             </td>
-            <td>{{ e($r->title) }}</td>
-            <td>{{ e($r->author) }}</td>
-            <td>{{ e($r->library_name) }}</td>
+            <td>{{ $r->title }}</td>
+            <td>{{ $r->author }}</td>
+            <td>{{ $r->library_name }}</td>
             <td>
               @if($r->patron_id)
                 <a href="{{ route('library.patron-view', $r->patron_id) }}">
-                  {{ e($r->patron_id) }}
+                  {{ $r->patron_id }}
                 </a>
               @else
                 <span class="text-muted">-</span>

@@ -11,9 +11,9 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.milestones.index', $project->id ?? 0) }}">{{ __('Milestones & Deliverables') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($milestone['title']) }}</li>
+        <li class="breadcrumb-item active">{{ $milestone['title'] }}</li>
     </ol>
 </nav>
 
@@ -28,10 +28,10 @@
 
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h1 class="h3 mb-1"><i class="fas fa-flag-checkered text-primary me-2"></i>{{ e($milestone['title']) }}</h1>
+        <h1 class="h3 mb-1"><i class="fas fa-flag-checkered text-primary me-2"></i>{{ $milestone['title'] }}</h1>
         <div class="text-muted small">
-            <span class="badge bg-info text-dark">{{ e($typeOptions[$milestone['milestone_type']] ?? ucfirst(str_replace('_',' ',$milestone['milestone_type']))) }}</span>
-            <span class="badge bg-{{ $badge }} ms-1">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span>
+            <span class="badge bg-info text-dark">{{ $typeOptions[$milestone['milestone_type']] ?? ucfirst(str_replace('_',' ',$milestone['milestone_type'])) }}</span>
+            <span class="badge bg-{{ $badge }} ms-1">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span>
             @if(! empty($milestone['is_overdue']))<span class="badge bg-danger ms-1"><i class="fas fa-triangle-exclamation me-1"></i>{{ __('Overdue') }}</span>
             @elseif(! empty($milestone['is_due_soon']))<span class="badge bg-warning text-dark ms-1"><i class="fas fa-clock me-1"></i>{{ __('Due soon') }}</span>@endif
         </div>
@@ -67,11 +67,11 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">{{ __('Due date') }}</dt>
-            <dd class="col-sm-9">{{ e($milestone['due_date'] !== '' ? $milestone['due_date'] : '-') }}</dd>
+            <dd class="col-sm-9">{{ $milestone['due_date'] !== '' ? $milestone['due_date'] : '-' }}</dd>
             <dt class="col-sm-3">{{ __('Completed date') }}</dt>
-            <dd class="col-sm-9">{{ e($milestone['completed_date'] !== '' ? $milestone['completed_date'] : '-') }}</dd>
+            <dd class="col-sm-9">{{ $milestone['completed_date'] !== '' ? $milestone['completed_date'] : '-' }}</dd>
             <dt class="col-sm-3">{{ __('Deliverable') }}</dt>
-            <dd class="col-sm-9">{{ $milestone['deliverable'] !== '' ? e($milestone['deliverable']) : '-' }}</dd>
+            <dd class="col-sm-9">{{ $milestone['deliverable'] !== '' ? $milestone['deliverable'] : '-' }}</dd>
         </dl>
     </div>
 </div>

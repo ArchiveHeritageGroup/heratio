@@ -1,11 +1,11 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'projects'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-file-alt me-2"></i>{{ e($artefact->title ?: 'Studio artefact') }}</h1>
+    <h1><i class="fas fa-file-alt me-2"></i>{{ $artefact->title ?: 'Studio artefact' }}</h1>
     <p class="text-muted mb-0">
         {{ \AhgResearch\Services\ResearchStudioService::SUPPORTED_TYPES[$artefact->output_type] ?? $artefact->output_type }}
         - {{ \Carbon\Carbon::parse($artefact->created_at)->toDayDateTimeString() }}
-        @if($artefact->model)- <span class="badge bg-secondary">{{ e($artefact->model) }}</span>@endif
+        @if($artefact->model)- <span class="badge bg-secondary">{{ $artefact->model }}</span>@endif
     </p>
 @endsection
 @section('content')
@@ -29,14 +29,14 @@
 
 @if($artefact->status === 'error')
     <div class="alert alert-danger">
-        <i class="fas fa-exclamation-triangle me-2"></i>{{ e($artefact->error_text ?: 'Generation failed.') }}
+        <i class="fas fa-exclamation-triangle me-2"></i>{{ $artefact->error_text ?: 'Generation failed.' }}
     </div>
 @endif
 
 @if($artefact->output_type === 'audio' && $artefact->audio_url)
     <div class="card mb-3">
         <div class="card-body">
-            <audio controls preload="metadata" src="{{ e($artefact->audio_url) }}" class="w-100"></audio>
+            <audio controls preload="metadata" src="{{ $artefact->audio_url }}" class="w-100"></audio>
             @if($artefact->audio_duration_seconds)
                 <small class="text-muted">{{ __(':duration duration', ['duration' => gmdate('i:s', (int) $artefact->audio_duration_seconds)]) }}</small>
             @endif
@@ -64,9 +64,9 @@
             @foreach($citations as $c)
                 <li class="list-group-item" data-citation-n="{{ (int) ($c['n'] ?? 0) }}">
                     <strong>[{{ (int) ($c['n'] ?? 0) }}]</strong>
-                    <a href="{{ e($c['url'] ?? '#') }}" target="_blank">{{ e($c['title'] ?? __('Untitled')) }}</a>
-                    @if(!empty($c['identifier']))<span class="badge bg-secondary ms-1">{{ e($c['identifier']) }}</span>@endif
-                    <div class="small text-muted mt-1">{{ e(mb_substr((string) ($c['snippet'] ?? ''), 0, 240)) }}@if(mb_strlen((string) ($c['snippet'] ?? '')) > 240)...@endif</div>
+                    <a href="{{ $c['url'] ?? '#' }}" target="_blank">{{ $c['title'] ?? __('Untitled') }}</a>
+                    @if(!empty($c['identifier']))<span class="badge bg-secondary ms-1">{{ $c['identifier'] }}</span>@endif
+                    <div class="small text-muted mt-1">{{ mb_substr((string) ($c['snippet'] ?? ''), 0, 240) }}@if(mb_strlen((string) ($c['snippet'] ?? '')) > 240)...@endif</div>
                 </li>
             @endforeach
         </ul>

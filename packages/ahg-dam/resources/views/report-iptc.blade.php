@@ -24,9 +24,9 @@
     <tbody>
       @forelse($rows as $r)
       <tr>
-        <td><strong>{{ e($r->name ?? '-') }}</strong></td>
+        <td><strong>{{ $r->name ?? '-' }}</strong></td>
         <td><code>{{ $r->property_name ?? '-' }}</code></td>
-        <td>{{ e($r->property_value ?? '-') }}</td>
+        <td>{{ $r->property_value ?? '-' }}</td>
       </tr>
       @empty
       <tr><td colspan="3" class="text-muted text-center py-4">{{ __('No IPTC data found.') }}</td></tr>

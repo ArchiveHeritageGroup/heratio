@@ -141,7 +141,7 @@
           @if(empty($stages))
             <p class="text-muted small">{{ __('No rebuild stages yet. Add evidence layers below - they assemble into the structure on the public montage.') }}</p>
           @else
-            <form method="POST" action="{{ route('exhibition-space.reconstructions.stages.reorder', $r->id) }}" class="mb-2">
+            <form method="POST" action="{{ route('exhibition-space.reconstructions.stages.reorder', $r->id) }}" class="mb-2 recon-order-form">
               @csrf
               <div class="table-responsive">
                 <table class="table table-sm align-middle">
@@ -282,7 +282,7 @@
               </div>
               <div class="col-md-6">
                 <label class="form-label small mb-1">{{ __('or Image URL') }}</label>
-                <input type="url" name="image_url" class="form-control form-control-sm" maxlength="1024"
+                <input type="text" name="image_url" class="form-control form-control-sm" maxlength="1024"
                        placeholder="{{ __('https://...') }}">
               </div>
               <div class="col-12">
@@ -305,6 +305,16 @@
   <script nonce="{{ $cspNonce ?? '' }}">
   (function () {
     'use strict';
+    // Save order: the order typed in each row decides the order that is sent.
+    document.querySelectorAll('.recon-order-form').forEach(function (f) {
+      f.addEventListener('submit', function () {
+        var rows = Array.prototype.slice.call(f.querySelectorAll('tbody tr'));
+        var num = function (r) { return Number(r.querySelector('[name="sort_order"]').value) || 0; };
+        rows.map(function (r, i) { return { r: r, i: i }; })
+          .sort(function (a, b) { return num(a.r) - num(b.r) || a.i - b.i; })
+          .forEach(function (o) { o.r.parentNode.appendChild(o.r); });
+      });
+    });
     var CSRF = '{{ csrf_token() }}';
 
     function setVal(el, sel, val) {

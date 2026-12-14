@@ -32,10 +32,11 @@
                 <div class="input-group">
                     <input type="text"
                            name="q"
+                           aria-label="{{ __('Search') }}"
                            class="form-control"
                            placeholder="{{ __('Search...') }}"
                            value="{{ $query }}">
-                    <button class="btn atom-btn-outline-success" type="submit">
+                    <button class="btn atom-btn-outline-success" type="submit" aria-label="{{ __('Search') }}">
                         <i class="fas fa-search"></i>
                     </button>
                 </div>

@@ -48,6 +48,9 @@ class ReconstructionService
     /** Remove a single reconstruction link by its row id. */
     public function unlink(int $id): void
     {
+        foreach ($this->stagesFor($id) as $stage) {
+            $this->deleteStage((int) $stage->id);
+        }
         DB::table('ahg_lost_place_reconstruction')->where('id', $id)->delete();
     }
 
@@ -321,7 +324,7 @@ class ReconstructionService
             return null;
         }
 
-        $ext = strtolower($image->getClientOriginalExtension() ?: $image->guessExtension() ?: 'jpg');
+        $ext = strtolower($image->extension() ?: 'jpg');
         if (! in_array($ext, self::IMAGE_EXTS, true)) {
             $ext = 'jpg';
         }

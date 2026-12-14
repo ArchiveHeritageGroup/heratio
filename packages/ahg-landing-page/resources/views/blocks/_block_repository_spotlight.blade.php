@@ -24,14 +24,14 @@ $showHoldingsCount = $config['show_holdings_count'] ?? true;
         <h3 class="mb-2">
           <a href="{{ route('repository.show', ['slug' => $repo['slug']]) }}"
              class="text-decoration-none">
-            {{ e($repo['name'] ?? '') }}
+            {{ $repo['name'] ?? '' }}
           </a>
         </h3>
 
         @if ($showContact && (!empty($repo['city']) || !empty($repo['region'])))
           <p class="text-muted mb-2">
             <i class="bi bi-geo-alt"></i>
-            {{ e(implode(', ', array_filter([$repo['city'] ?? '', $repo['region'] ?? '']))) }}
+            {{ implode(', ', array_filter([$repo['city'] ?? '', $repo['region'] ?? ''])) }}
           </p>
         @endif
 
@@ -60,7 +60,7 @@ $showHoldingsCount = $config['show_holdings_count'] ?? true;
                 <li>
                   <a href="{{ route('informationobject.show', ['slug' => $holding->slug]) }}"
                      class="text-decoration-none">
-                    {{ e($holding->title ?? $holding->slug) }}
+                    {{ $holding->title ?? $holding->slug }}
                   </a>
                 </li>
               @endforeach

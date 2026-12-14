@@ -51,7 +51,7 @@
     <div class="alert alert-danger">
       <ul class="mb-0">
         @foreach($errors->all() as $error)
-          <li>{{ e($error) }}</li>
+          <li>{{ $error }}</li>
         @endforeach
       </ul>
     </div>
@@ -89,7 +89,7 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label class="form-label">{{ __('Email') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <input type="email" class="form-control" value="{{ e($researcher->email ?? '') }}" disabled>
+            <input type="email" class="form-control" value="{{ $researcher->email ?? '' }}" disabled>
             <small class="text-muted">{{ __('Contact an administrator to change your email.') }}</small>
           </div>
           <div class="col-md-6 mb-3">
@@ -116,7 +116,7 @@
                 @endforeach
               </select>
             @else
-              <input type="text" class="form-control" value="{{ e(ucfirst(str_replace('_', ' ', $researcher->id_type ?? ''))) }}" disabled>
+              <input type="text" class="form-control" value="{{ ucfirst(str_replace('_', ' ', $researcher->id_type ?? '')) }}" disabled>
             @endif
           </div>
           <div class="col-md-4 mb-3">
@@ -124,7 +124,7 @@
             @if(($themeData['isAdmin'] ?? false) || empty($researcher->id_number))
               <input type="text" name="id_number" class="form-control" value="{{ old('id_number', $researcher->id_number ?? '') }}">
             @else
-              <input type="text" class="form-control" value="{{ e($researcher->id_number ?? '') }}" disabled>
+              <input type="text" class="form-control" value="{{ $researcher->id_number ?? '' }}" disabled>
             @endif
           </div>
           <div class="col-md-4 mb-3">
@@ -237,7 +237,7 @@
         <ul class="list-group list-group-flush">
           @foreach(array_slice((array)$recentBookings, 0, 5) as $b)
             <li class="list-group-item d-flex justify-content-between">
-              <span>{{ date('M j', strtotime($b->booking_date ?? $b->date ?? '')) }} - {{ e($b->room_name ?? '') }}</span>
+              <span>{{ date('M j', strtotime($b->booking_date ?? $b->date ?? '')) }} - {{ $b->room_name ?? '' }}</span>
               <span class="badge bg-{{ ($b->status ?? '') === 'confirmed' ? 'success' : (($b->status ?? '') === 'pending' ? 'warning' : 'secondary') }}">{{ $b->status ?? '' }}</span>
             </li>
           @endforeach
@@ -254,7 +254,7 @@
         <ul class="list-group list-group-flush">
           @foreach($recentCollections as $c)
             <li class="list-group-item d-flex justify-content-between">
-              <a href="{{ route('research.viewCollection') }}?id={{ $c->id }}">{{ e($c->name) }}</a>
+              <a href="{{ route('research.viewCollection') }}?id={{ $c->id }}">{{ $c->name }}</a>
               <span class="badge bg-secondary">{{ $c->item_count ?? 0 }}</span>
             </li>
           @endforeach

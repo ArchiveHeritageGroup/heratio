@@ -83,6 +83,20 @@ final class CcoFields
         'exhibition_history', // gallery
     ];
 
+    /**
+     * Older column => the column the forms save the same thing in. Records made
+     * on the forms have only the second, imported ones often only the first, so
+     * a list, filter, report or quality check must read both: see effective().
+     */
+    public const FORM_COLUMN_OF = [
+        'creator_identity' => 'creator_display',
+        'condition_term' => 'condition_summary',
+        'measurements' => 'dimensions_display',
+        'dimensions' => 'dimensions_display',
+        'current_location' => 'location_within_repository',
+        'school' => 'school_group',
+    ];
+
     private static ?array $presentTemplateFields = null;
 
     /**
@@ -147,6 +161,14 @@ final class CcoFields
     public static function postedOnly(array $row, array $data): array
     {
         return array_intersect_key($row, $data);
+    }
+
+    /** SQL for the value of $column on museum_metadata $alias: what the form saved, else the older column. */
+    public static function effective(string $column, string $alias = 'museum_metadata'): string
+    {
+        $form = self::FORM_COLUMN_OF[$column] ?? null;
+
+        return $form === null ? "{$alias}.{$column}" : "COALESCE(NULLIF({$alias}.{$form}, ''), {$alias}.{$column})";
     }
 
     /** Qualified for a SELECT, e.g. `museum_metadata.iconography`. */

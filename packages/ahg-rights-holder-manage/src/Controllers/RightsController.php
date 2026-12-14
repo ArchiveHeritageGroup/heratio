@@ -49,6 +49,7 @@ class RightsController extends Controller
         if (! $resource) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $objectId, request()->routeIs('rights.add') ? 'update' : 'read');
 
         $rights = DB::table('rights')
             ->join('relation', function ($j) use ($objectId) {
@@ -66,14 +67,14 @@ class RightsController extends Controller
             ->map(function ($r) use ($culture) {
                 $row = (array) $r;
                 if ($r->basis_id) {
-                    $row['basis'] = DB::table('term_i18n')->where('id', $r->basis_id)->where('culture', $culture)->value('name');
+                    $row['basis'] = I18nFallback::value('term_i18n', $r->basis_id);
                 }
                 $row['basis_label'] = $row['basis'] ?? 'Rights Record';
                 if ($r->copyright_status_id) {
-                    $row['copyright_status'] = DB::table('term_i18n')->where('id', $r->copyright_status_id)->where('culture', $culture)->value('name');
+                    $row['copyright_status'] = I18nFallback::value('term_i18n', $r->copyright_status_id);
                 }
                 if ($r->rights_holder_id) {
-                    $row['rights_holder_name'] = DB::table('actor_i18n')->where('id', $r->rights_holder_id)->where('culture', $culture)->value('authorized_form_of_name');
+                    $row['rights_holder_name'] = I18nFallback::value('actor_i18n', $r->rights_holder_id, 'authorized_form_of_name');
                 }
                 $row['granted_rights'] = DB::table('granted_right')
                     ->where('granted_right.rights_id', $r->id)
@@ -81,7 +82,7 @@ class RightsController extends Controller
                     ->get()
                     ->map(function ($gr) use ($culture) {
                         $arr = (array) $gr;
-                        $arr['act'] = $gr->act_id ? DB::table('term_i18n')->where('id', $gr->act_id)->where('culture', $culture)->value('name') : '';
+                        $arr['act'] = $gr->act_id ? I18nFallback::value('term_i18n', $gr->act_id) : '';
 
                         return $arr;
                     })->toArray();
@@ -134,11 +135,12 @@ class RightsController extends Controller
         if (! $io) {
             abort(404);
         }
+        \AhgCore\Services\UploadFolders::authorise((int) $objectId, 'update');
 
         $request->validate([
             'basis_id' => 'required|integer',
             'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
             'copyright_status_id' => 'nullable|integer',
             'copyright_status_date' => 'nullable|date',
             'copyright_jurisdiction' => 'nullable|string|max:1024',

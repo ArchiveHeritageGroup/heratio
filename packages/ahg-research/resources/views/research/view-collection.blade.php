@@ -9,7 +9,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1>
     <a href="{{ route('research.collections') }}" class="btn btn-outline-secondary btn-sm me-2"><i class="fas fa-arrow-left"></i></a>
-    <i class="fas fa-folder-open text-primary me-2"></i>{{ e($collection->name) }}
+    <i class="fas fa-folder-open text-primary me-2"></i>{{ $collection->name }}
   </h1>
   <div>
     <div class="dropdown d-inline-block me-1">
@@ -32,7 +32,7 @@
     <div class="row">
       <div class="col-md-8">
         @if($collection->description)
-          <p class="mb-2">{{ e($collection->description) }}</p>
+          <p class="mb-2">{{ $collection->description }}</p>
         @endif
         <small class="text-muted"><i class="fas fa-clock me-1"></i>{{ __('Created: :date', ['date' => date('M j, Y', strtotime($collection->created_at))]) }}</small>
       </div>
@@ -95,17 +95,17 @@
       @foreach($collection->items as $item)
         <tr>
           <td>
-            <a href="{{ url('/' . ($item->object_slug ?? $item->slug ?? '')) }}">{{ e($item->object_title ?? $item->title ?? __('Untitled')) }}</a>
+            <a href="{{ url('/' . ($item->object_slug ?? $item->slug ?? '')) }}">{{ $item->object_title ?? $item->title ?? __('Untitled') }}</a>
             @if($item->identifier ?? false)
-              <br><small class="text-muted">{{ e($item->identifier) }}</small>
+              <br><small class="text-muted">{{ $item->identifier }}</small>
             @endif
           </td>
-          <td><small>{{ e($item->level_of_description ?? '-') }}</small></td>
+          <td><small>{{ $item->level_of_description ?? '-' }}</small></td>
           <td>
             <div class="notes-cell"
                  data-id="{{ $item->object_id ?? $item->id }}"
-                 data-notes="{{ e($item->notes ?? '') }}"
-                 data-title="{{ e($item->object_title ?? $item->title ?? __('Untitled')) }}">
+                 data-notes="{{ $item->notes ?? '' }}"
+                 data-title="{{ $item->object_title ?? $item->title ?? __('Untitled') }}">
               <span class="notes-text">{!! nl2br(e($item->notes ?: '-')) !!}</span>
             </div>
           </td>
@@ -142,8 +142,8 @@
       <div class="modal-content">
         <div class="modal-header"><h5 class="modal-title"><i class="fas fa-edit me-2"></i>{{ __('Edit Evidence Set') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
         <div class="modal-body">
-          <div class="mb-3"><label class="form-label">{{ __('Name *') }}</label><input type="text" name="name" class="form-control" value="{{ e($collection->name) }}" required></div>
-          <div class="mb-3"><label class="form-label">{{ __('Description') }}</label><textarea name="description" class="form-control" rows="3">{{ e($collection->description ?? '') }}</textarea></div>
+          <div class="mb-3"><label class="form-label">{{ __('Name *') }}</label><input type="text" name="name" class="form-control" value="{{ $collection->name }}" required></div>
+          <div class="mb-3"><label class="form-label">{{ __('Description') }}</label><textarea name="description" class="form-control" rows="3">{{ $collection->description ?? '' }}</textarea></div>
           <div class="form-check"><input type="checkbox" name="is_public" value="1" class="form-check-input" id="isPublic" {{ ($collection->is_public ?? false) ? 'checked' : '' }}><label class="form-check-label" for="isPublic">{{ __('Public') }}</label></div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>{{ __('Save') }}</button></div>
@@ -181,7 +181,7 @@
       @method('DELETE')
       <div class="modal-content">
         <div class="modal-header bg-danger text-white"><h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i>{{ __('Delete') }}</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-        <div class="modal-body"><p>{{ __('Delete this evidence set?') }}</p><p class="text-danger"><strong>{{ e($collection->name) }}</strong></p></div>
+        <div class="modal-body"><p>{{ __('Delete this evidence set?') }}</p><p class="text-danger"><strong>{{ $collection->name }}</strong></p></div>
         <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button type="submit" class="btn btn-danger"><i class="fas fa-trash me-1"></i>{{ __('Delete') }}</button></div>
       </div>
     </form>

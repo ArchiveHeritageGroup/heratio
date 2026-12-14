@@ -1,6 +1,6 @@
 @extends('theme::layouts.2col')
 
-@section('title', 'Rights Report')
+@section('title', __('Rights Report'))
 @section('body-class', 'admin rights-admin report')
 
 @section('sidebar')
@@ -55,17 +55,20 @@
     {{-- Summary Statistics --}}
     @if(is_array($data))
     <div class="row">
-      @foreach($data as $key => $value)
-        @if(!is_array($value))
+      @foreach([
+        __('Records') => $data['total_objects'], __('Records with rights') => $data['objects_with_any_rights'],
+        __('Records without rights') => $data['objects_without_rights'], __('Rights records') => $data['total_rights_records'],
+        __('Active Embargoes') => $data['active_embargoes'], __('Expiring Soon') => $data['expiring_soon'],
+        __('TK Labels assigned') => $data['tk_label_assignments'], __('Orphan work searches in progress') => $data['orphan_works_in_progress'],
+      ] as $label => $value)
         <div class="col-md-3 mb-3">
           <div class="card text-center h-100">
             <div class="card-body">
-              <h3 class="mb-0">{{ is_numeric($value) ? number_format($value) : $value }}</h3>
-              <small class="text-muted">{{ ucwords(str_replace('_', ' ', $key)) }}</small>
+              <h3 class="mb-0">{{ number_format($value) }}</h3>
+              <small class="text-muted">{{ $label }}</small>
             </div>
           </div>
         </div>
-        @endif
       @endforeach
     </div>
 
@@ -80,7 +83,7 @@
           <thead><tr><th>{{ __('Basis') }}</th><th class="text-end">{{ __('Count') }}</th></tr></thead>
           <tbody>
             @foreach($data['by_basis'] as $basis => $count)
-            <tr><td>{{ ucfirst($basis) }}</td><td class="text-end">{{ number_format($count) }}</td></tr>
+            <tr><td>{{ $formOptions['basis_options'][$basis] ?? ucfirst(str_replace('_', ' ', (string) $basis)) }}</td><td class="text-end">{{ number_format($count) }}</td></tr>
             @endforeach
           </tbody>
         </table>
@@ -105,11 +108,29 @@
       </div>
     </div>
     @endif
+
+    @if(!empty($data['by_rights_holder']))
+    <div class="card mt-4">
+      <div class="card-header" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
+        <h5 class="mb-0">{{ __('By Rights Holder') }}</h5>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-striped mb-0">
+          <thead><tr><th>{{ __('Rights Holder') }}</th><th class="text-end">{{ __('Count') }}</th></tr></thead>
+          <tbody>
+            @foreach($data['by_rights_holder'] as $holder => $count)
+            <tr><td>{{ $holder }}</td><td class="text-end">{{ number_format($count) }}</td></tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    </div>
+    @endif
     @endif
 
   @else
-    {{-- Data Table --}}
-    @if(empty($data) || (is_object($data) && method_exists($data, 'isEmpty') && $data->isEmpty()))
+    {{-- Data Table: the same columns as the CSV --}}
+    @if(empty($table['rows']))
     <div class="alert alert-info">
       <i class="fas fa-info-circle me-2"></i>{{ __('No data found for this report.') }}
     </div>
@@ -117,31 +138,13 @@
     <div class="table-responsive">
       <table class="table table-striped table-hover">
         <thead class="table-light">
-          <tr>
-            @php
-              $firstRow = is_array($data) ? reset($data) : ($data->first() ?? null);
-              $cols = $firstRow ? array_keys((array) $firstRow) : [];
-            @endphp
-            @foreach($cols as $col)
-            <th>{{ ucwords(str_replace('_', ' ', $col)) }}</th>
-            @endforeach
-          </tr>
+          <tr>@foreach($table['headings'] as $heading)<th>{{ $heading }}</th>@endforeach</tr>
         </thead>
         <tbody>
-          @foreach($data as $row)
+          @foreach($table['rows'] as $row)
           <tr>
-            @foreach((array) $row as $col => $value)
-            <td>
-              @if(in_array($col, ['created_at', 'updated_at', 'start_date', 'end_date', 'expiry_date', 'search_started_date', 'search_completed_date']))
-                {{ $value ? \Carbon\Carbon::parse($value)->format('Y-m-d') : '-' }}
-              @elseif($col === 'object_title')
-                <a href="{{ isset($row->slug) ? url($row->slug) : '#' }}">{{ $value ?? 'Untitled' }}</a>
-              @elseif(in_array($col, ['status', 'category', 'code']))
-                <span class="badge bg-secondary">{{ $value ?? '' }}</span>
-              @else
-                {{ $value ?? '-' }}
-              @endif
-            </td>
+            @foreach($row['cells'] as $i => $cell)
+            <td>@if($i === 0 && $row['slug'])<a href="{{ url('/'.$row['slug']) }}">{{ $cell }}</a>@else{{ $cell !== '' ? $cell : '-' }}@endif</td>
             @endforeach
           </tr>
           @endforeach

@@ -40,8 +40,8 @@
     <tbody>
       @foreach($searches as $search)
       <tr>
-        <td><strong>{{ e($search->name) }}</strong></td>
-        <td><code>{{ e($search->entity_type ?? '') }}</code></td>
+        <td><strong>{{ $search->name }}</strong></td>
+        <td><code>{{ $search->entity_type ?? '' }}</code></td>
         <td>
           @if($search->notify_on_new ?? false)
             <span class="badge bg-info">{{ ucfirst($search->notification_frequency ?? 'daily') }}</span>

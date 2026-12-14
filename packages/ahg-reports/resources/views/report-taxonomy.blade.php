@@ -10,12 +10,12 @@
       'action' => route('reports.taxonomy'),
       'extraFilters' => '
         <div class="mb-3">
-          <label class="form-label">{{ __('Sort') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-          <select name="sort" class="form-select form-select-sm">
-            <option value="nameUp"' . (($params['sort'] ?? 'nameUp') === 'nameUp' ? ' selected' : '') . '>{{ __('Name A-Z') }}</option>
-            <option value="nameDown"' . (($params['sort'] ?? '') === 'nameDown' ? ' selected' : '') . '>{{ __('Name Z-A') }}</option>
-            <option value="updatedUp"' . (($params['sort'] ?? '') === 'updatedUp' ? ' selected' : '') . '>{{ __('Updated oldest') }}</option>
-            <option value="updatedDown"' . (($params['sort'] ?? '') === 'updatedDown' ? ' selected' : '') . '>{{ __('Updated newest') }}</option>
+          <label class="form-label" for="rep-sort">' . e(__('Sort')) . ' <span class="badge bg-secondary ms-1">' . e(__('Optional')) . '</span></label>
+          <select id="rep-sort" name="sort" class="form-select form-select-sm">
+            <option value="nameUp"' . (($params['sort'] ?? 'nameUp') === 'nameUp' ? ' selected' : '') . '>' . e(__('Name A-Z')) . '</option>
+            <option value="nameDown"' . (($params['sort'] ?? '') === 'nameDown' ? ' selected' : '') . '>' . e(__('Name Z-A')) . '</option>
+            <option value="updatedUp"' . (($params['sort'] ?? '') === 'updatedUp' ? ' selected' : '') . '>' . e(__('Updated oldest')) . '</option>
+            <option value="updatedDown"' . (($params['sort'] ?? '') === 'updatedDown' ? ' selected' : '') . '>' . e(__('Updated newest')) . '</option>
           </select>
         </div>',
     ])
@@ -36,7 +36,7 @@
           @forelse($results as $row)
             <tr>
               <td>{{ $row->id }}</td>
-              <td>{{ $row->name ?? '' }}</td>
+              <td><a href="{{ route('taxonomy.show', $row->id) }}">{{ $row->name ?: __('[Untitled]') }}</a></td>
               <td><code>{{ $row->usage ?? '' }}</code></td>
               <td><span class="badge bg-info">{{ $row->term_count ?? 0 }}</span></td>
               <td>{{ $row->created_at ? \Carbon\Carbon::parse($row->created_at)->format('Y-m-d') : '' }}</td>

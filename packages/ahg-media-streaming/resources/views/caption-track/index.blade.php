@@ -77,7 +77,7 @@
                         <tbody>
                             @foreach($grouped[$type] as $track)
                                 <tr>
-                                    <td><strong>{{ e($track->label) }}</strong></td>
+                                    <td><strong>{{ $track->label }}</strong></td>
                                     <td>
                                         <span class="badge bg-secondary">{{ strtoupper($track->language_code) }}</span>
                                         <br><small class="text-muted">{{\Locale::getDisplayLanguage($track->language_code, 'en')}}</small>

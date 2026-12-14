@@ -15,7 +15,7 @@
     <div class="alert alert-danger">
       <ul class="mb-0">
         @foreach($errors->all() as $error)
-          <li>{{ e($error) }}</li>
+          <li>{{ $error }}</li>
         @endforeach
       </ul>
     </div>
@@ -39,17 +39,17 @@
                     <input type="radio" name="room_id" id="room_{{ $room->id }}" value="{{ $room->id }}"
                            class="form-check-input" {{ old('room_id') == $room->id ? 'checked' : '' }} required>
                     <label for="room_{{ $room->id }}" class="form-check-label">
-                      <strong>{{ e($room->name) }}</strong>
+                      <strong>{{ $room->name }}</strong>
                      <span class="badge bg-secondary ms-1">{{ __('Required') }}</span></label>
                   </div>
                   @if($room->description ?? false)
-                    <small class="text-muted d-block mt-1">{{ e($room->description) }}</small>
+                    <small class="text-muted d-block mt-1">{{ $room->description }}</small>
                   @endif
                   <div class="mt-2">
                     <small>
                       <i class="fas fa-chair me-1"></i>{{ __(':count seats', ['count' => $room->capacity ?? '?']) }}
                       @if($room->equipment ?? false)
-                        <span class="ms-2"><i class="fas fa-tools me-1"></i>{{ e($room->equipment) }}</span>
+                        <span class="ms-2"><i class="fas fa-tools me-1"></i>{{ $room->equipment }}</span>
                       @endif
                     </small>
                   </div>
@@ -128,9 +128,9 @@
         <i class="fas fa-user-graduate me-1"></i> {{ __('Your Information') }}
       </div>
       <div class="card-body">
-        <h6 class="mb-1">{{ e(($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '')) }}</h6>
-        <small class="text-muted d-block">{{ e($researcher->email ?? '') }}</small>
-        <small class="text-muted d-block">{{ e($researcher->institution ?: 'Independent Researcher') }}</small>
+        <h6 class="mb-1">{{ ($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '') }}</h6>
+        <small class="text-muted d-block">{{ $researcher->email ?? '' }}</small>
+        <small class="text-muted d-block">{{ $researcher->institution ?: 'Independent Researcher' }}</small>
         <span class="badge bg-{{ ($researcher->status ?? '') === 'approved' ? 'success' : 'secondary' }} mt-2">{{ __(ucfirst(str_replace('_', ' ', $researcher->status ?? ''))) }}</span>
       </div>
     </div>

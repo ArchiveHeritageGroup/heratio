@@ -115,10 +115,11 @@ class IcipLabelAssignmentService
         $attached = 0;
 
         foreach (array_unique(array_filter(array_map('intval', $typeIds))) as $typeId) {
-            DB::table('icip_tk_label')->updateOrInsert(
-                ['information_object_id' => $objectId, 'label_type_id' => $typeId],
-                ['updated_at' => $now, 'created_at' => $now]
-            );
+            // A label the object already carries keeps its assignment date.
+            $key = ['information_object_id' => $objectId, 'label_type_id' => $typeId];
+            if (! DB::table('icip_tk_label')->where($key)->exists()) {
+                DB::table('icip_tk_label')->insert($key + ['created_by' => auth()->id(), 'created_at' => $now, 'updated_at' => $now]);
+            }
             $attached++;
         }
 

@@ -13,7 +13,7 @@ $col3Title = $config['col3_title'] ?? 'Contact';
 $col3Content = $config['col3_content'] ?? '';
 @endphp
 
-<footer class="landing-footer py-3{{ $sticky ? ' sticky-bottom' : '' }}" style="background-color: {{ e($bgColor) }}; color: {{ e($textColor) }};{{ $sticky ? ' position: sticky; bottom: 0; z-index: 999;' : '' }}">
+<footer class="landing-footer py-3{{ $sticky ? ' sticky-bottom' : '' }}" style="background-color: {{ $bgColor }}; color: {{ $textColor }};{{ $sticky ? ' position: sticky; bottom: 0; z-index: 999;' : '' }}">
   <div class="container">
     <div class="row g-3">
       @if ($columns >= 1)
@@ -26,7 +26,7 @@ $col3Content = $config['col3_content'] ?? '';
             </div>
           @endif
           @if (!empty($col1Title))
-            <h6 class="mb-2" style="color: {{ $textColor }};">{{ e($col1Title) }}</h6>
+            <h6 class="mb-2" style="color: {{ $textColor }};">{{ $col1Title }}</h6>
           @endif
           @if (!empty($col1Content))
             <div class="small opacity-75">{!! $col1Content !!}</div>
@@ -37,7 +37,7 @@ $col3Content = $config['col3_content'] ?? '';
       @if ($columns >= 2)
         <div class="col-md-{{ 12 / $columns }}">
           @if (!empty($col2Title))
-            <h6 class="mb-2" style="color: {{ $textColor }};">{{ e($col2Title) }}</h6>
+            <h6 class="mb-2" style="color: {{ $textColor }};">{{ $col2Title }}</h6>
           @endif
           <ul class="list-unstyled small mb-0">
             <li class="mb-1"><a href="{{ route('informationobject.browse') }}" class="text-decoration-none opacity-75" style="color: {{ $textColor }};">{{ __('Browse Collections') }}</a></li>
@@ -51,7 +51,7 @@ $col3Content = $config['col3_content'] ?? '';
       @if ($columns >= 3)
         <div class="col-md-{{ 12 / $columns }}">
           @if (!empty($col3Title))
-            <h6 class="mb-2" style="color: {{ $textColor }};">{{ e($col3Title) }}</h6>
+            <h6 class="mb-2" style="color: {{ $textColor }};">{{ $col3Title }}</h6>
           @endif
           @if (!empty($col3Content))
             <div class="small opacity-75">{!! $col3Content !!}</div>

@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\DB;
  */
 class GalleryArtistIndex
 {
+    /** The artist of an artwork (museum_metadata as mm): the form saves creator_display, imports creator_identity. */
+    public const ARTIST_NAME = "COALESCE(NULLIF(mm.creator_display, ''), mm.creator_identity)";
+
     /** @return array{results: array<int,array>, total: int, page: int, limit: int} */
     public function list(array $params, string $culture = 'en'): array
     {
@@ -34,7 +37,20 @@ class GalleryArtistIndex
         if ($q !== '') {
             $rows = array_values(array_filter($rows, fn ($r) => str_contains(mb_strtolower($r['display_name'].' '.($r['nationality'] ?? '').' '.($r['medium_specialty'] ?? '').' '.($r['movement_style'] ?? '')), $q)));
         }
-        usort($rows, fn ($a, $b) => strcasecmp($a['sort'] ?? $a['display_name'], $b['sort'] ?? $b['display_name']));
+        // Entries without the sorted value (names taken from artworks) go last; ties by name.
+        $column = ['lastUpdated' => 'updated_at', 'nationality' => 'nationality'][$params['sort'] ?? ''] ?? null;
+        usort($rows, function ($a, $b) use ($column) {
+            $byName = strcasecmp($a['sort'] ?? $a['display_name'], $b['sort'] ?? $b['display_name']);
+            if ($column === null) {
+                return $byName;
+            }
+            [$x, $y] = [(string) ($a[$column] ?? ''), (string) ($b[$column] ?? '')];
+            if (($x === '') !== ($y === '')) {
+                return $x === '' ? 1 : -1;
+            }
+
+            return ($column === 'updated_at' ? strcmp($y, $x) : strcasecmp($x, $y)) ?: $byName;
+        });
 
         return ['results' => array_slice($rows, ($page - 1) * $limit, $limit), 'total' => count($rows), 'page' => $page, 'limit' => $limit];
     }
@@ -53,7 +69,11 @@ class GalleryArtistIndex
 
     private function profiles(): array
     {
-        return DB::table('gallery_artist')->where('is_active', 1)->get()->map(fn ($r) => (array) $r + [
+        // Staff also see inactive artists, or an artist made inactive could not be found to be made active again.
+        $types = \AhgCore\Support\DropdownOptions::resolve('artist_type', []);
+
+        return DB::table('gallery_artist')->when(! MediaProtection::isStaff(), fn ($q) => $q->where('is_active', 1))->get()->map(fn ($r) => (array) $r + [
+            'artist_type_label' => $types[$r->artist_type] ?? $r->artist_type,
             'url' => route('gallery.artists.show', $r->id), 'source' => 'Profile', 'artworks' => null, 'sort' => $r->sort_name ?: $r->display_name,
         ])->all();
     }
@@ -79,9 +99,9 @@ class GalleryArtistIndex
     {
         return DB::table('museum_metadata as mm')
             ->joinSub($this->artworks(), 'aw', 'aw.object_id', '=', 'mm.object_id')
-            ->selectRaw("TRIM(COALESCE(NULLIF(mm.creator_display, ''), mm.creator_identity)) as name, COUNT(*) as n")
-            ->whereRaw("COALESCE(NULLIF(mm.creator_display, ''), mm.creator_identity) IS NOT NULL")
-            ->groupByRaw("TRIM(COALESCE(NULLIF(mm.creator_display, ''), mm.creator_identity))")
+            ->selectRaw('TRIM('.self::ARTIST_NAME.') as name, COUNT(*) as n')
+            ->whereRaw(self::ARTIST_NAME.' IS NOT NULL')
+            ->groupByRaw('TRIM('.self::ARTIST_NAME.')')
             ->get()
             ->filter(fn ($r) => trim((string) $r->name) !== '')
             ->map(fn ($r) => ['display_name' => $r->name, 'url' => url('/gallery/browse').'?subquery='.rawurlencode($r->name), 'source' => 'Name on artworks', 'artworks' => (int) $r->n])

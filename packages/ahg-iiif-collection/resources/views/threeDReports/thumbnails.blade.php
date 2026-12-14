@@ -11,12 +11,12 @@
   <div class="col-md-3 mb-3">
     <div class="card h-100">
       @if($m->thumbnail_path)
-      <img src="{{ asset($m->thumbnail_path) }}" class="card-img-top" alt="{{ e($m->name ?? '') }}" style="height:150px;object-fit:cover">
+      <img src="{{ asset($m->thumbnail_path) }}" class="card-img-top" alt="{{ $m->name ?? '' }}" style="height:150px;object-fit:cover">
       @else
       <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:150px"><i class="fas fa-cube fa-3x text-muted"></i></div>
       @endif
       <div class="card-body py-2">
-        <h6 class="card-title mb-1">{{ e($m->name ?? '-') }}</h6>
+        <h6 class="card-title mb-1">{{ $m->name ?? '-' }}</h6>
         <small class="text-muted">{{ strtoupper($m->format ?? '') }}</small>
       </div>
     </div>

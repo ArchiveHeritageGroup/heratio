@@ -115,7 +115,9 @@ class PerformanceFixesTest extends TestCase
         DB::flushQueryLog();
         DB::enableQueryLog();
         $html = $this->get('/glam/browse')->assertOk()->getContent();
-        $sql = implode("\n", array_column(DB::getQueryLog(), 'query'));
+        $sql = implode("\n", 
+            // The page's own list of saved searches names the researcher; it is not a header count.
+            array_filter(array_column(DB::getQueryLog(), 'query'), fn ($q) => ! str_contains($q, 'research_saved_search')));
         DB::disableQueryLog();
 
         $this->assertStringContainsString('ahg-admin-menu', $html, 'the admin menu rendered');

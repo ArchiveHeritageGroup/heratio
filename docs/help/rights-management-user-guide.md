@@ -387,10 +387,10 @@ The plugin supports compliance with:
 - None (web-based interface)
 
 ### URLs
-- Dashboard: `/rightsAdmin`
-- Embargoes: `/rightsAdmin/embargoes`
-- TK Labels: `/rightsAdmin/tkLabels`
-- Statements: `/rightsAdmin/statements`
+- Dashboard: `/ext-rights-admin`
+- Embargoes: `/ext-rights-admin/embargoes`
+- TK Labels: `/ext-rights-admin/tk-labels`
+- Statements: `/ext-rights-admin/statements`
 
 ### Permissions Required
 - View rights: Read access to record

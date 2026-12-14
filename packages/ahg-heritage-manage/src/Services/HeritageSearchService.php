@@ -161,6 +161,7 @@ class HeritageSearchService
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as lod_ti', 'io.level_of_description_id', $this->culture))
             ->where('pub_status.status_id', 160) // Published only
             ->where('io.id', '!=', 1)             // Exclude root
+            ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'io.id'))
             ->select(
                 'io.id',
                 'sl.slug',

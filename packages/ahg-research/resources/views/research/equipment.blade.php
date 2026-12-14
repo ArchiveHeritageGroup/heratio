@@ -22,7 +22,7 @@
         <select class="form-select" data-csp-go-prefix="?room_id=">
             <option value="">{{ __('-- Select Room --') }}</option>
             @foreach($rooms as $r)
-                <option value="{{ $r->id }}" {{ ($roomId ?? '') == $r->id ? 'selected' : '' }}>{{ e($r->name) }}</option>
+                <option value="{{ $r->id }}" {{ ($roomId ?? '') == $r->id ? 'selected' : '' }}>{{ $r->name }}</option>
             @endforeach
         </select>
     </div>
@@ -59,12 +59,12 @@
                         @foreach($equipment as $item)
                             <tr class="{{ ($item->is_available ?? 1) ? '' : 'table-warning' }}">
                                 <td>
-                                    <strong>{{ e($item->name) }}</strong>
-                                    @if($item->code)<br><small class="text-muted">{{ e($item->code) }}</small>@endif
+                                    <strong>{{ $item->name }}</strong>
+                                    @if($item->code)<br><small class="text-muted">{{ $item->code }}</small>@endif
                                 </td>
                                 <td><span class="badge bg-secondary">{{ $equipmentTypes[$item->equipment_type] ?? ucfirst(str_replace('_', ' ', $item->equipment_type)) }}</span></td>
-                                <td>{{ e(trim(($item->brand ?? '') . ' ' . ($item->model ?? ''))) ?: '-' }}</td>
-                                <td>{{ e($item->location ?? '-') }}</td>
+                                <td>{{ trim(($item->brand ?? '') . ' ' . ($item->model ?? '')) ?: '-' }}</td>
+                                <td>{{ $item->location ?? '-' }}</td>
                                 <td>
                                     @php $cc = ['excellent'=>'success','good'=>'primary','fair'=>'warning','needs_repair'=>'danger','out_of_service'=>'dark']; @endphp
                                     <span class="badge bg-{{ $cc[$item->condition_status ?? ''] ?? 'secondary' }}">{{ $equipmentConditions[$item->condition_status ?? ''] ?? ucfirst(str_replace('_', ' ', $item->condition_status ?? 'unknown')) }}</span>
@@ -73,7 +73,7 @@
                                 <td>
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick='editEquipment(@json($item))' title="{{ __('Edit') }}"><i class="fas fa-edit"></i></button>
                                     <button type="button" class="btn btn-sm btn-outline-info" onclick="logMaintenance({{ $item->id }})" title="{{ __('Log Maintenance') }}"><i class="fas fa-wrench"></i></button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showHistory({{ $item->id }}, '{{ e($item->name) }}')" title="{{ __('History') }}"><i class="fas fa-history"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showHistory({{ $item->id }}, @js($item->name))" title="{{ __('History') }}"><i class="fas fa-history"></i></button>
                                 </td>
                             </tr>
                         @endforeach
@@ -189,6 +189,8 @@ function logMaintenance(equipmentId) {
     new bootstrap.Modal(document.getElementById('maintenanceModal')).show();
 }
 
+function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
 function showHistory(equipmentId, name) {
     document.getElementById('historyEquipmentName').textContent = name;
     document.getElementById('historyBody').innerHTML = '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i></div>';
@@ -202,10 +204,10 @@ function showHistory(equipmentId, name) {
             }
             var html = '<table class="table table-sm table-hover mb-0"><thead class="table-light"><tr><th>Date</th><th>Condition</th><th>Description</th><th>By</th></tr></thead><tbody>';
             data.forEach(function(log) {
-                html += '<tr><td><small>' + log.performed_at + '</small></td>';
-                html += '<td><span class="badge bg-secondary">' + (log.condition_before || '?') + '</span> → <span class="badge bg-primary">' + log.condition_after + '</span></td>';
-                html += '<td>' + (log.description || '-') + '</td>';
-                html += '<td><small>' + (log.performed_by_name || '#' + log.performed_by) + '</small></td></tr>';
+                html += '<tr><td><small>' + escHtml(log.performed_at) + '</small></td>';
+                html += '<td><span class="badge bg-secondary">' + escHtml(log.condition_before || '?') + '</span> → <span class="badge bg-primary">' + escHtml(log.condition_after) + '</span></td>';
+                html += '<td>' + escHtml(log.description || '-') + '</td>';
+                html += '<td><small>' + escHtml(log.performed_by_name || '#' + log.performed_by) + '</small></td></tr>';
             });
             html += '</tbody></table>';
             document.getElementById('historyBody').innerHTML = html;

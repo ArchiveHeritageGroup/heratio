@@ -217,6 +217,8 @@ class TourSchedulingService
                 'source' => 'tour',
                 'ref' => 'Tour stop',
                 'label' => $b->venue_name,
+                'place' => implode(', ', array_filter([$b->venue_city, $b->venue_country])),
+                'notes' => $b->notes,
                 'start' => (string) $b->start_date,
                 'end' => (string) $b->end_date,
                 'status' => $b->status,

@@ -6,7 +6,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Snapshots') }}</li>
     </ol>
 </nav>
@@ -26,7 +26,7 @@
         <tbody>
         @foreach($snapshots as $s)
             <tr>
-                <td><strong>{{ e($s->title ?? __('Untitled')) }}</strong></td>
+                <td><strong>{{ $s->title ?? __('Untitled') }}</strong></td>
                 <td>{{ (int)($s->item_count ?? 0) }}</td>
                 <td><code class="small">{{ Str::limit($s->hash_sha256 ?? '', 12, '...') }}</code></td>
                 <td><span class="badge bg-{{ ($s->status ?? '') === 'active' ? 'success' : 'secondary' }}">{{ __(ucfirst(str_replace('_', ' ', $s->status ?? 'created'))) }}</span></td>

@@ -1,7 +1,7 @@
 {{-- BackupCompletedMail plain-text body --}}
 Hi,
 
-A Heratio backup run has completed @if(($backup['status'] ?? 'success') === 'success_with_warnings')with warnings@else successfully@endif.
+A Heratio backup run has completed {{ ($backup['status'] ?? 'success') === 'success_with_warnings' ? 'with warnings' : 'successfully' }}.
 
 Run ID:       {{ $backup['id'] ?? '(unknown)' }}
 Components:   {{ implode(', ', $backup['components'] ?? []) }}

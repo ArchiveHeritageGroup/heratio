@@ -27,7 +27,7 @@
 
     {{-- Search --}}
     <div class="mb-3">
-      <input type="text" class="form-control" id="searchReports" placeholder="{{ __('Search reports...') }}">
+      <input type="text" class="form-control" id="searchReports" aria-label="{{ __('Search reports...') }}" placeholder="{{ __('Search reports...') }}">
     </div>
 
     {{-- Reports Table --}}

@@ -22,7 +22,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Review Studio') }}</li>
     </ol>
 </nav>
@@ -64,7 +64,7 @@
                             <option value="" disabled>--</option>
                             @foreach($claims as $cl)
                                 <option value="{{ $cl->id }}" @selected($assertionFilter === (int) $cl->id)>
-                                    {{ e(Str::limit($cl->label ?? ('Claim #'.$cl->id), 60)) }}@if(($cl->comment_count ?? 0) > 0) ({{ $cl->comment_count }})@endif
+                                    {{ Str::limit($cl->label ?? ('Claim #'.$cl->id), 60) }}@if(($cl->comment_count ?? 0) > 0) ({{ $cl->comment_count }})@endif
                                 </option>
                             @endforeach
                         </select>
@@ -88,7 +88,7 @@
                                 <option value="">{{ __('Whole project (no specific claim)') }}</option>
                                 @foreach($claims as $cl)
                                     <option value="{{ $cl->id }}" @selected($assertionFilter === (int) $cl->id)>
-                                        {{ e(Str::limit($cl->label ?? ('Claim #'.$cl->id), 80)) }}
+                                        {{ Str::limit($cl->label ?? ('Claim #'.$cl->id), 80) }}
                                     </option>
                                 @endforeach
                             </select>
@@ -107,7 +107,7 @@
                     <div class="border-bottom p-3 @if($c->resolved) bg-light @endif">
                         <div class="d-flex justify-content-between align-items-start">
                             <div class="me-2">
-                                <span class="fw-bold">{{ e($c->author_name ?? __('User')) }}</span>
+                                <span class="fw-bold">{{ $c->author_name ?? __('User') }}</span>
                                 <span class="text-muted small ms-1">{{ \Illuminate\Support\Carbon::parse($c->created_at)->diffForHumans() }}</span>
                                 @if($c->resolved)
                                     <span class="badge bg-success ms-1"><i class="fas fa-check me-1"></i>{{ __('Resolved') }}</span>
@@ -120,7 +120,7 @@
                             @php $anchor = collect($claims)->firstWhere('id', (int) $c->assertion_id); @endphp
                             <a href="{{ route('research.review.index', $project->id) }}?claim={{ $c->assertion_id }}"
                                class="badge rounded-pill bg-info-subtle text-info-emphasis text-decoration-none mb-1 d-inline-block">
-                                <i class="fas fa-thumbtack me-1"></i>{{ e(Str::limit($anchor->label ?? ('Claim #'.$c->assertion_id), 50)) }}
+                                <i class="fas fa-thumbtack me-1"></i>{{ Str::limit($anchor->label ?? ('Claim #'.$c->assertion_id), 50) }}
                             </a>
                         @else
                             <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis mb-1 d-inline-block">
@@ -128,16 +128,16 @@
                             </span>
                         @endif
 
-                        <div class="mt-1" style="white-space:pre-line">{{ e($c->body) }}</div>
+                        <div class="mt-1" style="white-space:pre-line">{{ $c->body }}</div>
 
                         {{-- Replies --}}
                         @if(!empty($c->replies))
                             <div class="ms-4 mt-2 ps-2 border-start">
                                 @foreach($c->replies as $rep)
                                     <div class="mb-2">
-                                        <span class="fw-bold small">{{ e($rep->author_name ?? __('User')) }}</span>
+                                        <span class="fw-bold small">{{ $rep->author_name ?? __('User') }}</span>
                                         <span class="text-muted small ms-1">{{ \Illuminate\Support\Carbon::parse($rep->created_at)->diffForHumans() }}</span>
-                                        <div class="small" style="white-space:pre-line">{{ e($rep->body) }}</div>
+                                        <div class="small" style="white-space:pre-line">{{ $rep->body }}</div>
                                     </div>
                                 @endforeach
                             </div>
@@ -243,10 +243,10 @@
                             </div>
                         </div>
                         @if(!empty($run->summary))
-                            <div class="small text-muted mt-1">{{ e(Str::limit($run->summary, 160)) }}</div>
+                            <div class="small text-muted mt-1">{{ Str::limit($run->summary, 160) }}</div>
                         @endif
                         @if(!empty($run->model))
-                            <div class="small text-muted mt-1"><i class="fas fa-microchip me-1"></i>{{ e($run->model) }}</div>
+                            <div class="small text-muted mt-1"><i class="fas fa-microchip me-1"></i>{{ $run->model }}</div>
                         @endif
                     </div>
                 @empty

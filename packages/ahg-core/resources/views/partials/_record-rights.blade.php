@@ -8,6 +8,7 @@
 @php
   $__objId = $objectId ?? null;
   $__slug = $slug ?? null;
+  $__mayEdit = \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', (int) $__objId);
 @endphp
 @auth
 @if(\Illuminate\Support\Facades\Route::has('io.rights.extended') && $__slug)
@@ -26,10 +27,12 @@
     <div class="p-3">
       @include('ahg-rights-holder-manage::extendedRights._summary', $__sum)
       <div class="d-flex flex-wrap gap-2">
+        @if($__mayEdit)
         @if(\Illuminate\Support\Facades\Route::has('extended-rights.edit'))
           <a href="{{ route('extended-rights.edit', $__slug) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-{{ $__sum['primary'] ? 'edit' : 'plus' }} me-1"></i>{{ $__sum['primary'] ? __('Edit rights') : __('Add rights') }}</a>
         @endif
         <a href="{{ route('io.rights.embargo', $__slug) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-{{ $__sum['embargo'] ? 'edit' : 'lock' }} me-1"></i>{{ $__sum['embargo'] ? __('Edit embargo') : __('Add embargo') }}</a>
+        @endif
         <a href="{{ route('io.rights.export', $__slug) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-download me-1"></i>{{ __('Export rights (JSON-LD)') }}</a>
       </div>
     </div>
@@ -55,13 +58,15 @@
           <i class="fas fa-eye me-1"></i> {{ __('View rights') }}
         </a>
       @endif
+      @if($__mayEdit)
       {{-- The full editor (basis, holder, dates, acts, TK labels); the short form stays at io.rights.extended. --}}
       <a href="{{ \Illuminate\Support\Facades\Route::has('ext-rights.index') ? route('ext-rights.index', $__slug) : route('io.rights.extended', $__slug) }}" class="list-group-item list-group-item-action small">
-        <i class="fas fa-copyright me-1"></i> {{ __(':value1 extended rights', ['value1' => $__hasExtRights ? 'Edit' : 'Add']) }}
+        <i class="fas fa-copyright me-1"></i> {{ $__hasExtRights ? __('Edit extended rights') : __('Add extended rights') }}
       </a>
       <a href="{{ route('io.rights.embargo', $__slug) }}" class="list-group-item list-group-item-action small">
         <i class="fas fa-{{ $__activeEmbargo ? 'edit' : 'lock' }} me-1"></i> {{ $__activeEmbargo ? __('Edit embargo') : __('Add embargo') }}
       </a>
+      @endif
       <a href="{{ route('io.rights.export', $__slug) }}" class="list-group-item list-group-item-action small">
         <i class="fas fa-download me-1"></i> {{ __('Export rights (JSON-LD)') }}
       </a>

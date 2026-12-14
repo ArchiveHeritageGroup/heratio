@@ -11,16 +11,16 @@
       <div class="card-body">
         <form method="get" action="{{ route('reports.activity') }}">
           <div class="mb-3">
-            <label class="form-label">{{ __('Date start') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <input type="date" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
+            <label class="form-label" for="rep-dateStart">{{ __('Date start') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <input type="date" id="rep-dateStart" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Date end') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <input type="date" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
+            <label class="form-label" for="rep-dateEnd">{{ __('Date end') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <input type="date" id="rep-dateEnd" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('User') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <select name="actionUser" class="form-select form-select-sm">
+            <label class="form-label" for="rep-actionUser">{{ __('User') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <select id="rep-actionUser" name="actionUser" class="form-select form-select-sm">
               <option value="">{{ __('All users') }}</option>
               @foreach($users as $u)
                 <option value="{{ $u }}" {{ ($params['actionUser'] ?? '') === $u ? 'selected' : '' }}>{{ \Illuminate\Support\Str::before($u, '@') }}</option>
@@ -28,17 +28,17 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Action') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <select name="userAction" class="form-select form-select-sm">
+            <label class="form-label" for="rep-userAction">{{ __('Action') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <select id="rep-userAction" name="userAction" class="form-select form-select-sm">
               <option value="">{{ __('All actions') }}</option>
-              @foreach(['create', 'update', 'delete'] as $a)
-                <option value="{{ $a }}" {{ ($params['userAction'] ?? '') === $a ? 'selected' : '' }}>{{ ucfirst($a) }}</option>
+              @foreach($actions ?? [] as $a)
+                <option value="{{ $a }}" {{ ($params['userAction'] ?? '') === $a ? 'selected' : '' }}>{{ $a }}</option>
               @endforeach
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ __('Results per page') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <select name="limit" class="form-select form-select-sm">
+            <label class="form-label" for="rep-limit">{{ __('Results per page') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <select id="rep-limit" name="limit" class="form-select form-select-sm">
               @foreach([10, 20, 50, 100] as $l)
                 <option value="{{ $l }}" {{ ($params['limit'] ?? 20) == $l ? 'selected' : '' }}>{{ $l }}</option>
               @endforeach

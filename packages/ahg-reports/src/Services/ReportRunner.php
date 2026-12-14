@@ -204,6 +204,12 @@ class ReportRunner
     {
         [, $expr, $type] = $col;
         $e = '('.$expr.')';
+        if (in_array($type, ['date', 'datetime'], true)) {
+            // Compared as text (YYYY-MM-DD sorts as dates do): MySQL refuses to
+            // compare a date with '' or a typing error, which broke the report.
+            // A day typed for a date with a time means that whole day.
+            $e = 'LEFT(CAST('.$e.' AS CHAR), '.max(10, strlen($value)).')';
+        }
         if ($op === 'empty') {
             $q->whereRaw("({$e} IS NULL OR {$e} = '')");
 

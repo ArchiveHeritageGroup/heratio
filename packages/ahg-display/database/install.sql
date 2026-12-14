@@ -1042,3 +1042,26 @@ CREATE TABLE IF NOT EXISTS `display_facet_cache` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- ============================================================
+-- Collection types (ported from PSIS ahgDisplayPlugin install.sql).
+-- The table shipped empty, so Bulk Set Object Types showed no type to pick
+-- and no record could be typed. Values are the five sector types the browse
+-- page already renders (icon, colour, label). The migration
+-- 2026_12_08_120000_seed_display_collection_types loads the same rows into
+-- existing databases.
+-- ============================================================
+INSERT IGNORE INTO `display_collection_type`
+    (`id`, `code`, `parent_id`, `icon`, `color`, `default_profile_id`, `sort_order`, `is_active`) VALUES
+    (1, 'archive',  NULL, 'fa-archive',  'success', NULL, 10, 1),
+    (2, 'museum',   NULL, 'fa-landmark', 'warning', NULL, 20, 1),
+    (3, 'gallery',  NULL, 'fa-palette',  'info',    NULL, 30, 1),
+    (4, 'library',  NULL, 'fa-book',     'primary', NULL, 40, 1),
+    (5, 'dam',      NULL, 'fa-images',   'danger',  NULL, 50, 1);
+
+INSERT IGNORE INTO `display_collection_type_i18n` (`id`, `culture`, `name`, `description`) VALUES
+    (1, 'en', 'Archive',   'ISAD(G) hierarchical view'),
+    (2, 'en', 'Museum',    'Collections procedures object records'),
+    (3, 'en', 'Gallery',   'Artwork and artist focus'),
+    (4, 'en', 'Library',   'Bibliographic view'),
+    (5, 'en', 'Photo/DAM', 'Visual grid and lightbox');

@@ -26,11 +26,11 @@
     <tbody>
       @forelse($objects as $o)
       <tr>
-        <td><strong>{{ e($o->title ?? '-') }}</strong></td>
-        <td>{{ e($o->work_type ?? '-') }}</td>
-        <td>{{ e($o->classification ?? '-') }}</td>
-        <td>{{ e($o->materials ?? '-') }}</td>
-        <td><span class="badge bg-{{ in_array($o->condition_term ?? '', ['poor','critical']) ? 'danger' : (($o->condition_term ?? '') === 'good' ? 'success' : 'secondary') }}">{{ ucfirst($o->condition_term ?? '-') }}</span></td>
+        <td><strong>{{ $o->title ?? '-' }}</strong></td>
+        <td>{{ $o->work_type ?? '-' }}</td>
+        <td>{{ $o->classification ?? '-' }}</td>
+        <td>{{ $o->materials ?? '-' }}</td>
+        <td><span class="badge bg-{{ in_array($o->condition_term ?? '', ['poor','critical']) ? 'danger' : (($o->condition_term ?? '') === 'good' ? 'success' : 'secondary') }}">{{ ($o->condition_term ?? '') === '' ? '-' : __($conditionLabels[$o->condition_term] ?? ucfirst($o->condition_term)) }}</span></td>
       </tr>
       @empty
       <tr><td colspan="5" class="text-muted text-center py-4">{{ __('No objects found.') }}</td></tr>

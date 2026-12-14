@@ -268,7 +268,7 @@ class ExhibitionSpacePlanController extends ExhibitionSpaceControllerBase
         }
         $request->validate(['plan_image' => 'required|image|mimes:jpeg,png,webp,svg|max:8192']);
         $file = $request->file('plan_image');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $ext = strtolower($file->extension() ?: 'png');
         $dir = config('heratio.storage_path').'/uploads/exhibition-plans';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);

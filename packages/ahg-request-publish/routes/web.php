@@ -51,6 +51,8 @@ Route::middleware('auth')->group(function () {
 // bootstrap/app.php validateCsrfTokens except[] entry: 'publish-request').
 Route::post('/publish-request', [PublishRequestController::class, 'submit'])
     ->name('publish-request.submit');
+Route::get('/publish-request/for/{slug}', [PublishRequestController::class, 'form'])
+    ->name('publish-request.form');
 Route::get('/publish-request/receipt/{token}', [PublishRequestController::class, 'receipt'])
     ->name('publish-request.receipt')
     ->where('token', '[a-f0-9]{40}');

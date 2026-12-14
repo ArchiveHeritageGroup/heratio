@@ -226,19 +226,16 @@ When enabled, semantic search expands your query with synonyms from the thesauru
 
 ## Display Preferences
 
-### User Preferences
-Users can customize their view settings (if allowed by administrator):
-- USER PREFERENCES
-- Default View Mode:    [List      V]
-- Items Per Page:       [30        V]   (10-100)
-- Show Thumbnails:      [x] Yes
-- Show Descriptions:    [x] Yes
-- Card Size:            [Medium    V]
-- (Small / Medium / Large)
-- [Save Preferences]   [Reset to Default]
+### Your own settings
+Administrators can set how the browse page opens for them, under **Display Configuration > Browse Settings** (`/glam/settings`):
 
-### Preference Hierarchy
-<div style="overflow-x:auto;margin:1rem 0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 294 132" style="max-width:100%;height:auto;font-family:ui-monospace,Menlo,Consolas,monospace"><rect x="0.5" y="0.5" width="293" height="131" rx="8" fill="#f7faf9" stroke="#d8e6e3"/><line x1="78.4" y1="26.0" x2="78.4" y2="42.0" stroke="#10373E" stroke-width="1.3"/><line x1="78.4" y1="74.0" x2="78.4" y2="90.0" stroke="#10373E" stroke-width="1.3"/><text x="24.4" y="22.0" font-size="9.5" fill="#10373E">User</text><text x="60.4" y="22.0" font-size="9.5" fill="#10373E">Preference</text><text x="139.6" y="22.0" font-size="9.5" fill="#10373E">(if</text><text x="168.4" y="22.0" font-size="9.5" fill="#10373E">set</text><text x="197.2" y="22.0" font-size="9.5" fill="#10373E">and</text><text x="226.0" y="22.0" font-size="9.5" fill="#10373E">allowed)</text><text x="74.8" y="54.0" font-size="9.5" fill="#10373E">V</text><text x="89.2" y="54.0" font-size="9.5" fill="#10373E">(fallback)</text><text x="24.4" y="70.0" font-size="9.5" fill="#10373E">Global</text><text x="74.8" y="70.0" font-size="9.5" fill="#10373E">Setting</text><text x="132.4" y="70.0" font-size="9.5" fill="#10373E">(admin</text><text x="182.8" y="70.0" font-size="9.5" fill="#10373E">configured)</text><text x="74.8" y="102.0" font-size="9.5" fill="#10373E">V</text><text x="89.2" y="102.0" font-size="9.5" fill="#10373E">(fallback)</text><text x="24.4" y="118.0" font-size="9.5" fill="#10373E">Hardcoded</text><text x="96.4" y="118.0" font-size="9.5" fill="#10373E">Default</text></svg></div>
+- **Default View**: cards, grid, table, full width or marketplace-style tiles
+- **Items Per Page**: 10, 30, 50 or 100
+- **Sort By** and **Direction**: used when you have not chosen a sort; a search still opens with the best matches first
+- **Show filter sidebar (facets)**: switch off to give the results the full width
+- **Remember my last used filters**: opening the browse page takes you back to the filters you used last. **Clear all** clears them for good.
+
+**Reset to Defaults** removes your settings. Anything you choose on the browse page itself wins over these settings for that visit, and without settings of your own the site's defaults apply.
 
 ---
 

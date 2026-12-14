@@ -11,7 +11,7 @@
       <a href="{{ route('landing-page.list') }}" class="btn btn-outline-light btn-sm">
         <i class="bi bi-arrow-left"></i> {{ __('Back') }}
       </a>
-      <h5 class="mb-0">{{ e($page->name) }}</h5>
+      <h5 class="mb-0">{{ $page->name }}</h5>
       @if ($page->is_default)
         <span class="badge bg-primary">{{ __('Default') }}</span>
       @endif
@@ -169,7 +169,7 @@
         <div class="mb-3">
           <label class="form-label">{{ __('Page Name') }}</label>
           <input type="text" name="name" class="form-control"
-                 value="{{ e($page->name) }}" required>
+                 value="{{ $page->name }}" required>
         </div>
 
         <div class="mb-3">
@@ -177,14 +177,14 @@
           <div class="input-group">
             <span class="input-group-text">/</span>
             <input type="text" name="slug" class="form-control"
-                   value="{{ e($page->slug) }}" required>
+                   value="{{ $page->slug }}" required>
           </div>
           <div class="form-text">{{ __('URL: :value1/landing/', ['value1' => config('app.url')]) }}<span id="slug-preview">{{ $page->slug }}</span></div>
         </div>
 
         <div class="mb-3">
           <label class="form-label">{{ __('Description') }}</label>
-          <textarea name="description" class="form-control" rows="3">{{ e($page->description ?? '') }}</textarea>
+          <textarea name="description" class="form-control" rows="3">{{ $page->description ?? '' }}</textarea>
         </div>
 
         <div class="mb-3">

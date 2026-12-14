@@ -33,6 +33,7 @@
   $statuses = $statuses ?? [];
   $validTransitions = $validTransitions ?? [];
   $canEdit = \AhgCore\Services\AclService::hasPermission(auth()->id(), 'update');
+  $canDelete = \AhgCore\Services\AclService::hasPermission(auth()->id(), 'delete');
   $currency = $exhibition->budget_currency ?: '';
   $today = now()->toDateString();
   $upcomingEvents = $events->filter(fn ($e) => ($e->event_date ?? '') >= $today && ($e->status ?? '') !== 'canceled')->values();
@@ -73,6 +74,16 @@
           <li><hr class="dropdown-divider"></li>
           <li><a class="dropdown-item" href="{{ route('exhibition.checklists', ['id' => $exId]) }}"><i class="fas fa-check-square me-2"></i>{{ __('Checklists') }}</a></li>
           <li><a class="dropdown-item" href="{{ route('exhibition.objectList', ['id' => $exId]) }}"><i class="fas fa-list me-2"></i>{{ __('Object List Report') }}</a></li>
+          @if($canDelete)
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ route('exhibition.destroy', ['id' => $exId]) }}" class="m-0"
+                    data-confirm="{{ __('Delete this exhibition with its objects list, sections, storylines, events, checklists and images? Loans linked to it are kept. This cannot be undone.') }}">
+                @csrf
+                <button type="submit" class="dropdown-item text-danger"><i class="fas fa-trash me-2"></i>{{ __('Delete exhibition') }}</button>
+              </form>
+            </li>
+          @endif
         </ul>
       </div>
     </div>
@@ -169,6 +180,16 @@
             <p class="mb-0">{!! nl2br(e($exhibition->description)) !!}</p>
           @endif
         </div>
+      </div>
+    @endif
+
+    {{-- Internal notes (the form's Notes field) --}}
+    @if(!empty($exhibition->notes))
+      <div class="card mb-4" id="exhibition-notes">
+        <div class="card-header">
+          <h5 class="mb-0"><i class="fas fa-sticky-note me-2"></i>{{ __('Internal Notes') }}</h5>
+        </div>
+        <div class="card-body">{!! nl2br(e($exhibition->notes)) !!}</div>
       </div>
     @endif
 
@@ -395,7 +416,10 @@
         <li class="list-group-item d-flex justify-content-between gap-3">
           <span class="text-muted">{{ __('Venue') }}</span>
           <span class="text-end">
-            {{ $exhibition->venue_name ?: '-' }}
+            @if(!empty($venue))
+              <span class="d-block" id="exhibition-venue-record">{{ $venue->name }}</span>
+            @endif
+            @if(!empty($exhibition->venue_name) || empty($venue)){{ $exhibition->venue_name ?: '-' }}@endif
             @if($venueLine !== '')<br><small class="text-muted">{{ $venueLine }}</small>@endif
           </span>
         </li>
@@ -425,6 +449,21 @@
             <span class="text-end">{{ number_format((int) $exhibition->expected_visitors) }}</span>
           </li>
         @endif
+        @foreach([
+          'actual_visitors' => __('Actual visitors'),
+          'planning_start_date' => __('Planning starts'),
+          'preparation_start_date' => __('Preparation starts'),
+          'installation_start_date' => __('Installation starts'),
+          'actual_closing_date' => __('Actual closing date'),
+          'sponsored_by' => __('Sponsored by'),
+        ] as $col => $label)
+          @if(($exhibition->{$col} ?? null) !== null && $exhibition->{$col} !== '')
+            <li class="list-group-item d-flex justify-content-between gap-3" data-field="{{ $col }}">
+              <span class="text-muted">{{ $label }}</span>
+              <span class="text-end">{{ $col === 'actual_visitors' ? number_format((int) $exhibition->{$col}) : $exhibition->{$col} }}</span>
+            </li>
+          @endif
+        @endforeach
         @php
           $access = collect([
             'wheelchair_accessible' => __('Wheelchair accessible'),
@@ -452,10 +491,28 @@
             <span>{{ number_format((float) $exhibition->budget_amount, 2) }} {{ $currency }}</span>
           </li>
         @endif
+        @if(!empty($exhibition->actual_cost))
+          <li class="list-group-item d-flex justify-content-between" data-field="actual_cost">
+            <span class="text-muted">{{ __('Actual cost') }}</span>
+            <span>{{ number_format((float) $exhibition->actual_cost, 2) }} {{ $currency }}</span>
+          </li>
+        @endif
         @if(!empty($stats['total_insurance_value']))
           <li class="list-group-item d-flex justify-content-between">
             <span class="text-muted">{{ __('Total Insurance') }}</span>
             <span>{{ number_format((float) $stats['total_insurance_value'], 2) }} {{ $currency }}</span>
+          </li>
+        @endif
+        @if(!empty($exhibition->total_insurance_value))
+          <li class="list-group-item d-flex justify-content-between" data-field="total_insurance_value">
+            <span class="text-muted">{{ __('Insured for (exhibition policy)') }}</span>
+            <span>{{ number_format((float) $exhibition->total_insurance_value, 2) }} {{ $currency }}</span>
+          </li>
+        @endif
+        @if(!empty($exhibition->insurance_provider) || !empty($exhibition->insurance_policy_number))
+          <li class="list-group-item d-flex justify-content-between gap-3" data-field="insurance_policy">
+            <span class="text-muted">{{ __('Insurance') }}</span>
+            <span class="text-end">{{ collect([$exhibition->insurance_provider, $exhibition->insurance_policy_number ? __('policy :n', ['n' => $exhibition->insurance_policy_number]) : null])->filter()->implode(', ') }}</span>
           </li>
         @endif
         @if((float) ($exhibition->admission_fee ?? 0) > 0 && empty($exhibition->is_free_admission))
@@ -469,7 +526,7 @@
             <span class="text-success">{{ __('Free') }}</span>
           </li>
         @endif
-        @if(empty($exhibition->budget_amount) && empty($stats['total_insurance_value']) && (float) ($exhibition->admission_fee ?? 0) <= 0 && empty($exhibition->is_free_admission))
+        @if(empty($exhibition->budget_amount) && empty($exhibition->actual_cost) && empty($exhibition->total_insurance_value) && empty($exhibition->insurance_provider) && empty($exhibition->insurance_policy_number) && empty($stats['total_insurance_value']) && (float) ($exhibition->admission_fee ?? 0) <= 0 && empty($exhibition->is_free_admission))
           <li class="list-group-item text-muted">{{ __('No financial details recorded.') }}</li>
         @endif
       </ul>
@@ -569,11 +626,6 @@
   @push('js')
   <script{!! \Illuminate\Support\Facades\Vite::useCspNonce() ? ' nonce="'.\Illuminate\Support\Facades\Vite::cspNonce().'"' : '' !!}>
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
-      f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) { e.preventDefault(); } });
-    });
-  });
-  document.addEventListener('DOMContentLoaded', function () {
     var modalEl = document.getElementById('exhibitionStatusModal');
     if (!modalEl || typeof bootstrap === 'undefined') { return; }
     var modal = new bootstrap.Modal(modalEl);
@@ -614,4 +666,16 @@
   </script>
   @endpush
 @endif
+
+{{-- Confirm before the delete forms (image delete, exhibition delete); was
+     only loaded when a status change was possible. --}}
+@push('js')
+<script{!! \Illuminate\Support\Facades\Vite::useCspNonce() ? ' nonce="'.\Illuminate\Support\Facades\Vite::cspNonce().'"' : '' !!}>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+    f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) { e.preventDefault(); } });
+  });
+});
+</script>
+@endpush
 @endsection

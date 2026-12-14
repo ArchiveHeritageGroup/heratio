@@ -11,9 +11,9 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.team.index', $project->id ?? 0) }}">{{ __('Research Team') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($member['person_name']) }}</li>
+        <li class="breadcrumb-item active">{{ $member['person_name'] }}</li>
     </ol>
 </nav>
 
@@ -28,10 +28,10 @@
 
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h1 class="h3 mb-1"><i class="fas fa-user text-primary me-2"></i>{{ e($member['person_name']) }}</h1>
+        <h1 class="h3 mb-1"><i class="fas fa-user text-primary me-2"></i>{{ $member['person_name'] }}</h1>
         <div class="text-muted small">
-            <span class="badge bg-info text-dark">{{ e($roleOptions[$member['role']] ?? ucfirst(str_replace('_',' ',$member['role']))) }}</span>
-            <span class="badge bg-{{ $badge }} ms-1">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span>
+            <span class="badge bg-info text-dark">{{ $roleOptions[$member['role']] ?? ucfirst(str_replace('_',' ',$member['role'])) }}</span>
+            <span class="badge bg-{{ $badge }} ms-1">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span>
             @if($member['is_lead'])<span class="badge bg-warning text-dark border ms-1"><i class="fas fa-star me-1"></i>{{ __('Project lead') }}</span>@endif
         </div>
     </div>
@@ -46,16 +46,16 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">{{ __('Affiliation') }}</dt>
-            <dd class="col-sm-9">{{ $member['affiliation'] !== '' ? e($member['affiliation']) : '-' }}</dd>
+            <dd class="col-sm-9">{{ $member['affiliation'] !== '' ? $member['affiliation'] : '-' }}</dd>
             <dt class="col-sm-3">{{ __('Email') }}</dt>
             <dd class="col-sm-9">
-                @if($member['email'] !== '')<a href="mailto:{{ e($member['email']) }}">{{ e($member['email']) }}</a>@else - @endif
+                @if($member['email'] !== '')<a href="mailto:{{ $member['email'] }}">{{ $member['email'] }}</a>@else - @endif
             </dd>
             <dt class="col-sm-3">{{ __('ORCID iD') }}</dt>
             <dd class="col-sm-9">
                 @if($orcidUrl)
-                    <a href="{{ $orcidUrl }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-orcid text-success me-1"></i>{{ e($member['orcid']) }}</a>
-                    <span class="text-muted small ms-1">({{ e($orcidUrl) }})</span>
+                    <a href="{{ $orcidUrl }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-orcid text-success me-1"></i>{{ $member['orcid'] }}</a>
+                    <span class="text-muted small ms-1">({{ $orcidUrl }})</span>
                 @else
                     <span class="text-muted">-</span>
                 @endif
@@ -69,9 +69,9 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">{{ __('Joined') }}</dt>
-            <dd class="col-sm-9">{{ e($member['start_date'] !== '' ? $member['start_date'] : '-') }}</dd>
+            <dd class="col-sm-9">{{ $member['start_date'] !== '' ? $member['start_date'] : '-' }}</dd>
             <dt class="col-sm-3">{{ __('Left') }}</dt>
-            <dd class="col-sm-9">{{ e($member['end_date'] !== '' ? $member['end_date'] : '-') }}</dd>
+            <dd class="col-sm-9">{{ $member['end_date'] !== '' ? $member['end_date'] : '-' }}</dd>
         </dl>
     </div>
 </div>

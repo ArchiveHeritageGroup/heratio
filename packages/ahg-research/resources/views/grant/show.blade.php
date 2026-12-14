@@ -11,20 +11,20 @@
 <nav aria-label="{{ __('breadcrumb') }}" class="d-print-none">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.grant.index', $project->id ?? 0) }}">{{ __('Grant Engine') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($draft['title'] ?? '') }}</li>
+        <li class="breadcrumb-item active">{{ $draft['title'] ?? '' }}</li>
     </ol>
 </nav>
 
 <div class="d-flex justify-content-between align-items-start mb-4 d-print-none">
     <div>
-        <h1 class="h2 mb-1">{{ e($draft['title'] ?? '') }}</h1>
+        <h1 class="h2 mb-1">{{ $draft['title'] ?? '' }}</h1>
         @if(!empty($template))
-            <span class="badge bg-light text-dark border">{{ e($template['name']) }}</span>
-            @if(!empty($template['funder']))<span class="text-muted small ms-1">{{ e($template['funder']) }}</span>@endif
+            <span class="badge bg-light text-dark border">{{ $template['name'] }}</span>
+            @if(!empty($template['funder']))<span class="text-muted small ms-1">{{ $template['funder'] }}</span>@endif
         @endif
-        <span class="badge bg-secondary ms-1">{{ e(ucfirst(str_replace('_',' ', $draft['status'] ?? 'draft'))) }}</span>
+        <span class="badge bg-secondary ms-1">{{ ucfirst(str_replace('_',' ', $draft['status'] ?? 'draft')) }}</span>
         @if(!empty($draft['ai_at']))
             <div class="mt-2">
                 @include('research::research._ai-decision', ['slice' => 'grant', 'id' => $draft['id'], 'decision' => $draft['ai_decision'] ?? null])
@@ -39,8 +39,8 @@
 </div>
 
 <div class="d-none d-print-block mb-3">
-    <h1 class="h3">{{ e($draft['title'] ?? '') }}</h1>
-    @if(!empty($template['funder']))<p class="text-muted">{{ e($template['funder']) }}</p>@endif
+    <h1 class="h3">{{ $draft['title'] ?? '' }}</h1>
+    @if(!empty($template['funder']))<p class="text-muted">{{ $template['funder'] }}</p>@endif
 </div>
 
 @if(empty($sections))
@@ -48,7 +48,7 @@
 @else
     @foreach($sections as $s)
     <section class="mb-4">
-        <h2 class="h5 border-bottom pb-2">{{ e($s['label']) }}</h2>
+        <h2 class="h5 border-bottom pb-2">{{ $s['label'] }}</h2>
         @if(trim($s['body'] ?? '') !== '')
             <div style="white-space: pre-wrap;">{{ $s['body'] }}</div>
         @else

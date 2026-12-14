@@ -32,6 +32,8 @@ use AhgCore\Services\CcoTemplateService;
 use AhgCore\Pagination\SimplePager;
 use AhgCore\Services\DigitalObjectService;
 use AhgCore\Services\SettingHelper;
+use AhgMuseum\Services\MuseumObjectExtras;
+use AhgMuseum\Services\MuseumQualityService;
 use AhgMuseum\Services\MuseumService;
 use AhgRic\Crm\CrmSerializer;
 use AhgRic\Crm\RicToCrmMapper;
@@ -286,6 +288,7 @@ class MuseumController extends Controller
         CcoTemplateService::decorateForShow($museum); // title type label, creator authority
         return view('ahg-museum::museum.show', [
             'provenanceEntries' => \AhgCore\Support\ProvenanceChain::for((int) $museum->id),
+            'itemLocation' => MuseumObjectExtras::locationForShow((int) $museum->id, $culture),
             'museum' => $museum,
             'digitalObjects' => $digitalObjects,
             'repository' => $repository,
@@ -303,14 +306,19 @@ class MuseumController extends Controller
     /**
      * Show create form.
      */
-    public function create()
+    public function create(Request $request)
     {
         $culture = app()->getLocale();
+        // "Add new" on a record passes ?parent_id (the new object is its child);
+        // "Duplicate" adds ?copy_from (the form opens filled from that object).
+        $parentId = (int) $request->query('parent_id') ?: null;
+        $parentId = $parentId && DB::table('information_object')->where('id', $parentId)->exists() ? $parentId : null;
+        $source = $this->service->copySource((int) $request->query('copy_from'));
         $formChoices = $this->service->getFormChoices($culture);
-        $editExtras = $this->service->getEditExtras(null, $culture);
+        $editExtras = $this->service->getEditExtras($source ? (int) $source->copied_from : null, $culture);
 
         return view('ahg-museum::museum.edit', array_merge(
-            ['museum' => null, 'isNew' => true],
+            ['museum' => $source, 'isNew' => true, 'parentId' => $parentId],
             $formChoices,
             $editExtras,
             CcoTemplateService::viewData(null, 'museum', request()->query('template'))
@@ -333,6 +341,7 @@ class MuseumController extends Controller
             'cataloging_date' => 'nullable|date',
             'template' => 'nullable|string|max:64',
             'creator' => 'nullable|integer|exists:actor,id',
+            'parent_id' => 'nullable|integer|exists:information_object,id',
         ] + CcoFields::rules());
 
         \AhgCustomFields\Services\CustomFieldService::validateRequest($request, \AhgCustomFields\Services\CustomFieldService::MUSEUM);
@@ -342,6 +351,7 @@ class MuseumController extends Controller
 
         $slug = $this->service->create(CcoTemplateService::mapFormInput($request->all()));
         CcoTemplateService::remember($slug, $request);
+        MuseumObjectExtras::save((int) \AhgCore\Models\Slug::idFor($slug), $request);
         \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::MUSEUM);
 
         return redirect()->route('museum.show', $slug)->with('success', __('Museum object created successfully.'));
@@ -397,6 +407,7 @@ class MuseumController extends Controller
 
         $this->service->update($slug, CcoTemplateService::mapFormInput($request->all()));
         CcoTemplateService::remember($slug, $request);
+        MuseumObjectExtras::save((int) \AhgCore\Models\Slug::idFor($slug), $request);
         \AhgCustomFields\Services\CustomFieldService::saveForSlug($slug, $request, \AhgCustomFields\Services\CustomFieldService::MUSEUM);
 
         return redirect()->route('museum.show', $slug)->with('success', __('Museum object updated successfully.'));
@@ -514,6 +525,20 @@ class MuseumController extends Controller
             });
     }
 
+    /** Records with a provenance text or recorded provenance entries. */
+    private function withProvenance(\Illuminate\Database\Query\Builder $query): \Illuminate\Database\Query\Builder
+    {
+        return $query->where(fn ($q) => $q->where('mm.provenance_text', '<>', '')->orWhere('mm.provenance', '<>', '')
+            ->orWhereExists(fn ($s) => $s->from('provenance_entry')->whereColumn('provenance_entry.information_object_id', 'mm.object_id')));
+    }
+
+    /** Condition code => label, for records from the form and older ones. */
+    private function conditionLabels(): array
+    {
+        return \AhgCore\Support\DropdownOptions::resolve('museum_condition_summary', [])
+            + \AhgCore\Support\DropdownOptions::resolve('condition_rating', []);
+    }
+
     public function reports()
     {
         $stats = [
@@ -523,16 +548,16 @@ class MuseumController extends Controller
         try {
             if (\Schema::hasTable('museum_metadata')) {
                 $stats['totalObjects'] = DB::table('museum_metadata')->count();
-                $stats['withProvenance'] = DB::table('museum_metadata')->whereNotNull('provenance_text')->where('provenance_text', '!=', '')->count();
-                $stats['byCondition'] = DB::table('museum_metadata')->whereNotNull('condition_term')
-                    ->select('condition_term', DB::raw('COUNT(*) as count'))->groupBy('condition_term')->orderByDesc('count')->get();
+                $stats['withProvenance'] = $this->withProvenance(DB::table('museum_metadata as mm'))->count();
+                $stats['byCondition'] = DB::table('museum_metadata as mm')->whereRaw(CcoFields::effective('condition_term', 'mm')." <> ''")
+                    ->selectRaw(CcoFields::effective('condition_term', 'mm').' as code, COUNT(*) as count')->groupBy('code')->orderByDesc('count')->get();
                 $stats['byWorkType'] = DB::table('museum_metadata')->whereNotNull('work_type')
                     ->select('work_type', DB::raw('COUNT(*) as count'))->groupBy('work_type')->orderByDesc('count')->limit(10)->get();
             }
         } catch (\Throwable $e) {
             \Log::warning('[ahg-museum] report: '.$e->getMessage());
         }
-        return view('ahg-museum::reports.index', compact('stats'));
+        return view('ahg-museum::reports.index', compact('stats') + ['conditionLabels' => $this->conditionLabels()]);
     }
 
     public function reportObjects()
@@ -541,13 +566,13 @@ class MuseumController extends Controller
         try {
             if (\Schema::hasTable('museum_metadata')) {
                 $objects = $this->museumRecords()
-                    ->select('mm.*', 'io_i18n.title')
+                    ->addSelect('mm.*', 'io_i18n.title', DB::raw(CcoFields::effective('condition_term', 'mm').' as condition_term'))
                     ->orderByDesc('mm.created_at')->limit(500)->get();
             }
         } catch (\Throwable $e) {
             \Log::warning('[ahg-museum] report: '.$e->getMessage());
         }
-        return view('ahg-museum::reports.objects', compact('objects'));
+        return view('ahg-museum::reports.objects', compact('objects') + ['conditionLabels' => $this->conditionLabels()]);
     }
 
     public function reportCreators()
@@ -555,19 +580,21 @@ class MuseumController extends Controller
         $creators = collect();
         try {
             if (\Schema::hasTable('museum_metadata')) {
-                // museum_metadata names these creator_identity and
-                // creator_attribution; creator_name / attribution do not exist,
-                // so this report was always empty.
-                $creators = DB::table('museum_metadata')
-                    ->whereNotNull('creator_identity')->where('creator_identity', '!=', '')
-                    ->select('creator_identity as creator_name', 'creator_role', 'creator_attribution as attribution', 'school', DB::raw('COUNT(*) as object_count'))
-                    ->groupBy('creator_identity', 'creator_role', 'creator_attribution', 'school')
+                // The form saves creator_display, attribution_qualifier and school_group;
+                // imports fill creator_identity, creator_attribution and school.
+                $creators = DB::table('museum_metadata as mm')
+                    ->whereRaw(CcoFields::effective('creator_identity', 'mm')." <> ''")
+                    ->selectRaw(CcoFields::effective('creator_identity', 'mm')." as creator_name, mm.creator_role,
+                        COALESCE(NULLIF(mm.attribution_qualifier, ''), mm.creator_attribution) as attribution, ".CcoFields::effective('school', 'mm').' as school_name, COUNT(*) as object_count')
+                    ->groupBy('creator_name', 'mm.creator_role', 'attribution', 'school_name')
                     ->orderByDesc('object_count')->limit(500)->get();
             }
         } catch (\Throwable $e) {
             \Log::warning('[ahg-museum] report: '.$e->getMessage());
         }
-        return view('ahg-museum::reports.creators', compact('creators'));
+        $qualifiers = \AhgCore\Support\DropdownOptions::resolve('cco_attribution_qualifier', []);
+
+        return view('ahg-museum::reports.creators', compact('creators', 'qualifiers'));
     }
 
     public function reportCondition()
@@ -576,14 +603,14 @@ class MuseumController extends Controller
         try {
             if (\Schema::hasTable('museum_metadata')) {
                 $records = $this->museumRecords()
-                    ->whereNotNull('mm.condition_term')
-                    ->select('mm.*', 'io_i18n.title')
+                    ->whereRaw(CcoFields::effective('condition_term', 'mm')." <> ''")
+                    ->addSelect('mm.*', 'io_i18n.title', DB::raw(CcoFields::effective('condition_term', 'mm').' as condition_term'))
                     ->orderByDesc('mm.condition_date')->limit(500)->get();
             }
         } catch (\Throwable $e) {
             \Log::warning('[ahg-museum] report: '.$e->getMessage());
         }
-        return view('ahg-museum::reports.condition', compact('records'));
+        return view('ahg-museum::reports.condition', compact('records') + ['conditionLabels' => $this->conditionLabels()]);
     }
 
     public function reportProvenance()
@@ -591,9 +618,9 @@ class MuseumController extends Controller
         $records = collect();
         try {
             if (\Schema::hasTable('museum_metadata')) {
-                $records = $this->museumRecords()
-                    ->whereNotNull('mm.provenance_text')->where('mm.provenance_text', '!=', '')
-                    ->select('mm.*', 'io_i18n.title')
+                $records = $this->withProvenance($this->museumRecords())
+                    ->addSelect('mm.*', 'io_i18n.title')
+                    ->selectRaw("COALESCE(NULLIF(mm.provenance_text, ''), NULLIF(mm.provenance, ''), (SELECT GROUP_CONCAT(pe.owner_name ORDER BY pe.sequence SEPARATOR '; ') FROM provenance_entry pe WHERE pe.information_object_id = mm.object_id)) as provenance_text")
                     ->orderBy('io_i18n.title')->limit(500)->get();
             }
         } catch (\Throwable $e) {
@@ -624,8 +651,9 @@ class MuseumController extends Controller
         try {
             if (\Schema::hasTable('museum_metadata')) {
                 $records = $this->museumRecords()
-                    ->where(function ($q) { $q->whereNotNull('mm.materials')->orWhereNotNull('mm.techniques'); })
-                    ->select('mm.*', 'io_i18n.title')
+                    ->whereRaw("CONCAT_WS('', mm.materials_display, mm.materials, mm.techniques) <> ''")
+                    ->addSelect('mm.*', 'io_i18n.title', DB::raw("COALESCE(NULLIF(mm.materials, ''), mm.materials_display) as materials"),
+                        DB::raw("COALESCE(NULLIF(mm.dimensions_display, ''), NULLIF(mm.dimensions, ''), mm.measurements) as dimensions"))
                     ->orderBy('io_i18n.title')->limit(500)->get();
             }
         } catch (\Throwable $e) {
@@ -634,46 +662,47 @@ class MuseumController extends Controller
         return view('ahg-museum::reports.materials', compact('records'));
     }
 
+    // These three addresses showed hard-coded zeros and empty lists; the working
+    // pages live in the condition, loan and heritage accounting modules.
     public function conditionReport(string $slug)
     {
-        $museum = $this->service->getBySlug($slug);
-        if (!$museum) abort(404);
-        $resource = $museum;
-        $currentCondition = null;
-        $conditionReports = collect();
-        return view('ahg-museum::museum.condition-report', compact('resource', 'currentCondition', 'conditionReports'));
-    }
+        abort_unless($this->service->getBySlug($slug), 404);
 
-    public function gettyLinks(string $slug)
-    {
-        $statistics = ['total' => 0, 'confirmed' => 0, 'pending' => 0, 'suggested' => 0];
-        $links = collect();
-        return view('ahg-museum::museum.getty-links', compact('statistics', 'links'));
+        return redirect('/condition/'.$slug);
     }
 
     public function grapDashboard(string $slug)
     {
-        $stats = ['total_assets' => 0, 'valued_assets' => 0, 'unvalued_assets' => 0, 'total_value' => 0];
-        return view('ahg-museum::museum.grap-dashboard', compact('stats'));
+        abort_unless($this->service->getBySlug($slug) && \Route::has('heritage.grap.dashboard'), 404);
+
+        return redirect()->route('heritage.grap.dashboard');
     }
 
     public function loanDashboard(string $slug)
     {
-        $stats = ['total_loans' => 0, 'active_loans_out' => 0, 'active_loans_in' => 0, 'overdue' => 0, 'due_this_month' => 0, 'total_insurance_value' => 0];
-        $loans = collect();
-        return view('ahg-museum::museum.loan-dashboard', compact('stats', 'loans'));
+        $museum = $this->service->getBySlug($slug);
+        abort_unless($museum && \Route::has('loan.index'), 404);
+
+        return redirect()->route('loan.index', ['object_id' => $museum->id]);
     }
 
+    /**
+     * "Import digital objects" opens the archival multi-file importer (the AtoM
+     * multiFileUpload port), which creates one child record per file. The
+     * museum page used to post to multiUploadStore(), which saved nothing and
+     * still said "Files uploaded."
+     */
     public function multiFileUpload(string $slug)
     {
-        $museum = $this->service->getBySlug($slug);
-        if (!$museum) abort(404);
-        return view('ahg-museum::museum.multi-file-upload', ['resource' => $museum]);
+        abort_unless($this->service->getBySlug($slug), 404);
+
+        return redirect()->route('io.multiFileUpload', $slug);
     }
 
     public function multiUploadStore(Request $request, string $slug)
     {
-        return redirect()->route('museum.show', $slug)->with('success', __('Files uploaded.'));
+        return redirect()->route('io.multiFileUpload', $slug)
+            ->with('error', __('Add the files here; each file becomes a child record.'));
     }
 
     /**
@@ -774,7 +803,7 @@ class MuseumController extends Controller
                     ?? (($from && $to && $from !== $to) ? $from . '-' . $to : ($from ?: $to));
 
                 $obj->work_type        = $meta['work_type'] ?? ($obj->work_type ?? null);
-                $obj->creator_identity = $meta['creator_identity'] ?? null;
+                $obj->creator_identity = ($obj->creator_display ?? null) ?: ($meta['creator_identity'] ?? null);
 
                 return $obj;
             })
@@ -788,97 +817,28 @@ class MuseumController extends Controller
         return view('ahg-museum::museum.object-comparison', compact('objects'));
     }
 
-    /** Core CCO fields the completeness score is measured against. */
-    private const QUALITY_FIELDS = [
-        'work_type'         => 'Work type',
-        'classification'    => 'Classification',
-        'materials'         => 'Materials',
-        'techniques'        => 'Techniques',
-        'measurements'      => 'Measurements',
-        'creator_identity'  => 'Creator',
-        'creation_place'    => 'Creation place',
-        'cultural_context'  => 'Cultural context',
-        'current_location'  => 'Current location',
-    ];
-
     /**
-     * Cataloguing-completeness dashboard for museum records.
-     *
-     * Was a hardcoded `$overallScore = 0; $analyzedRecords = 0;` with an 'N/A'
-     * grade - so it reported a permanent zero regardless of the catalogue, which
-     * is worse than showing nothing: it asserts a measurement that was never
-     * taken.
-     *
-     * A field counts as present if it is populated on museum_metadata OR on any
-     * museum_metadata_i18n row. The translatable fields live in both - the parent
-     * carries the base value and i18n the translations - so counting only the
-     * parent would under-report a record catalogued in another language, and a
-     * completeness metric that penalises translation would be actively harmful.
+     * Cataloguing-completeness dashboard for museum records. The counting is in
+     * MuseumQualityService; see there for how a field counts as present.
      */
     public function qualityDashboard()
     {
-        $total = (int) DB::table('museum_metadata')->count();
-
-        $missingFieldCounts = [];
-        $populatedCells     = 0;
-
-        // museum_metadata_i18n is created by a migration and is NOT in
-        // database/core/*.sql, which is what CI builds its test database from
-        // (#1471) - so joining it unconditionally passes locally and throws
-        // "Base table or view not found" in CI and on any instance that has not
-        // run migrations. Guarded, the count degrades to the parent table:
-        // slightly under-reported for records catalogued only in translation,
-        // which is far better than a 500.
-        $hasI18n = \Illuminate\Support\Facades\Schema::hasTable('museum_metadata_i18n');
-
-        foreach (self::QUALITY_FIELDS as $column => $label) {
-            $query = DB::table('museum_metadata as mm');
-
-            if ($hasI18n) {
-                $query->leftJoin('museum_metadata_i18n as mmi', 'mmi.id', '=', 'mm.id')
-                    ->where(function ($q) use ($column) {
-                        $q->where(function ($p) use ($column) {
-                            $p->whereNotNull('mm.' . $column)->where('mm.' . $column, '<>', '');
-                        })->orWhere(function ($p) use ($column) {
-                            $p->whereNotNull('mmi.' . $column)->where('mmi.' . $column, '<>', '');
-                        });
-                    });
-            } else {
-                $query->whereNotNull('mm.' . $column)->where('mm.' . $column, '<>', '');
-            }
-
-            $present = (int) $query->distinct()->count('mm.id');
-
-            $missingFieldCounts[$label] = max(0, $total - $present);
-            $populatedCells            += $present;
-        }
-
-        $cells        = $total * count(self::QUALITY_FIELDS);
-        $overallScore = $cells > 0 ? (int) round($populatedCells / $cells * 100) : 0;
-
-        $overallGrade = match (true) {
-            $total === 0        => ['grade' => 'N/A', 'label' => 'No museum records to assess'],
-            $overallScore >= 90 => ['grade' => 'A', 'label' => 'Excellent'],
-            $overallScore >= 75 => ['grade' => 'B', 'label' => 'Good'],
-            $overallScore >= 60 => ['grade' => 'C', 'label' => 'Adequate'],
-            $overallScore >= 40 => ['grade' => 'D', 'label' => 'Needs attention'],
-            default             => ['grade' => 'E', 'label' => 'Substantially incomplete'],
-        };
-
-        arsort($missingFieldCounts);
-
-        return view('ahg-museum::dashboard.index', [
-            'overallScore'       => $overallScore,
-            'analyzedRecords'    => $total,
-            'overallGrade'       => $overallGrade,
-            'missingFieldCounts' => $missingFieldCounts,
-        ]);
+        return view('ahg-museum::dashboard.index', MuseumQualityService::summary());
     }
 
+    /**
+     * Drill-down from the dashboard: the records missing one tracked field.
+     * Was a stub that always passed an empty list, so it said "All records have
+     * this field." for every field the dashboard counted as missing.
+     */
     public function missingField(string $field)
     {
-        $fieldName = $field; $records = collect();
-        return view('ahg-museum::dashboard.missing-field', compact('fieldName', 'records'));
+        $label = MuseumQualityService::FIELDS[$field] ?? abort(404);
+
+        return view('ahg-museum::dashboard.missing-field', [
+            'fieldName' => $label,
+            'records' => MuseumQualityService::missing($field, app()->getLocale()),
+        ]);
     }
 
     /**

@@ -71,9 +71,9 @@
                 <div class="flex-grow-1">
                     <div class="d-flex justify-content-between">
                         <div>
-                            <strong>{{ e($a->title ?? __(ucfirst(str_replace('_', ' ', $a->type ?? 'Activity')))) }}</strong>
+                            <strong>{{ $a->title ?? __(ucfirst(str_replace('_', ' ', $a->type ?? 'Activity'))) }}</strong>
                             @if($a->researcher_name ?? null)
-                                <br><small class="text-muted"><i class="fas fa-user me-1"></i>{{ e($a->researcher_name) }}</small>
+                                <br><small class="text-muted"><i class="fas fa-user me-1"></i>{{ $a->researcher_name }}</small>
                             @endif
                         </div>
                         <div class="text-end">

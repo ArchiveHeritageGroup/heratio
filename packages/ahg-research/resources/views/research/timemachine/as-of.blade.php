@@ -29,7 +29,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ e($project->title ?? __('Project')) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ $project->title ?? __('Project') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.timemachine.index', $projectId) }}">{{ __('Time Machine') }}</a></li>
         <li class="breadcrumb-item active">{{ __('State as of') }}</li>
     </ol>
@@ -128,7 +128,7 @@
                             <p class="text-muted small mb-0">{{ __('This brief version had no content filled in yet.') }}</p>
                         @endif
                         @if(!empty($brief->change_reason))
-                            <p class="text-muted small mt-2 mb-0"><em>{{ __('Change reason') }}:</em> {{ e($brief->change_reason) }}</p>
+                            <p class="text-muted small mt-2 mb-0"><em>{{ __('Change reason') }}:</em> {{ $brief->change_reason }}</p>
                         @endif
                     @else
                         <p class="text-muted small mb-0">{{ __('No question brief had been saved by this date.') }}</p>
@@ -177,7 +177,7 @@
                 <div class="card-body">
                     @forelse($decisions as $d)
                         <div class="mb-2 pb-2 {{ !$loop->last ? 'border-bottom' : '' }}">
-                            <div class="small fw-semibold">{{ e($d->summary ?? __('Decision')) }}</div>
+                            <div class="small fw-semibold">{{ $d->summary ?? __('Decision') }}</div>
                             @if(trim((string) ($d->reason ?? '')) !== '')
                                 <div class="small text-muted">{{ \Illuminate\Support\Str::limit((string) $d->reason, 160) }}</div>
                             @endif
@@ -199,7 +199,7 @@
                 <div class="card-body">
                     @forelse($arguments as $a)
                         <div class="mb-2 pb-2 {{ !$loop->last ? 'border-bottom' : '' }}">
-                            <div class="small fw-semibold">{{ e($a->title ?? __('Untitled argument')) }}</div>
+                            <div class="small fw-semibold">{{ $a->title ?? __('Untitled argument') }}</div>
                             <div class="small text-muted">{{ trans_choice('{0}no steps yet|{1}1 step|[2,*]:count steps', (int) ($a->step_count ?? 0), ['count' => (int) ($a->step_count ?? 0)]) }}</div>
                         </div>
                     @empty
@@ -220,8 +220,8 @@
                     @forelse($inbox as $i)
                         <div class="mb-2 pb-2 {{ !$loop->last ? 'border-bottom' : '' }}">
                             <div class="small">
-                                <span class="badge bg-light text-dark border me-1">{{ e($i->kind ?? 'note') }}</span>
-                                {{ e($i->title ?? __('untitled')) }}
+                                <span class="badge bg-light text-dark border me-1">{{ $i->kind ?? 'note' }}</span>
+                                {{ $i->title ?? __('untitled') }}
                             </div>
                         </div>
                     @empty
@@ -241,13 +241,13 @@
                 <div class="card-body">
                     @forelse($methods as $m)
                         <div class="mb-2 pb-2 {{ !$loop->last ? 'border-bottom' : '' }}">
-                            <div class="small fw-semibold">{{ e($m->title ?? __('Protocol')) }}</div>
+                            <div class="small fw-semibold">{{ $m->title ?? __('Protocol') }}</div>
                             <div class="small text-muted">
                                 @if(trim((string) ($m->template_code ?? '')) !== '')
-                                    <span class="me-2">{{ e($m->template_code) }}</span>
+                                    <span class="me-2">{{ $m->template_code }}</span>
                                 @endif
                                 @if(trim((string) ($m->status ?? '')) !== '')
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis border">{{ e($m->status) }}</span>
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis border">{{ $m->status }}</span>
                                 @endif
                             </div>
                         </div>

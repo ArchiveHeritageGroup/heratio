@@ -15,7 +15,7 @@
       <h1 class="mb-0">{{ $artist->display_name }}</h1>
       @if($artist->nationality || $artist->artist_type)
         <span class="small text-muted">
-          @if($artist->artist_type){{ $artist->artist_type }}@endif
+          @if($artist->artist_type){{ __($artist->artist_type_label) }}@endif
           @if($artist->artist_type && $artist->nationality) - @endif
           @if($artist->nationality){{ $artist->nationality }}@endif
         </span>
@@ -42,6 +42,12 @@
             <div class="row mb-1">
               <div class="col-sm-4 fw-bold">{{ __('Display name') }}</div>
               <div class="col-sm-8">{{ $artist->display_name }}</div>
+            </div>
+          @endif
+          @if($artist->actor ?? null)
+            <div class="row mb-1">
+              <div class="col-sm-4 fw-bold">{{ __('Authority record') }}</div>
+              <div class="col-sm-8"><a href="{{ url('/actor/'.$artist->actor->slug) }}" id="artist-authority-link">{{ $artist->actor->name ?: $artist->actor->slug }}</a></div>
             </div>
           @endif
           @if($artist->sort_name && $artist->sort_name !== $artist->display_name)
@@ -97,7 +103,7 @@
             @if($artist->artist_type)
               <div class="row mb-1">
                 <div class="col-sm-4 fw-bold">{{ __('Artist type') }}</div>
-                <div class="col-sm-8">{{ $artist->artist_type }}</div>
+                <div class="col-sm-8">{{ __($artist->artist_type_label) }}</div>
               </div>
             @endif
             @if($artist->medium_specialty)
@@ -201,8 +207,8 @@
         </section>
       @endif
 
-      {{-- Notes --}}
-      @if($artist->notes)
+      {{-- Notes: internal, staff only (the form says they are not displayed publicly). --}}
+      @if($artist->notes && auth()->check())
         <section class="mb-4">
           <h2 class="fs-5 border-bottom pb-2">{{ __('Notes') }}</h2>
           <div>{!! nl2br(e($artist->notes)) !!}</div>
@@ -233,7 +239,7 @@
             @if($artist->website)
               <div class="list-group-item small">
                 <i class="fas fa-globe me-1"></i>
-                <a href="{{ $artist->website }}" target="_blank" rel="noopener">{{ $artist->website }}</a>
+                <a href="{{ preg_match('#^https?://#i', $artist->website) ? $artist->website : 'https://'.$artist->website }}" target="_blank" rel="noopener">{{ $artist->website }}</a>
               </div>
             @endif
             @if($artist->studio_address)
@@ -267,7 +273,7 @@
             @if($artist->facebook)
               <div class="list-group-item small">
                 <i class="fab fa-facebook me-1"></i>
-                <a href="{{ $artist->facebook }}" target="_blank" rel="noopener">{{ $artist->facebook }}</a>
+                <a href="{{ preg_match('#^https?://#i', $artist->facebook) ? $artist->facebook : 'https://'.$artist->facebook }}" target="_blank" rel="noopener">{{ $artist->facebook }}</a>
               </div>
             @endif
           </div>
@@ -281,7 +287,7 @@
         </div>
         <div class="card-body p-2">
           <span class="badge {{ $artist->is_active ? 'bg-success' : 'bg-secondary' }}">
-            {{ $artist->is_active ? 'Active' : 'Inactive' }}
+            {{ $artist->is_active ? __('Active') : __('Inactive') }}
           </span>
           @if($artist->created_at)
             <small class="text-muted d-block mt-1">{{ __('Created: :value1', ['value1' => \Carbon\Carbon::parse($artist->created_at)->format('Y-m-d')]) }}</small>
@@ -293,4 +299,12 @@
       </div>
     </div>
   </div>
+
+  @if(\AhgCore\Services\AclService::check(null, 'update'))
+    <section class="actions mb-3">
+      <ul class="actions mb-1 nav gap-2">
+        <li><a href="{{ route('gallery.artists.edit', $artist->id) }}" class="btn atom-btn-outline-light">{{ __('Edit') }}</a></li>
+      </ul>
+    </section>
+  @endif
 @endsection

@@ -12,7 +12,7 @@
             <div class="mb-3">
                 <label class="form-label fw-bold">{{ __('Query') }}</label>
                 <input type="text" name="q" class="form-control form-control-lg" required maxlength="1000"
-                       value="{{ e($query) }}" placeholder="{{ __('e.g. every mention of the 1972 strike') }}">
+                       value="{{ $query }}" placeholder="{{ __('e.g. every mention of the 1972 strike') }}">
             </div>
             <div class="mb-3">
                 <label class="form-label fw-bold">{{ __('Fonds') }}</label>
@@ -23,9 +23,9 @@
                                    id="fonds_{{ (int) $f->id }}"
                                    @if(in_array((int) $f->id, $selected, true)) checked @endif>
                             <label class="form-check-label" for="fonds_{{ (int) $f->id }}">
-                                {{ e($f->title ?? ('Fonds #' . $f->id)) }}
-                                @if($f->identifier) <small class="text-muted">[{{ e($f->identifier) }}]</small>@endif
-                                @if($f->repository_name) <span class="badge bg-light text-dark ms-1">{{ e($f->repository_name) }}</span>@endif
+                                {{ $f->title ?? ('Fonds #' . $f->id) }}
+                                @if($f->identifier) <small class="text-muted">[{{ $f->identifier }}]</small>@endif
+                                @if($f->repository_name) <span class="badge bg-light text-dark ms-1">{{ $f->repository_name }}</span>@endif
                             </label>
                         </div>
                     @endforeach
@@ -54,13 +54,13 @@
                 @foreach($result['results'] as $i => $hit)
                     <li class="list-group-item" data-citation-n="{{ $i + 1 }}">
                         <div class="d-flex justify-content-between">
-                            <a href="{{ e($hit['url']) }}" target="_blank" class="fw-semibold text-decoration-none">
-                                [{{ $i + 1 }}] {{ e($hit['title']) }}
+                            <a href="{{ $hit['url'] }}" target="_blank" class="fw-semibold text-decoration-none">
+                                [{{ $i + 1 }}] {{ $hit['title'] }}
                             </a>
                             <small class="text-muted">{{ number_format($hit['score'], 2) }}</small>
                         </div>
                         <div class="small text-muted">
-                            <span class="badge bg-secondary me-1">{{ e($hit['fonds']) }}</span>
+                            <span class="badge bg-secondary me-1">{{ $hit['fonds'] }}</span>
                             {!! $hit['snippet'] ?? '' !!}
                         </div>
                     </li>

@@ -219,17 +219,17 @@
           <div class="col-md-6">
             <label for="ingest_sip_path" class="form-label">{{ __('Default SIP output path') }}</label>
             <input type="text" class="form-control" id="ingest_sip_path" name="settings[ingest_sip_path]"
-                   value="{{ e($settings['ingest_sip_path'] ?? '') }}" placeholder="{{ __('/uploads/sip') }}">
+                   value="{{ $settings['ingest_sip_path'] ?? '' }}" placeholder="{{ __('/uploads/sip') }}">
           </div>
           <div class="col-md-6">
             <label for="ingest_aip_path" class="form-label">{{ __('Default AIP output path') }}</label>
             <input type="text" class="form-control" id="ingest_aip_path" name="settings[ingest_aip_path]"
-                   value="{{ e($settings['ingest_aip_path'] ?? '') }}" placeholder="{{ __('/uploads/aip') }}">
+                   value="{{ $settings['ingest_aip_path'] ?? '' }}" placeholder="{{ __('/uploads/aip') }}">
           </div>
           <div class="col-md-6">
             <label for="ingest_dip_path" class="form-label">{{ __('Default DIP output path') }}</label>
             <input type="text" class="form-control" id="ingest_dip_path" name="settings[ingest_dip_path]"
-                   value="{{ e($settings['ingest_dip_path'] ?? '') }}" placeholder="{{ __('/uploads/dip') }}">
+                   value="{{ $settings['ingest_dip_path'] ?? '' }}" placeholder="{{ __('/uploads/dip') }}">
           </div>
           <div class="col-md-6">
             <label for="ingest_default_sector" class="form-label">{{ __('Default sector') }}</label>

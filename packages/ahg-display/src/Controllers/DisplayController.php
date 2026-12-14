@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use AhgCore\Services\SettingHelper;
 use AhgCore\Support\TenantScope;
+use AhgDisplay\Repositories\UserBrowseSettingsRepository;
 use AhgDisplay\Services\BrowseCriteriaService;
 use AhgDisplay\Services\DisplayTypeDetector;
 use AhgDisplay\Services\TitleSortService;
@@ -143,32 +144,21 @@ class DisplayController extends DisplayControllerBase
             abort(404);
         }
 
+        if ($request->routeIs('glam.browse') && ($back = $this->rememberedFilters($request))) {
+            return $back;
+        }
+
         $culture = app()->getLocale();
         $this->isAuthenticated = auth()->check();
 
         $page = max(1, (int) $request->input('page', 1));
 
         // Read limit: display browse has its own 10-100 range control
-        $limit = (int) $request->input('limit', SettingHelper::hitsPerPage());
+        $limit = (int) $request->input('limit', $this->mySettings()['items_per_page'] ?? SettingHelper::hitsPerPage());
         if ($limit < 10) $limit = 10;
         if ($limit > 100) $limit = 100;
 
-        // settings.sort_browser_anonymous / sort_browser_user (#80): defaults
-        // for browse sort when ?sort= isn't in the request. Anonymous + auth'd
-        // users get separate defaults. Unrecognised tokens fall through the
-        // switch below to the default title sort, so an operator-typed value
-        // can never break the page.
-        $defaultSort = auth()->check()
-            ? \AhgCore\Support\GlobalSettings::sortBrowserUser()
-            : \AhgCore\Support\GlobalSettings::sortBrowserAnonymous();
-        // A search ranks by relevance unless a sort was chosen: the title/date default put
-        // the 100 meaning-based matches of a semantic search in alphabetical order.
-        $sort = $request->input('sort', trim((string) $request->input('query', '')) !== ''
-            ? 'relevance' : ($defaultSort !== '' ? $defaultSort : 'date'));
-        $defaultSortDir = auth()->check()
-            ? \AhgCore\Support\GlobalSettings::sortBrowserDirectionUser()
-            : \AhgCore\Support\GlobalSettings::sortBrowserDirectionAnonymous();
-        $sortDir = $request->input('sortDir', $request->input('dir', $defaultSortDir));
+        [$sort, $sortDir] = $this->resolveSort($request);
         // The view asked for, else the signed-in user's saved default, else the
         // administrator's default for descriptions (or for digital objects when
         // browsing with the digital-object filter), else cards. These settings
@@ -197,7 +187,7 @@ class DisplayController extends DisplayControllerBase
         $hasFilters = $this->typeFilter || $this->parentId || $this->creatorFilter
             || $this->subjectFilter || $this->placeFilter || $this->genreFilter
             || $this->levelFilter || $this->mediaFilter || $this->repoFilter
-            || $this->queryFilter || $this->hasDigital
+            || $this->queryFilter || ($this->hasDigital ?? '') !== ''
             || $this->materialTypeFilter || $this->conditionGradeFilter
             || $this->acquisitionMethodFilter || $this->circulationStatusFilter
             // heratio#1589: the advanced-search fields and criteria rows narrow the
@@ -206,8 +196,7 @@ class DisplayController extends DisplayControllerBase
             || $this->scopeAndContentFilter || $this->extentAndMediumFilter || $this->archivalHistoryFilter
             || $this->acquisitionFilter || $this->creatorSearchFilter || $this->subjectSearchFilter
             || $this->placeSearchFilter || $this->genreSearchFilter || $this->startDateFilter || $this->endDateFilter
-            || array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : '', (array) request()->input('sq', [])))
-            || request()->filled('sq0');
+            || isset($this->searchParams($request)['sq']);
 
         // #114 multi_repository: when off, the repository facet is meaningless
         // (browse is locked to a single repo). Skip the facet build entirely
@@ -522,9 +511,11 @@ class DisplayController extends DisplayControllerBase
             'hasDigital' => $this->hasDigital,
             'view' => $viewMode,
             'limit' => $limit,
-            'sort' => $sort,
-            'dir' => $sortDir,
-        ];
+            // Only a chosen sort travels along, so a new search still opens by relevance.
+            'sort' => $request->input('sort'),
+            'dir' => $request->input('sortDir', $request->input('dir')),
+        ] + $this->searchParams($request);
+        $showFacets = (bool) ($this->mySettings()['show_facets'] ?? true);
 
         // Alias local variables for view
         $typeFilter = $this->typeFilter;
@@ -554,7 +545,7 @@ class DisplayController extends DisplayControllerBase
             'discoveryExpanded', 'discoveryMeta', 'correctedQuery', 'didYouMean',
             'originalQuery', 'esAssistedSearch', 'searchSyntaxHelp', 'closeMatchesFor', 'brokenItems',
             'materialTypes', 'conditionGrades', 'acquisitionMethods', 'circulationStatuses',
-            'materialTypeFilter', 'conditionGradeFilter', 'acquisitionMethodFilter', 'circulationStatusFilter'
+            'materialTypeFilter', 'conditionGradeFilter', 'acquisitionMethodFilter', 'circulationStatusFilter', 'showFacets'
         ));
     }
 
@@ -584,22 +575,7 @@ class DisplayController extends DisplayControllerBase
         $culture = app()->getLocale();
         $fallback = config('app.fallback_locale', 'en');
 
-        // settings.sort_browser_anonymous / sort_browser_user (#80): defaults
-        // for browse sort when ?sort= isn't in the request. Anonymous + auth'd
-        // users get separate defaults. Unrecognised tokens fall through the
-        // switch below to the default title sort, so an operator-typed value
-        // can never break the page.
-        $defaultSort = auth()->check()
-            ? \AhgCore\Support\GlobalSettings::sortBrowserUser()
-            : \AhgCore\Support\GlobalSettings::sortBrowserAnonymous();
-        // A search ranks by relevance unless a sort was chosen: the title/date default put
-        // the 100 meaning-based matches of a semantic search in alphabetical order.
-        $sort = $request->input('sort', trim((string) $request->input('query', '')) !== ''
-            ? 'relevance' : ($defaultSort !== '' ? $defaultSort : 'date'));
-        $defaultSortDir = auth()->check()
-            ? \AhgCore\Support\GlobalSettings::sortBrowserDirectionUser()
-            : \AhgCore\Support\GlobalSettings::sortBrowserDirectionAnonymous();
-        $sortDir = $request->input('sortDir', $request->input('dir', $defaultSortDir));
+        [$sort, $sortDir] = $this->resolveSort($request);
 
         $query = DB::table('information_object as io')
             ->leftJoin('information_object_i18n as i18n', function ($j) use ($culture) {
@@ -658,45 +634,25 @@ class DisplayController extends DisplayControllerBase
     {
         $culture = app()->getLocale();
 
-        // settings.sort_browser_anonymous / sort_browser_user (#80): defaults
-        // for browse sort when ?sort= isn't in the request. Anonymous + auth'd
-        // users get separate defaults. Unrecognised tokens fall through the
-        // switch below to the default title sort, so an operator-typed value
-        // can never break the page.
-        $defaultSort = auth()->check()
-            ? \AhgCore\Support\GlobalSettings::sortBrowserUser()
-            : \AhgCore\Support\GlobalSettings::sortBrowserAnonymous();
-        // A search ranks by relevance unless a sort was chosen: the title/date default put
-        // the 100 meaning-based matches of a semantic search in alphabetical order.
-        $sort = $request->input('sort', trim((string) $request->input('query', '')) !== ''
-            ? 'relevance' : ($defaultSort !== '' ? $defaultSort : 'date'));
-        $defaultSortDir = auth()->check()
-            ? \AhgCore\Support\GlobalSettings::sortBrowserDirectionUser()
-            : \AhgCore\Support\GlobalSettings::sortBrowserDirectionAnonymous();
-        $sortDir = $request->input('sortDir', $request->input('dir', $defaultSortDir));
+        [$sort, $sortDir] = $this->resolveSort($request);
 
         $query = DB::table('information_object as io')
-            ->leftJoin('information_object_i18n as i18n', function ($j) use ($culture) {
-                $j->on('io.id', '=', 'i18n.id')->where('i18n.culture', '=', $culture);
-            })
-            ->leftJoin('term_i18n as level', function ($j) use ($culture) {
-                $j->on('io.level_of_description_id', '=', 'level.id')->where('level.culture', '=', $culture);
-            })
             ->leftJoin('display_object_config as doc', 'io.id', '=', 'doc.object_id')
-            ->leftJoin('repository as r', 'io.repository_id', '=', 'r.id')
-            ->leftJoin('actor_i18n as repo_name', function ($j) use ($culture) {
-                $j->on('r.id', '=', 'repo_name.id')->where('repo_name.culture', '=', $culture);
-            })
+            // Fall back to the source language, as the list does, so a column
+            // is not empty for a record that is not translated.
+            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as i18n', 'io.id', $culture))
+            ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as level', 'io.level_of_description_id', $culture))
+            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as repo_name', 'io.repository_id', $culture))
             ->where('io.id', '>', 1)
             ->select(
                 'io.id',
                 'io.identifier',
-                'i18n.title',
-                'i18n.scope_and_content',
-                'i18n.extent_and_medium',
-                'level.name as level_name',
+                I18nFallback::col('i18n', 'title', 'title'),
+                I18nFallback::col('i18n', 'scope_and_content', 'scope_and_content'),
+                I18nFallback::col('i18n', 'extent_and_medium', 'extent_and_medium'),
+                I18nFallback::col('level', 'name', 'level_name'),
                 'doc.object_type',
-                'repo_name.authorized_form_of_name as repository'
+                I18nFallback::col('repo_name', 'authorized_form_of_name', 'repository')
             );
 
         // The same filters and order as the list being exported (they were
@@ -839,7 +795,7 @@ class DisplayController extends DisplayControllerBase
         // (heratio#1589).
         if ($this->typeFilter === 'all') {
             $this->typeFilter = null;
-        } elseif ($this->typeFilter === null && !$request->hasAny(['parent', 'collection', 'ancestor', 'creator', 'subject', 'place', 'genre', 'level', 'media', 'repo', 'query', 'topLevel', 'topLod', 'hasDigital', 'onlyMedia', 'materialType', 'conditionGrade', 'acquisitionMethod', 'circulationStatus'])) {
+        } elseif ($this->typeFilter === null && !$request->hasAny(array_merge(self::FACET_PARAMS, self::SEARCH_PARAMS, ['sq', 'sq0']))) {
             $defaultSector = trim((string) \AhgCore\Services\AhgSettingsService::get('default_sector', ''));
             if ($defaultSector !== '') {
                 $this->typeFilter = $defaultSector;
@@ -968,8 +924,10 @@ class DisplayController extends DisplayControllerBase
             }
         }
 
-        $this->startDateFilter = $request->input('startDate');
-        $this->endDateFilter = $request->input('endDate');
+        // Anything that is not a date is ignored rather than compared as text.
+        $date = fn ($v) => is_string($v) && preg_match('/^\d{4}(-\d{2}(-\d{2})?)?$/', trim($v)) ? trim($v) : null;
+        $this->startDateFilter = $date($request->input('startDate'));
+        $this->endDateFilter = $date($request->input('endDate'));
         $this->rangeTypeFilter = $request->input('rangeType', 'inclusive');
 
         return $semanticEnabled;
@@ -1137,13 +1095,14 @@ class DisplayController extends DisplayControllerBase
             $query->where('doc.object_type', $this->typeFilter);
         }
 
-        if ($this->hasDigital) {
+        // "Without digital objects" sends 0, which used to be read as "any".
+        if (($this->hasDigital ?? '') !== '') {
             $query->whereExists(function ($q) {
                 $q->select(DB::raw(1))
                     ->from('digital_object')
                     ->whereRaw('digital_object.object_id = io.id')
                     ->whereNull('digital_object.parent_id');
-            });
+            }, 'and', (string) $this->hasDigital === '0');
         }
 
         if ($this->creatorFilter) {
@@ -1336,7 +1295,7 @@ class DisplayController extends DisplayControllerBase
         }
 
         if ($this->referenceCodeFilter) {
-            $query->where('io.identifier', 'like', '%' . $this->referenceCodeFilter . '%');
+            app(BrowseCriteriaService::class)->applyCriterion($query, 'referenceCode', (string) $this->referenceCodeFilter, fn () => null);
         }
 
         if ($this->extentAndMediumFilter) {
@@ -1374,7 +1333,9 @@ class DisplayController extends DisplayControllerBase
             $query->whereExists(function ($sub) use ($startDate, $endDate, $rangeType) {
                 $sub->select(DB::raw(1))
                     ->from('event as evt_date')
-                    ->whereRaw('evt_date.object_id = io.id');
+                    ->whereRaw('evt_date.object_id = io.id')
+                    // An event without any date matches no period.
+                    ->where(fn ($q) => $q->whereNotNull('evt_date.start_date')->orWhereNotNull('evt_date.end_date'));
 
                 if ($rangeType === 'exact') {
                     if ($startDate) {
@@ -1445,26 +1406,124 @@ class DisplayController extends DisplayControllerBase
         return view('ahg-display::browse-embedded', $viewData);
     }
 
-    public function reindex(Request $request) { return view('ahg-display::reindex'); }
+    /**
+     * /glam/reindex was the PSIS Elasticsearch display-field page; its view
+     * linked routes that do not exist here (HTTP 500). The GLAM browse reads
+     * object types from display_object_config, so nothing needs reindexing.
+     */
+    public function reindex(Request $request)
+    {
+        return redirect()->route('glam.index')->with('info', __('Object types are read straight from the database, so no search reindex is needed after setting them. A full search reindex is run with php artisan ahg:es-reindex.'));
+    }
 
-    public function glamSearch(Request $request) { return view('ahg-display::search', ['rows' => collect()]); }
+    /** /glam/search: the one search is the GLAM browse (the old page always showed no rows). */
+    public function glamSearch(Request $request)
+    {
+        return redirect()->route('glam.browse', array_filter([
+            'query' => $request->query('query', $request->query('q')),
+            'type' => $request->query('object_type', $request->query('type', $request->query('displayStandard'))),
+        ], fn ($v) => $v !== null && $v !== '' && $v !== '*'));
+    }
 
-    public function treeviewPage(Request $request) { return view('ahg-display::treeview-page'); }
+    /** /glam/treeview only ever showed "No records found": the top-level list is where the tree starts. */
+    public function treeviewPage(Request $request)
+    {
+        return redirect()->route('glam.browse', ['topLevel' => 1, 'type' => 'all']);
+    }
+
+    /** Every narrowing parameter a browse URL can carry besides the facets. */
+    private const SEARCH_PARAMS = [
+        'query', 'semantic', 'noCorrect', 'title', 'identifier', 'referenceCode', 'scopeAndContent', 'extentAndMedium',
+        'archivalHistory', 'acquisition', 'creatorSearch', 'subjectSearch', 'placeSearch', 'genreSearch',
+        'startDate', 'endDate', 'rangeType',
+    ];
+
+    private const FACET_PARAMS = [
+        'parent', 'collection', 'ancestor', 'creator', 'subject', 'place', 'genre', 'level', 'media', 'repo',
+        'topLevel', 'topLod', 'hasDigital', 'onlyMedia', 'materialType', 'conditionGrade', 'acquisitionMethod', 'circulationStatus',
+    ];
+
+    /**
+     * The search words, advanced-search fields and criteria rows of this
+     * request, for the page's own links and forms. Without them every filter,
+     * sort, view and page link dropped the search and listed the whole catalogue.
+     *
+     * @return array<string, string|list<string>>
+     */
+    protected function searchParams(Request $request): array
+    {
+        $out = array_filter(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $request->only(self::SEARCH_PARAMS)), fn ($v) => $v !== '');
+        foreach (app(BrowseCriteriaService::class)->parseRows($request->input()) as $row) {
+            $out['so'][] = $row['op'];
+            $out['sq'][] = $row['text'];
+            $out['sf'][] = $row['field'];
+        }
+
+        return $out;
+    }
+
+    /** The signed-in user's own browse settings; [] when none were saved. */
+    protected function mySettings(): array
+    {
+        if (! auth()->check()) {
+            return [];
+        }
+        $mine = $this->settingsRepo->getSettings((int) auth()->id());
+
+        return empty($mine['id']) ? [] : $mine;
+    }
+
+    /**
+     * The sort field and direction: the ones asked for, else relevance for a
+     * search, else the user's own setting, else the site's default
+     * (sort_browser_user / sort_browser_anonymous). An unrecognised value falls
+     * through to the title sort, so a typed setting can never break the page.
+     *
+     * @return array{0: string, 1: string}
+     */
+    protected function resolveSort(Request $request): array
+    {
+        $mine = $this->mySettings();
+        $site = auth()->check()
+            ? [\AhgCore\Support\GlobalSettings::sortBrowserUser(), \AhgCore\Support\GlobalSettings::sortBrowserDirectionUser()]
+            : [\AhgCore\Support\GlobalSettings::sortBrowserAnonymous(), \AhgCore\Support\GlobalSettings::sortBrowserDirectionAnonymous()];
+        $default = $mine ? UserBrowseSettingsRepository::sortKey($mine['default_sort_field'] ?? null) : $site[0];
+        $searching = trim((string) $request->input('query', '')) !== '';
+
+        return [
+            (string) $request->input('sort', $searching ? 'relevance' : ($default !== '' ? $default : 'date')),
+            (string) $request->input('sortDir', $request->input('dir', $mine['default_sort_direction'] ?? $site[1])),
+        ];
+    }
+
+    /**
+     * "Remember my last used filters": a visit to the bare browse page goes
+     * back to the filters used last; a filtered visit is remembered. Clear all
+     * (?type=all) is remembered too, so it really clears.
+     */
+    protected function rememberedFilters(Request $request): ?\Illuminate\Http\RedirectResponse
+    {
+        $mine = $this->mySettings();
+        if (empty($mine['remember_filters']) || ! $request->isMethod('GET')) {
+            return null;
+        }
+        $last = (array) ($mine['last_filters'] ?? []);
+        if (! $request->query()) {
+            return $last ? redirect()->route('glam.browse', $last) : null;
+        }
+        $now = $this->searchParams($request) + array_filter($request->only(array_merge(['type'], self::FACET_PARAMS)), fn ($v) => is_scalar($v) && $v !== '');
+        if ($now && $now != $last) {
+            $this->settingsRepo->saveLastFilters((int) auth()->id(), $now);
+        }
+
+        return null;
+    }
 
     /** The browse view to open with when the URL does not name one. */
     protected function defaultViewMode(Request $request): string
     {
-        if (auth()->check()) {
-            $mine = $this->settingsRepo->getSettings((int) auth()->id());
-            if (! empty($mine['id'])) {
-                $v = (string) ($mine['default_view'] ?? '');
-                if ($v === 'list') {
-                    $v = 'table';
-                }
-                if (in_array($v, ['card', 'table', 'grid', 'full'], true)) {
-                    return $v;
-                }
-            }
+        if ($mine = $this->mySettings()) {
+            return UserBrowseSettingsRepository::viewKey($mine['default_view'] ?? null);
         }
         $kind = $request->boolean('hasDigital') || $request->input('onlyMedia') ? 'digital_object' : 'archival_description';
 

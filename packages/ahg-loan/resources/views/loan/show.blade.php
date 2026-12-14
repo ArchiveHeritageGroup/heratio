@@ -65,7 +65,7 @@
       <h1 class="mb-1">
         <i class="fas fa-handshake me-2"></i>{{ $loan->loan_number }}
         <span class="badge bg-{{ \AhgLoan\Services\LoanService::getStatusColour($loan->status) }} ms-2 fs-6">
-          {{ ucwords(str_replace('_', ' ', $loan->status)) }}
+          {{ __(\AhgLoan\Services\LoanVocabulary::label($statusOptions ?? [], $loan->status)) }}
         </span>
         @if($loan->loan_type === 'out')
           <span class="badge bg-info ms-1 fs-6"><i class="fas fa-arrow-right me-1"></i>{{ __('Outgoing') }}</span>
@@ -95,7 +95,7 @@
                   <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#transitionModal"
                           onclick="document.getElementById('transition-new-status').value='{{ $nextStatus }}';">
                     <span class="badge bg-{{ \AhgLoan\Services\LoanService::getStatusColour($nextStatus) }} me-1">
-                      {{ ucwords(str_replace('_', ' ', $nextStatus)) }}
+                      {{ __(\AhgLoan\Services\LoanVocabulary::label($statusOptions ?? [], $nextStatus)) }}
                     </span>
                   </button>
                 </li>
@@ -131,7 +131,7 @@
 
   @php
     $isOverdue = $loan->end_date && $loan->end_date < now()->toDateString()
-                 && in_array($loan->status, ['on_loan','dispatched','in_transit','received']);
+                 && in_array($loan->status, \AhgLoan\Services\LoanService::ACTIVE_STATUSES, true);
   @endphp
   @if($isOverdue)
     <div class="alert alert-danger">
@@ -157,13 +157,20 @@
 
           <div class="row mb-2">
             <div class="col-sm-5 fw-bold">{{ __('Type') }}</div>
-            <div class="col-sm-7">{{ $loan->loan_type === 'out' ? 'Outgoing' : 'Incoming' }}</div>
+            <div class="col-sm-7">{{ __(\AhgLoan\Services\LoanVocabulary::label($typeOptions ?? [], $loan->loan_type)) }}</div>
           </div>
 
           <div class="row mb-2">
             <div class="col-sm-5 fw-bold">{{ __('Sector') }}</div>
-            <div class="col-sm-7">{{ ucfirst($loan->sector) }}</div>
+            <div class="col-sm-7">{{ __(\AhgLoan\Services\LoanVocabulary::label($loanOptions['sector'] ?? [], $loan->sector)) }}</div>
           </div>
+
+          @if($loan->repository_id)
+            <div class="row mb-2">
+              <div class="col-sm-5 fw-bold">{{ __('Repository') }}</div>
+              <div class="col-sm-7" data-field="repository_id">{{ $repositoryName ?: __('Repository') }} (#{{ $loan->repository_id }})</div>
+            </div>
+          @endif
 
           @if($loan->title)
             <div class="row mb-2">
@@ -182,7 +189,7 @@
           @if($loan->purpose)
             <div class="row mb-2">
               <div class="col-sm-5 fw-bold">{{ __('Purpose') }}</div>
-              <div class="col-sm-7">{{ ucfirst($loan->purpose) }}</div>
+              <div class="col-sm-7">{{ __(\AhgLoan\Services\LoanVocabulary::label($loanOptions['purpose'] ?? [], $loan->purpose)) }}</div>
             </div>
           @endif
 
@@ -277,14 +284,14 @@
           @if($loan->insurance_type)
             <div class="row mb-2">
               <div class="col-sm-5 fw-bold">{{ __('Insurance Type') }}</div>
-              <div class="col-sm-7">{{ ucfirst(str_replace('_', ' ', $loan->insurance_type)) }}</div>
+              <div class="col-sm-7">{{ __(\AhgLoan\Services\LoanVocabulary::label($loanOptions['insurance_type'] ?? [], $loan->insurance_type)) }}</div>
             </div>
           @endif
 
           @if($loan->insurance_value)
             <div class="row mb-2">
               <div class="col-sm-5 fw-bold">{{ __('Insurance Value') }}</div>
-              <div class="col-sm-7">{{ $loan->insurance_currency ?? 'ZAR' }} {{ number_format($loan->insurance_value, 2) }}</div>
+              <div class="col-sm-7">{{ $loan->insurance_currency }} {{ number_format($loan->insurance_value, 2) }}</div>
             </div>
           @endif
 
@@ -305,7 +312,7 @@
           @if($loan->loan_fee)
             <div class="row mb-2">
               <div class="col-sm-5 fw-bold">{{ __('Loan Fee') }}</div>
-              <div class="col-sm-7">{{ $loan->loan_fee_currency ?? 'ZAR' }} {{ number_format($loan->loan_fee, 2) }}</div>
+              <div class="col-sm-7">{{ $loan->loan_fee_currency }} {{ number_format($loan->loan_fee, 2) }}</div>
             </div>
           @endif
         </div>
@@ -360,8 +367,8 @@
               @foreach($loan->objects as $obj)
                 <tr>
                   <td>
-                    @if($obj->information_object_id)
-                      <a href="{{ route('informationobject.show', $obj->information_object_id) }}">
+                    @if($obj->information_object_id && ($obj->io_slug ?? null))
+                      <a href="{{ url('/'.$obj->io_slug) }}">
                         {{ $obj->io_title ?: $obj->object_title ?: '[Untitled]' }}
                       </a>
                     @else

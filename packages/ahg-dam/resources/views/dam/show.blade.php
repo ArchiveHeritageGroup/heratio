@@ -210,17 +210,17 @@
         @endif
       </div>
       <div class="list-group list-group-flush">
-        @if(\Illuminate\Support\Facades\Route::has('io.rights.manage'))
+        @if(\AhgCore\Services\AclService::check($asset, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.manage'))
           <a href="{{ route('io.rights.manage', $asset->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-copyright me-1"></i> {{ ($hasExtRights || $activeEmbargoSidebar) ? __('Edit rights') : __('Add rights') }}
           </a>
         @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.rights.extended'))
+        @if(\AhgCore\Services\AclService::check($asset, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.extended'))
           <a href="{{ route('io.rights.extended', $asset->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-shield-alt me-1"></i> {{ $hasExtRights ? __('Edit extended rights') : __('Add extended rights') }}
           </a>
         @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.rights.embargo'))
+        @if(\AhgCore\Services\AclService::check($asset, 'update') && \Illuminate\Support\Facades\Route::has('io.rights.embargo'))
           <a href="{{ route('io.rights.embargo', $asset->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-ban me-1"></i> {{ $activeEmbargoSidebar ? __('Manage embargo') : __('Add embargo') }}
           </a>

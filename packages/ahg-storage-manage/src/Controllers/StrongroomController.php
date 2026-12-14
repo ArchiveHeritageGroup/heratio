@@ -47,7 +47,7 @@ class StrongroomController extends Controller
         return view('ahg-storage-manage::strongroom.browse', [
             'rooms' => $rooms,
             'search' => $search,
-            'capacityUnits' => StrongroomService::CAPACITY_UNITS,
+            'capacityUnits' => StrongroomService::capacityUnits() + StrongroomService::CAPACITY_UNITS,
         ]);
     }
 
@@ -67,7 +67,7 @@ class StrongroomController extends Controller
             'remainingUnits' => $room->capacity_value === null
                 ? null
                 : (float) $room->capacity_value - $used,
-            'capacityUnits' => StrongroomService::CAPACITY_UNITS,
+            'capacityUnits' => StrongroomService::unitChoices($room->capacity_unit),
         ]);
     }
 
@@ -75,7 +75,7 @@ class StrongroomController extends Controller
     {
         return view('ahg-storage-manage::strongroom.edit', [
             'room' => null,
-            'capacityUnits' => StrongroomService::CAPACITY_UNITS,
+            'capacityUnits' => StrongroomService::capacityUnits(),
         ]);
     }
 
@@ -100,7 +100,7 @@ class StrongroomController extends Controller
 
         return view('ahg-storage-manage::strongroom.edit', [
             'room' => $room,
-            'capacityUnits' => StrongroomService::CAPACITY_UNITS,
+            'capacityUnits' => StrongroomService::unitChoices($room->capacity_unit),
         ]);
     }
 
@@ -111,7 +111,7 @@ class StrongroomController extends Controller
             abort(404, 'Strongroom not found');
         }
 
-        $data = $this->validated($request);
+        $data = $this->validated($request, $room->capacity_unit);
         $this->service->update((int) $room->id, $data);
 
         return redirect()
@@ -152,13 +152,13 @@ class StrongroomController extends Controller
             ->with('success', __('Strongroom deleted.'));
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?string $currentUnit = null): array
     {
         $request->validate([
             'name' => 'required|string|max:255',
             'location_description' => 'nullable|string|max:65535',
             'capacity_value' => 'nullable|numeric|min:0',
-            'capacity_unit' => 'nullable|string|in:'.implode(',', array_keys(StrongroomService::CAPACITY_UNITS)),
+            'capacity_unit' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(StrongroomService::unitChoices($currentUnit)))],
             'notes' => 'nullable|string|max:65535',
         ]);
 

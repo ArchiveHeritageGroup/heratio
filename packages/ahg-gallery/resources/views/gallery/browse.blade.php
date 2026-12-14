@@ -96,9 +96,9 @@
           <div class="card h-100 shadow-sm">
             <a href="{{ route('gallery.show', $doc['slug']) }}"@if(!$thumbUrl) class="text-decoration-none"@endif>
               @if($thumbUrl)
-                <img src="{{ e($thumbUrl) }}"
+                <img src="{{ $thumbUrl }}"
                      class="card-img-top"
-                     alt="{{ e($doc['name'] ?? '') }}"
+                     alt="{{ $doc['name'] ?? '' }}"
                      style="height: 180px; object-fit: cover;">
               @elseif($is3D)
                 <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 180px;">

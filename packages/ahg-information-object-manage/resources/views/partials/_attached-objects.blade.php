@@ -71,7 +71,7 @@
                 <div class="border rounded h-100 d-flex flex-column">
                   <a href="{{ $open ?: '#' }}" @if($open) target="_blank" rel="noopener" @endif class="text-center p-2 flex-grow-1 d-flex align-items-center justify-content-center" style="min-height:120px;background:#f6f8f8;">
                     @if($isImage && $thumb)
-                      <img src="{{ $thumb }}" alt="{{ e($att->caption ?: ($att->master->name ?? '')) }}" style="max-width:100%;max-height:150px;object-fit:contain;">
+                      <img src="{{ $thumb }}" alt="{{ $att->caption ?: ($att->master->name ?? '') }}" style="max-width:100%;max-height:150px;object-fit:contain;">
                     @else
                       <span class="text-muted"><i class="fas fa-file fa-2x d-block mb-1"></i>{{ \Illuminate\Support\Str::limit($att->master->name ?? 'file', 24) }}</span>
                     @endif

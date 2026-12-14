@@ -80,11 +80,11 @@
       @if(!empty($objects) && count($objects))
         @foreach($objects as $obj)
           <tr>
-            <td>{{ e($obj->identifier ?? '-') }}</td>
-            <td><strong>{{ e($obj->title ?? '[Untitled]') }}</strong></td>
-            <td>{{ e($obj->level_name ?? $obj->level ?? $obj->level_of_description ?? '-') }}</td>
+            <td>{{ $obj->identifier ?? '-' }}</td>
+            <td><strong>{{ $obj->title ?? '[Untitled]' }}</strong></td>
+            <td>{{ $obj->level_name ?? $obj->level ?? $obj->level_of_description ?? '-' }}</td>
             <td class="type-{{ $obj->object_type ?? $obj->type ?? $obj->collection_type ?? '' }}">{{ ucfirst($obj->object_type ?? $obj->type ?? $obj->collection_type ?? '-') }}</td>
-            <td class="scope">{{ e(mb_substr($obj->scope_and_content ?? $obj->scopeAndContent ?? '', 0, 200)) }}@if(strlen($obj->scope_and_content ?? $obj->scopeAndContent ?? '') > 200)...@endif</td>
+            <td class="scope">{{ mb_substr($obj->scope_and_content ?? $obj->scopeAndContent ?? '', 0, 200) }}@if(strlen($obj->scope_and_content ?? $obj->scopeAndContent ?? '') > 200)...@endif</td>
           </tr>
         @endforeach
       @else

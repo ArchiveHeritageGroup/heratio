@@ -12,7 +12,7 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         @if(!empty($project))
-            <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
             <li class="breadcrumb-item"><a href="{{ route('research.grant.index', $project->id ?? 0) }}">{{ __('Grant Engine') }}</a></li>
         @endif
         <li class="breadcrumb-item active">{{ __('Funder templates') }}</li>
@@ -36,14 +36,14 @@
     <div class="col-md-6 col-lg-4">
         <div class="card h-100">
             <div class="card-body d-flex flex-column">
-                <h5 class="card-title">{{ e($t['name']) }}</h5>
+                <h5 class="card-title">{{ $t['name'] }}</h5>
                 @if(!empty($t['funder']))
-                    <p class="text-muted small mb-2">{{ e($t['funder']) }}</p>
+                    <p class="text-muted small mb-2">{{ $t['funder'] }}</p>
                 @endif
                 <p class="small text-muted mb-2">{{ count($t['sections']) }} {{ __('sections') }}</p>
                 <ul class="small text-muted ps-3 mb-3">
                     @foreach(array_slice($t['sections'], 0, 6) as $s)
-                        <li>{{ e($s['label']) }}</li>
+                        <li>{{ $s['label'] }}</li>
                     @endforeach
                     @if(count($t['sections']) > 6)
                         <li class="text-muted">{{ __('and :n more', ['n' => count($t['sections']) - 6]) }}</li>
@@ -52,11 +52,11 @@
                 @if(!empty($project))
                 <form method="POST" action="{{ route('research.grant.store', $project->id ?? 0) }}" class="mt-auto">
                     @csrf
-                    <input type="hidden" name="funder_template" value="{{ e($t['code']) }}">
+                    <input type="hidden" name="funder_template" value="{{ $t['code'] }}">
                     <button type="submit" class="btn btn-primary btn-sm w-100"><i class="fas fa-plus me-1"></i>{{ __('Start a draft with this template') }}</button>
                 </form>
                 @else
-                    <span class="badge bg-light text-dark border mt-auto align-self-start">{{ e($t['code']) }}</span>
+                    <span class="badge bg-light text-dark border mt-auto align-self-start">{{ $t['code'] }}</span>
                 @endif
             </div>
         </div>

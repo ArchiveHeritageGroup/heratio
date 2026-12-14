@@ -43,12 +43,12 @@
                         @php $isCore = in_array($p->name ?? '', $coreNames, true); @endphp
                         <tr>
                             <td>
-                                <strong>{{ e($p->name ?? '') }}</strong>
+                                <strong>{{ $p->name ?? '' }}</strong>
                                 @if ($isCore)
                                     <span class="badge bg-info ms-1">{{ __('Core') }}</span>
                                 @endif
                             </td>
-                            <td><small class="text-muted">{{ e($p->api_url ?? '') }}</small></td>
+                            <td><small class="text-muted">{{ $p->api_url ?? '' }}</small></td>
                             <td class="text-center">
                                 @if ($p->active ?? 0)
                                     <span class="badge bg-success">{{ __('Active') }}</span>

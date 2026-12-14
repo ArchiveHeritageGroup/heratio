@@ -35,12 +35,12 @@
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Accession mask') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[accession_mask]" class="form-control" value="{{ e($settings['accession_mask'] ?? '') }}">
+                <input type="text" name="settings[accession_mask]" class="form-control" value="{{ $settings['accession_mask'] ?? '' }}">
                 <small class="text-muted">e.g. %Y-%m-%d/#</small>
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Accession counter') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="number" name="settings[accession_counter]" class="form-control" value="{{ e($settings['accession_counter'] ?? '0') }}">
+                <input type="number" name="settings[accession_counter]" class="form-control" value="{{ $settings['accession_counter'] ?? '0' }}">
               </div>
 
               <div class="form-check mb-3">
@@ -50,16 +50,16 @@
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Identifier mask') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[identifier_mask]" class="form-control" value="{{ e($settings['identifier_mask'] ?? '') }}">
+                <input type="text" name="settings[identifier_mask]" class="form-control" value="{{ $settings['identifier_mask'] ?? '' }}">
               </div>
               <div class="mb-3">
                 <label class="form-label">{{ __('Identifier counter') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="number" name="settings[identifier_counter]" class="form-control" value="{{ e($settings['identifier_counter'] ?? '0') }}">
+                <input type="number" name="settings[identifier_counter]" class="form-control" value="{{ $settings['identifier_counter'] ?? '0' }}">
               </div>
 
               <div class="mb-3">
                 <label class="form-label">{{ __('Reference code separator') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="text" name="settings[separator_character]" class="form-control" value="{{ e($settings['separator_character'] ?? '-') }}" maxlength="5">
+                <input type="text" name="settings[separator_character]" class="form-control" value="{{ $settings['separator_character'] ?? '-' }}" maxlength="5">
               </div>
               <div class="form-check mb-3">
                 <input type="hidden" name="settings[inherit_code_informationobject]" value="0">

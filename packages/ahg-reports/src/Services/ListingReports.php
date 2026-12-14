@@ -29,6 +29,7 @@ namespace AhgReports\Services;
 
 use AhgCore\Constants\TermId;
 use AhgCore\Services\DisclosureGate;
+use AhgCore\Services\TermProtocolService;
 use AhgCore\Support\I18nFallback;
 use AhgCore\Support\TenantScope;
 use Illuminate\Database\Query\Builder;
@@ -87,6 +88,7 @@ class ListingReports
         $ids = $this->gate->restrictedIds();
         $today = now()->toDateString();
         $q = DB::table('information_object as io')
+            ->join('object as o', 'o.id', '=', 'io.id')
             ->whereIn('io.id', $ids ?: [0])
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as i18n', 'io.id', $culture))
             ->select(
@@ -99,13 +101,18 @@ class ListingReports
                 DB::raw(Schema::hasTable('object_security_classification')
                     ? '(SELECT sc.name FROM object_security_classification osc JOIN security_classification sc ON sc.id = osc.classification_id WHERE osc.object_id = io.id AND osc.active = 1 AND sc.level > 0 ORDER BY sc.level DESC LIMIT 1) as classification'
                     : 'NULL as classification'),
+                DB::raw("CONCAT_WS(', ', ".implode(', ', array_map(
+                    fn ($label, $set) => 'IF(io.id IN ('.(implode(',', array_map('intval', $set)) ?: '0').'), '.DB::getPdo()->quote($label).', NULL)',
+                    [__('Community protocol'), __('Cultural restriction'), __('Rights policy')],
+                    [TermProtocolService::restrictedRecordIds(), $this->gate->icipRestrictedIds(), $this->gate->odrlRestrictedIds()]
+                )).') as other_reason'),
             )
             ->orderBy('io.identifier');
 
         return ['headings' => [
             'identifier' => __('Identifier'), 'title' => __('Title'), 'publication_status' => __('Publication status'),
-            'embargo_until' => __('Embargo until'), 'classification' => __('Security classification'),
-        ], 'query' => $q, 'date' => null];
+            'embargo_until' => __('Embargo until'), 'classification' => __('Security classification'), 'other_reason' => __('Other reason'),
+        ], 'query' => $q, 'date' => 'o.created_at'];
     }
 
     private function accession(string $culture): array
@@ -196,6 +203,7 @@ class ListingReports
     {
         $coord = fn (string $like) => "(SELECT COALESCE(MAX(CASE WHEN pi.culture = ".DB::getPdo()->quote($culture)." THEN pi.value END), MAX(pi.value)) FROM property p JOIN property_i18n pi ON pi.id = p.id WHERE p.object_id = io.id AND p.name LIKE '{$like}')";
         $q = DB::table('information_object as io')
+            ->join('object as o', 'o.id', '=', 'io.id')
             ->where('io.id', '!=', 1)
             ->tap(fn ($q) => TenantScope::apply($q, 'io.repository_id'))
             ->whereExists(fn ($s) => $s->select(DB::raw(1))->from('property as p')->whereColumn('p.object_id', 'io.id')->where('p.name', 'like', '%latitude%'))
@@ -205,7 +213,7 @@ class ListingReports
             ->orderBy('io.identifier');
 
         return ['headings' => ['identifier' => __('Identifier'), 'title' => __('Title'), 'latitude' => __('Latitude'), 'longitude' => __('Longitude')],
-            'query' => $q, 'date' => null];
+            'query' => $q, 'date' => 'o.created_at'];
     }
 
     private function taxonomyAudit(string $culture): array
@@ -225,7 +233,7 @@ class ListingReports
     {
         $q = DB::table('ahg_audit_log')
             ->whereIn('action', ['create', 'update', 'delete', 'created', 'updated', 'deleted'])
-            ->select('entity_type', 'entity_title', 'action', 'username', 'created_at')
+            ->select('entity_type', DB::raw(self::auditTitle()), 'action', 'username', 'created_at')
             ->orderByDesc('created_at')->orderByDesc('id');
 
         return ['headings' => ['entity_type' => __('Record type'), 'entity_title' => __('Title'), 'action' => __('Action'),
@@ -235,11 +243,24 @@ class ListingReports
     private function user(string $culture): array
     {
         $q = DB::table('ahg_audit_log')
-            ->select('username', 'action', 'created_at', 'entity_slug', 'entity_title', 'entity_type', 'module')
+            ->select('username', 'action', 'created_at', 'entity_slug', DB::raw(self::auditTitle()), 'entity_type', 'module')
             ->orderByDesc('created_at')->orderByDesc('id');
 
         return ['headings' => ['username' => __('User'), 'action' => __('Action'), 'created_at' => __('Date'), 'entity_slug' => __('Record'),
             'entity_title' => __('Title'), 'entity_type' => __('Record type'), 'module' => __('Area')], 'query' => $q, 'date' => 'created_at'];
+    }
+
+    /** The title of an audit entry; older entries only hold it inside their details. */
+    private static function auditTitle(): string
+    {
+        $paths = [];
+        foreach (['after', 'before'] as $side) {
+            foreach (['title', 'authorized_form_of_name', 'name'] as $field) {
+                $paths[] = "NULLIF(JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.details.{$side}.{$field}')), 'null')";
+            }
+        }
+
+        return 'COALESCE(entity_title, '.implode(', ', $paths).') as entity_title';
     }
 
     private function termName(string $idExpr, string $culture): string

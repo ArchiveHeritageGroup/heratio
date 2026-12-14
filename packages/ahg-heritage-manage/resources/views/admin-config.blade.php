@@ -16,8 +16,6 @@ $showCommunityActivity = $config->show_community_activity ?? 1;
 $showFilters = $config->show_filters ?? 1;
 $showStats = $config->show_stats ?? 1;
 $showRecentAdditions = $config->show_recent_additions ?? 1;
-$primaryColor = $config->primary_color ?? '#0d6efd';
-$secondaryColor = $config->secondary_color ?? '';
 $heroImagesArray = $heroImages ?? [];
 // Language mode (?lang=xx): the four hero text fields hold that language's text;
 // blank fields fall back to the main text, which shows as the placeholder.
@@ -87,7 +85,7 @@ if ($lang !== '') {
           <div class="mb-3"><label for="suggested_searches" class="form-label">{{ __('Suggested Searches') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><textarea class="form-control" id="suggested_searches" name="suggested_searches" rows="4" placeholder="{{ $lang !== '' && $mainSuggested ? implode("\n", $mainSuggested) : __('One search term per line') }}">{{ implode("\n", (array)$suggestedSearches) }}</textarea><div class="form-text">{{ __('Enter one search suggestion per line.') }}</div></div>
           @if($lang === '')
           <div class="row">
-            <div class="col-md-6 mb-3"><label for="hero_effect" class="form-label">{{ __('Background Effect') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select class="form-select" id="hero_effect" name="hero_effect"><option value="kenburns" {{ $heroEffect==='kenburns'?'selected':'' }}>{{ __('Ken Burns') }}</option><option value="fade" {{ $heroEffect==='fade'?'selected':'' }}>{{ __('Fade') }}</option><option value="none" {{ $heroEffect==='none'?'selected':'' }}>{{ __('None') }}</option></select></div>
+            <div class="col-md-6 mb-3"><label for="hero_effect" class="form-label">{{ __('Background Effect') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><select class="form-select" id="hero_effect" name="hero_effect">@foreach($heroEffects ?? [] as $code => $label)<option value="{{ $code }}" {{ $heroEffect===$code?'selected':'' }}>{{ __($label) }}</option>@endforeach</select></div>
             <div class="col-md-6 mb-3"><label for="hero_rotation_seconds" class="form-label">{{ __('Image Rotation (seconds)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><input type="number" class="form-control" id="hero_rotation_seconds" name="hero_rotation_seconds" value="{{ (int)$heroRotationSeconds }}" min="1" max="60"></div>
           </div>
           @endif
@@ -179,10 +177,8 @@ if ($lang !== '') {
       <div class="card border-0 shadow-sm mb-4" id="section-styling">
         <div class="card-header" style="background:var(--ahg-primary);color:#fff"><h2 class="h5 mb-0">{{ __('Styling') }}</h2></div>
         <div class="card-body">
-          <div class="row">
-            <div class="col-md-6 mb-3"><label for="primary_color" class="form-label">{{ __('Primary Color') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><div class="input-group"><input type="color" class="form-control form-control-color" value="{{ $primaryColor }}" onchange="document.getElementById('cfg_primary_color').value=this.value;"><input type="text" class="form-control" id="cfg_primary_color" name="primary_color" value="{{ $primaryColor }}" pattern="#[0-9A-Fa-f]{6}"></div></div>
-            <div class="col-md-6 mb-3"><label for="secondary_color" class="form-label">{{ __('Secondary Color') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label><div class="input-group"><input type="color" class="form-control form-control-color" value="{{ $secondaryColor ?: '#6c757d' }}" onchange="document.getElementById('cfg_secondary_color').value=this.value;"><input type="text" class="form-control" id="cfg_secondary_color" name="secondary_color" value="{{ $secondaryColor }}" pattern="#[0-9A-Fa-f]{6}"></div></div>
-          </div>
+          <p class="mb-2">{{ __('The landing page uses the colours of the site theme.') }}</p>
+          <a href="{{ route('settings.themes') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-palette me-1"></i>{{ __('Themes') }}</a>
         </div>
       </div>
       @endif

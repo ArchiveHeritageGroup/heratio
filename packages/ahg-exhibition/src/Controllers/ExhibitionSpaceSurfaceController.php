@@ -32,7 +32,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
         ]);
 
         $file = $request->file('floorplan');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $ext = strtolower($file->extension() ?: 'png');
         $dir = config('heratio.storage_path').'/uploads/exhibition-floorplans';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
@@ -62,7 +62,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
         $request->validate(['ceiling' => 'required|image|mimes:jpeg,jpg,png,webp|max:51200']);
 
         $file = $request->file('ceiling');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $ext = strtolower($file->extension() ?: 'jpg');
         $dir = config('heratio.storage_path').'/uploads/exhibition-ceilings';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
@@ -104,7 +104,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
             'all' => 'nullable|boolean',
         ]);
         $file = $request->file('wall_image');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $ext = strtolower($file->extension() ?: 'jpg');
         $dir = config('heratio.storage_path').'/uploads/exhibition-walls';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
@@ -156,7 +156,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
             'floor_image' => 'required|image|mimes:jpeg,jpg,png,webp|max:51200',
         ]);
         $file = $request->file('floor_image');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $ext = strtolower($file->extension() ?: 'jpg');
         $dir = config('heratio.storage_path').'/uploads/exhibition-floors';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);

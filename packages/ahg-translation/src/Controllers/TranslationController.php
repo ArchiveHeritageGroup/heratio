@@ -744,7 +744,7 @@ class TranslationController extends Controller
     /**
      * Call the NLLB-200 translation API.
      */
-    private function translateText(string $text, string $sourceCulture, string $targetCulture, ?int $maxLength = null): array
+    protected function translateText(string $text, string $sourceCulture, string $targetCulture, ?int $maxLength = null): array
     {
         $endpoint = $this->getSetting('mt.endpoint', \AhgCore\Support\AiGateway::url('translate'));
         $apiKey = $this->getSetting('mt.api_key', '<set in ahg_settings>');
@@ -1549,9 +1549,11 @@ class TranslationController extends Controller
         $request->validate([
             'locale' => 'required|string|max:16',
             'text'   => 'required|string',
+            'source' => 'nullable|string|max:16',
         ]);
         try {
-            $r = $this->translateText($request->input('text'), 'en', $request->input('locale'));
+            // The language the text is in; interface labels are always English.
+            $r = $this->translateText($request->input('text'), $request->input('source') ?: 'en', $request->input('locale'));
             // #1419 - translateText() returns `translation`, never `translated`.
             if (!empty($r['ok']) && !empty($r['translation'])) {
                 return response()->json(['ok' => true, 'translated' => $r['translation']]);

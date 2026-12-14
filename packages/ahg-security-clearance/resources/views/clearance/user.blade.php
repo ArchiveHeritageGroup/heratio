@@ -6,7 +6,7 @@
 <div class="container-fluid mt-3">
   <nav aria-label="{{ __('breadcrumb') }}"><ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('security-clearance.index') }}">{{ __('Security Clearances') }}</a></li>
-    <li class="breadcrumb-item active">{{ e($targetUser->authorized_form_of_name ?? $targetUser->username ?? 'User') }}</li>
+    <li class="breadcrumb-item active">{{ $targetUser->authorized_form_of_name ?? $targetUser->username ?? 'User' }}</li>
   </ol></nav>
 
 <div class="row">
@@ -16,11 +16,11 @@
         <div class="card-header"><h5 class="mb-0"><i class="fas fa-shield-alt"></i> {{ __('Current Clearance') }}</h5></div>
         <div class="card-body">
           @if($clearance)
-            <p><span class="badge" style="background-color: {{ $clearance->color ?? '#666' }}; font-size: 1.1em;">{{ e($clearance->classification_name ?? '') }}</span></p>
+            <p><span class="badge" style="background-color: {{ $clearance->color ?? '#666' }}; font-size: 1.1em;">{{ $clearance->classification_name ?? '' }}</span></p>
             <p><strong>{{ __('Granted:') }}</strong> {{ $clearance->granted_at ?? '' }}</p>
             <p><strong>{{ __('Expires:') }}</strong> {{ $clearance->expires_at ?? 'Never' }}</p>
             @if(!empty($clearance->notes))
-              <p><strong>{{ __('Notes:') }}</strong> {{ e($clearance->notes) }}</p>
+              <p><strong>{{ __('Notes:') }}</strong> {{ $clearance->notes }}</p>
             @endif
           @else
             <p class="text-muted">{{ __('No clearance assigned.') }}</p>
@@ -94,9 +94,9 @@
                     {{ ucfirst($entry->action ?? '') }}
                   </span>
                 </td>
-                <td>{{ e($entry->classification_name ?? '') }}</td>
-                <td>{{ e($entry->performed_by_name ?? '') }}</td>
-                <td>{{ e($entry->notes ?? '') }}</td>
+                <td>{{ $entry->classification_name ?? '' }}</td>
+                <td>{{ $entry->performed_by_name ?? '' }}</td>
+                <td>{{ $entry->notes ?? '' }}</td>
                 <td>{{ $entry->created_at ?? '' }}</td>
               </tr>
               @empty

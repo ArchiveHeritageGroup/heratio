@@ -1,6 +1,6 @@
 @extends('theme::layouts.1col')
 
-@section('title', 'Embargo Details')
+@section('title', __('Embargo Details'))
 @section('body-class', 'embargo view')
 
 @section('title-block')
@@ -16,7 +16,7 @@
 <div class="card mb-4">
   <div class="card-header" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
     <h4 class="mb-0">{{ __('Embargo Information') }}
-      <span class="badge bg-{{ $statusColors[$status] ?? 'secondary' }} float-end">{{ ucfirst($status) }}</span>
+      <span class="badge bg-{{ $statusColors[$status] ?? 'secondary' }} float-end">{{ $formOptions['embargo_status_options'][$status] ?? ucfirst(str_replace('_', ' ', (string) $status)) }}</span>
     </h4>
   </div>
   <div class="card-body">
@@ -24,14 +24,14 @@
       <div class="col-md-6">
         <dl>
           <dt>{{ __('Object') }}</dt>
-          <dd>#{{ $embargo['object_id'] ?? '' }}</dd>
+          <dd>@if($resource->slug)<a href="{{ url('/'.$resource->slug) }}">{{ $resource->title ?: '#'.$resource->id }}</a>@else{{ $resource->title ?: '#'.$resource->id }}@endif</dd>
           <dt>{{ __('Type') }}</dt>
-          <dd>{{ ucfirst(str_replace('_', ' ', $embargo['embargo_type'] ?? 'full')) }}</dd>
+          <dd>{{ $formOptions['embargo_type_options'][$embargo['embargo_type']] ?? ucfirst(str_replace('_', ' ', (string) $embargo['embargo_type'])) }}</dd>
           <dt>{{ __('Start Date') }}</dt>
           <dd>{{ $embargo['start_date'] ?? '-' }}</dd>
           <dt>{{ __('End Date') }}</dt>
           <dd>
-            @if($embargo['is_perpetual'] ?? false)
+            @if(empty($embargo['end_date']))
               <span class="text-danger">{{ __('Perpetual') }}</span>
             @elseif($embargo['end_date'] ?? null)
               {{ $embargo['end_date'] }}
@@ -45,7 +45,7 @@
         <dl>
           @if(!empty($embargo['reason']))
             <dt>{{ __('Reason') }}</dt>
-            <dd>{{ $embargo['reason'] }}</dd>
+            <dd>{{ $formOptions['embargo_reason_options'][$embargo['reason']] ?? $embargo['reason'] }}</dd>
           @endif
           @if(!empty($embargo['public_message']))
             <dt>{{ __('Public Message') }}</dt>
@@ -63,7 +63,7 @@
       <div class="alert alert-success">
         <strong>{{ __('This embargo was lifted') }}</strong>
         @if($embargo['lifted_at'] ?? null)
-          on {{ date('Y-m-d H:i', strtotime($embargo['lifted_at'])) }}
+          {{ date('Y-m-d H:i', strtotime($embargo['lifted_at'])) }}
         @endif
           @if($embargo['lift_reason'] ?? null)
           <br>{{ __('Reason: :reason', ['reason' => $embargo['lift_reason']]) }}
@@ -79,15 +79,15 @@
     <h4 class="mb-0">{{ __('Exceptions') }}</h4>
   </div>
   <div class="card-body">
-    @if(!empty($embargo['exceptions']))
+    @if($exceptions->isNotEmpty())
       <table class="table table-sm">
         <thead>
           <tr><th>{{ __('Type') }}</th><th>{{ __('Details') }}</th><th>{{ __('Valid Period') }}</th></tr>
         </thead>
         <tbody>
-          @foreach($embargo['exceptions'] as $exception)
+          @foreach($exceptions->map(fn ($x) => (array) $x) as $exception)
             <tr>
-              <td>{{ ucfirst($exception['exception_type'] ?? '') }}</td>
+              <td>{{ ucfirst(str_replace('_', ' ', $exception['exception_type'] ?? '')) }}</td>
               <td>
                 @if(($exception['exception_type'] ?? '') === 'ip_range')
                   {{ $exception['ip_range_start'] ?? '' }} - {{ $exception['ip_range_end'] ?? '' }}
@@ -118,18 +118,18 @@
     <h4 class="mb-0">{{ __('Audit Log') }}</h4>
   </div>
   <div class="card-body">
-    @if(!empty($embargo['audit_log']))
+    @if($history->isNotEmpty())
       <table class="table table-sm">
         <thead>
           <tr><th>{{ __('Date') }}</th><th>{{ __('Action') }}</th><th>{{ __('User') }}</th><th>{{ __('IP Address') }}</th></tr>
         </thead>
         <tbody>
-          @foreach($embargo['audit_log'] as $log)
+          @foreach($history as $log)
             <tr>
-              <td>{{ date('Y-m-d H:i', strtotime($log['created_at'])) }}</td>
-              <td>{{ ucfirst(str_replace('_', ' ', $log['action'])) }}</td>
-              <td>{{ $log['user_id'] ? '#' . $log['user_id'] : '-' }}</td>
-              <td>{{ $log['ip_address'] ?? '-' }}</td>
+              <td>{{ $log->at ? date('Y-m-d H:i', strtotime($log->at)) : '-' }}</td>
+              <td>{{ ucfirst(str_replace('_', ' ', $log->action)) }}@if($log->note)<br><small class="text-muted">{{ $log->note }}</small>@endif</td>
+              <td>{{ $log->user ?? '-' }}</td>
+              <td>{{ $log->ip ?? '-' }}</td>
             </tr>
           @endforeach
         </tbody>
@@ -145,7 +145,7 @@
 @section('after-content')
   @auth
     <ul class="actions mb-3 nav gap-2" style="background-color:#495057;border-radius:.375rem;padding:1rem;">
-      @if($status === 'active')
+      @if(! in_array($status, ['lifted', 'expired'], true) && \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', (int) $embargo['object_id']))
         <li><a href="{{ route('embargo.liftForm', $embargo['id']) }}" class="btn atom-btn-white"><i class="fas fa-unlock me-1"></i> {{ __('Lift Embargo') }}</a></li>
       @endif
       <li><a href="{{ route('embargo.index') }}" class="btn atom-btn-outline-light">{{ __('Back to Embargoes') }}</a></li>

@@ -20,9 +20,9 @@
             @endphp
             <span class="badge bg-{{ $bc }}">{{ ucfirst($entry->action) }}</span>
             <small class="text-muted ms-2">{{ date('H:i:s', strtotime($entry->created_at)) }}</small>
-            <span class="ms-2">by <strong>{{ e($entry->user_name ?? __('System')) }}</strong></span>
+            <span class="ms-2">by <strong>{{ $entry->user_name ?? __('System') }}</strong></span>
             @if($entry->field_name)
-              <br><small><code>{{ $entry->field_name }}</code>: <span class="text-danger">{{ e(Str::limit($entry->old_value ?? '', 30)) }}</span> &rarr; <span class="text-success">{{ e(Str::limit($entry->new_value ?? '', 30)) }}</span></small>
+              <br><small><code>{{ $entry->field_name }}</code>: <span class="text-danger">{{ Str::limit($entry->old_value ?? '', 30) }}</span> &rarr; <span class="text-success">{{ Str::limit($entry->new_value ?? '', 30) }}</span></small>
             @endif
           </li>
         @endforeach

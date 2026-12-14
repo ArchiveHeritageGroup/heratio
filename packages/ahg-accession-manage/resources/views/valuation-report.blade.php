@@ -34,15 +34,15 @@
             <tr>
               <td>
                 @if($row->slug)
-                  <a href="{{ route('accession.show', $row->slug) }}">{{ e($row->identifier) }}</a>
+                  <a href="{{ route('accession.show', $row->slug) }}">{{ $row->identifier }}</a>
                 @else
-                  {{ e($row->identifier) }}
+                  {{ $row->identifier }}
                 @endif
               </td>
-              <td>{{ e($row->title ?? '') }}</td>
+              <td>{{ $row->title ?? '' }}</td>
               <td>{{ $row->date ?? '' }}</td>
-              <td>{{ e($row->acquisition_type ?? '') }}</td>
-              <td>{{ e($row->received_extent_units ?? '') }}</td>
+              <td>{{ $row->acquisition_type ?? '' }}</td>
+              <td>{{ $row->received_extent_units ?? '' }}</td>
               <td>{{ Str::limit(strip_tags($row->appraisal ?? ''), 120) }}</td>
             </tr>
           @endforeach

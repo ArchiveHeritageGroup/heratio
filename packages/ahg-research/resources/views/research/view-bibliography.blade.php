@@ -7,16 +7,16 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.bibliographies') }}">{{ __('Bibliographies') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($bibliography->name) }}</li>
+        <li class="breadcrumb-item active">{{ $bibliography->name }}</li>
     </ol>
 </nav>
 
 
 <div class="d-flex justify-content-between align-items-start mb-4">
     <div>
-        <h1 class="h2">{{ e($bibliography->name) }}</h1>
+        <h1 class="h2">{{ $bibliography->name }}</h1>
         @if($bibliography->description ?? null)
-            <p class="text-muted">{{ e($bibliography->description) }}</p>
+            <p class="text-muted">{{ $bibliography->description }}</p>
         @endif
         <span class="badge bg-secondary">{{ __(':count entries', ['count' => count($entries)]) }}</span>
         <span class="badge bg-light text-dark">{{ __(':style style', ['style' => ucfirst($bibliography->citation_style ?? 'chicago')]) }}</span>
@@ -57,9 +57,9 @@
                             <li class="list-group-item">
                                 <div class="d-flex justify-content-between">
                                     <div>
-                                        <strong>{{ e($entry->title ?: 'Untitled') }}</strong>
+                                        <strong>{{ $entry->title ?: 'Untitled' }}</strong>
                                         @if($entry->authors)
-                                            <br><small class="text-muted">{{ e($entry->authors) }}</small>
+                                            <br><small class="text-muted">{{ $entry->authors }}</small>
                                         @endif
                                         @if($entry->date)
                                             <span class="ms-2 badge bg-light text-dark">{{ $entry->date }}</span>
@@ -71,16 +71,16 @@
                                     <div class="d-flex gap-1">
                                         <button class="btn btn-sm btn-outline-secondary edit-entry-btn"
                                             data-id="{{ $entry->id }}"
-                                            data-title="{{ e($entry->title ?? '') }}"
-                                            data-authors="{{ e($entry->authors ?? '') }}"
-                                            data-date="{{ e($entry->date ?? '') }}"
-                                            data-container_title="{{ e($entry->container_title ?? '') }}"
-                                            data-volume="{{ e($entry->volume ?? '') }}"
-                                            data-pages="{{ e($entry->pages ?? '') }}"
-                                            data-doi="{{ e($entry->doi ?? '') }}"
-                                            data-url="{{ e($entry->url ?? '') }}"
-                                            data-entry_type="{{ e($entry->entry_type ?? 'book') }}"
-                                            data-notes="{{ e($entry->notes ?? '') }}"
+                                            data-title="{{ $entry->title ?? '' }}"
+                                            data-authors="{{ $entry->authors ?? '' }}"
+                                            data-date="{{ $entry->date ?? '' }}"
+                                            data-container_title="{{ $entry->container_title ?? '' }}"
+                                            data-volume="{{ $entry->volume ?? '' }}"
+                                            data-pages="{{ $entry->pages ?? '' }}"
+                                            data-doi="{{ $entry->doi ?? '' }}"
+                                            data-url="{{ $entry->url ?? '' }}"
+                                            data-entry_type="{{ $entry->entry_type ?? 'book' }}"
+                                            data-notes="{{ $entry->notes ?? '' }}"
                                             title="{{ __('Edit') }}"><i class="fas fa-pencil-alt"></i></button>
                                         <form method="POST" class="d-inline" onsubmit="return confirm('Remove?')">
                                             @csrf
@@ -101,7 +101,7 @@
                                     <div class="mt-1 small text-muted fst-italic">{!! implode(', ', $parts) !!}</div>
                                 @endif
                                 @if($entry->notes ?? null)
-                                    <div class="mt-1 small"><i class="fas fa-sticky-note me-1 text-warning"></i>{{ e(\Illuminate\Support\Str::limit($entry->notes, 100)) }}</div>
+                                    <div class="mt-1 small"><i class="fas fa-sticky-note me-1 text-warning"></i>{{ \Illuminate\Support\Str::limit($entry->notes, 100) }}</div>
                                 @endif
                             </li>
                         @endforeach
@@ -210,8 +210,8 @@
     <form method="POST">@csrf<input type="hidden" name="form_action" value="update">
     <div class="modal-header"><h5 class="modal-title">{{ __('Edit Bibliography') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
-        <div class="mb-3"><label class="form-label">{{ __('Name *') }}</label><input type="text" class="form-control" name="name" value="{{ e($bibliography->name) }}" required></div>
-        <div class="mb-3"><label class="form-label">{{ __('Description') }}</label><textarea class="form-control" name="description" rows="2">{{ e($bibliography->description ?? '') }}</textarea></div>
+        <div class="mb-3"><label class="form-label">{{ __('Name *') }}</label><input type="text" class="form-control" name="name" value="{{ $bibliography->name }}" required></div>
+        <div class="mb-3"><label class="form-label">{{ __('Description') }}</label><textarea class="form-control" name="description" rows="2">{{ $bibliography->description ?? '' }}</textarea></div>
         <div class="mb-3"><label class="form-label">{{ __('Citation Style') }}</label>
             <select name="citation_style" class="form-select">
                 @foreach(['chicago', 'apa', 'mla', 'harvard', 'ieee', 'vancouver'] as $s)

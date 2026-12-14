@@ -58,9 +58,9 @@
       <div class="card-body py-2">
         <div class="d-flex align-items-center gap-2">
           <span class="small text-muted">{{ __('Filter:') }}</span>
-          <a href="?" class="btn btn-sm {{ empty($filter) ? 'btn-primary' : 'btn-outline-primary' }}">{{ __('All') }}</a>
-          <a href="?filter=upcoming" class="btn btn-sm {{ $filter == 'upcoming' ? 'btn-primary' : 'btn-outline-secondary' }}">{{ __('Upcoming') }}</a>
-          <a href="?filter=past" class="btn btn-sm {{ $filter == 'past' ? 'btn-primary' : 'btn-outline-secondary' }}">{{ __('Past') }}</a>
+          <a href="{{ route('exhibition.events', ['id' => $exhibition->id]) }}" class="btn btn-sm {{ empty($filter) ? 'btn-primary' : 'btn-outline-primary' }}">{{ __('All') }}</a>
+          <a href="{{ route('exhibition.events', ['id' => $exhibition->id, 'filter' => 'upcoming']) }}" class="btn btn-sm {{ $filter == 'upcoming' ? 'btn-primary' : 'btn-outline-secondary' }}">{{ __('Upcoming') }}</a>
+          <a href="{{ route('exhibition.events', ['id' => $exhibition->id, 'filter' => 'past']) }}" class="btn btn-sm {{ $filter == 'past' ? 'btn-primary' : 'btn-outline-secondary' }}">{{ __('Past') }}</a>
         </div>
       </div>
     </div>

@@ -20,9 +20,9 @@
         <tbody>
           @forelse($compartments ?? [] as $comp)
           <tr>
-            <td><strong>{{ e($comp->name) }}</strong></td>
-            <td><code>{{ e($comp->code ?? '') }}</code></td>
-            <td>{{ e($comp->description ?? '') }}</td>
+            <td><strong>{{ $comp->name }}</strong></td>
+            <td><code>{{ $comp->code ?? '' }}</code></td>
+            <td>{{ $comp->description ?? '' }}</td>
             <td>{{ $userCounts[$comp->id] ?? 0 }}</td>
             <td>
               @if($comp->active ?? 1)

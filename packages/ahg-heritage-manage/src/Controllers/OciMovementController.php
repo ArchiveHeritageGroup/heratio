@@ -95,22 +95,23 @@ class OciMovementController extends Controller
             'valuers'    => $valuers,
             'currency'   => $this->defaultCurrency(),
             'formAction' => route('heritage.oci.store'),
+            'entryTypes' => $this->entryTypes(),
         ]);
     }
 
     public function store(Request $request)
     {
         $v = $request->validate([
-            'heritage_asset_id'     => 'required|integer',
-            'information_object_id' => 'nullable|integer',
-            'movement_type'         => 'required|in:revaluation,impairment,reversal,disposal',
-            'previous_value'        => 'nullable|numeric',
-            'new_value'             => 'nullable|numeric',
-            'amount'                => 'nullable|numeric',
-            'disposal_proceeds'     => 'nullable|numeric',
-            'carrying_at_disposal'  => 'nullable|numeric',
+            'heritage_asset_id'     => 'required|integer|exists:heritage_asset,id',
+            'information_object_id' => 'nullable|integer|exists:information_object,id',
+            'movement_type'         => ['required', \Illuminate\Validation\Rule::in(array_intersect(array_keys($this->entryTypes()), self::ENTRY_HANDLERS))],
+            'previous_value'        => 'nullable|required_if:movement_type,revaluation|numeric|min:0',
+            'new_value'             => 'nullable|required_if:movement_type,revaluation|numeric|min:0',
+            'amount'                => 'nullable|required_if:movement_type,impairment,reversal|numeric|gt:0',
+            'disposal_proceeds'     => 'nullable|required_if:movement_type,disposal|numeric|min:0',
+            'carrying_at_disposal'  => 'nullable|required_if:movement_type,disposal|numeric|min:0',
             'valuation_date'        => 'required|date',
-            'valuer_id'             => 'nullable|integer',
+            'valuer_id'             => 'nullable|integer|exists:ahg_valuer,id',
             'valuation_method'      => 'nullable|string|max:64',
             'reason'                => 'nullable|string',
             'currency'              => 'nullable|string|size:3',
@@ -119,6 +120,15 @@ class OciMovementController extends Controller
         $currency = strtoupper($v['currency'] ?? $this->defaultCurrency());
         $userId = optional($request->user())->id;
         $ids = [];
+        // The ledger stores only the resulting gain or loss: keep the two figures it came from.
+        $figures = match ($v['movement_type']) {
+            'revaluation' => [__('Previous Value').' '.number_format((float) $v['previous_value'], 2), __('New Value').' '.number_format((float) $v['new_value'], 2)],
+            'disposal' => [__('Disposal Proceeds').' '.number_format((float) $v['disposal_proceeds'], 2), __('Carrying at Disposal').' '.number_format((float) $v['carrying_at_disposal'], 2)],
+            default => [],
+        };
+        if ($figures) {
+            $v['reason'] = trim(($v['reason'] ?? '').' ('.implode(', ', $figures).')');
+        }
 
         switch ($v['movement_type']) {
             case 'revaluation':
@@ -173,6 +183,20 @@ class OciMovementController extends Controller
 
         return redirect()->route('heritage.oci.index')
             ->with('success', __('Recorded :count OCI movement row(s).', ['count' => count($ids)]));
+    }
+
+    /** Entry kinds the store() switch can record; the Dropdown Manager labels and orders them. */
+    private const ENTRY_HANDLERS = ['revaluation', 'impairment', 'reversal', 'disposal'];
+
+    /** The entry kinds on the Record form (heritage_oci_entry_type). */
+    private function entryTypes(): array
+    {
+        return \AhgCore\Support\DropdownOptions::resolve('heritage_oci_entry_type', [
+            'revaluation' => 'Revaluation (use previous + new value)',
+            'impairment' => 'Impairment (use amount)',
+            'reversal' => 'Reversal of prior impairment (use amount)',
+            'disposal' => 'Disposal (use proceeds + carrying at disposal)',
+        ]);
     }
 
     /** Currency of the active accounting region, so no single market is assumed. */

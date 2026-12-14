@@ -118,30 +118,12 @@ class EmbargoProcessCommand extends Command
             }
 
             try {
-                DB::table('embargo')
-                    ->where('id', $embargo->id)
-                    ->update([
-                        'status' => 'lifted',
-                        'lifted_at' => now()->toDateTimeString(),
-                        'lift_reason' => 'Auto-released after expiry date',
-                        'updated_at' => now()->toDateTimeString(),
-                    ]);
+                app(\AhgExtendedRights\Services\EmbargoService::class)->liftEmbargo((int) $embargo->id, 0, 'Auto-released after expiry date');
 
                 $results['lifted']++;
                 $this->info("Lifted: {$title} (embargo #{$embargo->id})");
 
                 Log::channel('single')->info("Embargo lifted: #{$embargo->id} - {$title}");
-
-                // Log to audit table if it exists
-                if (Schema::hasTable('embargo_audit')) {
-                    DB::table('embargo_audit')->insert([
-                        'embargo_id' => $embargo->id,
-                        'action' => 'lifted',
-                        'new_values' => json_encode(['reason' => 'Auto-released after expiry date']),
-                        'performed_at' => now()->toDateTimeString(),
-                        'created_at' => now()->toDateTimeString(),
-                    ]);
-                }
 
                 try {
                     $notificationService->sendLiftedNotification($embargo, 'Auto-released after expiry date');
@@ -248,7 +230,7 @@ class EmbargoProcessCommand extends Command
                 return DB::table('embargo_audit')
                     ->where('embargo_id', $embargoId)
                     ->where('action', 'notification_expiry_warning')
-                    ->where('performed_at', '>=', date('Y-m-d 00:00:00'))
+                    ->where('created_at', '>=', date('Y-m-d 00:00:00'))
                     ->whereRaw("JSON_EXTRACT(details, '$.days_before') = ?", [$days])
                     ->exists();
             }

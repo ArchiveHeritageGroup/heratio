@@ -63,6 +63,7 @@ class TourController extends Controller
             'timeline' => $timeline,
             'conflicts' => session('tour_conflicts', []),
             'attempt' => session('tour_attempt', []),
+            'tourStatusOptions' => \AhgLoan\Services\LoanVocabulary::tourStatuses(),
         ]);
     }
 
@@ -77,7 +78,7 @@ class TourController extends Controller
             'venue_country' => 'nullable|string|max:255',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
-            'status' => 'nullable|in:tentative,committed',
+            'status' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\AhgLoan\Services\LoanVocabulary::TOUR_STATUSES))],
             'notes' => 'nullable|string|max:2000',
         ]);
 

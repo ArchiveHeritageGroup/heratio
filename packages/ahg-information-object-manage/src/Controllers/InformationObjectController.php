@@ -1415,7 +1415,7 @@ class InformationObjectController extends Controller
             ])
             ->first();
 
-        if (!$io) {
+        if (! $io || ! \AhgCore\Services\DisclosureGate::visitorMaySee((int) $io->id)) {
             abort(404);
         }
 
@@ -3041,13 +3041,8 @@ class InformationObjectController extends Controller
                 ]
             );
 
-            // The "regenerate derivatives" flag is a heavy job that needs the
-            // queue worker; record the intent for now via Log so a follow-up
-            // command/job can pick it up. Don't block save on this.
             if ($request->boolean('regenerate_watermark')) {
-                \Illuminate\Support\Facades\Log::info('[ahg-io-manage] regenerate_watermark requested', [
-                    'object_id' => $ioId,
-                ]);
+                app(\AhgMediaProcessing\Services\WatermarkService::class)->forgetPreviewCopies((int) $ioId);
             }
         }
 
@@ -4632,27 +4627,19 @@ class InformationObjectController extends Controller
                 ->with('info', __('No date information found in child descriptions.'));
         }
 
-        // Update or create the creation event for this IO
-        $event = DB::table('event')
-            ->where('object_id', $io->id)
-            ->where('type_id', 111) // Creation event
-            ->first();
-
-        if ($event) {
-            DB::table('event')
-                ->where('id', $event->id)
-                ->update([
-                    'start_date' => $dateRange->earliest_start,
-                    'end_date' => $dateRange->latest_end,
-                ]);
-
-            // Update the event_i18n date display
-            $displayDate = trim(($dateRange->earliest_start ?? '') . ' - ' . ($dateRange->latest_end ?? ''), ' -');
-            DB::table('event_i18n')
-                ->where('id', $event->id)
-                ->where('culture', $culture)
-                ->update(['date' => $displayDate]);
-        }
+        // The record's creation event takes the dates; one is added when there is none.
+        $eventId = DB::table('event')->where('object_id', $io->id)->where('type_id', 111)->orderBy('id')->value('id');
+        $displayDate = trim(($dateRange->earliest_start ?? '') . ' - ' . ($dateRange->latest_end ?? ''), ' -');
+        $range = ['start_date' => $dateRange->earliest_start, 'end_date' => $dateRange->latest_end];
+        DB::transaction(function () use (&$eventId, $io, $culture, $range, $displayDate) {
+            if ($eventId) {
+                DB::table('event')->where('id', $eventId)->update($range);
+            } else {
+                $eventId = DB::table('object')->insertGetId(['class_name' => 'QubitEvent', 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('event')->insert(['id' => $eventId, 'object_id' => $io->id, 'type_id' => 111, 'source_culture' => $culture] + $range);
+            }
+            DB::table('event_i18n')->updateOrInsert(['id' => $eventId, 'culture' => $culture], ['date' => $displayDate]);
+        });
 
         // Touch the object, only if the calculated dates differ (#1536)
         \AhgInformationObjectManage\Services\InformationObjectService::touchIfChanged((int) $io->id, $fingerprintBefore);

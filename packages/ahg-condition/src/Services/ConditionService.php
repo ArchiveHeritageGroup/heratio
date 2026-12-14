@@ -53,9 +53,12 @@ class ConditionService
         return DB::table('spectrum_condition_check as cc')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'cc.object_id', $this->culture))
             ->select('cc.*', I18nFallback::col('ioi', 'title', 'object_title'))
+            ->when(! self::seesConass(), fn ($q) => $q->where(fn ($w) => $w->whereNull('cc.material_type')->orWhere('cc.material_type', '!=', 'conass')))
             ->orderByDesc('cc.check_date')
             ->limit($limit)
-            ->get();
+            ->get()
+            ->filter(fn ($c) => \AhgCore\Services\UploadFolders::recordReadable((int) $c->object_id))
+            ->values();
     }
 
     /**
@@ -77,6 +80,41 @@ class ConditionService
     public static function seesConass(): bool
     {
         return auth()->check() && \AhgCore\Services\AclService::canAdmin((int) auth()->id());
+    }
+
+    /**
+     * SECURITY: condition data follows its record. Stops with 404 when the
+     * signed-in user may not read the record (so its existence is not
+     * confirmed), and with 403 when they may read it but not $action it.
+     */
+    public static function authorise(int $objectId, string $action = 'read'): void
+    {
+        \AhgCore\Services\UploadFolders::authorise($objectId, $action);
+    }
+
+    /** The record a photo's check or report is about; 0 when unknown. */
+    public static function recordOfPhoto(object $photo): int
+    {
+        return (int) (! empty($photo->condition_check_id)
+            ? DB::table('spectrum_condition_check')->where('id', $photo->condition_check_id)->value('object_id')
+            : (($photo->source_type ?? null) === 'report'
+                ? DB::table('condition_report')->where('id', $photo->source_id)->value('information_object_id') : 0));
+    }
+
+    /** Where a photo's file is on disk: rows hold a full path or the web address. */
+    public static function photoFile(object $photo): ?string
+    {
+        $path = (string) ($photo->file_path ?? '');
+        $name = basename((string) ($photo->filename ?? '') ?: $path);
+        foreach ([$path, rtrim((string) config('heratio.storage_path'), '/').'/'.ltrim($path, '/'),
+            rtrim((string) config('heratio.uploads_path'), '/').'/condition_photos/'.$name,
+            storage_path('app/public/condition_photos/'.$name)] as $file) {
+            if ($path.$name !== '' && is_file($file)) {
+                return $file;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -337,22 +375,30 @@ class ConditionService
 
     public function uploadPhoto(int $checkId, array $file, string $photoType, string $caption, int $userId): ?int
     {
+        return $this->storePhoto('check', $checkId, (int) DB::table('spectrum_condition_check')->where('id', $checkId)->value('object_id'), $file, $photoType, $caption, $userId);
+    }
+
+    /** A photo filed against a condition report; same store and checks as a check's photo. */
+    public function uploadReportPhoto(int $reportId, array $file, string $photoType, string $caption, int $userId): ?int
+    {
+        return $this->storePhoto('report', $reportId, (int) DB::table('condition_report')->where('id', $reportId)->value('information_object_id'), $file, $photoType, $caption, $userId);
+    }
+
+    private function storePhoto(string $source, int $sourceId, int $objectId, array $file, string $photoType, string $caption, int $userId): ?int
+    {
         // #115 repository_quota: condition photos count against the owning
         // repository's cap (spectrum_condition_check.object_id ->
         // information_object.repository_id). Refuse the upload up-front when
         // over the cap so PhotoProcessor doesn't burn cycles processing a
         // file we'll then have to delete.
-        $repoId = (int) DB::table('spectrum_condition_check as cc')
-            ->join('information_object as io', 'cc.object_id', '=', 'io.id')
-            ->where('cc.id', $checkId)
-            ->value('io.repository_id');
+        $repoId = (int) DB::table('information_object')->where('id', $objectId)->value('repository_id');
         $proposedBytes = (int) ($file['size'] ?? (@filesize($file['tmp_name'] ?? '') ?: 0));
         if ($proposedBytes > 0 && !\AhgCore\Services\RepositoryQuotaService::canAccept(
             $repoId ?: null,
             $proposedBytes,
         )) {
             \Illuminate\Support\Facades\Log::warning('[condition] uploadPhoto rejected by repository quota', [
-                'condition_check_id' => $checkId,
+                'condition_'.$source.'_id' => $sourceId,
                 'repository_id' => $repoId,
                 'original_name' => $file['name'] ?? null,
                 'proposed_bytes' => $proposedBytes,
@@ -365,7 +411,7 @@ class ConditionService
                 ->process($file['tmp_name'], $file['name']);
         } catch (\AhgMediaProcessing\Services\PhotoProcessorException $e) {
             \Illuminate\Support\Facades\Log::warning('[condition] uploadPhoto rejected', [
-                'condition_check_id' => $checkId,
+                'condition_'.$source.'_id' => $sourceId,
                 'original_name' => $file['name'] ?? null,
                 'error' => $e->getMessage(),
             ]);
@@ -375,7 +421,9 @@ class ConditionService
         $exif = $result['exif'] ?? [];
 
         $newId = DB::table('spectrum_condition_photo')->insertGetId([
-            'condition_check_id' => $checkId,
+            'condition_check_id' => $source === 'check' ? $sourceId : null,
+            'source_type' => $source,
+            'source_id' => $sourceId,
             'filename' => $result['filename'],
             'original_name' => $file['name'],
             'original_filename' => $file['name'],
@@ -395,7 +443,7 @@ class ConditionService
 
         \AhgCore\Support\AuditLog::captureMutation((int) $newId, 'condition_photo', 'create', [
             'data' => [
-                'condition_check_id' => $checkId,
+                'condition_'.$source.'_id' => $sourceId,
                 'filename' => $result['filename'],
                 'original_name' => $file['name'],
                 'photo_type' => $photoType,
@@ -426,25 +474,13 @@ class ConditionService
             ],
         ]);
 
-        // Master file: prefer the stored file_path (populated by uploadPhoto via PhotoProcessor);
-        // fall back to the legacy hardcoded location for rows that predate the wiring.
-        $masterPath = !empty($photo->file_path)
-            ? $photo->file_path
-            : storage_path('app/public/condition_photos/' . $photo->filename);
-        if (!empty($photo->filename) && is_file($masterPath)) {
-            @unlink($masterPath);
-        }
-
-        // Thumbnail siblings sit at {masterDir}/thumbs/{small,medium,large}/{filename}.
-        // Sweep them whether or not the master existed; orphan thumbs are a real
-        // failure mode we'd rather not leave behind.
-        if (!empty($photo->filename)) {
-            $masterDir = dirname($masterPath);
+        // The file and its thumbnails go too, unless another photo row still shows it.
+        $file = self::photoFile($photo);
+        $shared = ! empty($photo->filename) && DB::table('spectrum_condition_photo')->where('id', '!=', $photoId)->where('filename', $photo->filename)->exists();
+        if ($file && ! $shared) {
+            @unlink($file);
             foreach (['small', 'medium', 'large'] as $size) {
-                $thumbPath = rtrim($masterDir, '/') . "/thumbs/$size/" . $photo->filename;
-                if (is_file($thumbPath)) {
-                    @unlink($thumbPath);
-                }
+                @unlink(dirname($file)."/thumbs/$size/".basename($file));
             }
         }
 
@@ -468,7 +504,8 @@ class ConditionService
         $i18n = DB::table('information_object_i18n')
             ->where('id', $resource->id)
             ->where('culture', $this->culture)
-            ->first();
+            ->first()
+            ?? DB::table('information_object_i18n')->where('id', $resource->id)->orderByRaw('culture = ? DESC', [(string) config('app.fallback_locale', 'en')])->first();
 
         // Same visibility as the record page: ConAss checks for staff only.
         $conditions = $this->getConditionChecksForObject((int) $resource->id);

@@ -25,7 +25,7 @@
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
     <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title ?? '') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title ?? '' }}</a></li>
     <li class="breadcrumb-item"><a href="{{ route('research.alerts.index', $project->id) }}">{{ __('Field Alerts') }}</a></li>
     <li class="breadcrumb-item active">{{ __('Watch list') }}</li>
   </ol>
@@ -81,10 +81,10 @@
       <tbody>
         @foreach($watches as $w)
           <tr>
-            <td>{{ e($w->title ?: __('(untitled)')) }}</td>
+            <td>{{ $w->title ?: __('(untitled)') }}</td>
             <td>
               @if(!empty($w->doi))
-                <a href="https://doi.org/{{ e($w->doi) }}" target="_blank" rel="noopener noreferrer" class="font-monospace small">{{ e($w->doi) }}</a>
+                <a href="https://doi.org/{{ $w->doi }}" target="_blank" rel="noopener noreferrer" class="font-monospace small">{{ $w->doi }}</a>
               @else
                 <span class="text-muted small">{{ __('none') }}</span>
               @endif
@@ -95,7 +95,7 @@
               @elseif(($w->source_ref ?? '') === 'manual')
                 <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ __('Manual') }}</span>
               @else
-                <span class="text-muted small">{{ e($w->source_ref ?? '') }}</span>
+                <span class="text-muted small">{{ $w->source_ref ?? '' }}</span>
               @endif
             </td>
             <td class="small text-muted">

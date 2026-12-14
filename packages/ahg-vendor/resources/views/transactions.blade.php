@@ -41,7 +41,7 @@
             <form method="get" action="{{ route('ahgvendor.transactions') }}" class="row g-3">
                 <div class="col-md-2">
                     <label class="form-label" for="search">{{ __('Search') }}</label>
-                    <input type="text" name="search" id="search" class="form-control" placeholder="{{ __('Transaction #...') }}" value="{{ e($filters['search'] ?? '') }}">
+                    <input type="text" name="search" id="search" class="form-control" placeholder="{{ __('Transaction #...') }}" value="{{ $filters['search'] ?? '' }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label" for="status">{{ __('Status') }}</label>
@@ -57,7 +57,7 @@
                     <select name="vendor_id" id="vendor_id" class="form-select">
                         <option value="">{{ __('All Vendors') }}</option>
                         @foreach (($vendors ?? []) as $vendor)
-                        <option value="{{ $vendor->id }}" {{ ($filters['vendor_id'] ?? '') == $vendor->id ? 'selected' : '' }}>{{ e($vendor->name) }}</option>
+                        <option value="{{ $vendor->id }}" {{ ($filters['vendor_id'] ?? '') == $vendor->id ? 'selected' : '' }}>{{ $vendor->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -66,17 +66,17 @@
                     <select name="service_type_id" id="service_type_id" class="form-select">
                         <option value="">{{ __('All Services') }}</option>
                         @foreach (($serviceTypes ?? []) as $service)
-                        <option value="{{ $service->id }}" {{ ($filters['service_type_id'] ?? '') == $service->id ? 'selected' : '' }}>{{ e($service->name) }}</option>
+                        <option value="{{ $service->id }}" {{ ($filters['service_type_id'] ?? '') == $service->id ? 'selected' : '' }}>{{ $service->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-md-1">
                     <label class="form-label" for="date_from">{{ __('From') }}</label>
-                    <input type="date" name="date_from" id="date_from" class="form-control" value="{{ e($filters['date_from'] ?? '') }}">
+                    <input type="date" name="date_from" id="date_from" class="form-control" value="{{ $filters['date_from'] ?? '' }}">
                 </div>
                 <div class="col-md-1">
                     <label class="form-label" for="date_to">{{ __('To') }}</label>
-                    <input type="date" name="date_to" id="date_to" class="form-control" value="{{ e($filters['date_to'] ?? '') }}">
+                    <input type="date" name="date_to" id="date_to" class="form-control" value="{{ $filters['date_to'] ?? '' }}">
                 </div>
                 <div class="col-md-1">
                     <label class="form-label">&nbsp;</label>
@@ -125,7 +125,7 @@
                         <tr class="{{ $isOverdue ? 'table-danger' : '' }}">
                             <td>
                                 <a href="{{ route('ahgvendor.view-transaction', ['id' => $trans->id]) }}">
-                                    <strong>{{ e($trans->transaction_number) }}</strong>
+                                    <strong>{{ $trans->transaction_number }}</strong>
                                 </a>
                                 @if ($isOverdue)
                                 <span class="badge bg-danger ms-1">{{ __('Overdue') }}</span>
@@ -133,10 +133,10 @@
                             </td>
                             <td>
                                 <a href="{{ route('ahgvendor.view', ['slug' => $trans->vendor_slug]) }}">
-                                    {{ e($trans->vendor_name) }}
+                                    {{ $trans->vendor_name }}
                                 </a>
                             </td>
-                            <td>{{ e($trans->service_name) }}</td>
+                            <td>{{ $trans->service_name }}</td>
                             <td><span class="badge bg-secondary">{{ $trans->item_count ?? 0 }}</span></td>
                             <td>{{ \Carbon\Carbon::parse($trans->request_date)->format('j M Y') }}</td>
                             <td>

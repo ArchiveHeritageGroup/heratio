@@ -104,7 +104,7 @@ final class ProvenanceTraceService
     public function trace(int $informationObjectId): array
     {
         $object = $this->loadObject($informationObjectId);
-        if ($object === null) {
+        if ($object === null || ! \AhgCore\Services\DisclosureGate::visitorMaySee($informationObjectId)) {
             return $this->emptyTrace(null, self::SUMMARY_NONE, 'Record not found.');
         }
 

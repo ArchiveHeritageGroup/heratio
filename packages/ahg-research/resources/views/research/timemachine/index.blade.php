@@ -21,7 +21,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ e($project->title ?? __('Project')) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ $project->title ?? __('Project') }}</a></li>
         <li class="breadcrumb-item active">{{ __('Time Machine') }}</li>
     </ol>
 </nav>

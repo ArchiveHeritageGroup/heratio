@@ -33,9 +33,9 @@
                 <tbody>
                     @forelse($templates as $t)
                         <tr>
-                            <td><code>{{ e($t->notice_type) }}</code></td>
-                            <td>{{ e($t->channel) }}</td>
-                            <td>{{ e(\Illuminate\Support\Str::limit($t->subject, 60)) }}</td>
+                            <td><code>{{ $t->notice_type }}</code></td>
+                            <td>{{ $t->channel }}</td>
+                            <td>{{ \Illuminate\Support\Str::limit($t->subject, 60) }}</td>
                             <td class="text-end">{{ (int) $t->trigger_days_overdue }}</td>
                             <td class="text-center">
                                 @if($t->is_active)

@@ -75,7 +75,7 @@ $summary = (array)($contentData['summary'] ?? ['total_items'=>0,'total_views'=>0
         <div class="table-responsive"><table class="table table-hover mb-0"><thead class="table-light"><tr><th>{{ __('Item') }}</th><th>{{ __('Issue Type') }}</th><th>{{ __('Details') }}</th><th></th></tr></thead><tbody>
           @foreach($qualityIssues as $issue)
           @php $color = ['missing_description'=>'warning','no_digital_object'=>'info','poor_metadata'=>'danger','broken_links'=>'danger'][$issue->issue_type ?? ''] ?? 'secondary'; @endphp
-          <tr><td>{{ mb_strimwidth($issue->title ?? '',0,40,'...') }}</td><td><span class="badge bg-{{ $color }}">{{ ucwords(str_replace('_',' ',$issue->issue_type ?? '')) }}</span></td><td><small class="text-muted">{{ $issue->details ?? '-' }}</small></td><td><a href="#" class="btn btn-sm btn-outline-primary"><i class="fas fa-pencil-alt"></i></a></td></tr>
+          <tr><td>{{ mb_strimwidth($issue->title ?? '',0,40,'...') }}</td><td><span class="badge bg-{{ $color }}">{{ ucwords(str_replace('_',' ',$issue->issue_type ?? '')) }}</span></td><td><small class="text-muted">{{ $issue->details ?? '-' }}</small></td><td>@if(!empty($issue->slug))<a href="{{ route('informationobject.edit', $issue->slug) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Edit description') }}" aria-label="{{ __('Edit description') }}"><i class="fas fa-pencil-alt"></i></a>@endif</td></tr>
           @endforeach
         </tbody></table></div>
         @else<div class="text-center text-muted py-4"><i class="fas fa-check-circle fs-1 text-success mb-3 d-block"></i><p>{{ __('No quality issues detected.') }}</p></div>@endif

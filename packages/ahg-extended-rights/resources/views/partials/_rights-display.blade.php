@@ -7,10 +7,10 @@
     <div class="d-flex justify-content-between align-items-start">
       <div>
         @if(!empty($right->statement_name))
-          <span class="badge bg-primary">{{ e($right->statement_name) }}</span>
+          <span class="badge bg-primary">{{ $right->statement_name }}</span>
         @endif
         @if(!empty($right->cc_license_name))
-          <span class="badge bg-success"><i class="fab fa-creative-commons"></i> {{ e($right->cc_license_name) }}</span>
+          <span class="badge bg-success"><i class="fab fa-creative-commons"></i> {{ $right->cc_license_name }}</span>
         @endif
         @if(!empty($right->basis))
           <small class="text-muted ms-2">{{ __('Basis: :basis', ['basis' => $right->basis]) }}</small>
@@ -21,7 +21,7 @@
       @endif
     </div>
     @if(!empty($right->rights_note))
-      <small class="text-muted mt-1">{{ e($right->rights_note) }}</small>
+      <small class="text-muted mt-1">{{ $right->rights_note }}</small>
     @endif
   </div>
   @endforeach

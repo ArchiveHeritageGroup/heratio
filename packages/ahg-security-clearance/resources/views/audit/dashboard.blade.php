@@ -46,7 +46,7 @@
             <tbody>
               @forelse($stats['by_user'] ?? [] as $user)
               <tr>
-                <td>{{ e($user->username ?? '') }}</td>
+                <td>{{ $user->username ?? '' }}</td>
                 <td>{{ $user->count ?? 0 }}</td>
               </tr>
               @empty

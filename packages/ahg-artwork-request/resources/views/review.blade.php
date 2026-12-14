@@ -27,7 +27,7 @@
           <div class="row mb-3 small">
             <div class="col-md-4"><strong>{{ __('Placement:') }}</strong> {{ trim(($r->placement_building ?? '').' '.($r->placement_room ?? '')) ?: '-' }}
               @if($r->placement_occupant) ({{ $r->placement_occupant }}) @endif</div>
-            <div class="col-md-2"><strong>{{ __('Purpose:') }}</strong> {{ $r->purpose ?: '-' }}</div>
+            <div class="col-md-2"><strong>{{ __('Purpose:') }}</strong> {{ $r->purpose ? (\AhgArtworkRequest\Services\ArtworkRequestService::purposeOptions()[$r->purpose] ?? $r->purpose) : '-' }}</div>
             <div class="col-md-2"><strong>{{ __('Dept:') }}</strong> {{ $r->department ?: '-' }}</div>
           </div>
           @if($r->justification)<p class="text-muted"><em>{{ $r->justification }}</em></p>@endif

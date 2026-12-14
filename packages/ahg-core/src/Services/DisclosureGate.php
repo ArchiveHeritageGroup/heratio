@@ -37,6 +37,8 @@ use Illuminate\Support\Facades\Schema;
  *
  *   - Publication status   - status row type_id=158 / status_id=160.
  *   - ICIP / TK protocols  - icip_access_restriction (direct + applies_to_descendants subtree).
+ *                            plus records carrying a restricting community protocol or TK/BC label,
+ *                            themselves or through a term (TermProtocolService).
  *   - ODRL access policy   - research_rights_policy 'use' prohibition.
  *   - Embargo              - an active, in-date embargo row, of any type.
  *   - Security class       - an active classification above PUBLIC (level 0),
@@ -227,7 +229,9 @@ class DisclosureGate
             return $this->restricted;
         }
         $ids = array_flip($this->icipRestrictedIds());
-        foreach ([$this->odrlRestrictedIds(), $this->embargoedIds(), $this->classifiedIds()] as $set) {
+        // ponytail: a list of ids, fine while protocols mark a few thousand records; past that, add
+        // TermProtocolGate::excludeRestrictedRecords() to excludeRestricted() instead.
+        foreach ([$this->odrlRestrictedIds(), $this->embargoedIds(), $this->classifiedIds(), TermProtocolService::restrictedRecordIds()] as $set) {
             foreach ($set as $id) {
                 $ids[$id] = true;
             }
@@ -326,6 +330,26 @@ class DisclosureGate
         }
 
         return self::isPublished($ioId);
+    }
+
+    /**
+     * SECURITY: may the current visitor see that this record exists? Staff
+     * may; anyone else only once it is published. For pages that name a record
+     * outside its own show page (print, tree, verify). Withheld records are
+     * handled at every address by Http\Middleware\WithheldRecordGuard.
+     */
+    public static function visitorMaySee(int $ioId): bool
+    {
+        return MediaProtection::isStaff() || self::isPublished($ioId);
+    }
+
+    /** Withheld by a community protocol, a cultural restriction, a rights policy or a classification (embargoes apart). */
+    public static function isWithheld(int $ioId): bool
+    {
+        $gate = app(self::class);
+
+        return ! TermProtocolGate::allowsRecord($ioId)
+            || in_array($ioId, [...$gate->icipRestrictedIds(), ...$gate->odrlRestrictedIds(), ...$gate->classifiedIds()], true);
     }
 
     /**

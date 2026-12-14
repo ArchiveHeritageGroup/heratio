@@ -11,7 +11,7 @@
   @endif
 
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1><i class="fas fa-user me-2"></i>{{ e($researcher->title ?? '') }} {{ e($researcher->first_name ?? '') }} {{ e($researcher->last_name ?? '') }}</h1>
+    <h1><i class="fas fa-user me-2"></i>{{ $researcher->title ?? '' }} {{ $researcher->first_name ?? '' }} {{ $researcher->last_name ?? '' }}</h1>
     @php
       $sc = ['approved' => 'success', 'pending' => 'warning', 'suspended' => 'danger', 'expired' => 'secondary', 'rejected' => 'danger'];
       $isVerified = (int) ($researcher->id_verified ?? 0) === 1;
@@ -43,21 +43,21 @@
         <div class="col-md-6">
           <dl class="row mb-0">
             <dt class="col-sm-4">{{ __('Name') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->title ?? '') }} {{ e($researcher->first_name ?? '') }} {{ e($researcher->last_name ?? '') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->title ?? '' }} {{ $researcher->first_name ?? '' }} {{ $researcher->last_name ?? '' }}</dd>
             <dt class="col-sm-4">{{ __('Email') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->email ?? '') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->email ?? '' }}</dd>
             <dt class="col-sm-4">{{ __('Phone') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->phone ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->phone ?? '-' }}</dd>
           </dl>
         </div>
         <div class="col-md-6">
           <dl class="row mb-0">
             <dt class="col-sm-4">{{ __('ID Type') }}</dt>
-            <dd class="col-sm-8">{{ e(ucfirst(str_replace('_', ' ', $researcher->id_type ?? '-'))) }}</dd>
+            <dd class="col-sm-8">{{ ucfirst(str_replace('_', ' ', $researcher->id_type ?? '-')) }}</dd>
             <dt class="col-sm-4">{{ __('ID Number') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->id_number ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->id_number ?? '-' }}</dd>
             <dt class="col-sm-4">{{ __('Student ID') }}</dt>
-            <dd class="col-sm-8">{{ e($researcher->student_id ?? '-') }}</dd>
+            <dd class="col-sm-8">{{ $researcher->student_id ?? '-' }}</dd>
           </dl>
         </div>
       </div>
@@ -70,15 +70,15 @@
     <div class="card-body">
       <dl class="row mb-0">
         <dt class="col-sm-3">{{ __('Affiliation Type') }}</dt>
-        <dd class="col-sm-9">{{ e(ucfirst($researcher->affiliation_type ?? '-')) }}</dd>
+        <dd class="col-sm-9">{{ ucfirst($researcher->affiliation_type ?? '-') }}</dd>
         <dt class="col-sm-3">{{ __('Institution') }}</dt>
-        <dd class="col-sm-9">{{ e($researcher->institution ?? '-') }}</dd>
+        <dd class="col-sm-9">{{ $researcher->institution ?? '-' }}</dd>
         <dt class="col-sm-3">{{ __('Department') }}</dt>
-        <dd class="col-sm-9">{{ e($researcher->department ?? '-') }}</dd>
+        <dd class="col-sm-9">{{ $researcher->department ?? '-' }}</dd>
         <dt class="col-sm-3">{{ __('Position') }}</dt>
-        <dd class="col-sm-9">{{ e($researcher->position ?? '-') }}</dd>
+        <dd class="col-sm-9">{{ $researcher->position ?? '-' }}</dd>
         <dt class="col-sm-3">{{ __('ORCID iD') }}</dt>
-        <dd class="col-sm-9">{{ e($researcher->orcid_id ?? '-') }}</dd>
+        <dd class="col-sm-9">{{ $researcher->orcid_id ?? '-' }}</dd>
       </dl>
     </div>
   </div>
@@ -87,11 +87,11 @@
   <div class="card mb-4">
     <div class="card-header" style="background:var(--ahg-primary);color:#fff"><i class="fas fa-microscope me-2"></i>{{ __('Research Interests') }}</div>
     <div class="card-body">
-      <p>{{ e($researcher->research_interests ?? __('Not specified')) }}</p>
+      <p>{{ $researcher->research_interests ?? __('Not specified') }}</p>
       @if($researcher->current_project ?? false)
         <hr>
         <h6>{{ __('Current Project') }}</h6>
-        <p>{{ e($researcher->current_project) }}</p>
+        <p>{{ $researcher->current_project }}</p>
       @endif
     </div>
   </div>
@@ -115,12 +115,12 @@
             <tbody>
               @foreach($bookings as $booking)
                 <tr>
-                  <td>{{ e($booking->date ?? '') }}</td>
-                  <td>{{ e($booking->start_time ?? '') }} - {{ e($booking->end_time ?? '') }}</td>
-                  <td>{{ e($booking->room_name ?? '') }}</td>
+                  <td>{{ $booking->date ?? '' }}</td>
+                  <td>{{ $booking->start_time ?? '' }} - {{ $booking->end_time ?? '' }}</td>
+                  <td>{{ $booking->room_name ?? '' }}</td>
                   <td>
                     <span class="badge bg-{{ ($booking->status ?? '') === 'confirmed' ? 'success' : (($booking->status ?? '') === 'cancelled' ? 'danger' : 'secondary') }}">
-                      {{ ucfirst(e($booking->status ?? '')) }}
+                      {{ ucfirst(($booking->status ?? '')) }}
                     </span>
                   </td>
                   <td>

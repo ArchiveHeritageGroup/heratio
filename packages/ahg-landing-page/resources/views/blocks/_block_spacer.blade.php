@@ -2,4 +2,4 @@
 @php
 $height = $config['height'] ?? '50px';
 @endphp
-<div class="spacer-block" style="height: {{ e($height) }};"></div>
+<div class="spacer-block" style="height: {{ $height }};"></div>

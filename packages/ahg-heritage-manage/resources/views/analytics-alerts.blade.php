@@ -48,7 +48,7 @@ $stats = $alertData['stats'] ?? [];
     <div class="card border-0 shadow-sm">
       <div class="card-header d-flex justify-content-between align-items-center" style="background:var(--ahg-primary);color:#fff">
         <h5 class="mb-0">{{ __('Active Alerts') }}</h5>
-        <button type="button" class="btn btn-sm btn-outline-light" onclick="if(confirm('Dismiss all info-level alerts?'))location.reload()"><i class="fas fa-check-double me-1"></i>{{ __('Dismiss All Read') }}</button>
+        <form method="post" action="{{ route('heritage.analytics-alerts.dismiss') }}" class="d-inline" onsubmit="return confirm('{{ __('Dismiss all info-level alerts?') }}')">@csrf<button type="submit" class="btn btn-sm btn-outline-light"><i class="fas fa-check-double me-1"></i>{{ __('Dismiss All Info') }}</button></form>
       </div>
       <div class="card-body p-0">
         @if(empty($alerts))
@@ -74,7 +74,7 @@ $stats = $alertData['stats'] ?? [];
               </div>
               <div class="d-flex gap-2">
                 @if($alert->action_url ?? null)<a href="{{ $alert->action_url }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-arrow-right"></i></a>@endif
-                <button type="button" class="btn btn-sm btn-outline-secondary" title="{{ __('Dismiss') }}"><i class="fas fa-times"></i></button>
+                <form method="post" action="{{ route('heritage.analytics-alerts.dismiss') }}" class="d-inline">@csrf<input type="hidden" name="alert_id" value="{{ $alert->id }}"><button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ __('Dismiss') }}" aria-label="{{ __('Dismiss') }}"><i class="fas fa-times"></i></button></form>
               </div>
             </div>
           </div>

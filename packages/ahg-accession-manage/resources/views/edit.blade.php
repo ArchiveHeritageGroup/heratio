@@ -22,6 +22,11 @@
         action="{{ $accession ? route('accession.update', $accession->slug) : route('accession.store') }}"
         id="editForm" autocomplete="off">
     @csrf
+    @if(!$accession && !empty($accrualOf))
+      {{-- "Add accrual": the new accession is saved as an accrual of this one. --}}
+      <input type="hidden" name="accession" value="{{ $accrualOf->slug }}">
+      <div class="alert alert-info">{{ __('This accession will be added as an accrual to :parent.', ['parent' => $accrualOf->title ?: $accrualOf->identifier]) }}</div>
+    @endif
 
     <div class="accordion mb-3">
 
@@ -63,20 +68,24 @@
                     </tr>
                   </thead>
                   <tbody>
+                    {{-- Stored identifiers come back with their id so a save updates them (empty row otherwise). --}}
+                    @php $altRows = collect($altIdRows ?? [])->values(); if ($altRows->isEmpty()) { $altRows = collect([(object) []]); } @endphp
+                    @foreach($altRows as $ai => $alt)
                     <tr>
                       <td>
-                        <select name="alternativeIdentifiers[0][identifierType]" class="form-select form-select-sm" aria-labelledby="alt-identifiers-type-head" aria-describedby="alt-identifiers-table-help">
+                        @if(!empty($alt->id))<input type="hidden" name="alternativeIdentifiers[{{ $ai }}][id]" value="{{ $alt->id }}">@endif
+                        <select name="alternativeIdentifiers[{{ $ai }}][identifierType]" class="form-select form-select-sm" aria-labelledby="alt-identifiers-type-head" aria-describedby="alt-identifiers-table-help">
                           <option value=""></option>
                           @foreach($formChoices['altIdentifierTypes'] ?? [] as $ait)
-                            <option value="{{ $ait->id }}">{{ $ait->name }}</option>
+                            <option value="{{ $ait->id }}" @selected(old("alternativeIdentifiers.$ai.identifierType", $alt->type_id ?? null) == $ait->id)>{{ $ait->name }}</option>
                           @endforeach
                         </select>
                       </td>
                       <td>
-                        <input type="text" name="alternativeIdentifiers[0][identifier]" class="form-control form-control-sm" aria-labelledby="alt-identifiers-identifier-head" aria-describedby="alt-identifiers-table-help">
+                        <input type="text" name="alternativeIdentifiers[{{ $ai }}][identifier]" value="{{ old("alternativeIdentifiers.$ai.identifier", $alt->name ?? '') }}" class="form-control form-control-sm" aria-labelledby="alt-identifiers-identifier-head" aria-describedby="alt-identifiers-table-help">
                       </td>
                       <td>
-                        <textarea name="alternativeIdentifiers[0][note]" class="form-control form-control-sm" rows="1" aria-labelledby="alt-identifiers-note-head" aria-describedby="alt-identifiers-table-help"></textarea>
+                        <textarea name="alternativeIdentifiers[{{ $ai }}][note]" class="form-control form-control-sm" rows="1" aria-labelledby="alt-identifiers-note-head" aria-describedby="alt-identifiers-table-help">{{ old("alternativeIdentifiers.$ai.note", $alt->note ?? '') }}</textarea>
                       </td>
                       <td>
                         <button type="button" class="btn atom-btn-white remove-altid-row">
@@ -85,6 +94,7 @@
                         </button>
                       </td>
                     </tr>
+                    @endforeach
                   </tbody>
                   <tfoot>
                     <tr>
@@ -150,6 +160,9 @@
                  multi-donor JS below. The custom manager targets #donor-modal /
                  #donor-rows / #donor-hidden by id, so no class is needed. --}}
             <div class="ahg-donor-manager">
+              <input type="hidden" name="donors_present" value="1">
+              {{-- After a refused save: the rows as they were entered, not as stored. --}}
+              @php $donorRows = old('donors_present') ? array_map(fn ($d) => (array) $d + ['name' => ''], (array) old('donors', [])) : ($donorRows ?? []); @endphp
               <div class="table-responsive">
                 <table class="table table-bordered mb-0" id="donor-table">
                   <thead>
@@ -216,12 +229,12 @@
 
                       <div class="mb-3 position-relative">
                         <label for="donor_name" class="form-label">{{ __('Name') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                        <input type="text" name="donor_name" id="donor_name" class="form-control" value="{{ old('donor_name', $donor->name ?? '') }}" placeholder="{{ __('Type to search donors...') }}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                        <input type="text" name="donor_name" id="donor_name" class="form-control" value="{{ old('donor_name') }}" placeholder="{{ __('Type to search donors...') }}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
                         {{-- #1267: hidden id/slug carry the selected EXISTING donor through save.
                              donor_id is the authoritative value (relation.object_id); donor_slug
                              is the autocomplete-anchor fallback the controller resolves. --}}
-                        <input type="hidden" name="donor_id" id="donor_id" value="{{ old('donor_id', $donor->id ?? '') }}">
-                        <input type="hidden" name="donor_slug" id="donor_slug" value="{{ old('donor_slug', $donor->slug ?? '') }}">
+                        <input type="hidden" name="donor_id" id="donor_id" value="{{ old('donor_id') }}">
+                        <input type="hidden" name="donor_slug" id="donor_slug" value="{{ old('donor_slug') }}">
                         <div id="donor_suggestions" class="list-group position-absolute w-100 shadow-sm d-none" style="z-index:1080; max-height:240px; overflow-y:auto;"></div>
                         <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="This is the legal entity field and provides the contact information for the person(s) or the institution that donated or transferred the materials. It has the option of multiple instances and provides the option of creating more than one contact record using the same form."><i class="fas fa-question-circle"></i></button>
                       </div>
@@ -244,65 +257,65 @@
                         <div class="tab-pane fade show active" id="pills-main" role="tabpanel" aria-labelledby="pills-main-tab">
                           <div class="mb-3">
                             <label for="donor_contact_person" class="form-label">{{ __('Contact person') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_contact_person" id="donor_contact_person" class="form-control" value="{{ old('donor_contact_person', $donorContact->contact_person ?? '') }}">
+                            <input type="text" name="donor_contact_person" id="donor_contact_person" class="form-control" value="{{ old('donor_contact_person') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_telephone" class="form-label">{{ __('Telephone') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_telephone" id="donor_telephone" class="form-control" value="{{ old('donor_telephone', $donorContact->telephone ?? '') }}">
+                            <input type="text" name="donor_telephone" id="donor_telephone" class="form-control" value="{{ old('donor_telephone') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_fax" class="form-label">{{ __('Fax') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_fax" id="donor_fax" class="form-control" value="{{ old('donor_fax', $donorContact->fax ?? '') }}">
+                            <input type="text" name="donor_fax" id="donor_fax" class="form-control" value="{{ old('donor_fax') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_email" class="form-label">{{ __('Email') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="email" name="donor_email" id="donor_email" class="form-control" value="{{ old('donor_email', $donorContact->email ?? '') }}">
+                            <input type="email" name="donor_email" id="donor_email" class="form-control" value="{{ old('donor_email') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_url" class="form-label">URL <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="url" name="donor_url" id="donor_url" class="form-control" value="{{ old('donor_url', $donorContact->website ?? '') }}">
+                            <input type="url" name="donor_url" id="donor_url" class="form-control" value="{{ old('donor_url') }}">
                           </div>
                         </div>
 
                         <div class="tab-pane fade" id="pills-phys" role="tabpanel" aria-labelledby="pills-phys-tab">
                           <div class="mb-3">
                             <label for="donor_street_address" class="form-label">{{ __('Street address') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_street_address" id="donor_street_address" class="form-control" value="{{ old('donor_street_address', $donorContact->street_address ?? '') }}">
+                            <input type="text" name="donor_street_address" id="donor_street_address" class="form-control" value="{{ old('donor_street_address') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_region" class="form-label">{{ __('Region/province') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_region" id="donor_region" class="form-control" value="{{ old('donor_region', $donorContact->region ?? '') }}">
+                            <input type="text" name="donor_region" id="donor_region" class="form-control" value="{{ old('donor_region') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_country" class="form-label">{{ __('Country') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_country" id="donor_country" class="form-control" value="{{ old('donor_country', $donorContact->country_code ?? '') }}">
+                            <input type="text" name="donor_country" id="donor_country" class="form-control" value="{{ old('donor_country') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_postal_code" class="form-label">{{ __('Postal code') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_postal_code" id="donor_postal_code" class="form-control" value="{{ old('donor_postal_code', $donorContact->postal_code ?? '') }}">
+                            <input type="text" name="donor_postal_code" id="donor_postal_code" class="form-control" value="{{ old('donor_postal_code') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_city" class="form-label">{{ __('City') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_city" id="donor_city" class="form-control" value="{{ old('donor_city', $donorContact->city ?? '') }}">
+                            <input type="text" name="donor_city" id="donor_city" class="form-control" value="{{ old('donor_city') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_latitude" class="form-label">{{ __('Latitude') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_latitude" id="donor_latitude" class="form-control" value="{{ old('donor_latitude', $donorContact->latitude ?? '') }}">
+                            <input type="text" name="donor_latitude" id="donor_latitude" class="form-control" value="{{ old('donor_latitude') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_longitude" class="form-label">{{ __('Longitude') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_longitude" id="donor_longitude" class="form-control" value="{{ old('donor_longitude', $donorContact->longitude ?? '') }}">
+                            <input type="text" name="donor_longitude" id="donor_longitude" class="form-control" value="{{ old('donor_longitude') }}">
                           </div>
                         </div>
 
                         <div class="tab-pane fade" id="pills-other" role="tabpanel" aria-labelledby="pills-other-tab">
                           <div class="mb-3">
                             <label for="donor_contact_type" class="form-label">{{ __('Contact type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <input type="text" name="donor_contact_type" id="donor_contact_type" class="form-control" value="{{ old('donor_contact_type', $donorContact->contact_type ?? '') }}">
+                            <input type="text" name="donor_contact_type" id="donor_contact_type" class="form-control" value="{{ old('donor_contact_type') }}">
                           </div>
                           <div class="mb-3">
                             <label for="donor_note" class="form-label">{{ __('Note') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <textarea name="donor_note" id="donor_note" class="form-control" rows="2">{{ old('donor_note', $donorContact->note ?? '') }}</textarea>
+                            <textarea name="donor_note" id="donor_note" class="form-control" rows="2">{{ old('donor_note') }}</textarea>
                           </div>
                         </div>
                       </div>
@@ -360,7 +373,12 @@
 
             <div class="mb-3">
               <label for="creators" class="form-label">{{ __('Creators') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-              <input type="text" name="creators" id="creators" class="form-control" value="{{ old('creators', $accession->creators ?? '') }}" placeholder="{{ __('Type to search authority records...') }}" autocomplete="off">
+              <input type="hidden" name="creators_present" value="1">
+              <select name="creators[]" id="creators" class="form-select" multiple placeholder="{{ __('Type to search authority records...') }}">
+                @foreach($creatorOptions ?? [] as $cr)
+                  <option value="{{ $cr->id }}" selected>{{ $cr->name ?: '[Untitled]' }}</option>
+                @endforeach
+              </select>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="The name of the creator of the accession or the name of the department that created the accession."><i class="fas fa-question-circle"></i></button>
             </div>
 
@@ -381,23 +399,26 @@
                   </tr>
                 </thead>
                 <tbody>
+                  @php $isadRows = collect($dateRows ?? [])->values(); if ($isadRows->isEmpty()) { $isadRows = collect([(object) []]); } @endphp
+                  @foreach($isadRows as $di => $dr)
                   <tr>
                     <td>
-                      <select name="editEvents[0][type]" class="form-select form-select-sm" aria-labelledby="isad-events-type-head" aria-describedby="isad-events-table-help">
+                      @if(!empty($dr->id))<input type="hidden" name="editEvents[{{ $di }}][id]" value="{{ $dr->id }}">@endif
+                      <select name="editEvents[{{ $di }}][type]" class="form-select form-select-sm" aria-labelledby="isad-events-type-head" aria-describedby="isad-events-table-help">
                         <option value=""></option>
                         @foreach($formChoices['eventTypes'] ?? [] as $et)
-                          <option value="{{ $et->id }}">{{ $et->name }}</option>
+                          <option value="{{ $et->id }}" @selected(old("editEvents.$di.type", $dr->type_id ?? null) == $et->id)>{{ $et->name }}</option>
                         @endforeach
                       </select>
                     </td>
                     <td>
-                      <input type="text" name="editEvents[0][date]" class="form-control form-control-sm" aria-labelledby="isad-events-date-head" aria-describedby="isad-events-table-help">
+                      <input type="text" name="editEvents[{{ $di }}][date]" value="{{ old("editEvents.$di.date", $dr->date ?? '') }}" class="form-control form-control-sm" aria-labelledby="isad-events-date-head" aria-describedby="isad-events-table-help">
                     </td>
                     <td>
-                      <input type="text" name="editEvents[0][startDate]" class="form-control form-control-sm" placeholder="{{ __('YYYY-MM-DD') }}" aria-labelledby="isad-events-start-head" aria-describedby="isad-events-table-help">
+                      <input type="text" name="editEvents[{{ $di }}][startDate]" value="{{ old("editEvents.$di.startDate", $dr->start_date ?? '') }}" class="form-control form-control-sm" placeholder="{{ __('YYYY-MM-DD') }}" aria-labelledby="isad-events-start-head" aria-describedby="isad-events-table-help">
                     </td>
                     <td>
-                      <input type="text" name="editEvents[0][endDate]" class="form-control form-control-sm" placeholder="{{ __('YYYY-MM-DD') }}" aria-labelledby="isad-events-end-head" aria-describedby="isad-events-table-help">
+                      <input type="text" name="editEvents[{{ $di }}][endDate]" value="{{ old("editEvents.$di.endDate", $dr->end_date ?? '') }}" class="form-control form-control-sm" placeholder="{{ __('YYYY-MM-DD') }}" aria-labelledby="isad-events-end-head" aria-describedby="isad-events-table-help">
                     </td>
                     <td>
                       <button type="button" class="btn atom-btn-white remove-isaddate-row">
@@ -406,6 +427,7 @@
                       </button>
                     </td>
                   </tr>
+                  @endforeach
                 </tbody>
                 <tfoot>
                   <tr>
@@ -445,7 +467,7 @@
                       @if(!empty($ev->id))<input type="hidden" name="events[{{ $i }}][id]" value="{{ $ev->id }}">@endif
                       <select name="events[{{ $i }}][eventType]" class="form-select form-select-sm" aria-labelledby="accession-events-type-head" aria-describedby="accession-events-help">
                         <option value=""></option>
-                        @foreach($formChoices['eventTypes'] ?? [] as $et)
+                        @foreach($formChoices['accessionEventTypes'] ?? [] as $et)
                           <option value="{{ $et->id }}" @selected(old("events.$i.eventType", $ev->type_id ?? null) == $et->id)>{{ $et->name }}</option>
                         @endforeach
                       </select>
@@ -521,7 +543,7 @@
               <select name="processing_status_id" id="processing_status_id" class="form-select">
                 <option value=""></option>
                 @foreach($formChoices['processingStatuses'] as $status)
-                  <option value="{{ $status->id }}" @selected(old('processing_status_id', $accession->processing_status_id ?? '') == $status->id)>{{ $status->name }}</option>
+                  <option value="{{ $status->id }}" @selected(old('processing_status_id', $accession->processing_status_id ?? ($defaultStatusTermId ?? '')) == $status->id)>{{ $status->name }}</option>
                 @endforeach
               </select>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="An indicator of the accessioning process."><i class="fas fa-question-circle"></i></button>
@@ -561,6 +583,7 @@
           <div class="accordion-body">
             <div class="mb-3">
               <label for="information_objects" class="form-label">{{ __(config('app.ui_label_informationobject', 'Archival description')) }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              <input type="hidden" name="information_objects_present" value="1">
               <select name="information_objects[]" id="information_objects" class="form-select" multiple placeholder="{{ __('Type to search archival descriptions...') }}">
                 @if(isset($linkedInformationObjects) && $linkedInformationObjects->isNotEmpty())
                   @foreach($linkedInformationObjects as $io)
@@ -639,8 +662,8 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   // Alternative identifiers multi-row
-  var altIdx = 1;
-  var altTypeOptions = document.querySelector('#altids-table select')?.innerHTML || '';
+  var altIdx = document.querySelectorAll('#altids-table tbody tr').length;
+  var altTypeOptions = (document.querySelector('#altids-table select')?.innerHTML || '').replace(/\sselected(="[^"]*")?/g, '');
   document.getElementById('add-altid-row')?.addEventListener('click', function() {
     var tr = document.createElement('tr');
     tr.innerHTML = '<td><select name="alternativeIdentifiers[' + altIdx + '][identifierType]" class="form-select form-select-sm">' + altTypeOptions + '</select></td>' +
@@ -668,8 +691,8 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // ISAD Date(s) multi-row
-  var isadIdx = 1;
-  var isadTypeOptions = document.querySelector('#isad-dates-table select')?.innerHTML || '';
+  var isadIdx = document.querySelectorAll('#isad-dates-table tbody tr').length;
+  var isadTypeOptions = (document.querySelector('#isad-dates-table select')?.innerHTML || '').replace(/\sselected(="[^"]*")?/g, '');
   document.getElementById('add-isaddate-row')?.addEventListener('click', function() {
     var tr = document.createElement('tr');
     tr.innerHTML = '<td><select name="editEvents[' + isadIdx + '][type]" class="form-select form-select-sm">' + isadTypeOptions + '</select></td>' +
@@ -893,6 +916,21 @@ document.addEventListener('DOMContentLoaded', function() {
     btn.parentElement.style.position = 'relative';
     btn.parentElement.appendChild(popup);
   });
+
+  // TomSelect for Creators (authority records), saved as creators[] actor ids
+  var crSelect = document.getElementById('creators');
+  if (crSelect && typeof TomSelect !== 'undefined') {
+    new TomSelect(crSelect, {
+      valueField: 'id', labelField: 'name', searchField: ['name'], maxItems: 50, plugins: ['remove_button'],
+      load: function(query, callback) {
+        if (query.length < 2) return callback();
+        fetch('{{ url("actor/autocomplete") }}?query=' + encodeURIComponent(query) + '&limit=15')
+          .then(function(r) { return r.json(); })
+          .then(function(data) { callback(data); })
+          .catch(function() { callback(); });
+      }
+    });
+  }
 
   // TomSelect for Archival description autocomplete
   var ioSelect = document.getElementById('information_objects');

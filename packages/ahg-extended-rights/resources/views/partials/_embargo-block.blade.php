@@ -19,7 +19,7 @@
     <p><small>{{ __('Available from:') }} <strong>{{ $embargo->end_date }}</strong></small></p>
   @endif
   @if(!empty($embargo->public_message))
-    <p class="text-muted"><small>{{ e($embargo->public_message) }}</small></p>
+    <p class="text-muted"><small>{{ $embargo->public_message }}</small></p>
   @endif
 </div>
 @endif

@@ -66,7 +66,7 @@
                         @foreach($clearancesByLevel ?? [] as $level)
                         <tr>
                             <td>
-                                <span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ e($level->name ?? '') }}</span>
+                                <span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ $level->name ?? '' }}</span>
                             </td>
                             <td class="text-end">{{ $level->count ?? 0 }}</td>
                         </tr>
@@ -93,7 +93,7 @@
                         @foreach($objectsByLevel ?? [] as $level)
                         <tr>
                             <td>
-                                <span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ e($level->name ?? '') }}</span>
+                                <span class="badge" style="background-color: {{ $level->color ?? '#666' }}">{{ $level->name ?? '' }}</span>
                             </td>
                             <td class="text-end">{{ $level->count ?? 0 }}</td>
                         </tr>
@@ -147,9 +147,9 @@
                 @forelse($recentActivity ?? [] as $activity)
                 <tr>
                     <td><small>{{ date('M j, H:i', strtotime($activity->action_date ?? $activity->created_at ?? '')) }}</small></td>
-                    <td>{{ e($activity->user_name ?? $activity->username ?? '') }}</td>
-                    <td><span class="badge bg-secondary">{{ e($activity->action ?? '') }}</span></td>
-                    <td>{{ e($activity->object_title ?? '-') }}</td>
+                    <td>{{ $activity->user_name ?? $activity->username ?? '' }}</td>
+                    <td><span class="badge bg-secondary">{{ $activity->action ?? '' }}</span></td>
+                    <td>{{ $activity->object_title ?? '-' }}</td>
                 </tr>
                 @empty
                 <tr><td colspan="4" class="text-center text-muted py-3">{{ __('No recent activity') }}</td></tr>

@@ -38,6 +38,9 @@
             @else
               {{ __('No loans found') }}
             @endif
+            @if(isset(\AhgLoan\Services\LoanService::STATUS_GROUPS[request('group')]))
+              <span class="badge bg-secondary ms-1" data-filter="group">{{ ['active' => __('Active (out or on loan)'), 'arranging' => __('Being arranged'), 'completed' => __('Returned or closed')][request('group')] }}</span>
+            @endif
           </span>
         </div>
       </div>
@@ -54,6 +57,9 @@
             @if(request('object_id'))
               <input type="hidden" name="object_id" value="{{ request('object_id') }}">
             @endif
+            @if(request('group'))
+              <input type="hidden" name="group" value="{{ request('group') }}">
+            @endif
 
             {{-- Search --}}
             <div class="col-auto">
@@ -63,21 +69,17 @@
 
             {{-- Type select --}}
             <div class="col-auto">
-              <select name="type" class="form-select form-select-sm">
+              <select name="type" class="form-select form-select-sm" aria-label="{{ __('Loan type') }}">
                 <option value="">{{ __('All Types') }}</option>
-                <option value="out" {{ ($params['type'] ?? '') === 'out' ? 'selected' : '' }}>{{ __('Loans Out') }}</option>
-                <option value="in" {{ ($params['type'] ?? '') === 'in' ? 'selected' : '' }}>{{ __('Loans In') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $typeOptions ?? [], 'selected' => $params['type'] ?? null])
               </select>
             </div>
 
             {{-- Status select --}}
             <div class="col-auto">
-              <select name="status" class="form-select form-select-sm">
+              <select name="status" class="form-select form-select-sm" aria-label="{{ __('Loan status') }}">
                 <option value="">{{ __('All Statuses') }}</option>
-                <option value="pending" {{ ($params['status'] ?? '') === 'pending' ? 'selected' : '' }}>{{ __('Pending') }}</option>
-                <option value="approved" {{ ($params['status'] ?? '') === 'approved' ? 'selected' : '' }}>{{ __('Approved') }}</option>
-                <option value="on_loan" {{ ($params['status'] ?? '') === 'on_loan' ? 'selected' : '' }}>{{ __('Active') }}</option>
-                <option value="returned" {{ ($params['status'] ?? '') === 'returned' ? 'selected' : '' }}>{{ __('Returned') }}</option>
+                @include('ahg-core::components.dropdown-options', ['options' => $statusOptions ?? [], 'selected' => $params['status'] ?? null])
               </select>
             </div>
 
@@ -133,7 +135,7 @@
                   @foreach($loans as $loan)
                     @php
                       $isOverdue = $loan->end_date && $loan->end_date < now()->toDateString()
-                                   && in_array($loan->status, ['on_loan','dispatched','in_transit','received']);
+                                   && in_array($loan->status, \AhgLoan\Services\LoanService::ACTIVE_STATUSES, true);
 
                       $statusColours = [
                           'draft'            => 'secondary',
@@ -174,7 +176,7 @@
                       <td>{{ $purposes[$loan->purpose] ?? ucfirst($loan->purpose ?? '-') }}</td>
                       <td>
                         <span class="badge bg-{{ $badgeColour }}">
-                          {{ ucwords(str_replace('_', ' ', $loan->status)) }}
+                          {{ __(\AhgLoan\Services\LoanVocabulary::label($statusOptions ?? [], $loan->status)) }}
                         </span>
                         @if($isOverdue)
                           <span class="badge bg-danger ms-1"><i class="fas fa-exclamation-triangle me-1"></i>{{ __('Overdue') }}</span>

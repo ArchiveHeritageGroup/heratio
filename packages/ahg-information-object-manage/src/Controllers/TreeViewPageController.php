@@ -66,7 +66,7 @@ class TreeViewPageController extends Controller
             ->select('io.id', 'io.identifier', I18nFallback::col('i18n', 'title', 'title'), 's.slug')
             ->first();
 
-        if (!$resource) {
+        if (! $resource || ! \AhgCore\Services\DisclosureGate::visitorMaySee((int) $resource->id)) {
             abort(404);
         }
 

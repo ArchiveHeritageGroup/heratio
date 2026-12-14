@@ -77,7 +77,7 @@
   .browse-table th .resize-handle:hover { background: rgba(0,0,0,0.1); }
 </style>
 
-@if(($viewMode ?? 'card') !== 'full')
+@if(($viewMode ?? 'card') !== 'full' && ($showFacets ?? true))
   {{-- 2-column layout: sidebar + main --}}
   <div class="row">
 
@@ -406,9 +406,10 @@
       <form method="GET" action="{{ route('glam.browse') }}">
         {{-- Preserve existing filter params --}}
         @foreach($fp as $key => $val)
-          @if($key !== 'query' && $key !== 'semantic' && $key !== 'page' && $val !== null && $val !== '')
-            <input type="hidden" name="{{ $key }}" value="{{ $val }}">
-          @endif
+          @continue(in_array($key, ['query', 'semantic', 'noCorrect', 'page'], true) || $val === null || $val === '')
+          @foreach((array) $val as $v)
+            <input type="hidden" name="{{ $key }}{{ is_array($val) ? '[]' : '' }}" value="{{ $v }}">
+          @endforeach
         @endforeach
         <div class="modal-body">
           <div class="mb-3">
@@ -421,8 +422,7 @@
             <div class="form-check form-switch">
               {{-- On by default: this is the semantic search popup. The header search box's
                    separate "expand with synonyms" switch was moved here (27 Nov 2026). --}}
-              <input class="form-check-input" type="checkbox" role="switch" id="semantic-toggle" name="semantic" value="1"
-                     {{ (!request()->has('query') || !empty($fp['semantic'])) ? 'checked' : '' }}>
+              <input class="form-check-input" type="checkbox" role="switch" id="semantic-toggle" name="semantic" value="1" checked>
               <label class="form-check-label" for="semantic-toggle">
                 <i class="fas fa-brain me-1"></i> {{ __('Expand search with synonyms') }}
                <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>

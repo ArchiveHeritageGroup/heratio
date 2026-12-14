@@ -11,9 +11,9 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.ethics.index', $project->id ?? 0) }}">{{ __('Research Ethics & Consent') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($record['title']) }}</li>
+        <li class="breadcrumb-item active">{{ $record['title'] }}</li>
     </ol>
 </nav>
 
@@ -28,10 +28,10 @@
 
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
-        <h1 class="h3 mb-1"><i class="fas fa-shield-alt text-primary me-2"></i>{{ e($record['title']) }}</h1>
+        <h1 class="h3 mb-1"><i class="fas fa-shield-alt text-primary me-2"></i>{{ $record['title'] }}</h1>
         <div class="text-muted small">
-            <span class="badge bg-info text-dark">{{ e($typeOptions[$record['approval_type']] ?? ucfirst(str_replace('_',' ',$record['approval_type']))) }}</span>
-            <span class="badge bg-{{ $badge }} ms-1">{{ e($statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st))) }}</span>
+            <span class="badge bg-info text-dark">{{ $typeOptions[$record['approval_type']] ?? ucfirst(str_replace('_',' ',$record['approval_type'])) }}</span>
+            <span class="badge bg-{{ $badge }} ms-1">{{ $statusOptions[$st] ?? ucfirst(str_replace('_',' ',$st)) }}</span>
             @if($expiryFlag === 'expired')<span class="badge bg-danger ms-1">{{ __('Expired') }}</span>
             @elseif($expiryFlag === 'soon')<span class="badge bg-warning text-dark ms-1">{{ __('Expiring soon') }}</span>@endif
         </div>
@@ -48,17 +48,17 @@
         <dl class="row mb-0">
             @if($record['committee_name'] !== '')
                 <dt class="col-sm-3">{{ __('Committee / review body') }}</dt>
-                <dd class="col-sm-9">{{ e($record['committee_name']) }}</dd>
+                <dd class="col-sm-9">{{ $record['committee_name'] }}</dd>
             @endif
             @if($record['reference_number'] !== '')
                 <dt class="col-sm-3">{{ __('Reference number') }}</dt>
-                <dd class="col-sm-9">{{ e($record['reference_number']) }}</dd>
+                <dd class="col-sm-9">{{ $record['reference_number'] }}</dd>
             @endif
             <dt class="col-sm-3">{{ __('Decision date') }}</dt>
-            <dd class="col-sm-9">{{ e($record['decision_date'] !== '' ? $record['decision_date'] : '-') }}</dd>
+            <dd class="col-sm-9">{{ $record['decision_date'] !== '' ? $record['decision_date'] : '-' }}</dd>
             <dt class="col-sm-3">{{ __('Expiry date') }}</dt>
             <dd class="col-sm-9">
-                {{ e($record['expiry_date'] !== '' ? $record['expiry_date'] : '-') }}
+                {{ $record['expiry_date'] !== '' ? $record['expiry_date'] : '-' }}
                 @if($expiryFlag === 'expired')<span class="badge bg-danger ms-1">{{ __('Expired') }}</span>
                 @elseif($expiryFlag === 'soon')<span class="badge bg-warning text-dark ms-1">{{ __('Expiring soon') }}</span>@endif
             </dd>
@@ -71,16 +71,16 @@
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">{{ __('Consent basis') }}</dt>
-            <dd class="col-sm-9">{{ e($consentOptions[$record['consent_basis']] ?? ucfirst(str_replace('_',' ',$record['consent_basis']))) }}</dd>
+            <dd class="col-sm-9">{{ $consentOptions[$record['consent_basis']] ?? ucfirst(str_replace('_',' ',$record['consent_basis'])) }}</dd>
             <dt class="col-sm-3">{{ __('Data sensitivity') }}</dt>
-            <dd class="col-sm-9">{{ e($sensOptions[$record['data_sensitivity']] ?? ucfirst(str_replace('_',' ',$record['data_sensitivity']))) }}</dd>
+            <dd class="col-sm-9">{{ $sensOptions[$record['data_sensitivity']] ?? ucfirst(str_replace('_',' ',$record['data_sensitivity'])) }}</dd>
             @if($dmp)
                 <dt class="col-sm-3">{{ __('Data management plan') }}</dt>
                 <dd class="col-sm-9">
                     @if(\Illuminate\Support\Facades\Route::has('research.dmp.show'))
-                        <a href="{{ route('research.dmp.show', [$project->id ?? 0, $dmp->id]) }}"><i class="fas fa-database me-1"></i>{{ e($dmp->title) }}</a>
+                        <a href="{{ route('research.dmp.show', [$project->id ?? 0, $dmp->id]) }}"><i class="fas fa-database me-1"></i>{{ $dmp->title }}</a>
                     @else
-                        <i class="fas fa-database me-1"></i>{{ e($dmp->title) }}
+                        <i class="fas fa-database me-1"></i>{{ $dmp->title }}
                     @endif
                 </dd>
             @endif

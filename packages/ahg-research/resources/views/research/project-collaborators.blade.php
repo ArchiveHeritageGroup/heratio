@@ -11,7 +11,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('Collaborators') }}</li>
     </ol>
 </nav>
@@ -39,8 +39,8 @@
                 <tbody>
                     @foreach($collaborators as $c)
                     <tr>
-                        <td><strong>{{ e(($c->first_name ?? '') . ' ' . ($c->last_name ?? '')) }}</strong></td>
-                        <td>{{ e($c->email ?? '') }}</td>
+                        <td><strong>{{ ($c->first_name ?? '') . ' ' . ($c->last_name ?? '') }}</strong></td>
+                        <td>{{ $c->email ?? '' }}</td>
                         <td>
                             <span class="badge bg-{{ match($c->role ?? '') { 'admin' => 'danger', 'editor' => 'warning', 'reviewer' => 'info', default => 'secondary' } }}">{{ ucfirst($c->role ?? 'contributor') }}</span>
                         </td>

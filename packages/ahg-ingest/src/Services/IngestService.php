@@ -150,6 +150,10 @@ class IngestService
             'standard' => $config['standard'] ?? $defaults['default_standard'],
             'repository_id' => $config['repository_id'] ?? null,
             'parent_id' => $config['parent_id'] ?? null,
+            // Placement was only kept in the config JSON, so the commit never saw it.
+            'parent_placement' => $config['parent_placement'] ?? 'top_level',
+            'new_parent_title' => $config['new_parent_title'] ?? null,
+            'new_parent_level' => $config['new_parent_level'] ?? null,
             'output_create_records' => $bool('output_create_records', $defaults['create_records']),
             'output_generate_sip' => $bool('output_generate_sip', $defaults['generate_sip']),
             'output_generate_aip' => $bool('output_generate_aip', $defaults['generate_aip']),
@@ -234,6 +238,8 @@ class IngestService
             'format_id' => (bool) $d['format_id'],
             'face_detect' => (bool) $d['face_detect'],
             'translate' => (bool) $d['translate'],
+            // Needs no setting of its own: it runs whenever the preservation tools are there.
+            'normalize' => class_exists(\AhgPreservation\Jobs\NormalizeDigitalObjectJob::class),
         ];
     }
 
@@ -308,6 +314,72 @@ class IngestService
             ->count();
     }
 
+    /** Mapping profiles saved in Data Migration that map columns to records. */
+    public function savedMappingProfiles(): \Illuminate\Support\Collection
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('atom_data_mapping')) {
+            return collect();
+        }
+
+        return DB::table('atom_data_mapping')->whereNotIn('target_type', ['actor', 'repository', 'event', 'donor', 'physical_object'])
+            ->orderBy('name')->get(['id', 'name', 'target_type']);
+    }
+
+    /** Map this session's columns as a saved profile does; returns how many columns it mapped. */
+    public function loadMappingProfile(int $sessionId, int $profileId): int
+    {
+        $json = $this->savedMappingProfiles()->contains('id', $profileId) ? DB::table('atom_data_mapping')->where('id', $profileId)->value('field_mappings') : null;
+        $saved = json_decode((string) $json, true);
+        if (! is_array($saved)) {
+            return 0;
+        }
+        // Data Migration saves {"fields":[{source_field, atom_field, constant_value,
+        // include, transform}]}; older profiles are a flat list of {source, target}.
+        $bySource = [];
+        foreach ($saved['fields'] ?? $saved as $m) {
+            $source = is_array($m) ? mb_strtolower(trim((string) ($m['source_field'] ?? $m['source'] ?? ''))) : '';
+            if ($source !== '' && ($m['include'] ?? true)) {
+                $bySource[$source] ??= $m;
+            }
+        }
+        $session = $this->getSession($sessionId);
+        $n = 0;
+        foreach ($session ? $this->getMappings($sessionId) : [] as $map) {
+            $m = $bySource[mb_strtolower(trim((string) $map->source_column))] ?? null;
+            $target = $m ? IngestFields::autoMap((string) ($m['atom_field'] ?? $m['target'] ?? ''), $session) : null;
+            if ($target === null) {
+                continue;
+            }
+            $transform = (string) ($m['transform'] ?? '');
+            DB::table('ingest_mapping')->where('id', $map->id)->update([
+                'target_field' => $target, 'is_ignored' => 0,
+                'default_value' => ((string) ($m['constant_value'] ?? $m['default'] ?? '')) ?: null,
+                'transform' => isset(self::transforms()[$transform]) ? $transform : null,
+            ]);
+            $n++;
+        }
+
+        return $n;
+    }
+
+    /** What the Map step can do to a value: code => label. */
+    public static function transforms(): array
+    {
+        return ['trim' => __('Trim spaces'), 'uppercase' => __('UPPER CASE'), 'lowercase' => __('lower case'),
+            'titlecase' => __('Title Case'), 'date_iso' => __('Date as YYYY-MM-DD'), 'strip_html' => __('Remove HTML')];
+    }
+
+    /** The first records a session created, for the report's links. */
+    public function createdRecords(object $session, int $limit = 50): \Illuminate\Support\Collection
+    {
+        $column = IngestFields::isAccession($session) ? 'created_accession_id' : 'created_atom_id';
+
+        return DB::table('ingest_row as r')->leftJoin('slug', 'slug.object_id', '=', "r.$column")
+            ->where('r.session_id', $session->id)->whereNotNull("r.$column")->orderBy('r.row_number')->limit($limit)
+            ->get(['r.row_number', 'r.title', 'slug.slug'])
+            ->each(fn ($r) => $r->url = $r->slug === null ? null : (IngestFields::isAccession($session) ? route('accession.show', $r->slug) : url('/'.$r->slug)));
+    }
+
     /** Check the rows and record their problems (IngestRowValidator). */
     public function validateSession(int $sessionId): array
     {
@@ -322,14 +394,37 @@ class IngestService
             ->first();
     }
 
+    /** One row per repository, named in the user's language (else its own). */
     public function getRepositories(): array
     {
+        $culture = app()->getLocale();
+
         return DB::table('repository')
-            ->join('actor_i18n', 'repository.id', '=', 'actor_i18n.id')
-            ->select('repository.id', 'actor_i18n.authorized_form_of_name as name')
-            ->orderBy('actor_i18n.authorized_form_of_name')
+            ->tap(fn ($q) => \AhgCore\Support\I18nFallback::join($q, 'actor_i18n', 'repository.id', $culture))
+            ->select('repository.id', \AhgCore\Support\I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name'))
+            ->where('repository.id', '!=', 6) // the unnamed root repository
+            ->orderBy(\AhgCore\Support\I18nFallback::col('actor_i18n', 'authorized_form_of_name'))
             ->get()
             ->toArray();
+    }
+
+    /**
+     * Reference image and thumbnail of a newly attached file, as the session
+     * asks for them. Audio and video copies are queued when the file is stored.
+     */
+    public function makeDerivatives(object $session, int $doId): void
+    {
+        $reference = (int) ($session->derivative_reference ?? 1) === 1;
+        $thumbnail = (int) ($session->derivative_thumbnails ?? 1) === 1;
+        $mime = (string) DB::table('digital_object')->where('id', $doId)->value('mime_type');
+        if ((! $reference && ! $thumbnail) || preg_match('#^(audio|video)/#', $mime)) {
+            return;
+        }
+        try {
+            \AhgCore\Services\DigitalObjectService::generateDerivativesForMaster($doId, $reference, $thumbnail);
+        } catch (\Throwable $e) {
+            \Log::warning('Derivatives on ingest failed: '.$e->getMessage(), ['do_id' => $doId]);
+        }
     }
 
     /**
@@ -616,9 +711,11 @@ class IngestService
                 ]);
                 $totalRowsCreated += $created;
             } catch (\Throwable $e) {
+                // Shown on the Upload step: our own messages only, never a raw
+                // database or file system error.
                 DB::table('ingest_file')->where('id', $file->id)->update([
                     'status'        => 'error',
-                    'error_message' => $e->getMessage(),
+                    'error_message' => $e instanceof IngestFileException ? $e->getMessage() : __('The file could not be read.'),
                 ]);
                 \Log::warning("IngestService::parseRows failed for ingest_file id={$file->id}: " . $e->getMessage());
             }
@@ -678,11 +775,18 @@ class IngestService
         $updated = 0;
         foreach ($rows as $row) {
             $enriched = $this->mapRowData($row, $mappings);
+            // The source typed with a folder upload has no column to map.
+            $source = (json_decode((string) $row->data, true) ?: [])['provenanceSource'] ?? null;
+            if ($source !== null) {
+                $enriched['provenanceSource'] = $source;
+            }
             DB::table('ingest_row')->where('id', $row->id)->update([
                 'enriched_data'        => json_encode($enriched, JSON_UNESCAPED_UNICODE),
                 'title'                => $enriched['title']               ?? $row->title,
                 'legacy_id'            => $enriched['legacyId']            ?? $row->legacy_id,
                 'level_of_description' => $enriched['levelOfDescription']  ?? $row->level_of_description,
+                // "Use hierarchy from the file" reads this column; it was never filled.
+                'parent_id_ref'        => $enriched['parentId']            ?? null,
             ]);
             $updated++;
         }
@@ -747,7 +851,7 @@ class IngestService
     {
         $dir = (string) $file->stored_path;
         if (!is_dir($dir)) {
-            throw new \RuntimeException("Directory not found: {$dir}");
+            throw new IngestFileException(__('The folder was not found.'));
         }
 
         // Collect files (recursive), natural sort by path.
@@ -802,21 +906,21 @@ class IngestService
     {
         $path = (string) $file->stored_path;
         if (!is_file($path)) {
-            throw new \RuntimeException("CSV not found: {$path}");
+            throw new IngestFileException(__('The uploaded file was not found.'));
         }
         $delimiter = $file->delimiter ?: ',';
         $encoding  = $file->encoding  ?: 'UTF-8';
 
         $handle = fopen($path, 'r');
         if ($handle === false) {
-            throw new \RuntimeException("Cannot open CSV: {$path}");
+            throw new IngestFileException(__('The uploaded file could not be opened.'));
         }
         try {
             $headers = !empty($file->headers) ? json_decode((string) $file->headers, true) : null;
             if (!is_array($headers) || empty($headers)) {
                 $firstRow = fgetcsv($handle, 0, $delimiter);
                 if ($firstRow === false || $firstRow === null) {
-                    return;
+                    throw new IngestFileException(__('The file is empty.'));
                 }
                 $headers = [];
                 foreach ($firstRow as $h) {
@@ -907,7 +1011,14 @@ class IngestService
         libxml_use_internal_errors(true);
         $xml = @simplexml_load_file((string) $file->stored_path);
         if ($xml === false) {
-            throw new \RuntimeException('Invalid XML: ' . $file->stored_path);
+            throw new IngestFileException(__('The file is not valid XML.'));
+        }
+
+        // An EAD finding aid usually has the extension .xml too.
+        if (strtolower($xml->getName()) === 'ead') {
+            $this->parseEadFile($sessionId, $file);
+
+            return;
         }
 
         // Strategy: treat each immediate child of root as one row, and
@@ -953,12 +1064,12 @@ class IngestService
         libxml_use_internal_errors(true);
         $xml = @simplexml_load_file((string) $file->stored_path);
         if ($xml === false) {
-            throw new \RuntimeException('Invalid EAD: ' . $file->stored_path);
+            throw new IngestFileException(__('The file is not valid XML.'));
         }
         $items = [];
-        $this->walkEadComponents($xml, $items);
+        $this->walkEadComponents($xml, $items, null);
         if (empty($items)) {
-            throw new \RuntimeException('No EAD <c>/<c01..c12> components found in: ' . $file->stored_path);
+            throw new IngestFileException(__('The EAD file holds no descriptions.'));
         }
 
         $allKeys = [];
@@ -972,6 +1083,8 @@ class IngestService
             DB::table('ingest_row')->insert([
                 'session_id'           => $sessionId,
                 'row_number'           => $startRow + $i + 1,
+                'legacy_id'            => $data['legacyId'],
+                'parent_id_ref'        => $data['parentId'] ?? null,
                 'level_of_description' => $data['level'] ?? null,
                 'title'                => $data['unittitle'] ?? null,
                 'data'                 => json_encode($data, JSON_UNESCAPED_UNICODE),
@@ -993,7 +1106,7 @@ class IngestService
         $maxBytes = 5 * 1024 * 1024 * 1024; // 5 GB uncompressed
         if ($zip->numFiles > $maxFiles) {
             $zip->close();
-            throw new \RuntimeException('Archive rejected: too many entries ('.$zip->numFiles.').');
+            throw new IngestFileException(__('The ZIP file holds too many files.'));
         }
         $total = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -1001,7 +1114,7 @@ class IngestService
             $total += (int) ($stat['size'] ?? 0);
             if ($total > $maxBytes) {
                 $zip->close();
-                throw new \RuntimeException('Archive rejected: uncompressed size exceeds limit.');
+                throw new IngestFileException(__('The ZIP file is too large when unpacked (limit 5 GB).'));
             }
         }
     }
@@ -1014,7 +1127,7 @@ class IngestService
         $zipPath = (string) $file->stored_path;
         $zip = new \ZipArchive();
         if ($zip->open($zipPath) !== true) {
-            throw new \RuntimeException("Cannot open ZIP: {$zipPath}");
+            throw new IngestFileException(__('The file is not a valid ZIP file.'));
         }
         $extractDir = dirname($zipPath) . '/extracted_' . $file->id;
         if (!is_dir($extractDir) && !mkdir($extractDir, 0775, true) && !is_dir($extractDir)) {
@@ -1040,7 +1153,7 @@ class IngestService
             }
         }
         if (empty($csvFiles)) {
-            throw new \RuntimeException("ZIP contains no CSV: {$zipPath}");
+            throw new IngestFileException(__('The ZIP file holds no CSV file. Add the CSV with one row per record.'));
         }
         foreach ($csvFiles as $csvPath) {
             $virtual = (object) [
@@ -1058,42 +1171,16 @@ class IngestService
     // Small helpers shared by parseRows + enrichRows.
     // ------------------------------------------------------------------
 
-    /** The fields a column can map to, per descriptive standard (also used by the map screen). */
+    /** The fields a column can map to, per descriptive standard (also used by the SharePoint mapping screen). */
     public static function targetFieldsFor(string $standard): array
     {
-        $isadg = [
-            'identifier', 'title', 'levelOfDescription', 'scopeAndContent',
-            'extentAndMedium', 'archivalHistory', 'acquisition',
-            'appraisal', 'accruals', 'arrangement', 'accessConditions',
-            'reproductionConditions', 'language', 'physicalCharacteristics',
-            'findingAids', 'locationOfOriginals', 'locationOfCopies',
-            'relatedUnitsOfDescription', 'publicationNote',
-            'creators', 'subjects', 'places',
-            'creationDates', 'creationDatesStart', 'creationDatesEnd',
-            'legacyId', 'parentId', 'repository',
-        ];
-        $dacs  = array_merge($isadg, ['biographicalHistory', 'preferredCitation']);
-        $rad   = array_merge($isadg, ['editionStatement', 'standardNumber']);
-        $mods  = ['identifier', 'title', 'subTitle', 'language', 'genre', 'subject',
-                  'publisher', 'placeOfPublication', 'dateIssued', 'abstract',
-                  'physicalDescription', 'tableOfContents', 'note', 'classification'];
-
-        return match (strtolower($standard)) {
-            'dacs'     => $dacs,
-            'rad'      => $rad,
-            'mods'     => $mods,
-            'spectrum' => SectorImportFields::fields('museum'),
-            'cco'      => SectorImportFields::fields('gallery'),
-            default    => $isadg,
-        };
+        return array_keys(IngestFields::labels((object) ['standard' => $standard]));
     }
 
-    /** Map-step fields for a session: its sector's list for a gallery or museum import, else its standard's. */
+    /** Map-step fields for a session: its record type, sector and standard decide. */
     public static function targetFieldsForSession(object $session): array
     {
-        $sector = SectorImportFields::sectorOf($session);
-
-        return $sector ? SectorImportFields::fields($sector) : self::targetFieldsFor((string) ($session->standard ?? 'isadg'));
+        return array_keys(IngestFields::labels($session));
     }
 
     private function ensureMappingsForColumns(int $sessionId, array $columns): void
@@ -1104,8 +1191,6 @@ class IngestService
         // A gallery or museum session also knows common spreadsheet headings
         // ("Artist", "Medium", "Accession number"), see SectorImportFields.
         $session = $this->getSession($sessionId) ?? (object) [];
-        $sector = SectorImportFields::sectorOf($session);
-        $targets = self::targetFieldsForSession($session);
 
         $existing = DB::table('ingest_mapping')
             ->where('session_id', $sessionId)
@@ -1123,7 +1208,7 @@ class IngestService
             DB::table('ingest_mapping')->insert([
                 'session_id'    => $sessionId,
                 'source_column' => $col,
-                'target_field'  => SectorImportFields::autoMap($col, $sector, $targets),
+                'target_field'  => IngestFields::autoMap($col, $session),
                 'is_ignored'    => 0,
                 'sort_order'    => $sort++,
             ]);
@@ -1149,7 +1234,7 @@ class IngestService
         }
         foreach ($children as $child) {
             $key = $child->getName();
-            $val = trim((string) $child);
+            $val = $this->xmlText($child);
             // If we've seen the key before, keep the first value but append
             // newline-separated extras so repeating elements don't drop data
             // silently. The operator can still pick which copy to map onto
@@ -1163,23 +1248,52 @@ class IngestService
         return $out;
     }
 
-    private function walkEadComponents(\SimpleXMLElement $node, array &$out): void
+    /**
+     * The finding aid itself (archdesc) and every component in it, each with
+     * its place in the tree as legacyId / parentId, so "Use hierarchy from
+     * the file" rebuilds the nesting.
+     */
+    private function walkEadComponents(\SimpleXMLElement $node, array &$out, ?string $parent): void
     {
         $name = $node->getName();
-        if ($name === 'c' || preg_match('/^c\d{1,2}$/', $name)) {
-            $row = ['level' => (string) ($node['level'] ?? '')];
-            if (isset($node->did)) {
-                foreach ($node->did->children() as $f) {
-                    $key = $f->getName();
-                    $val = trim((string) $f);
-                    $row[$key] = isset($row[$key]) ? $row[$key] . "\n" . $val : $val;
+        if ($name === 'archdesc' || $name === 'c' || preg_match('/^c\d{1,2}$/', $name)) {
+            $level = (string) ($node['level'] ?? '');
+            $row = ['legacyId' => 'ead-'.(count($out) + 1), 'parentId' => $parent,
+                'level' => $level === 'otherlevel' ? (string) ($node['otherlevel'] ?? '') : $level];
+            $parts = isset($node->did) ? iterator_to_array($node->did->children(), false) : [];
+            foreach ($node->children() as $child) {
+                if (! preg_match('/^(did|dsc|c|c\d{1,2})$/', $child->getName())) {
+                    $parts[] = $child;
+                }
+            }
+            foreach ($parts as $part) {
+                $value = $this->xmlText($part);
+                if ($value !== '') {
+                    $key = $part->getName();
+                    $row[$key] = isset($row[$key]) ? $row[$key]."\n".$value : $value;
                 }
             }
             $out[] = $row;
+            $parent = $row['legacyId'];
         }
         foreach ($node->children() as $child) {
-            $this->walkEadComponents($child, $out);
+            $this->walkEadComponents($child, $out, $parent);
         }
+    }
+
+    /** All the text in a node (a title may hold <emph>, a scope note <p>), without its <head>, one paragraph per line. */
+    private function xmlText(\SimpleXMLElement $node): string
+    {
+        $dom = dom_import_simplexml($node);
+        $blocks = [];
+        foreach ($dom->childNodes as $child) {
+            if ($child->nodeName === 'p') {
+                $blocks[] = $child->textContent;
+            }
+        }
+        $text = $blocks ?: [$dom->textContent];
+
+        return implode("\n", array_filter(array_map(fn ($t) => trim((string) preg_replace('/\s+/u', ' ', $t)), $text), 'strlen'));
     }
 
     private function applyMappingTransform(string $value, string $transform): string

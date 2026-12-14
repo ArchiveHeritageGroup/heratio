@@ -572,6 +572,14 @@
     });
     </script>
 
+    {{-- The "?" field help icons: Bootstrap only opens popovers that a script has switched on. --}}
+    <script nonce="{{ $cspNonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!window.bootstrap || !bootstrap.Popover) return;
+      document.querySelectorAll('[data-bs-toggle="popover"]').forEach(function (el) { bootstrap.Popover.getOrCreateInstance(el); });
+    });
+    </script>
+
     {{-- Auto-open first accordion block on every page --}}
     {{-- Auto-open first accordion block on every page (skip accordions marked data-default-closed) --}}
     <script nonce="{{ $cspNonce }}">

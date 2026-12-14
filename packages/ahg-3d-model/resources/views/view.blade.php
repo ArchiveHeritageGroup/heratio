@@ -46,7 +46,7 @@
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Home') }}</a></li>
       @if($object ?? null)
-        <li class="breadcrumb-item"><a href="{{ url($object->slug ?? '') }}">{{ e($object->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url($object->slug ?? '') }}">{{ $object->title ?? '' }}</a></li>
       @endif
       <li class="breadcrumb-item active">{{ __('3D Model') }}</li>
     </ol>
@@ -54,7 +54,7 @@
 
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-      <h1><i class="fas fa-cube me-2"></i>{{ e($model->model_title ?: ($model->original_filename ?? '3D Model')) }}</h1>
+      <h1><i class="fas fa-cube me-2"></i>{{ $model->model_title ?: ($model->original_filename ?? '3D Model') }}</h1>
       <p class="text-muted mb-0">
         {{ strtoupper($model->format ?? '') }} &bull; {{ number_format(($model->file_size ?? 0) / 1048576, 2) }} MB
         @if(!empty($model->ar_enabled))
@@ -98,7 +98,7 @@
           id="main-viewer"
           src="/uploads/{{ $model->file_path }}"
           @if(!empty($model->poster_image)) poster="/uploads/{{ $model->poster_image }}" @endif
-          alt="{{ e($model->alt_text ?: ($model->model_title ?? __('3D Model'))) }}"
+          alt="{{ $model->alt_text ?: ($model->model_title ?? __('3D Model')) }}"
           camera-controls
           touch-action="pan-y"
           @if(!empty($model->ar_enabled)) ar ar-modes="{{ $__arModes }}" @if($__usdz) ios-src="{{ $__usdz }}" @endif @endif
@@ -123,10 +123,10 @@
                     style="--hotspot-color: {{ $hotspot->color }};">
               <div class="hotspot-annotation">
                 @if(!empty($hotspot->hotspot_title))
-                  <strong>{{ e($hotspot->hotspot_title) }}</strong>
+                  <strong>{{ $hotspot->hotspot_title }}</strong>
                 @endif
                 @if(!empty($hotspot->hotspot_description))
-                  <p>{{ e($hotspot->hotspot_description) }}</p>
+                  <p>{{ $hotspot->hotspot_description }}</p>
                 @endif
                 @if(!empty($hotspot->link_url))
                   <a href="{{ $hotspot->link_url }}" target="{{ $hotspot->link_target ?? '_blank' }}" class="btn btn-sm atom-btn-secondary mt-1">
@@ -204,7 +204,7 @@
             @if(!empty($model->source_count))<tr><th>{{ __('Source items') }}</th><td>{{ $model->source_count }}</td></tr>@endif
             @if(!empty($model->processing_software))<tr><th>{{ __('Processing software') }}</th><td>{{ $model->processing_software }}</td></tr>@endif
             @if(!empty($model->model_author))<tr><th>{{ __('Model author') }}</th><td>{{ $model->model_author }}</td></tr>@endif
-            @if(!empty($model->model_license))<tr><th>{{ __('Licence') }}</th><td>{{ $model->model_license }}{{ !empty($model->model_license_holder) ? ' · '.e($model->model_license_holder) : '' }}</td></tr>@endif
+            @if(!empty($model->model_license))<tr><th>{{ __('Licence') }}</th><td>{{ $model->model_license }}{{ !empty($model->model_license_holder) ? ' · '.$model->model_license_holder : '' }}</td></tr>@endif
             @if(!empty($model->attribution))<tr><th>{{ __('Attribution') }}</th><td>{{ $model->attribution }}</td></tr>@endif
             <tr>
               <th>{{ __('AR Enabled') }}</th>
@@ -232,7 +232,7 @@
                     <span class="badge me-2" style="background-color: {{ $hotspot->color }}">
                       {{ ucfirst($hotspot->hotspot_type) }}
                     </span>
-                    {{ e($hotspot->hotspot_title ?: 'Untitled') }}
+                    {{ $hotspot->hotspot_title ?: 'Untitled' }}
                   </div>
                   <button class="btn btn-sm atom-btn-white focus-hotspot" data-id="{{ $hotspot->id }}">
                     <i class="fas fa-eye"></i>

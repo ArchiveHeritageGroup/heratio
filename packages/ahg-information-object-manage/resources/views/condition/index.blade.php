@@ -18,11 +18,11 @@
     <a href="{{ route('informationobject.show', ['slug' => $io->slug ?? $io->id]) }}" class="btn atom-btn-white">
       <i class="fas fa-arrow-left me-1"></i> {{ __('Back') }}
     </a>
-    @auth
+    @if($can['create'])
       <a href="{{ route('io.condition.create', ['slug' => $io->slug ?? $io->id]) }}" class="btn atom-btn-outline-success">
         <i class="fas fa-plus me-1"></i> {{ __('New Condition Report') }}
       </a>
-    @endauth
+    @endif
   </div>
 
   @if($checks->isNotEmpty())
@@ -56,7 +56,7 @@
                     $badgeClass = 'bg-secondary';
                 }
               @endphp
-              <span class="badge {{ $badgeClass }}">{{ ucfirst($latestCondition->condition_rating ?? '-') }}</span>
+              <span class="badge {{ $badgeClass }}">{{ $service->ratingLabel($latestCondition->condition_rating) }}</span>
             </p>
           </div>
           <div class="col-md-3">
@@ -66,7 +66,11 @@
           <div class="col-md-3">
             <strong>{{ __('Photos') }}</strong>
             <p>
-              @if(($latestCondition->source ?? '') === 'spectrum')
+              @if(($latestCondition->source ?? '') === 'conass')
+                <a href="{{ route('condition.sync.check', ['id' => $latestCondition->id]) }}" class="btn btn-sm btn-outline-primary">
+                  <i class="fas fa-images me-1"></i> {{ __('View Photos') }}
+                </a>
+              @elseif(($latestCondition->source ?? '') === 'spectrum')
                 <a href="{{ route('io.condition.spectrum.show', ['id' => $latestCondition->id ?? 0]) }}#photos" class="btn btn-sm btn-outline-primary">
                   <i class="fas fa-images me-1"></i> {{ __('View Photos') }}
                 </a>
@@ -127,9 +131,9 @@
                           $checkBadgeClass = 'bg-secondary';
                       }
                     @endphp
-                    <span class="badge {{ $checkBadgeClass }}">{{ ucfirst($check->condition_rating ?? '-') }}</span>
+                    <span class="badge {{ $checkBadgeClass }}">{{ $service->ratingLabel($check->condition_rating) }}</span>
                   </td>
-                  <td>{{ $check->check_type ?? '-' }}</td>
+                  <td>{{ $service->contextLabel($check->check_type) }}</td>
                   <td>{{ $check->assessor ?? '-' }}</td>
                   <td>{{ \Illuminate\Support\Str::limit($check->notes ?? '', 80) }}</td>
                   <td class="text-end">
@@ -141,14 +145,14 @@
                       <a href="{{ route('io.condition.spectrum.show', ['id' => $check->id ?? 0]) }}" class="btn btn-sm btn-outline-primary" title="{{ __('View Report') }}">
                         <i class="fas fa-eye me-1"></i>{{ __('View') }}
                       </a>
-                      <a href="{{ route('io.condition.spectrum.show', ['id' => $check->id ?? 0]) }}#photos" class="btn btn-sm btn-outline-secondary" title="{{ __('View Photos') }}">
+                      <a href="{{ route('io.condition.spectrum.show', ['id' => $check->id ?? 0]) }}#photos" class="btn btn-sm btn-outline-secondary" title="{{ __('View Photos') }}" aria-label="{{ __('View Photos') }}">
                         <i class="fas fa-images"></i>
                       </a>
                     @else
                       <a href="{{ route('io.condition.show', ['id' => $check->id ?? 0]) }}" class="btn btn-sm btn-outline-primary" title="{{ __('View Report') }}">
                         <i class="fas fa-eye me-1"></i>{{ __('View') }}
                       </a>
-                      <a href="{{ route('io.condition.show', ['id' => $check->id ?? 0]) }}#photos" class="btn btn-sm btn-outline-secondary" title="{{ __('View Photos') }}">
+                      <a href="{{ route('io.condition.show', ['id' => $check->id ?? 0]) }}#photos" class="btn btn-sm btn-outline-secondary" title="{{ __('View Photos') }}" aria-label="{{ __('View Photos') }}">
                         <i class="fas fa-images"></i>
                       </a>
                     @endif
@@ -172,11 +176,11 @@
       <p class="text-muted mb-4">
         {{ __('No condition reports found for this object.') }}
       </p>
-      @auth
+      @if($can['create'])
         <a href="{{ route('io.condition.create', ['slug' => $io->slug ?? $io->id]) }}" class="btn atom-btn-outline-success btn-lg">
           <i class="fas fa-plus me-1"></i> {{ __('Create First Condition Report') }}
         </a>
-      @endauth
+      @endif
     </div>
 
   @endif

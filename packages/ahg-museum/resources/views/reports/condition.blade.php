@@ -11,7 +11,7 @@
     <thead class="table-dark"><tr><th>{{ __('Object') }}</th><th>{{ __('Condition') }}</th><th>{{ __('Date') }}</th><th>{{ __('Treatment') }}</th><th>{{ __('Notes') }}</th></tr></thead>
     <tbody>
       @forelse($records as $r)
-      <tr><td><strong>{{ e($r->title ?? '-') }}</strong></td><td><span class="badge bg-{{ in_array($r->condition_term ?? '', ['poor','critical']) ? 'danger' : 'success' }}">{{ ucfirst($r->condition_term ?? '-') }}</span></td><td>{{ $r->condition_date ? date('d M Y', strtotime($r->condition_date)) : '-' }}</td><td>{{ e($r->treatment ?? '-') }}</td><td>{{ Str::limit($r->condition_notes ?? '-', 60) }}</td></tr>
+      <tr><td><strong>{{ $r->title ?? '-' }}</strong></td><td><span class="badge bg-{{ in_array($r->condition_term ?? '', ['poor','critical']) ? 'danger' : 'success' }}">{{ ($r->condition_term ?? '') === '' ? '-' : __($conditionLabels[$r->condition_term] ?? ucfirst($r->condition_term)) }}</span></td><td>{{ $r->condition_date ? date('d M Y', strtotime($r->condition_date)) : '-' }}</td><td>{{ $r->treatment_description ?: '-' }}</td><td>{{ Str::limit($r->condition_notes ?? '-', 60) }}</td></tr>
       @empty
       <tr><td colspan="5" class="text-muted text-center py-4">{{ __('No condition records found.') }}</td></tr>
       @endforelse

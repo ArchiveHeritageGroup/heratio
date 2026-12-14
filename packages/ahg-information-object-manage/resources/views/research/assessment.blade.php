@@ -53,11 +53,11 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">{{ __('Rationale') }}</label>
-                        <textarea name="rationale" class="form-control" rows="3">{{ e($assessment->rationale ?? '') }}</textarea>
+                        <textarea name="rationale" class="form-control" rows="3">{{ $assessment->rationale ?? '' }}</textarea>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">{{ __('Bias Context') }}</label>
-                        <textarea name="bias_context" class="form-control" rows="2">{{ e($assessment->bias_context ?? '') }}</textarea>
+                        <textarea name="bias_context" class="form-control" rows="2">{{ $assessment->bias_context ?? '' }}</textarea>
                     </div>
                     <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>{{ __('Save Assessment') }}</button>
                 </form>
@@ -78,9 +78,9 @@
                     <tbody>
                     @foreach($metrics as $m)
                         <tr>
-                            <td>{{ e($m->metric_type) }}</td>
+                            <td>{{ $m->metric_type }}</td>
                             <td>{{ number_format((float) $m->metric_value, 4) }}</td>
-                            <td>{{ e($m->source_service ?? '') }}</td>
+                            <td>{{ $m->source_service ?? '' }}</td>
                             <td><small>{{ $m->created_at }}</small></td>
                             <td>
                                 @auth

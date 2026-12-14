@@ -10,7 +10,7 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'projects'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-feather-pointed me-2"></i>{{ __('Publication Studio') }} - {{ e($project->title) }}</h1>
+    <h1><i class="fas fa-feather-pointed me-2"></i>{{ __('Publication Studio') }} - {{ $project->title }}</h1>
     <p class="text-muted mb-0">{{ __('Match your project to a publication venue, then manage the submission, compliance checklist, reviewer responses, and deposit.') }}</p>
 @endsection
 @section('content')
@@ -19,7 +19,7 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Publication Studio') }}</li>
     </ol>
 </nav>
@@ -44,10 +44,10 @@
                     <div class="d-flex justify-content-between align-items-start border-bottom py-2">
                         <div class="me-2">
                             <a href="{{ route('research.publication.submission', [$project->id, $s['id']]) }}" class="fw-semibold text-decoration-none">
-                                {{ e($s['venue_name']) }}
+                                {{ $s['venue_name'] }}
                             </a>
                             @if(!empty($s['manuscript_title']))
-                                <div class="text-muted small">{{ e($s['manuscript_title']) }}</div>
+                                <div class="text-muted small">{{ $s['manuscript_title'] }}</div>
                             @endif
                             @if(!empty($s['submitted_at']))
                                 <div class="text-muted small">{{ __('Submitted') }}: {{ $s['submitted_at'] }}</div>
@@ -78,14 +78,14 @@
                     <form method="get" class="row g-2 align-items-end mb-3">
                         <div class="col-md-5">
                             <label class="form-label small mb-1">{{ __('Extra scope terms (optional)') }}</label>
-                            <input type="text" name="scope_text" value="{{ e($filters['scope_text'] ?? '') }}" class="form-control form-control-sm" placeholder="{{ __('e.g. digital preservation, oral history') }}">
+                            <input type="text" name="scope_text" value="{{ $filters['scope_text'] ?? '' }}" class="form-control form-control-sm" placeholder="{{ __('e.g. digital preservation, oral history') }}">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small mb-1">{{ __('Accreditation market') }}</label>
                             <select name="market" class="form-select form-select-sm">
                                 <option value="">{{ __('Any') }}</option>
                                 @foreach($markets as $m)
-                                    <option value="{{ e($m) }}" @selected(($filters['market'] ?? '') === $m)>{{ e($m) }}</option>
+                                    <option value="{{ $m }}" @selected(($filters['market'] ?? '') === $m)>{{ $m }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -104,20 +104,20 @@
                         <div class="border rounded p-2 mb-2">
                             <div class="d-flex justify-content-between align-items-start">
                                 <div class="me-2">
-                                    <div class="fw-semibold">{{ e($j['title'] ?? __('Untitled journal')) }}</div>
-                                    @if(!empty($j['publisher']))<div class="text-muted small">{{ e($j['publisher']) }}</div>@endif
+                                    <div class="fw-semibold">{{ $j['title'] ?? __('Untitled journal') }}</div>
+                                    @if(!empty($j['publisher']))<div class="text-muted small">{{ $j['publisher'] }}</div>@endif
                                     @if(!empty($j['subject_scope']))<div class="small mt-1">{{ \Illuminate\Support\Str::limit($j['subject_scope'], 160) }}</div>@endif
                                     <div class="mt-1">
-                                        @if(!empty($j['accreditation_market']))<span class="badge bg-secondary">{{ e($j['accreditation_market']) }}</span>@endif
+                                        @if(!empty($j['accreditation_market']))<span class="badge bg-secondary">{{ $j['accreditation_market'] }}</span>@endif
                                         @if(!empty($j['open_access']))<span class="badge bg-success">{{ __('Open access') }}</span>@endif
-                                        @if(!empty($j['reference_style']))<span class="badge bg-light text-dark">{{ e($j['reference_style']) }}</span>@endif
+                                        @if(!empty($j['reference_style']))<span class="badge bg-light text-dark">{{ $j['reference_style'] }}</span>@endif
                                         @if(($j['match_score'] ?? 0) > 0)<span class="badge bg-info text-dark">{{ __('fit') }} {{ $j['match_score'] }}</span>@endif
                                     </div>
                                 </div>
                                 <form method="post" action="{{ route('research.publication.submissions.store', $project->id) }}" class="ms-2">
                                     @csrf
                                     <input type="hidden" name="venue_ref" value="{{ $j['id'] ?? '' }}">
-                                    <input type="hidden" name="venue_name" value="{{ e($j['title'] ?? '') }}">
+                                    <input type="hidden" name="venue_name" value="{{ $j['title'] ?? '' }}">
                                     <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap"><i class="fas fa-plus me-1"></i>{{ __('Submit to') }}</button>
                                 </form>
                             </div>

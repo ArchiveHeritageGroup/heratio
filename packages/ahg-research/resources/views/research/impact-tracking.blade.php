@@ -34,7 +34,7 @@
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
     <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title ?? '') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title ?? '' }}</a></li>
     <li class="breadcrumb-item active">{{ __('Impact Tracking') }}</li>
   </ol>
 </nav>
@@ -118,9 +118,9 @@
     <ul class="list-group list-group-flush">
       @foreach($outputs as $out)
         <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <span>{{ e($out['title'] ?? __('Published output')) }}</span>
-          <a href="https://doi.org/{{ e($out['doi']) }}" target="_blank" rel="noopener noreferrer" class="small">
-            <i class="fas fa-up-right-from-square me-1"></i>{{ e($out['doi']) }}
+          <span>{{ $out['title'] ?? __('Published output') }}</span>
+          <a href="https://doi.org/{{ $out['doi'] }}" target="_blank" rel="noopener noreferrer" class="small">
+            <i class="fas fa-up-right-from-square me-1"></i>{{ $out['doi'] }}
           </a>
         </li>
       @endforeach
@@ -183,19 +183,19 @@
             @foreach($rows as $sig)
               @php $when = $sig->detected_at ?? $sig->created_at ?? null; @endphp
               <li class="list-group-item">
-                <div class="fw-bold">{{ e($sig->title ?: __('Impact signal')) }}</div>
+                <div class="fw-bold">{{ $sig->title ?: __('Impact signal') }}</div>
                 @if(!empty($sig->detail))
-                  <div class="text-muted small mt-1" style="white-space: pre-line;">{{ e($sig->detail) }}</div>
+                  <div class="text-muted small mt-1" style="white-space: pre-line;">{{ $sig->detail }}</div>
                 @endif
                 <div class="small mt-1 d-flex flex-wrap gap-3">
                   @if(!empty($sig->url))
                     <span>
                       <i class="fas fa-up-right-from-square me-1 text-muted"></i>
-                      <a href="{{ e($sig->url) }}" target="_blank" rel="noopener noreferrer">{{ e($sig->url) }}</a>
+                      <a href="{{ $sig->url }}" target="_blank" rel="noopener noreferrer">{{ $sig->url }}</a>
                     </span>
                   @endif
                   @if(!empty($sig->source))
-                    <span class="text-muted"><i class="fas fa-tag me-1"></i>{{ e($sig->source) }}</span>
+                    <span class="text-muted"><i class="fas fa-tag me-1"></i>{{ $sig->source }}</span>
                   @endif
                   @if($when)
                     <span class="text-muted"><i class="fas fa-clock me-1"></i>{{ \Carbon\Carbon::parse($when)->format('j M Y, H:i') }}</span>

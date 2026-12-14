@@ -142,6 +142,7 @@ abstract class HeritageControllerBase extends Controller
                                 ->where('do_thumb.usage_id', '=', 142);
                         })
                         ->where('io.id', $item->source_id)
+                        ->tap(fn ($q) => \AhgHeritageManage\Services\HeritageDiscoveryPageService::publicRecords($q, 'io.id'))
                         ->select([
                             'io.id', I18nFallback::col('ioi', 'title', 'title'), I18nFallback::col('ioi', 'scope_and_content', 'description'),
                             's.slug', 'do.path as thumb_path', 'do.name as thumb_name',

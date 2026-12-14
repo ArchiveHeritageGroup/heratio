@@ -12,8 +12,8 @@
     <tbody>
       @forelse($items as $d)
       <tr>
-        <td><strong>{{ e($d->name ?? '-') }}</strong></td>
-        <td>{{ e($d->object_title ?? '-') }}</td>
+        <td><strong>{{ $d->name ?? '-' }}</strong></td>
+        <td>{{ $d->object_title ?? '-' }}</td>
         <td><code>{{ $d->mime_type ?? '-' }}</code></td>
         <td class="text-end">@php $b=$d->byte_size??0;$u=['B','KB','MB','GB'];$p=floor(($b?log($b):0)/log(1024));echo round($b/pow(1024,min($p,3)),1).' '.$u[min($p,3)]; @endphp</td>
       </tr>

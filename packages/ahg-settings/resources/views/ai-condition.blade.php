@@ -86,7 +86,7 @@
                 <label class="col-sm-3 col-form-label col-form-label-sm">{{ __('Service URL') }}</label>
                 <div class="col-sm-7">
                     <input type="url" class="form-control form-control-sm" name="ai_condition_service_url"
-                           value="{{ e($settings['ai_condition_service_url'] ?? '') }}">
+                           value="{{ $settings['ai_condition_service_url'] ?? '' }}">
                 </div>
                 <div class="col-sm-2">
                     <button type="button" class="btn btn-sm btn-outline-primary w-100" id="testBtn">
@@ -113,7 +113,7 @@
                 <label class="col-sm-3 col-form-label col-form-label-sm">{{ __('Min Confidence') }}</label>
                 <div class="col-sm-9">
                     <input type="number" class="form-control form-control-sm" name="ai_condition_min_confidence"
-                           value="{{ e($settings['ai_condition_min_confidence'] ?? '0.5') }}"
+                           value="{{ $settings['ai_condition_min_confidence'] ?? '0.5' }}"
                            min="0.1" max="0.9" step="0.05">
                     <div class="form-text">{{ __('Minimum confidence threshold for damage detection (0.1 - 0.9)') }}</div>
                 </div>
@@ -188,14 +188,14 @@
                 <tbody>
                     @foreach($clients as $c)
                     <tr>
-                        <td>{{ e($c->name) }}</td>
-                        <td class="small">{{ e($c->organization ?? '') }}</td>
+                        <td>{{ $c->name }}</td>
+                        <td class="small">{{ $c->organization ?? '' }}</td>
                         <td><span class="badge bg-info">{{ ucfirst($c->tier) }}</span></td>
                         <td class="text-center">
                             <span class="small">{{ $c->scans_used ?? 0 }} / {{ number_format($c->monthly_limit) }}</span>
                         </td>
                         <td>
-                            <code class="small user-select-all">{{ e(substr($c->api_key, 0, 12)) }}...</code>
+                            <code class="small user-select-all">{{ substr($c->api_key, 0, 12) }}...</code>
                         </td>
                         <td class="text-center">
                             @if($c->is_active)

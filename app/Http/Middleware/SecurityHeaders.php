@@ -41,13 +41,12 @@ class SecurityHeaders
         }
 
         // Permissions-Policy - disable browser features Heratio doesn't use.
-        // Whitelist only what's actually needed (camera/mic for AR/3D capture
-        // workflows when those routes ship). xr-spatial-tracking is allowed for the
-        // site itself so a VR headset can be used in the exhibition walkthrough.
+        // Whitelist only what's actually needed, for our own pages only. A feature
+        // that is off here fails without a message, whatever the person allows.
         $response->headers->set('Permissions-Policy', implode(', ', [
             'accelerometer=()',
             'autoplay=()',
-            'camera=()',
+            'camera=(self)',               // label scanning (the browser still asks the person)
             'clipboard-read=(self)',
             'clipboard-write=(self)',
             'encrypted-media=()',
@@ -55,10 +54,10 @@ class SecurityHeaders
             'geolocation=()',
             'gyroscope=()',
             'magnetometer=()',
-            'microphone=()',
+            'microphone=(self)',           // dictation and voice commands (the browser still asks)
             'midi=()',
             'payment=(self)',
-            'picture-in-picture=()',
+            'picture-in-picture=(self)',   // the media player's button
             'publickey-credentials-get=(self)',
             'screen-wake-lock=()',
             'sync-xhr=(self)',

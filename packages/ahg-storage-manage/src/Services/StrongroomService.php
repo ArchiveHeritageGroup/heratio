@@ -25,6 +25,7 @@
 
 namespace AhgStorageManage\Services;
 
+use AhgCore\Support\DropdownOptions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -38,13 +39,40 @@ use Illuminate\Support\Str;
  */
 class StrongroomService
 {
-    /** Allowed capacity units (stored as VARCHAR, normalised on write). */
+    /** Dropdown Manager taxonomy for the capacity units. */
+    public const UNIT_TAXONOMY = 'strongroom_capacity_unit';
+
+    /**
+     * Shipped capacity units, used only when the Dropdown Manager taxonomy
+     * strongroom_capacity_unit is missing or empty. The live list comes from
+     * capacityUnits().
+     */
     public const CAPACITY_UNITS = [
         'linear_meters' => 'Linear meters',
         'shelves' => 'Shelves',
         'boxes' => 'Boxes',
         'cubic_meters' => 'Cubic meters',
     ];
+
+    /** Active capacity units, code => label, from the Dropdown Manager. */
+    public static function capacityUnits(): array
+    {
+        return DropdownOptions::resolve(self::UNIT_TAXONOMY, self::CAPACITY_UNITS);
+    }
+
+    /**
+     * The units a form may offer: the active ones plus the unit the room
+     * already has, so a unit retired in the Dropdown Manager is kept on save.
+     */
+    public static function unitChoices(?string $current = null): array
+    {
+        $units = self::capacityUnits();
+        if ($current !== null && $current !== '' && ! isset($units[$current])) {
+            $units[$current] = self::CAPACITY_UNITS[$current] ?? $current;
+        }
+
+        return $units;
+    }
 
     // ---------- Read --------------------------------------------------
 
@@ -161,7 +189,7 @@ class StrongroomService
 
         $out = [];
         foreach ($rows as $row) {
-            $unitLabel = self::CAPACITY_UNITS[$row->capacity_unit] ?? $row->capacity_unit;
+            $unitLabel = self::unitChoices($row->capacity_unit)[$row->capacity_unit] ?? $row->capacity_unit;
             $out[(int) $row->id] = $row->name.' ('.$unitLabel.')';
         }
 
@@ -212,7 +240,8 @@ class StrongroomService
             $update['capacity_value'] = $this->nullableDecimal($data['capacity_value']);
         }
         if (array_key_exists('capacity_unit', $data)) {
-            $update['capacity_unit'] = $this->normalizeCapacityUnit((string) $data['capacity_unit']);
+            $current = DB::table('ahg_strongroom')->where('id', $id)->value('capacity_unit');
+            $update['capacity_unit'] = $this->normalizeCapacityUnit((string) $data['capacity_unit'], $current);
         }
 
         DB::table('ahg_strongroom')->where('id', $id)->update($update);
@@ -305,9 +334,15 @@ class StrongroomService
         return $slug;
     }
 
-    private function normalizeCapacityUnit(string $unit): string
+    /** A unit from the Dropdown Manager (or the room's own one), else the first active unit. */
+    private function normalizeCapacityUnit(string $unit, ?string $current = null): string
     {
-        return isset(self::CAPACITY_UNITS[$unit]) ? $unit : 'linear_meters';
+        $units = self::unitChoices($current);
+        if (isset($units[$unit])) {
+            return $unit;
+        }
+
+        return isset($units['linear_meters']) ? 'linear_meters' : (string) array_key_first($units);
     }
 
     private function nullableDecimal($value): ?float

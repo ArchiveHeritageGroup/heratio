@@ -7,7 +7,7 @@
 <div class="container-fluid py-3">
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-      <h1 class="h4 mb-1">{{ e($page->name) }}</h1>
+      <h1 class="h4 mb-1">{{ $page->name }}</h1>
       <small class="text-muted">{{ __('Your personal dashboard') }}</small>
     </div>
     <a href="{{ route('landing-page.myDashboard.list') }}" class="btn btn-outline-primary btn-sm">

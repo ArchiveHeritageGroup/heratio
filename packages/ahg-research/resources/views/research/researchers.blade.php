@@ -57,7 +57,7 @@
               <option value="suspended" {{ $cs === 'suspended' ? 'selected' : '' }}>{{ __('Suspended') }}</option>
               <option value="rejected" {{ $cs === 'rejected' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
             </select>
-            <input type="text" name="q" class="form-control form-control-sm" placeholder="{{ __('Search...') }}" value="{{ e($query ?? '') }}" style="width: 200px;">
+            <input type="text" name="q" class="form-control form-control-sm" placeholder="{{ __('Search...') }}" value="{{ $query ?? '' }}" style="width: 200px;">
             <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-search"></i></button>
           </form>
         </div>
@@ -85,10 +85,10 @@
           @forelse($researchers ?? [] as $r)
             <tr>
               <td>
-                <strong>{{ e($r->title ? $r->title . ' ' : '') }}{{ e($r->first_name . ' ' . $r->last_name) }}</strong>
+                <strong>{{ $r->title ? $r->title . ' ' : '' }}{{ $r->first_name . ' ' . $r->last_name }}</strong>
               </td>
-              <td><a href="mailto:{{ e($r->email) }}">{{ e($r->email) }}</a></td>
-              <td>{{ e($r->institution ?? '-') }}</td>
+              <td><a href="mailto:{{ $r->email }}">{{ $r->email }}</a></td>
+              <td>{{ $r->institution ?? '-' }}</td>
               <td>
                 @php
                   $sc = ['approved' => 'success', 'pending' => 'warning', 'suspended' => 'danger', 'expired' => 'secondary', 'rejected' => 'danger'];

@@ -40,7 +40,7 @@
             <label class="form-label" for="accession_numbering_mask">{{ __('Numbering Mask') }}</label>
             <input type="text" class="form-control" id="accession_numbering_mask"
                    name="accession_numbering_mask"
-                   value="{{ e($settings['accession_numbering_mask'] ?? 'ACC-{YYYY}-{####}') }}"
+                   value="{{ $settings['accession_numbering_mask'] ?? 'ACC-{YYYY}-{####}' }}"
                    placeholder="ACC-{YYYY}-{####}">
             <div class="form-text">{{ __('Pattern for auto-generated accession numbers. Use {YYYY} for year and {####} for sequence.') }}</div>
           </div>

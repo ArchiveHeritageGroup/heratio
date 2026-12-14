@@ -40,6 +40,10 @@
     </div>
   @endif
 
+  @if($errors->any())
+    <div class="alert alert-danger">{{ $errors->first() }}</div>
+  @endif
+
   <div class="card">
     <div class="card-header" style="background:var(--ahg-primary);color:#fff">
       <h5 class="mb-0"><i class="fas fa-sliders-h me-2"></i>{{ __('Browse Preferences') }}</h5>
@@ -48,22 +52,6 @@
       <form method="POST" action="{{ route('glam.browse.settings') }}">
         @csrf
 
-        {{-- Browse Interface section --}}
-        <h6 class="text-muted border-bottom pb-2 mb-3">{{ __('Browse Interface') }}</h6>
-
-        <div class="mb-4">
-          <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" id="use_glam_browse" name="use_glam_browse"
-                   value="1" {{ !empty($settings['use_glam_browse']) ? 'checked' : '' }}>
-            <label class="form-check-label" for="use_glam_browse">
-              <strong>{{ __('Use GLAM Browse as default') }}</strong> <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span>
-            </label>
-          </div>
-          <div class="form-text ms-4">
-            {{ __('When enabled, you\'ll be redirected to the GLAM browse interface instead of the standard browse. The GLAM browse provides faceted search, type filtering, and enhanced display options.') }}
-          </div>
-        </div>
-
         {{-- Default Display Options section --}}
         <h6 class="text-muted border-bottom pb-2 mb-3">{{ __('Default Display Options') }}</h6>
 
@@ -71,17 +59,17 @@
           <div class="col-md-6 mb-3">
             <label class="form-label" for="default_view">{{ __('Default View') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="default_view" id="default_view" class="form-select">
-              <option value="list" {{ ($settings['default_view'] ?? 'list') === 'list' ? 'selected' : '' }}>{{ __('List') }}</option>
-              <option value="card" {{ ($settings['default_view'] ?? '') === 'card' ? 'selected' : '' }}>{{ __('Cards') }}</option>
-              <option value="table" {{ ($settings['default_view'] ?? '') === 'table' ? 'selected' : '' }}>{{ __('Table') }}</option>
+              @foreach(['card' => __('Cards'), 'grid' => __('Grid'), 'table' => __('Table'), 'full' => __('Full width'), 'tile' => __('Marketplace-style tiles')] as $v => $label)
+                <option value="{{ $v }}" @selected(old('default_view', \AhgDisplay\Repositories\UserBrowseSettingsRepository::viewKey($settings['default_view'] ?? null)) === $v)>{{ $label }}</option>
+              @endforeach
             </select>
           </div>
 
           <div class="col-md-6 mb-3">
             <label class="form-label" for="items_per_page">{{ __('Items Per Page') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="items_per_page" id="items_per_page" class="form-select">
-              @foreach([10, 20, 30, 50, 100] as $n)
-                <option value="{{ $n }}" {{ ($settings['items_per_page'] ?? 30) == $n ? 'selected' : '' }}>{{ $n }}</option>
+              @foreach([10, 30, 50, 100] as $n)
+                <option value="{{ $n }}" @selected(old('items_per_page', $settings['items_per_page'] ?? 30) == $n)>{{ $n }}</option>
               @endforeach
             </select>
           </div>
@@ -94,19 +82,17 @@
           <div class="col-md-6 mb-3">
             <label class="form-label" for="default_sort_field">{{ __('Sort By') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="default_sort_field" id="default_sort_field" class="form-select">
-              <option value="updated_at" {{ ($settings['default_sort_field'] ?? 'updated_at') === 'updated_at' ? 'selected' : '' }}>{{ __('Last Updated') }}</option>
-              <option value="title" {{ ($settings['default_sort_field'] ?? '') === 'title' ? 'selected' : '' }}>{{ __('Title') }}</option>
-              <option value="identifier" {{ ($settings['default_sort_field'] ?? '') === 'identifier' ? 'selected' : '' }}>{{ __('Identifier') }}</option>
-              <option value="date" {{ ($settings['default_sort_field'] ?? '') === 'date' ? 'selected' : '' }}>{{ __('Date Created') }}</option>
-              <option value="startdate" {{ ($settings['default_sort_field'] ?? '') === 'startdate' ? 'selected' : '' }}>{{ __('Start Date') }}</option>
+              @foreach(['lastUpdated' => __('Date created'), 'alphabetic' => __('Title'), 'identifier' => __('Identifier'), 'refcode' => __('Reference code'), 'startdate' => __('Start date'), 'enddate' => __('End date')] as $v => $label)
+                <option value="{{ $v }}" @selected(old('default_sort_field', \AhgDisplay\Repositories\UserBrowseSettingsRepository::sortKey($settings['default_sort_field'] ?? null)) === $v)>{{ $label }}</option>
+              @endforeach
             </select>
           </div>
 
           <div class="col-md-6 mb-3">
             <label class="form-label" for="default_sort_direction">{{ __('Direction') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
             <select name="default_sort_direction" id="default_sort_direction" class="form-select">
-              <option value="desc" {{ ($settings['default_sort_direction'] ?? 'desc') === 'desc' ? 'selected' : '' }}>{{ __('Descending (newest first)') }}</option>
-              <option value="asc" {{ ($settings['default_sort_direction'] ?? '') === 'asc' ? 'selected' : '' }}>{{ __('Ascending (oldest first)') }}</option>
+              <option value="desc" {{ ($settings['default_sort_direction'] ?? 'desc') === 'desc' ? 'selected' : '' }}>{{ __('Descending') }}</option>
+              <option value="asc" {{ ($settings['default_sort_direction'] ?? '') === 'asc' ? 'selected' : '' }}>{{ __('Ascending') }}</option>
             </select>
           </div>
         </div>
@@ -157,7 +143,7 @@
 @push('js')
 <script>
 document.getElementById('reset-settings').addEventListener('click', function() {
-  if (confirm('Reset all browse settings to defaults?')) {
+  if (confirm(@json(__('Reset all browse settings to defaults?')))) {
     fetch('{{ route('glam.reset.settings') }}', {
       method: 'POST',
       headers: {

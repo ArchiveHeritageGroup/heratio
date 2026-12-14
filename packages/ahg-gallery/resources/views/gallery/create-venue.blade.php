@@ -3,9 +3,7 @@
 @section('body-class', 'gallery create-venue')
 @section('title-block')<h1 class="mb-0">{{ __('Create Venue') }}</h1>@endsection
 @section('content')
-@if($errors->any())
-  <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul></div>
-@endif
+{{-- Validation errors are listed once, by the layout. --}}
 @php $opt = '<span class="badge bg-secondary ms-1">'.e(__('Optional')).'</span>'; @endphp
 <form method="post" action="{{ route('gallery.venues.store') }}" autocomplete="off">@csrf
 <input type="hidden" name="climate_controlled" value="0"><input type="hidden" name="is_active" value="0">

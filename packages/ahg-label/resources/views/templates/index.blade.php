@@ -39,8 +39,9 @@
             <td class="small">
               @if($t->show_title)<span class="badge bg-light text-dark">{{ __('title') }}</span>@endif
               @if($t->show_identifier)<span class="badge bg-light text-dark">id</span>@endif
-              @if($t->show_barcode)<span class="badge bg-light text-dark">{{ __('barcode::value1', ['value1' => $t->barcode_source]) }}</span>@endif
-              @if($t->show_qr)<span class="badge bg-light text-dark">qr</span>@endif
+              @if($t->show_repository)<span class="badge bg-light text-dark">{{ __('repository') }}</span>@endif
+              @if($t->show_barcode)<span class="badge bg-light text-dark">{{ __('barcode: :value1', ['value1' => __($barcodeSources[$t->barcode_source] ?? $t->barcode_source)]) }}</span>@endif
+              @if($t->show_qr)<span class="badge bg-light text-dark">{{ __('QR: :value1', ['value1' => __($qrTargets[$t->qr_target] ?? $t->qr_target)]) }}</span>@endif
             </td>
             <td class="text-center">@if($t->is_default)<span class="badge bg-success">{{ __('default') }}</span>@endif</td>
             <td class="text-end">

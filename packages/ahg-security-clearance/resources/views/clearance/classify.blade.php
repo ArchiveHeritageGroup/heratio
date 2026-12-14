@@ -10,11 +10,11 @@
   </ol></nav>
 
   <h1><i class="fas fa-lock"></i> {{ __('Classify Record') }}</h1>
-  <p>{{ __('Object:') }} <strong>{{ e($object->title ?? 'ID: ' . $object->id) }}</strong></p>
+  <p>{{ __('Object:') }} <strong>{{ $object->title ?? 'ID: ' . $object->id }}</strong></p>
 
   @if($currentClassification)
     <div class="alert alert-info">
-      {{ __('Current classification:') }} <span class="badge" style="background-color: {{ $currentClassification->color ?? '#666' }}">{{ e($currentClassification->name ?? 'Unknown') }}</span>
+      {{ __('Current classification:') }} <span class="badge" style="background-color: {{ $currentClassification->color ?? '#666' }}">{{ $currentClassification->name ?? 'Unknown' }}</span>
     </div>
   @endif
 
@@ -33,10 +33,10 @@
               <div class="card-body text-center">
                 <input type="radio" name="classification_id" id="cl_{{ $cl->id }}" value="{{ $cl->id }}"
                        {{ ($currentClassification->id ?? 0) == $cl->id ? 'checked' : '' }} class="form-check-input">
-                <h5><span class="badge" style="background-color: {{ $cl->color ?? '#666' }}; font-size: 1em;">{{ e($cl->name) }}</span></h5>
+                <h5><span class="badge" style="background-color: {{ $cl->color ?? '#666' }}; font-size: 1em;">{{ $cl->name }}</span></h5>
                 <small class="text-muted">{{ __('Level :value1', ['value1' => $cl->level]) }}</small>
                 @if(!empty($cl->description))
-                  <p class="mt-2 small">{{ e($cl->description) }}</p>
+                  <p class="mt-2 small">{{ $cl->description }}</p>
                 @endif
               </div>
             </div>
@@ -54,7 +54,7 @@
         @foreach($compartments as $comp)
         <div class="form-check">
           <input type="checkbox" name="compartment_ids[]" value="{{ $comp->id }}" class="form-check-input" id="comp_{{ $comp->id }}">
-          <label class="form-check-label" for="comp_{{ $comp->id }}">{{ e($comp->name) }} <code>({{ e($comp->code ?? '') }})</code></label>
+          <label class="form-check-label" for="comp_{{ $comp->id }}">{{ $comp->name }} <code>({{ $comp->code ?? '' }})</code></label>
         </div>
         @endforeach
       </div>

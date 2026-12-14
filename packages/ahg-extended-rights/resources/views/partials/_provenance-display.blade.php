@@ -5,9 +5,9 @@
   @if(!empty($rightsHolder))
     <p class="mb-1"><strong>{{ __('Rights Holder:') }}</strong>
       @if(!empty($rightsHolder->slug))
-        <a href="/{{ $rightsHolder->slug }}">{{ e($rightsHolder->authorized_form_of_name ?? '') }}</a>
+        <a href="/{{ $rightsHolder->slug }}">{{ $rightsHolder->authorized_form_of_name ?? '' }}</a>
       @else
-        {{ e($rightsHolder->authorized_form_of_name ?? $rightsHolder->name ?? '') }}
+        {{ $rightsHolder->authorized_form_of_name ?? $rightsHolder->name ?? '' }}
       @endif
       @if(!empty($rightsHolder->uri))
         <a href="{{ $rightsHolder->uri }}" target="_blank" class="ms-1"><i class="fas fa-external-link-alt"></i></a>
@@ -15,7 +15,7 @@
     </p>
   @endif
   @if(!empty($provenance))
-    <p class="mb-1"><strong>{{ __('Provenance:') }}</strong> {{ e($provenance) }}</p>
+    <p class="mb-1"><strong>{{ __('Provenance:') }}</strong> {{ $provenance }}</p>
   @endif
 </div>
 @endif

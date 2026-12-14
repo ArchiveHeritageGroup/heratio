@@ -11,10 +11,10 @@
     <div class="card-header" style="background:var(--ahg-primary);color:#fff"><i class="fas fa-box me-2"></i>{{ __('Item Details') }}</div>
     <div class="card-body">
         <dl class="row mb-0">
-            <dt class="col-sm-3">{{ __('Title') }}</dt><dd class="col-sm-9">{{ e($item->title ?? 'Item #' . ($item->id ?? '')) }}</dd>
-            <dt class="col-sm-3">{{ __('Identifier') }}</dt><dd class="col-sm-9">{{ e($item->identifier ?? '-') }}</dd>
-            <dt class="col-sm-3">{{ __('Current Location') }}</dt><dd class="col-sm-9">{{ e($item->current_location ?? '-') }}</dd>
-            <dt class="col-sm-3">{{ __('Current Holder') }}</dt><dd class="col-sm-9">{{ e($item->current_holder ?? '-') }}</dd>
+            <dt class="col-sm-3">{{ __('Title') }}</dt><dd class="col-sm-9">{{ $item->title ?? 'Item #' . ($item->id ?? '') }}</dd>
+            <dt class="col-sm-3">{{ __('Identifier') }}</dt><dd class="col-sm-9">{{ $item->identifier ?? '-' }}</dd>
+            <dt class="col-sm-3">{{ __('Current Location') }}</dt><dd class="col-sm-9">{{ $item->current_location ?? '-' }}</dd>
+            <dt class="col-sm-3">{{ __('Current Holder') }}</dt><dd class="col-sm-9">{{ $item->current_holder ?? '-' }}</dd>
         </dl>
     </div>
 </div>
@@ -29,10 +29,10 @@
                 <tr>
                     <td class="small">{{ $entry->created_at ?? '' }}</td>
                     <td><span class="badge bg-{{ match($entry->action ?? '') { 'checkout' => 'primary', 'return' => 'success', 'transfer' => 'info', default => 'secondary' } }}">{{ ucfirst($entry->action ?? '') }}</span></td>
-                    <td>{{ e($entry->from_location ?? '-') }}</td>
-                    <td>{{ e($entry->to_location ?? '-') }}</td>
-                    <td>{{ e($entry->staff_name ?? '-') }}</td>
-                    <td class="small">{{ e(Str::limit($entry->notes ?? '', 40)) }}</td>
+                    <td>{{ $entry->from_location ?? '-' }}</td>
+                    <td>{{ $entry->to_location ?? '-' }}</td>
+                    <td>{{ $entry->staff_name ?? '-' }}</td>
+                    <td class="small">{{ Str::limit($entry->notes ?? '', 40) }}</td>
                 </tr>
                 @endforeach
             </tbody>

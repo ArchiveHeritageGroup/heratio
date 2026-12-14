@@ -71,6 +71,13 @@ class BrokenPagesFixesTest extends TestCase
         ]);
         $a = $node('BPF Alpha '.uniqid());
         $b = $node('BPF Beta '.uniqid());
+        // The graph shows entities named in a public record.
+        $io = (int) DB::table('object')->insertGetId(['class_name' => 'QubitInformationObject', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('information_object')->insert(['id' => $io, 'parent_id' => 1, 'lft' => 0, 'rgt' => 0, 'source_culture' => 'en']);
+        DB::table('status')->insert(['id' => DB::table('object')->insertGetId(['class_name' => 'QubitStatus', 'created_at' => now(), 'updated_at' => now()]), 'object_id' => $io, 'type_id' => 158, 'status_id' => 160]);
+        foreach ([$a, $b] as $n) {
+            DB::table('heritage_entity_graph_object')->insert(['object_id' => $io, 'node_id' => $n]);
+        }
         DB::table('heritage_entity_graph_edge')->insert(['source_node_id' => $a, 'target_node_id' => $b, 'relationship_type' => 'co_occurrence', 'weight' => 1]);
 
         $json = $this->getJson('/heritage/graph/data?limit=10&min_occurrences=999999')->assertOk()->json();

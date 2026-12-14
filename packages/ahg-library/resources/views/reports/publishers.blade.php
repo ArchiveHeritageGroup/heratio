@@ -24,7 +24,7 @@
     <thead class="table-dark"><tr><th>{{ __('Publisher') }}</th><th>{{ __('Place') }}</th><th class="text-end">{{ __('Titles') }}</th></tr></thead>
     <tbody>
       @forelse($publishers as $p)
-      <tr><td><strong>{{ e($p->publisher ?? '') }}</strong></td><td>{{ e($p->publication_place ?? '') }}</td><td class="text-end"><span class="badge bg-primary">{{ $p->title_count ?? 0 }}</span></td></tr>
+      <tr><td><strong>{{ $p->publisher ?? '' }}</strong></td><td>{{ $p->publication_place ?? '' }}</td><td class="text-end"><span class="badge bg-primary">{{ $p->title_count ?? 0 }}</span></td></tr>
       @empty
       <tr><td colspan="3" class="text-muted text-center py-3">{{ __('No publishers.') }}</td></tr>
       @endforelse

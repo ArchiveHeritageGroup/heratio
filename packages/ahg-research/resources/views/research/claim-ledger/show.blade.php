@@ -18,7 +18,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.claims.index', $project->id) }}">{{ __('Claim Ledger') }}</a></li>
         <li class="breadcrumb-item active">{{ __('Claim') }} #{{ $claim->id }}</li>
     </ol>
@@ -174,8 +174,8 @@
                         <div>
                             <span class="badge bg-light text-dark border me-1">{{ ucfirst(str_replace('_', ' ', $ev->source_type)) }}</span>
                             <span class="badge bg-{{ $ev->relationship === 'opposes' ? 'danger' : ($ev->relationship === 'contextualizes' ? 'info' : 'success') }}">{{ ucfirst($ev->relationship) }}</span>
-                            <div class="small mt-1">{{ e($ev->source_label ?? '') }}</div>
-                            @if($ev->note)<div class="text-muted small fst-italic">{{ e($ev->note) }}</div>@endif
+                            <div class="small mt-1">{{ $ev->source_label ?? '' }}</div>
+                            @if($ev->note)<div class="text-muted small fst-italic">{{ $ev->note }}</div>@endif
                         </div>
                         <form method="POST" action="{{ route('research.claims.evidence.detach', [$project->id, $claim->id, $ev->id]) }}" onsubmit="return confirm('{{ __('Detach this evidence?') }}');">
                             @csrf
@@ -211,7 +211,7 @@
                                 @php $list = $available[$stype] ?? []; @endphp
                                 @if(count($list) > 0)
                                     @foreach($list as $opt)
-                                        <option value="{{ $opt->id }}">{{ e(\Illuminate\Support\Str::limit($opt->label ?? ('#'.$opt->id), 80)) }}</option>
+                                        <option value="{{ $opt->id }}">{{ \Illuminate\Support\Str::limit($opt->label ?? ('#'.$opt->id), 80) }}</option>
                                     @endforeach
                                 @else
                                     <option value="" disabled>{{ __('No items in this project') }}</option>

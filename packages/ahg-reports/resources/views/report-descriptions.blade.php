@@ -15,47 +15,48 @@
   <div class="card-body">
     <form method="get" action="{{ route('reports.descriptions') }}">
       <div class="mb-3">
-        <label class="form-label">{{ __('Level of description') }}</label>
-        <select name="level" class="form-select form-select-sm">
+        <label class="form-label" for="rep-level">{{ __('Level of description') }}</label>
+        <select id="rep-level" name="level" class="form-select form-select-sm">
           <option value="">{{ __('All levels') }}</option>
           @foreach($levels as $l)
-            <option value="{{ $l->id }}" {{ ($params['level'] ?? '') == $l->id ? 'selected' : '' }}>{{ e($l->name) }}</option>
+            <option value="{{ $l->id }}" {{ ($params['level'] ?? '') == $l->id ? 'selected' : '' }}>{{ $l->name }}</option>
           @endforeach
         </select>
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Publication status') }}</label>
-        <select name="publicationStatus" class="form-select form-select-sm">
+        <label class="form-label" for="rep-publicationStatus">{{ __('Publication status') }}</label>
+        <select id="rep-publicationStatus" name="publicationStatus" class="form-select form-select-sm">
           <option value="">{{ __('All') }}</option>
-          <option value="159" {{ ($params['publicationStatus'] ?? '') == '159' ? 'selected' : '' }}>{{ __('Draft') }}</option>
-          <option value="160" {{ ($params['publicationStatus'] ?? '') == '160' ? 'selected' : '' }}>{{ __('Published') }}</option>
+          @foreach($statuses ?? [] as $statusId => $statusName)
+            <option value="{{ $statusId }}" {{ (string) ($params['publicationStatus'] ?? '') === (string) $statusId ? 'selected' : '' }}>{{ $statusName }}</option>
+          @endforeach
         </select>
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Date start') }}</label>
-        <input type="date" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
+        <label class="form-label" for="rep-dateStart">{{ __('Date start') }}</label>
+        <input type="date" id="rep-dateStart" name="dateStart" class="form-control form-control-sm" value="{{ $params['dateStart'] ?? '' }}">
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Date end') }}</label>
-        <input type="date" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
+        <label class="form-label" for="rep-dateEnd">{{ __('Date end') }}</label>
+        <input type="date" id="rep-dateEnd" name="dateEnd" class="form-control form-control-sm" value="{{ $params['dateEnd'] ?? '' }}">
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Date of') }}</label>
-        <select name="dateOf" class="form-select form-select-sm">
+        <label class="form-label" for="rep-dateOf">{{ __('Date of') }}</label>
+        <select id="rep-dateOf" name="dateOf" class="form-select form-select-sm">
           <option value="created_at" {{ ($params['dateOf'] ?? 'created_at') === 'created_at' ? 'selected' : '' }}>{{ __('Creation date') }}</option>
           <option value="updated_at" {{ ($params['dateOf'] ?? '') === 'updated_at' ? 'selected' : '' }}>{{ __('Modification date') }}</option>
         </select>
       </div>
       <div class="mb-3">
-        <label class="form-label">{{ __('Results per page') }}</label>
-        <select name="limit" class="form-select form-select-sm">
+        <label class="form-label" for="rep-limit">{{ __('Results per page') }}</label>
+        <select id="rep-limit" name="limit" class="form-select form-select-sm">
           @foreach([10, 20, 50, 100] as $lim)
             <option value="{{ $lim }}" {{ ($params['limit'] ?? 20) == $lim ? 'selected' : '' }}>{{ $lim }}</option>
           @endforeach
         </select>
       </div>
       <button type="submit" class="btn btn-primary btn-sm w-100 mb-2">{{ __('Search') }}</button>
-      <button type="button" onclick="exportTableToCSV()" class="btn btn-outline-secondary btn-sm w-100">{{ __('Export to CSV') }}</button>
+      <button type="submit" name="export" value="csv" class="btn btn-outline-secondary btn-sm w-100">{{ __('Export to CSV') }}</button>
     </form>
   </div>
 </section>
@@ -82,7 +83,7 @@
     $columns = ['Identifier','Title','Alt Title','Extent','Archival History','Acquisition','Scope','Appraisal','Accruals','Arrangement','Access','Reproduction','Physical','Finding Aids','Originals','Copies','Related','Institution','Rules','Sources','Revision','Culture','Repository','Created'];
     @endphp
     @foreach($columns as $i => $col)
-      <label><input type="checkbox" onclick="toggleColumn({{ $i }})" checked> {{ $col }}</label>
+      <label><input type="checkbox" onclick="toggleColumn({{ $i }})" checked> {{ __($col) }}</label>
     @endforeach
   </div>
 
@@ -119,8 +120,8 @@
       <tbody>
         @foreach($results as $item)
         <tr>
-          <td>@if($item->identifier)<a href="{{ url('/' . ($item->identifier ?? $item->id)) }}">{{ $item->identifier }}</a>@else - @endif</td>
-          <td>{{ $item->title ?? '-' }}</td>
+          <td>{{ $item->identifier ?: '-' }}</td>
+          <td>@if($item->slug)<a href="{{ url('/'.$item->slug) }}">{{ $item->title ?: __('[Untitled]') }}</a>@else{{ $item->title ?? '-' }}@endif</td>
           <td>{{ $item->alternate_title ?? '-' }}</td>
           <td>{{ $item->extent_and_medium ?? '-' }}</td>
           <td>{{ $item->archival_history ?? '-' }}</td>
@@ -166,29 +167,5 @@ function toggleColumn(colNum) {
   }
 }
 
-function exportTableToCSV() {
-  var table = document.getElementById('reportTable');
-  var csv = [];
-  var rows = table.querySelectorAll('tr');
-  for (var i = 0; i < rows.length; i++) {
-    var row = [];
-    var cols = rows[i].querySelectorAll('td, th');
-    for (var j = 0; j < cols.length; j++) {
-      if (cols[j].style.display !== 'none') {
-        var text = cols[j].innerText.replace(/"/g, '""');
-        row.push('"' + text + '"');
-      }
-    }
-    csv.push(row.join(','));
-  }
-  var csvFile = new Blob([csv.join('\n')], {type: 'text/csv'});
-  var downloadLink = document.createElement('a');
-  downloadLink.download = 'report_' + new Date().getTime() + '.csv';
-  downloadLink.href = window.URL.createObjectURL(csvFile);
-  downloadLink.style.display = 'none';
-  document.body.appendChild(downloadLink);
-  downloadLink.click();
-  document.body.removeChild(downloadLink);
-}
 </script>
 @endsection

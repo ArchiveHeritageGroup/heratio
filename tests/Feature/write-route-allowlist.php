@@ -449,6 +449,7 @@ return [
         'searchDiff' => 'own',
         'searchSnapshot' => 'own',
         'storeSavedSearch' => 'own',
+        'togglePublicSavedSearch' => 'own',
     ],
     \AhgResearch\Controllers\ResearchStudioController::class => [
         'studioDelete' => 'project',

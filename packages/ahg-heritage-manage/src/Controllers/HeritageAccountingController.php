@@ -272,7 +272,7 @@ class HeritageAccountingController extends Controller
         $money = ['acquisition_cost', 'fair_value_at_acquisition', 'nominal_value', 'initial_carrying_amount', 'current_carrying_amount', 'last_valuation_amount', 'revaluation_surplus', 'residual_value', 'annual_depreciation', 'accumulated_depreciation', 'impairment_loss', 'recoverable_amount', 'derecognition_proceeds', 'gain_loss_on_derecognition', 'insurance_value'];
         $ints = ['information_object_id', 'accounting_standard_id', 'asset_class_id', 'useful_life_years'];
         $dates = ['recognition_date', 'acquisition_date', 'last_valuation_date', 'last_impairment_date', 'derecognition_date', 'insurance_expiry_date', 'last_condition_assessment'];
-        $text = ['asset_sub_class', 'recognition_status', 'recognition_status_reason', 'measurement_basis', 'acquisition_method', 'donor_name', 'donor_restrictions', 'valuation_method', 'valuer_name', 'valuer_credentials', 'valuation_report_reference', 'revaluation_frequency', 'depreciation_policy', 'impairment_indicators', 'impairment_indicators_details', 'derecognition_reason', 'heritage_significance', 'significance_statement', 'restrictions_on_use', 'restrictions_on_disposal', 'conservation_requirements', 'insurance_policy_number', 'insurance_provider', 'current_location', 'storage_conditions', 'condition_rating', 'notes'];
+        $text = ['asset_sub_class', 'recognition_status', 'recognition_status_reason', 'measurement_basis', 'acquisition_method', 'donor_name', 'donor_restrictions', 'valuation_method', 'valuer_name', 'valuer_credentials', 'valuation_report_reference', 'revaluation_frequency', 'depreciation_policy', 'impairment_indicators_details', 'derecognition_reason', 'heritage_significance', 'significance_statement', 'restrictions_on_use', 'restrictions_on_disposal', 'conservation_requirements', 'insurance_policy_number', 'insurance_provider', 'current_location', 'storage_conditions', 'condition_rating', 'notes'];
 
         $out = [];
         foreach ($money as $c) {
@@ -301,8 +301,10 @@ class HeritageAccountingController extends Controller
         }
         // Insurance-required checkbox: a hidden 0 companion in the form guarantees
         // presence, so this only fires when the insurance section was rendered.
-        if ($request->has('insurance_required')) {
-            $out['insurance_required'] = $request->boolean('insurance_required') ? 1 : 0;
+        foreach (['insurance_required', 'impairment_indicators'] as $c) {
+            if ($request->has($c)) {
+                $out[$c] = $request->boolean($c) ? 1 : 0;
+            }
         }
 
         return array_filter($out, fn ($k) => Schema::hasColumn('heritage_asset', $k), ARRAY_FILTER_USE_KEY);
@@ -402,7 +404,7 @@ class HeritageAccountingController extends Controller
         return view('ahg-heritage-manage::heritage-accounting.add-valuation', [
             'asset'   => $asset,
             'io'      => $this->fetchLinkedIo($asset->information_object_id ?? ($asset->object_id ?? null)),
-            'methods' => HeritageValuationService::METHODS,
+            'methods' => HeritageValuationService::methods(),
             'history' => $service->history($id),
         ]);
     }
@@ -519,19 +521,26 @@ class HeritageAccountingController extends Controller
 
         return view('ahg-heritage-manage::heritage-accounting.add-journal', [
             'asset' => $asset,
-            'journalTypes' => DropdownOptions::resolve('journal_type', [
-                'recognition' => 'Recognition', 'revaluation' => 'Revaluation', 'depreciation' => 'Depreciation',
-                'impairment' => 'Impairment', 'impairment_reversal' => 'Impairment Reversal',
-                'derecognition' => 'Derecognition', 'adjustment' => 'Adjustment', 'transfer' => 'Transfer',
-            ]),
+            'journalTypes' => $this->journalTypes(),
             'history' => $this->accounting->getJournalEntries($asset->id),
             'formAction' => route('heritage.accounting.store-journal', $asset->id),
         ]);
     }
 
+    private function journalTypes(): array
+    {
+        return DropdownOptions::resolve('journal_type', [
+            'recognition' => 'Recognition', 'revaluation' => 'Revaluation', 'depreciation' => 'Depreciation',
+            'impairment' => 'Impairment', 'impairment_reversal' => 'Impairment Reversal',
+            'derecognition' => 'Derecognition', 'adjustment' => 'Adjustment', 'transfer' => 'Transfer',
+        ]);
+    }
+
     public function storeJournal(Request $request, int $id)
     {
-        $types = array_keys(DropdownOptions::resolve('journal_type', ['adjustment' => 'Adjustment']));
+        // Same list as the form: the fallback here used to be 'adjustment' only, so
+        // seven of the eight offered types were refused when the taxonomy was empty.
+        $types = array_keys($this->journalTypes());
         $v = $request->validate([
             'journal_date' => 'required|date',
             'journal_type' => ['required', \Illuminate\Validation\Rule::in($types)],
@@ -568,24 +577,34 @@ class HeritageAccountingController extends Controller
 
         return view('ahg-heritage-manage::heritage-accounting.add-movement', [
             'asset' => $asset,
-            'movementTypes' => DropdownOptions::resolve('movement_type', [
-                'loan_out' => 'Loan Out', 'loan_return' => 'Loan Return', 'transfer' => 'Transfer',
-                'exhibition' => 'Exhibition', 'conservation' => 'Conservation',
-                'storage_change' => 'Storage Change', 'other' => 'Other',
-            ]),
-            'conditions' => DropdownOptions::resolve('condition_on_departure', [
-                'excellent' => 'Excellent', 'good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor',
-            ]),
+            'movementTypes' => $this->movementLists()[0],
+            'conditions' => $this->movementLists()[1],
             'history' => $this->accounting->getMovements($asset->id),
             'currency' => $this->accounting->currency(),
             'formAction' => route('heritage.accounting.store-movement', $asset->id),
         ]);
     }
 
+    /** [movement types, conditions] for the movement form and its validation. */
+    private function movementLists(): array
+    {
+        return [
+            DropdownOptions::resolve('movement_type', [
+                'loan_out' => 'Loan Out', 'loan_return' => 'Loan Return', 'transfer' => 'Transfer',
+                'exhibition' => 'Exhibition', 'conservation' => 'Conservation',
+                'storage_change' => 'Storage Change', 'other' => 'Other',
+            ]),
+            DropdownOptions::resolve('condition_on_departure', [
+                'excellent' => 'Excellent', 'good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor',
+            ]),
+        ];
+    }
+
     public function storeMovement(Request $request, int $id)
     {
-        $types = array_keys(DropdownOptions::resolve('movement_type', ['other' => 'Other']));
-        $conditions = array_keys(DropdownOptions::resolve('condition_on_departure', ['good' => 'Good']));
+        // Same lists as the form (the fallbacks here were one value each, so the
+        // other offered values were refused when a taxonomy was empty).
+        [$types, $conditions] = array_map('array_keys', $this->movementLists());
         $v = $request->validate([
             'movement_date' => 'required|date',
             'movement_type' => ['required', \Illuminate\Validation\Rule::in($types)],

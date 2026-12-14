@@ -6,7 +6,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Assertion Batch Review') }}</li>
     </ol>
 </nav>
@@ -57,18 +57,18 @@
                     <td><input type="checkbox" name="assertion_ids[]" value="{{ $a->id }}" class="form-check-input assertion-cb"></td>
                     <td>
                         <small>
-                            {{ e(($a->subject_type ?? '') . ':' . ($a->subject_id ?? '')) }}
-                            @if(!empty($a->subject_label))<br><span class="text-muted">{{ e($a->subject_label) }}</span>@endif
+                            {{ ($a->subject_type ?? '') . ':' . ($a->subject_id ?? '') }}
+                            @if(!empty($a->subject_label))<br><span class="text-muted">{{ $a->subject_label }}</span>@endif
                         </small>
                     </td>
-                    <td><strong>{{ e($a->predicate ?? '') }}</strong></td>
+                    <td><strong>{{ $a->predicate ?? '' }}</strong></td>
                     <td>
                         <small>
-                            {{ e(($a->object_type ?? '') . ':' . ($a->object_id ?? '')) }}
-                            @if(!empty($a->object_label))<br><span class="text-muted">{{ e($a->object_label) }}</span>@endif
+                            {{ ($a->object_type ?? '') . ':' . ($a->object_id ?? '') }}
+                            @if(!empty($a->object_label))<br><span class="text-muted">{{ $a->object_label }}</span>@endif
                         </small>
                     </td>
-                    <td><span class="badge bg-light text-dark">{{ e($a->assertion_type ?? '') }}</span></td>
+                    <td><span class="badge bg-light text-dark">{{ $a->assertion_type ?? '' }}</span></td>
                     <td>{{ (int)($a->evidence_count ?? 0) }}</td>
                     <td><small>{{ $a->created_at ?? '' }}</small></td>
                     <td>

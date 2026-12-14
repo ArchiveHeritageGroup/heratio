@@ -17,7 +17,7 @@
 
     {{-- Source Info --}}
     <div class="mb-3">
-      <strong>{{ __('Source:') }}</strong> {{ e($filename) }}
+      <strong>{{ __('Source:') }}</strong> {{ $filename }}
       <span class="badge bg-info ms-2">{{ __(':value1 characters', ['value1' => number_format(strlen($extractedText))]) }}</span>
       <span class="badge bg-secondary">{{ __(':value1 words', ['value1' => number_format(str_word_count($extractedText))]) }}</span>
     </div>
@@ -32,7 +32,7 @@
     {{-- Extracted Text --}}
     <div class="card">
       <div class="card-body bg-light" style="max-height: 600px; overflow-y: auto;">
-        <pre class="mb-0" style="white-space: pre-wrap; word-wrap: break-word; font-size: 0.85rem;" id="extractedText">{{ e($extractedText) }}</pre>
+        <pre class="mb-0" style="white-space: pre-wrap; word-wrap: break-word; font-size: 0.85rem;" id="extractedText">{{ $extractedText }}</pre>
       </div>
     </div>
 

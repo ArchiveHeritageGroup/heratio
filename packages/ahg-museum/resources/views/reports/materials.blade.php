@@ -11,7 +11,7 @@
     <thead class="table-dark"><tr><th>{{ __('Object') }}</th><th>{{ __('Materials') }}</th><th>{{ __('Techniques') }}</th><th>{{ __('Dimensions') }}</th></tr></thead>
     <tbody>
       @forelse($records as $r)
-      <tr><td><strong>{{ e($r->title ?? '-') }}</strong></td><td>{{ e($r->materials ?? '-') }}</td><td>{{ e($r->techniques ?? '-') }}</td><td>{{ e($r->dimensions ?? '-') }}</td></tr>
+      <tr><td><strong>{{ $r->title ?? '-' }}</strong></td><td>{{ $r->materials ?? '-' }}</td><td>{{ $r->techniques ?? '-' }}</td><td>{{ $r->dimensions ?? '-' }}</td></tr>
       @empty
       <tr><td colspan="4" class="text-muted text-center py-4">{{ __('No materials records found.') }}</td></tr>
       @endforelse

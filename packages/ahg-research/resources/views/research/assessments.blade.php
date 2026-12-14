@@ -33,9 +33,9 @@
                 <tr>
                     <td>
                         @if($a->object_slug)
-                            <a href="{{ url('/' . $a->object_slug) }}">{{ e($a->object_title ?: 'Untitled') }}</a>
+                            <a href="{{ url('/' . $a->object_slug) }}">{{ $a->object_title ?: 'Untitled' }}</a>
                         @else
-                            {{ e($a->object_title ?: '#' . $a->object_id) }}
+                            {{ $a->object_title ?: '#' . $a->object_id }}
                         @endif
                     </td>
                     <td><span class="badge bg-{{ $a->source_type === 'primary' ? 'success' : ($a->source_type === 'secondary' ? 'info' : 'secondary') }}">{{ ucfirst($a->source_type) }}</span></td>
@@ -49,7 +49,7 @@
                             <span class="text-muted">-</span>
                         @endif
                     </td>
-                    <td><small>{{ e($a->researcher_name ?? '') }}</small></td>
+                    <td><small>{{ $a->researcher_name ?? '' }}</small></td>
                     <td><small>{{ $a->assessed_at ? date('M j, Y', strtotime($a->assessed_at)) : '' }}</small></td>
                     <td>
                         @if($a->object_slug)

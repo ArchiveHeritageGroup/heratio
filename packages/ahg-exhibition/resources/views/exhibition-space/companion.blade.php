@@ -84,7 +84,7 @@
   <main class="wrap">
     <div class="hint">
       <i class="bi bi-info-circle" aria-hidden="true"></i>
-      <span>{{ __('You are viewing the live digital twin of this room. Live camera AR (objects anchored where they physically stand) is coming soon - for now, scroll the objects in this room and ask the docent anything.') }}</span>
+      <span>{{ __('You are viewing the live digital twin of this room. Scroll the objects in this room and ask the docent anything.') }}</span>
     </div>
 
     {{-- Room AI docent: reuses the public ask-room endpoint (gateway-grounded). --}}

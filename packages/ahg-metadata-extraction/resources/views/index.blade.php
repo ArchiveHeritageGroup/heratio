@@ -104,14 +104,14 @@
                 <td>{{ $obj->id }}</td>
                 <td>
                   <a href="{{ route('metadata-extraction.view', $obj->id) }}">
-                    {{ e($obj->name ?: basename($obj->path)) }}
+                    {{ $obj->name ?: basename($obj->path) }}
                   </a>
                 </td>
-                <td><code class="small">{{ e($obj->mime_type ?? 'unknown') }}</code></td>
+                <td><code class="small">{{ $obj->mime_type ?? 'unknown' }}</code></td>
                 <td>{{ $obj->byte_size ? number_format($obj->byte_size / 1024, 1) . ' KB' : '-' }}</td>
                 <td>
                   @if($obj->object_id ?? null)
-                    {{ e(mb_substr($obj->record_title ?? 'Untitled', 0, 40)) }}
+                    {{ mb_substr($obj->record_title ?? 'Untitled', 0, 40) }}
                   @else
                     <span class="text-muted">-</span>
                   @endif

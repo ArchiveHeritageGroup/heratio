@@ -9,7 +9,7 @@
 @extends('theme::layouts.2col')
 @section('sidebar')@include('research::research._sidebar', ['sidebarActive' => 'projects'])@endsection
 @section('title-block')
-    <h1><i class="fas fa-history me-2"></i>{{ __('Brief History') }} - {{ e($project->title) }}</h1>
+    <h1><i class="fas fa-history me-2"></i>{{ __('Brief History') }} - {{ $project->title }}</h1>
     <p class="text-muted mb-0">{{ __('Every save creates a new version. Earlier versions are kept for the audit trail.') }}</p>
 @endsection
 @section('content')
@@ -18,7 +18,7 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.question.builder', $project->id) }}">{{ __('Question Builder') }}</a></li>
         <li class="breadcrumb-item active">{{ __('History') }}</li>
     </ol>
@@ -66,14 +66,14 @@
                         <span class="badge bg-secondary me-2">v{{ $v->version_no }}</span>
                         @if($i === 0)<span class="badge bg-success me-2">{{ __('Current') }}</span>@endif
                         <span class="me-3">{{ $v->created_at ?? '-' }}</span>
-                        <span class="text-muted small">{{ $v->change_reason ? e($v->change_reason) : __('No reason recorded') }}</span>
+                        <span class="text-muted small">{{ $v->change_reason ? $v->change_reason : __('No reason recorded') }}</span>
                     </button>
                 </h2>
                 <div id="qbh-c-{{ $v->id }}" class="accordion-collapse collapse {{ $i === 0 ? 'show' : '' }}"
                     aria-labelledby="qbh-h-{{ $v->id }}" data-bs-parent="#qbHistory">
                     <div class="accordion-body">
                         @if($v->change_reason)
-                            <p class="mb-3"><strong>{{ __('Reason for change') }}:</strong> {{ e($v->change_reason) }}</p>
+                            <p class="mb-3"><strong>{{ __('Reason for change') }}:</strong> {{ $v->change_reason }}</p>
                         @endif
                         <dl class="row mb-0">
                             @foreach($labels as $f => $label)

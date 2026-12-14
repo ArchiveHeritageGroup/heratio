@@ -25,8 +25,8 @@
     <tbody>
       @forelse($rows as $r)
       <tr>
-        <td><strong>{{ e($r->name ?? '-') }}</strong></td>
-        <td>{{ e($r->record_title ?? $r->record_identifier ?? '-') }}</td>
+        <td><strong>{{ $r->name ?? '-' }}</strong></td>
+        <td>{{ $r->record_title ?? $r->record_identifier ?? '-' }}</td>
         <td><code>{{ $r->mime_type ?? '-' }}</code></td>
         <td class="text-end">{{ damFormatBytes2($r->byte_size ?? 0) }}</td>
       </tr>

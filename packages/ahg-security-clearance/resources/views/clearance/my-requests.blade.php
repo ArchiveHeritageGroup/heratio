@@ -11,7 +11,7 @@
   <div class="card mb-4">
     <div class="card-header"><h5 class="mb-0"><i class="fas fa-shield-alt"></i> {{ __('My Clearance') }}</h5></div>
     <div class="card-body">
-      <p><strong>{{ __('Level:') }}</strong> <span class="badge" style="background-color: {{ $currentClearance->color ?? '#666' }}">{{ e($currentClearance->classification_name ?? 'None') }}</span></p>
+      <p><strong>{{ __('Level:') }}</strong> <span class="badge" style="background-color: {{ $currentClearance->color ?? '#666' }}">{{ $currentClearance->classification_name ?? 'None' }}</span></p>
       <p><strong>{{ __('Expires:') }}</strong> {{ $currentClearance->expires_at ?? 'Never' }}</p>
     </div>
   </div>
@@ -28,7 +28,7 @@
         <tbody>
           @forelse($requests ?? [] as $req)
           <tr>
-            <td>{{ e($req->object_title ?? 'Object #' . ($req->object_id ?? '')) }}</td>
+            <td>{{ $req->object_title ?? 'Object #' . ($req->object_id ?? '') }}</td>
             <td>{{ ucfirst(str_replace('_', ' ', $req->request_type ?? '')) }}</td>
             <td>
               <span class="badge bg-{{ ($req->status ?? '') === 'approved' ? 'success' : (($req->status ?? '') === 'denied' ? 'danger' : 'warning') }}">
@@ -37,7 +37,7 @@
             </td>
             <td>{{ $req->created_at ?? '' }}</td>
             <td>{{ $req->reviewed_at ?? '-' }}</td>
-            <td>{{ e($req->review_notes ?? '') }}</td>
+            <td>{{ $req->review_notes ?? '' }}</td>
           </tr>
           @empty
           <tr><td colspan="6" class="text-muted">{{ __('No requests submitted.') }}</td></tr>

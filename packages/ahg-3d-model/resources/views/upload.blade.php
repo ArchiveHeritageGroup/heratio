@@ -26,13 +26,13 @@
   <nav aria-label="{{ __('breadcrumb') }}" class="mb-3">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Home') }}</a></li>
-      <li class="breadcrumb-item"><a href="{{ url($object->slug ?? '') }}">{{ e($object->title ?? 'Object') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url($object->slug ?? '') }}">{{ $object->title ?? 'Object' }}</a></li>
       <li class="breadcrumb-item active">{{ __('Upload 3D Model') }}</li>
     </ol>
   </nav>
 
   <h1><i class="fas fa-upload me-2"></i>{{ __('Upload 3D Model') }}</h1>
-  <p class="text-muted">{{ __('Add a 3D model to:') }} <strong>{{ e($object->title ?? 'Object') }}</strong></p>
+  <p class="text-muted">{{ __('Add a 3D model to:') }} <strong>{{ $object->title ?? 'Object' }}</strong></p>
 
   @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show" role="alert">

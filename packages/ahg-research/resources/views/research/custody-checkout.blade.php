@@ -12,9 +12,9 @@
         <form method="POST">
             @csrf
             <div class="row mb-3">
-                <div class="col-md-6"><label class="form-label">{{ __('Item') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" name="item_title" class="form-control" value="{{ e($item->title ?? '') }}" readonly></div>
+                <div class="col-md-6"><label class="form-label">{{ __('Item') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" name="item_title" class="form-control" value="{{ $item->title ?? '' }}" readonly></div>
                 <input type="hidden" name="item_id" value="{{ $item->id ?? 0 }}">
-                <div class="col-md-6"><label class="form-label">{{ __('Researcher') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" value="{{ e(($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '')) }}" readonly></div>
+                <div class="col-md-6"><label class="form-label">{{ __('Researcher') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label><input type="text" class="form-control" value="{{ ($researcher->first_name ?? '') . ' ' . ($researcher->last_name ?? '') }}" readonly></div>
                 <input type="hidden" name="researcher_id" value="{{ $researcher->id ?? 0 }}">
             </div>
             <div class="row mb-3">

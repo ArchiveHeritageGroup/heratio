@@ -990,7 +990,7 @@
                   <h6 class="text-muted mb-2">{{ __('Embedded Metadata') }}</h6>
                   <table class="table table-bordered table-sm table-borderless">
                     @foreach(['title', 'artist', 'album', 'genre', 'year', 'copyright'] as $field)
-                      @if($mediaMetadata->$field ?? null)<tr><td class="text-muted">{{ ucfirst($field) }}:</td><td>{{ e($mediaMetadata->$field) }}</td></tr>@endif
+                      @if($mediaMetadata->$field ?? null)<tr><td class="text-muted">{{ ucfirst($field) }}:</td><td>{{ $mediaMetadata->$field }}</td></tr>@endif
                     @endforeach
                   </table>
                 </div>
@@ -1051,11 +1051,11 @@
             </div>
             {{-- Content --}}
             <div class="card-body transcript-content" style="max-height:400px;overflow-y:auto;">
-              <div class="transcript-full-text" style="white-space:pre-wrap;line-height:1.8;">{{ e($transcription->full_text ?? '') }}</div>
+              <div class="transcript-full-text" style="white-space:pre-wrap;line-height:1.8;">{{ $transcription->full_text ?? '' }}</div>
               <div class="transcript-segments" style="display:none;">
                 @foreach($segments as $i => $seg)
                   <div class="transcript-segment" data-start="{{ $seg['start'] ?? 0 }}" data-end="{{ $seg['end'] ?? 0 }}" style="cursor:pointer;padding:4px 8px;border-radius:4px;margin:2px 0;">
-                    <small class="text-muted me-2">[{{ gmdate('i:s', (int) ($seg['start'] ?? 0)) }}]</small>{{ e(trim($seg['text'] ?? '')) }}
+                    <small class="text-muted me-2">[{{ gmdate('i:s', (int) ($seg['start'] ?? 0)) }}]</small>{{ trim($seg['text'] ?? '') }}
                   </div>
                 @endforeach
               </div>
@@ -1097,9 +1097,9 @@
               @foreach($snippets as $snippet)
                 <div class="list-group-item d-flex justify-content-between align-items-center">
                   <div>
-                    <strong>{{ e($snippet->title ?? __('Untitled')) }}</strong>
+                    <strong>{{ $snippet->title ?? __('Untitled') }}</strong>
                     <small class="text-muted ms-2">[{{ gmdate('i:s', (int) $snippet->start_time) }} - {{ gmdate('i:s', (int) $snippet->end_time) }}]</small>
-                    @if($snippet->notes)<br><small class="text-muted">{{ e($snippet->notes) }}</small>@endif
+                    @if($snippet->notes)<br><small class="text-muted">{{ $snippet->notes }}</small>@endif
                   </div>
                   <button class="btn btn-sm atom-btn-white" onclick="var p=document.querySelector('audio,video');p&&(p.currentTime={{ $snippet->start_time }},p.play())" title="{{ __('Play snippet') }}">
                     <i class="fas fa-play"></i>

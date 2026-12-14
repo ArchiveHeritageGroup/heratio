@@ -41,8 +41,8 @@
     <div class="card-header"><h5 class="mb-0">{{ __('Object Information') }}</h5></div>
     <div class="card-body">
       <table class="table table-borderless mb-0">
-        <tr><th width="20%">{{ __('Title') }}</th><td>{{ e($object->title ?? 'Untitled') }}</td></tr>
-        <tr><th>{{ __('Identifier') }}</th><td>{{ e($object->identifier ?? '') }}</td></tr>
+        <tr><th width="20%">{{ __('Title') }}</th><td>{{ $object->title ?? 'Untitled' }}</td></tr>
+        <tr><th>{{ __('Identifier') }}</th><td>{{ $object->identifier ?? '' }}</td></tr>
         <tr><th>{{ __('ID') }}</th><td>{{ $object->id }}</td></tr>
         <tr><th>{{ __('Total Accesses') }}</th><td><strong>{{ $totalAccess }}</strong></td></tr>
       </table>
@@ -84,9 +84,9 @@
           @forelse($accessLogs as $log)
           <tr>
             <td>{{ $log->access_date ?? '' }}</td>
-            <td>{{ e($log->user_name ?? $log->user_id ?? '') }}</td>
-            <td><code>{{ e($log->ip_address ?? '') }}</code></td>
-            <td>{{ e($log->access_type ?? 'view') }}</td>
+            <td>{{ $log->user_name ?? $log->user_id ?? '' }}</td>
+            <td><code>{{ $log->ip_address ?? '' }}</code></td>
+            <td>{{ $log->access_type ?? 'view' }}</td>
           </tr>
           @empty
           <tr><td colspan="4" class="text-muted">{{ __('No access logs.') }}</td></tr>
@@ -111,9 +111,9 @@
                 {{ ucfirst($log->action ?? '') }}
               </span>
             </td>
-            <td>{{ e($log->user_name ?? '') }}</td>
-            <td>{{ e($log->details ?? '') }}</td>
-            <td><code>{{ e($log->ip_address ?? '') }}</code></td>
+            <td>{{ $log->user_name ?? '' }}</td>
+            <td>{{ $log->details ?? '' }}</td>
+            <td><code>{{ $log->ip_address ?? '' }}</code></td>
           </tr>
           @empty
           <tr><td colspan="5" class="text-muted">{{ __('No security events.') }}</td></tr>

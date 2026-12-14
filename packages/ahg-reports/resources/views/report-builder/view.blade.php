@@ -29,7 +29,10 @@
       <a href="{{ route('reports.builder.export', [$report->id, 'csv']) }}" class="btn btn-sm atom-btn-outline-success"><i class="fas fa-file-csv me-1"></i>{{ __('CSV') }}</a>
       <a href="{{ route('reports.builder.export', [$report->id, 'xlsx']) }}" class="btn btn-sm atom-btn-outline-success"><i class="fas fa-file-excel me-1"></i>{{ __('Excel') }}</a>
       <a href="{{ route('reports.builder.export', [$report->id, 'pdf']) }}" class="btn btn-sm btn-outline-danger"><i class="fas fa-file-pdf me-1"></i>{{ __('PDF') }}</a>
-      <a href="{{ route('reports.builder.clone', $report->id) }}" class="btn btn-sm atom-btn-white"><i class="fas fa-copy me-1"></i>{{ __('Copy') }}</a>
+      <form method="post" action="{{ route('reports.builder.clone', $report->id) }}" class="d-inline">
+        @csrf
+        <button type="submit" class="btn btn-sm atom-btn-white"><i class="fas fa-copy me-1"></i>{{ __('Copy') }}</button>
+      </form>
       @if($canWrite)
         <a href="{{ route('reports.builder.edit', $report->id) }}" class="btn btn-sm atom-btn-white"><i class="fas fa-pencil-alt me-1"></i>{{ __('Edit') }}</a>
         <form method="post" action="{{ route('reports.builder.delete', $report->id) }}" class="d-inline" onsubmit="return confirm(@js(__('Delete this report? The records themselves are not touched.')));">

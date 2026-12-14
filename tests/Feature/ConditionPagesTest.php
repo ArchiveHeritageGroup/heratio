@@ -240,7 +240,7 @@ class ConditionPagesTest extends TestCase
 
         $html = $this->actingAs($admin)->get(route('io.condition.create', $slug))->assertOk()->getContent();
         $this->assertStringContainsString('<option value="critical"', $html);
-        $this->assertStringContainsString('<option value="pages_bloom">Pages bloom</option>', $html);
+        $this->assertMatchesRegularExpression('#<option value="pages_bloom"\s*>Pages bloom</option>#', $html);
         $this->assertStringContainsString('<option value="loan_out"', $html);
         $this->assertStringNotContainsString('<option value="Good"', $html);
 

@@ -48,7 +48,7 @@
             @foreach($requests as $req)
                 <tr>
                     <td><code>{{ $req->reference_number ?: 'DRAFT-' . $req->id }}</code></td>
-                    <td>{{ e(\Illuminate\Support\Str::limit($req->purpose ?? '', 50)) }}</td>
+                    <td>{{ \Illuminate\Support\Str::limit($req->purpose ?? '', 50) }}</td>
                     <td><span class="badge bg-secondary">{{ $req->item_count ?? 0 }}</span></td>
                     <td>{{ $req->final_cost ? 'R' . number_format($req->final_cost, 2) : ($req->estimated_cost ? 'R' . number_format($req->estimated_cost, 2) . ' (est)' : '-') }}</td>
                     <td>

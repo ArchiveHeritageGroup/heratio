@@ -59,8 +59,8 @@
             @forelse($usage as $row)
                 <tr>
                     <td>
-                        <strong>{{ e($row['name'] ?: '(unnamed)') }}</strong>
-                        @if(!empty($row['email']))<br><small class="text-muted">{{ e($row['email']) }}</small>@endif
+                        <strong>{{ $row['name'] ?: '(unnamed)' }}</strong>
+                        @if(!empty($row['email']))<br><small class="text-muted">{{ $row['email'] }}</small>@endif
                     </td>
                     <td><span class="badge bg-secondary">{{ __(ucfirst($row['status'] ?? '-')) }}</span></td>
                     <td><span class="badge bg-info text-dark">{{ __(ucfirst($row['period'])) }}</span></td>
@@ -114,7 +114,7 @@
             @forelse($policies as $p)
                 <tr>
                     <td><span class="badge bg-primary">{{ __(ucfirst($p->scope)) }}</span></td>
-                    <td><code>{{ e($p->scope_key) }}</code></td>
+                    <td><code>{{ $p->scope_key }}</code></td>
                     <td>{{ __(ucfirst($p->period)) }}</td>
                     <td>{{ $p->max_downloads === null ? __('unlimited') : $p->max_downloads }}</td>
                     <td>{{ $p->max_storage_bytes === null ? __('unlimited') : ahg_quota_human_bytes($p->max_storage_bytes) }}</td>
@@ -152,7 +152,7 @@
                     <label class="form-label">{{ __('Scope *') }}</label>
                     <select name="scope" id="policyScope" class="form-select" required>
                         @foreach($scopeOptions as $opt)
-                            <option value="{{ e($opt['code']) }}">{{ e($opt['label']) }}</option>
+                            <option value="{{ $opt['code'] }}">{{ $opt['label'] }}</option>
                         @endforeach
                     </select>
                 </div></div>
@@ -165,7 +165,7 @@
                     <label class="form-label">{{ __('Period *') }}</label>
                     <select name="period" id="policyPeriod" class="form-select" required>
                         @foreach($periodOptions as $opt)
-                            <option value="{{ e($opt['code']) }}">{{ e($opt['label']) }}</option>
+                            <option value="{{ $opt['code'] }}">{{ $opt['label'] }}</option>
                         @endforeach
                     </select>
                 </div></div>

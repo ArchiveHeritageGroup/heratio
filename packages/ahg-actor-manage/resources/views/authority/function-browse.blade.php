@@ -37,9 +37,9 @@
             <tr>
               <td>
                 @if ($func->slug)
-                  <a href="{{ url('/' . $func->slug) }}">{{ e($func->title) }}</a>
+                  <a href="{{ url('/' . $func->slug) }}">{{ $func->title }}</a>
                 @else
-                  {{ e($func->title) }}
+                  {{ $func->title }}
                 @endif
               </td>
               <td class="text-center">

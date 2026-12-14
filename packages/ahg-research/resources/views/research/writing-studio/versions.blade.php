@@ -15,9 +15,9 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id ?? 0) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.writing.index', $project->id) }}">{{ __('Writing Studio') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.writing.edit', [$project->id, $doc->id]) }}">{{ e(\Illuminate\Support\Str::limit($doc->title ?? __('Document'), 50)) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.writing.edit', [$project->id, $doc->id]) }}">{{ \Illuminate\Support\Str::limit($doc->title ?? __('Document'), 50) }}</a></li>
         <li class="breadcrumb-item active">{{ __('Versions') }}</li>
     </ol>
 </nav>
@@ -53,7 +53,7 @@
                     <tr>
                         <td class="text-center"><span class="badge bg-primary">v{{ $v->version_no }}</span></td>
                         <td>
-                            {{ e($v->note ?? '') ?: '-' }}
+                            {{ ($v->note ?? '') ?: '-' }}
                             @if(!empty($v->ai_at))
                                 <div class="mt-1">
                                     @include('research::research._ai-decision', ['slice' => 'writing', 'id' => $v->id, 'decision' => $v->ai_decision ?? null])

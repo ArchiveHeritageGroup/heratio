@@ -47,6 +47,16 @@ The most common path: you're editing an information object and need to attribute
 4. Save - the actor row is created and immediately linked back to the IO via the `event` table (creator event).
 5. Open `/actor/<new-slug>` later to flesh out the biography, dates, mandates, etc.
 
+### Finding authority records
+
+On `/actor/browse`, open **Advanced search options**:
+
+- Type a word and choose the field to look in, or leave it at **Any field**. **Add new criteria** adds another line joined with And, Or or Not. Lines are read from top to bottom.
+- **Empty field** lists records where that field is not filled in, which helps with clean-up.
+- **Relationship** and **Related Authority record** find records linked to another one, for example everyone related to a family. A category such as Family includes all the types under it, and it does not matter on which of the two records the link was made.
+
+The choices on the left (language, occupation, place, subject, media type, maintained by) narrow the list in the same way. Each active choice is shown above the list and can be removed there.
+
 ### Merging duplicates
 
 Authority data accumulates duplicates over time - typo variants, naming conventions ("Smith, J." vs "Smith, John"), or legacy import artefacts.

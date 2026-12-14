@@ -26,6 +26,7 @@
 namespace AhgLoan\Controllers;
 
 use AhgLoan\Services\LoanService;
+use AhgLoan\Services\LoanVocabulary;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,8 @@ class LoanController extends Controller
             'search' => $request->input('search'),
             'overdue' => $request->input('overdue'),
             'sector' => $request->input('sector'),
+            'group' => $request->input('group'),
+            'object_id' => $request->input('object_id'),
             'sort' => $request->input('sort', 'updated_at'),
             'dir' => $request->input('dir', 'desc'),
             'page' => $request->input('page', 1),
@@ -105,7 +108,10 @@ class LoanController extends Controller
             'other' => 'Other',
         ]);
 
-        return view('ahg-loan::loan.index', compact('loans', 'stats', 'overdue', 'dueSoon', 'params', 'purposes'));
+        $typeOptions = LoanVocabulary::types();
+        $statusOptions = LoanVocabulary::statuses();
+
+        return view('ahg-loan::loan.index', compact('loans', 'stats', 'overdue', 'dueSoon', 'params', 'purposes', 'typeOptions', 'statusOptions'));
     }
 
     /**
@@ -123,6 +129,11 @@ class LoanController extends Controller
 
         return view('ahg-loan::loan.show', compact('loan', 'validTransitions') + [
             'loanDocumentTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('loan_document_type', []),
+            'typeOptions' => LoanVocabulary::types(),
+            'statusOptions' => LoanVocabulary::statuses(),
+            'loanOptions' => $this->loanFormOptions(),
+            'repositoryName' => $loan->repository_id ? DB::table('actor_i18n')->where('id', $loan->repository_id)
+                ->where('culture', app()->getLocale())->value('authorized_form_of_name') : null,
         ]);
     }
 
@@ -203,6 +214,7 @@ class LoanController extends Controller
     private function loanFormOptions(): array
     {
         return [
+            'type' => LoanVocabulary::types(),
             'sector' => \AhgCore\Support\DropdownOptions::resolve('loan_sector', []),
             'purpose' => \AhgCore\Support\DropdownOptions::resolve('loan_purpose', []),
             'insurance_type' => \AhgCore\Support\DropdownOptions::resolve('loan_agreement_insurance_type', []),
@@ -216,7 +228,7 @@ class LoanController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'loan_type' => 'required|in:out,in',
+            'loan_type' => ['required', \Illuminate\Validation\Rule::in(array_keys(LoanVocabulary::TYPES))],
             'sector' => 'required|string|max:44',
             'title' => 'nullable|string|max:500',
             'description' => 'nullable|string',
@@ -294,7 +306,7 @@ class LoanController extends Controller
         }
 
         $validated = $request->validate([
-            'loan_type' => 'required|in:out,in',
+            'loan_type' => ['required', \Illuminate\Validation\Rule::in(array_keys(LoanVocabulary::TYPES))],
             'sector' => 'required|string|max:44',
             'title' => 'nullable|string|max:500',
             'description' => 'nullable|string',

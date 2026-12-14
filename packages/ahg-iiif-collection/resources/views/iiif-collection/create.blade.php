@@ -43,7 +43,7 @@
                                 <option value="">{{ __('- None (Top Level) -') }}</option>
                                 @foreach($allCollections as $col)
                                 <option value="{{ $col->id }}" {{ $parentId == $col->id ? 'selected' : '' }}>
-                                    {{ e($col->display_name) }}
+                                    {{ $col->display_name }}
                                 </option>
                                 @endforeach
                             </select>

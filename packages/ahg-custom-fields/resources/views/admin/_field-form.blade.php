@@ -11,16 +11,7 @@
         <input type="hidden" name="id" value="{{ $def->id }}">
     @endif
 
-    @if($errors->any())
-        <div class="alert alert-danger">
-            <ul class="mb-0">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
+    {{-- Errors are listed once, by the layout; fields here only carry is-invalid. --}}
     <div class="row">
         <div class="col-md-8">
             <div class="mb-3">

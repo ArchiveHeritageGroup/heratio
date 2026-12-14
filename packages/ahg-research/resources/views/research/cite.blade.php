@@ -13,14 +13,14 @@
         @endphp
         <dl class="row mb-0">
             <dt class="col-sm-3">{{ __('Title') }}</dt>
-            <dd class="col-sm-9">{{ e($itemTitle) }}</dd>
+            <dd class="col-sm-9">{{ $itemTitle }}</dd>
             @if($itemIdentifier)
             <dt class="col-sm-3">{{ __('Identifier') }}</dt>
-            <dd class="col-sm-9">{{ e($itemIdentifier) }}</dd>
+            <dd class="col-sm-9">{{ $itemIdentifier }}</dd>
             @endif
             @if($itemRepository)
             <dt class="col-sm-3">{{ __('Repository') }}</dt>
-            <dd class="col-sm-9">{{ e($itemRepository) }}</dd>
+            <dd class="col-sm-9">{{ $itemRepository }}</dd>
             @endif
         </dl>
     </div>

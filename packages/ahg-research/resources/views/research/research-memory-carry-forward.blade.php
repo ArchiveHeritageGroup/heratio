@@ -65,17 +65,17 @@
             @if($item->status === 'carried_forward')
               <span class="badge bg-primary ms-1"><i class="fas fa-share-from-square me-1"></i>{{ __('Carried forward') }}</span>
             @endif
-            <div class="fw-bold">{{ e($item->title) }}</div>
+            <div class="fw-bold">{{ $item->title }}</div>
             @if(!empty($item->body))
-              <div class="text-muted mt-1" style="white-space: pre-line;">{{ e($item->body) }}</div>
+              <div class="text-muted mt-1" style="white-space: pre-line;">{{ $item->body }}</div>
             @endif
             @if(!empty($item->source_ref))
-              <div class="small mt-1"><i class="fas fa-link me-1 text-muted"></i><span class="text-muted">{{ __('Source') }}:</span> {{ e($item->source_ref) }}</div>
+              <div class="small mt-1"><i class="fas fa-link me-1 text-muted"></i><span class="text-muted">{{ __('Source') }}:</span> {{ $item->source_ref }}</div>
             @endif
             <div class="small text-muted mt-2">
               @if(!empty($item->project_id))
                 <i class="fas fa-folder-open me-1"></i>
-                <a href="{{ route('research.memory.index', $item->project_id) }}">{{ e($item->project_title ?? (__('Project') . ' #' . $item->project_id)) }}</a>
+                <a href="{{ route('research.memory.index', $item->project_id) }}">{{ $item->project_title ?? (__('Project') . ' #' . $item->project_id) }}</a>
               @else
                 <i class="fas fa-user me-1"></i>{{ __('Not tied to a project') }}
               @endif

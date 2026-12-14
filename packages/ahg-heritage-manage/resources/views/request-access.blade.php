@@ -38,7 +38,7 @@
         </div>
       </div>
       <div class="d-flex justify-content-between">
-        <a href="{{ url()->previous() }}" class="btn atom-btn-white"><i class="fas fa-arrow-left me-1"></i>{{ __('Cancel') }}</a>
+        <a href="{{ route('informationobject.show', $resource->slug) }}" class="btn atom-btn-white"><i class="fas fa-arrow-left me-1"></i>{{ __('Cancel') }}</a>
         <button type="submit" class="btn atom-btn-secondary"><i class="fas fa-paper-plane me-2"></i>{{ __('Submit Request') }}</button>
       </div>
     </form>

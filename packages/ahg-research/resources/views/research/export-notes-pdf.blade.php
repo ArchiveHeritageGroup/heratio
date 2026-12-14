@@ -31,7 +31,7 @@
 
     @foreach($notes as $n)
     <div class="note">
-        <div class="note-title">{{ e($n->title ?: 'Untitled Note') }}</div>
+        <div class="note-title">{{ $n->title ?: 'Untitled Note' }}</div>
         <div class="note-meta">
             {{ date('M j, Y H:i', strtotime($n->created_at)) }}
             @if($n->visibility ?? null) &middot; {{ ucfirst($n->visibility) }} @endif
@@ -46,7 +46,7 @@
         @if($n->tags ?? null)
         <div class="note-tags">
             @foreach(array_map('trim', explode(',', $n->tags)) as $t)
-                @if($t)<span class="tag">{{ e($t) }}</span>@endif
+                @if($t)<span class="tag">{{ $t }}</span>@endif
             @endforeach
         </div>
         @endif

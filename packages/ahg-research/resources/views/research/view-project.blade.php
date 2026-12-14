@@ -10,13 +10,13 @@
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ route('research.projects') }}">{{ __('Projects') }}</a></li>
-        <li class="breadcrumb-item active">{{ e($project->title) }}</li>
+        <li class="breadcrumb-item active">{{ $project->title }}</li>
     </ol>
 </nav>
 
 <div class="d-flex justify-content-between align-items-start mb-4">
     <div>
-        <h1 class="h2">{{ e($project->title) }}</h1>
+        <h1 class="h2">{{ $project->title }}</h1>
         <span class="badge bg-{{ match($project->status ?? '') { 'active' => 'success', 'planning' => 'info', 'on_hold' => 'warning', 'completed' => 'secondary', default => 'dark' } }} me-2">{{ __(ucfirst(str_replace('_', ' ', $project->status ?? 'active'))) }}</span>
         <span class="badge bg-light text-dark">{{ ucfirst($project->project_type ?? 'personal') }}</span>
     </div>
@@ -41,7 +41,7 @@
             <div class="card-header"><h5 class="mb-0">{{ __('Description') }}</h5></div>
             <div class="card-body">
                 @if($project->description)
-                    <p>{{ nl2br(e($project->description)) }}</p>
+                    <p>{!! nl2br(e($project->description)) !!}</p>
                 @else
                     <p class="text-muted">{{ __('No description provided.') }}</p>
                 @endif
@@ -50,19 +50,19 @@
                     @if($project->institution)
                     <div class="col-md-6 mb-2">
                         <strong><i class="fas fa-university me-1"></i> {{ __('Institution:') }}</strong><br>
-                        {{ e($project->institution) }}
+                        {{ $project->institution }}
                     </div>
                     @endif
                     @if($project->supervisor ?? null)
                     <div class="col-md-6 mb-2">
                         <strong><i class="fas fa-user-tie me-1"></i> {{ __('Supervisor:') }}</strong><br>
-                        {{ e($project->supervisor) }}
+                        {{ $project->supervisor }}
                     </div>
                     @endif
                     @if($project->funding_source ?? null)
                     <div class="col-md-6 mb-2">
                         <strong><i class="fas fa-money-bill me-1"></i> {{ __('Funding:') }}</strong><br>
-                        {{ e($project->funding_source) }}
+                        {{ $project->funding_source }}
                     </div>
                     @endif
                     <div class="col-md-6 mb-2">
@@ -124,13 +124,13 @@
                     <div class="list-group-item d-flex justify-content-between align-items-start">
                         <div class="flex-grow-1">
                             <span class="{{ ($m->status ?? '') === 'completed' ? 'text-decoration-line-through text-muted' : '' }}">
-                                {{ e($m->title ?? __('Milestone')) }}
+                                {{ $m->title ?? __('Milestone') }}
                             </span>
                             @if($m->due_date ?? null)
                                 <small class="text-muted ms-2"><i class="fas fa-calendar-alt fa-xs"></i> {{ date('M j, Y', strtotime($m->due_date)) }}</small>
                             @endif
                             @if($m->description ?? null)
-                                <small class="text-muted d-block mt-1">{{ e($m->description) }}</small>
+                                <small class="text-muted d-block mt-1">{{ $m->description }}</small>
                             @endif
                         </div>
                         <div class="d-flex align-items-center gap-1">
@@ -203,7 +203,7 @@
                                 <i class="fas fa-{{ $item->icon }} fa-xs"></i>
                             </span>
                             <div>
-                                <span class="{{ $item->type === 'milestone' ? 'fw-bold' : '' }}">{{ e($item->title) }}</span>
+                                <span class="{{ $item->type === 'milestone' ? 'fw-bold' : '' }}">{{ $item->title }}</span>
                                 @if($item->type === 'milestone')
                                     <span class="badge bg-{{ $item->color }} ms-1">{{ __(ucfirst(str_replace('_', ' ', $item->status ?? ''))) }}</span>
                                 @else
@@ -272,19 +272,19 @@
                             <div>
                                 <span class="badge bg-secondary me-2">{{ ucfirst(str_replace('_', ' ', $resource->resource_type ?? 'link')) }}</span>
                                 @if(!empty($resource->external_url))
-                                    <a href="{{ e($resource->external_url) }}" target="_blank" rel="noopener">
-                                        {{ e($resource->title ?: $resource->external_url) }}
+                                    <a href="{{ $resource->external_url }}" target="_blank" rel="noopener">
+                                        {{ $resource->title ?: $resource->external_url }}
                                         <i class="fas fa-external-link-alt fa-xs ms-1"></i>
                                     </a>
                                 @elseif(!empty($resource->object_id))
                                     @php $resSlug = \Illuminate\Support\Facades\DB::table('slug')->where('object_id', $resource->object_id)->value('slug'); @endphp
                                     @if($resSlug)
-                                        <a href="{{ url('/' . $resSlug) }}">{{ e($resource->title ?: 'View Item') }}</a>
+                                        <a href="{{ url('/' . $resSlug) }}">{{ $resource->title ?: 'View Item' }}</a>
                                     @else
-                                        {{ e($resource->title ?? '') }}
+                                        {{ $resource->title ?? '' }}
                                     @endif
                                 @else
-                                    {{ e($resource->title ?? '') }}
+                                    {{ $resource->title ?? '' }}
                                 @endif
                             </div>
                             <div class="d-flex align-items-center gap-2">
@@ -300,10 +300,10 @@
                             </div>
                         </div>
                         @if(!empty($resource->description))
-                            <small class="text-muted d-block mt-1">{{ e($resource->description) }}</small>
+                            <small class="text-muted d-block mt-1">{{ $resource->description }}</small>
                         @endif
                         @if(!empty($resource->notes))
-                            <small class="text-muted d-block">{{ e($resource->notes) }}</small>
+                            <small class="text-muted d-block">{{ $resource->notes }}</small>
                         @endif
                     </div>
                     @endforeach
@@ -325,7 +325,7 @@
                     @foreach($reports as $rpt)
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <div>
-                            <a href="{{ route('research.viewReport', $rpt->id) }}" class="text-decoration-none fw-semibold">{{ e($rpt->title) }}</a>
+                            <a href="{{ route('research.viewReport', $rpt->id) }}" class="text-decoration-none fw-semibold">{{ $rpt->title }}</a>
                             @if($rpt->template_type ?? null)
                                 <br><small class="text-muted">{{ ucwords(str_replace('_', ' ', $rpt->template_type)) }}</small>
                             @endif
@@ -402,7 +402,7 @@
                 @foreach($collaborators as $collab)
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <div>
-                        {{ e($collab->first_name . ' ' . $collab->last_name) }}
+                        {{ $collab->first_name . ' ' . $collab->last_name }}
                         @if(($collab->role ?? '') === 'owner')
                             <i class="fas fa-crown text-warning ms-1" title="{{ __('Owner') }}"></i>
                         @endif
@@ -438,7 +438,7 @@
                     <small>
                         <span class="badge bg-light text-dark">{{ ucfirst($activity->activity_type ?? '') }}</span>
                         @if($activity->entity_title ?? null)
-                            {{ e(Str::limit($activity->entity_title, 30)) }}
+                            {{ Str::limit($activity->entity_title, 30) }}
                         @endif
                         <br><span class="text-muted">{{ date('M j, H:i', strtotime($activity->created_at)) }}</span>
                     </small>

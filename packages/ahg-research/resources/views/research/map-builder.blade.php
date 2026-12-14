@@ -6,7 +6,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ e($project->title) }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $project->id) }}">{{ $project->title }}</a></li>
         <li class="breadcrumb-item active">{{ __('Map') }}</li>
     </ol>
 </nav>
@@ -43,18 +43,18 @@
                 <tbody>
                 @foreach($points as $pt)
                     <tr>
-                        <td>{{ e($pt->label ?? '') }}</td>
-                        <td>{{ e($pt->place_name ?? '') }}</td>
+                        <td>{{ $pt->label ?? '' }}</td>
+                        <td>{{ $pt->place_name ?? '' }}</td>
                         <td>{{ $pt->latitude }}</td>
                         <td>{{ $pt->longitude }}</td>
                         <td>
                             <button class="btn btn-sm btn-outline-primary edit-point-btn"
                                 data-id="{{ $pt->id }}"
-                                data-label="{{ e($pt->label ?? '') }}"
-                                data-place="{{ e($pt->place_name ?? '') }}"
+                                data-label="{{ $pt->label ?? '' }}"
+                                data-place="{{ $pt->place_name ?? '' }}"
                                 data-lat="{{ $pt->latitude }}"
                                 data-lng="{{ $pt->longitude }}"
-                                data-desc="{{ e($pt->description ?? '') }}"
+                                data-desc="{{ $pt->description ?? '' }}"
                                 title="{{ __('Edit') }}"><i class="fas fa-edit"></i></button>
                             <form method="post" action="{{ route('research.mapBuilder', $project->id) }}" class="d-inline" onsubmit="return confirm('Delete this point?')">
                                 @csrf

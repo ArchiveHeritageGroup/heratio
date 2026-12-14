@@ -17,10 +17,10 @@
       <div class="col-md-8">
         <div class="card shadow-sm"><div class="card-body py-2"><div class="row g-2 align-items-center">
           <div class="col-auto"><label class="form-label mb-0 small text-muted">{{ __('Filter by type:') }}</label></div>
-          <div class="col-auto"><select id="entity-type-filter" class="form-select form-select-sm"><option value="">{{ __('All Types') }}</option>@foreach($entityTypes ?? [] as $type)<option value="{{ $type }}">{{ ucfirst($type) }}</option>@endforeach</select></div>
-          <div class="col-auto"><input type="text" id="graph-search" class="form-control form-control-sm" placeholder="{{ __('Search entities...') }}" style="width:180px"></div>
+          <div class="col-auto"><select id="entity-type-filter" aria-label="{{ __('Type') }}" class="form-select form-select-sm"><option value="">{{ __('All Types') }}</option>@foreach($entityTypes ?? [] as $type)<option value="{{ $type }}">{{ ucfirst($type) }}</option>@endforeach</select></div>
+          <div class="col-auto"><input type="text" id="graph-search" aria-label="{{ __('Search entities...') }}" class="form-control form-control-sm" placeholder="{{ __('Search entities...') }}" style="width:180px"></div>
           <div class="col-auto"><label class="form-label mb-0 small text-muted">{{ __('Min occurrences:') }}</label></div>
-          <div class="col-auto"><input type="number" id="min-occurrences" class="form-control form-control-sm" value="1" min="1" max="100" style="width:70px"></div>
+          <div class="col-auto"><input type="number" id="min-occurrences" aria-label="{{ __('Minimum occurrences') }}" title="{{ __('Minimum occurrences') }}" class="form-control form-control-sm" value="1" min="1" max="100" style="width:70px"></div>
           <div class="col-auto"><button id="refresh-graph" class="btn btn-sm atom-btn-secondary"><i class="fas fa-sync-alt"></i> {{ __('Refresh') }}</button></div>
         </div></div></div>
       </div>
@@ -70,24 +70,32 @@
   svg.call(d3.zoom().extent([[0,0],[width,height]]).scaleExtent([0.1,4]).on('zoom',function(e){g.attr('transform',e.transform)}));
   var simulation = null;
 
-  function loadGraph(){
+  function loadGraph(focus){
     var type=document.getElementById('entity-type-filter').value;
     var search=document.getElementById('graph-search').value;
     var min=document.getElementById('min-occurrences').value;
     document.getElementById('graph-loading').style.display='block';
-    var url='/heritage/graph-data?limit=100';
+    var url=@json(route('heritage.graph-data'))+'?limit=100';
+    if(typeof focus==='string'&&focus)url+='&focus='+encodeURIComponent(focus);
     if(type)url+='&entity_type='+encodeURIComponent(type);
     if(search)url+='&search='+encodeURIComponent(search);
     if(min>1)url+='&min_occurrences='+encodeURIComponent(min);
     fetch(url,{headers:{'Accept':'application/json'}}).then(function(r){return r.json()}).then(function(data){
       document.getElementById('graph-loading').style.display='none';
-      if(data.success!==false)renderGraph(data);
-    }).catch(function(){document.getElementById('graph-loading').style.display='none'});
+      if(data.success===false)throw new Error();
+      (data.nodes||[]).forEach(function(n){n.type=n.entity_type;n.label=n.label||n.value;n.occurrences=n.occurrence_count;n.size=Math.min(24,8+Math.sqrt(n.occurrence_count||1)*3)});
+      document.getElementById('stat-nodes').textContent=data.nodes.length;
+      document.getElementById('stat-edges').textContent=data.links.length;
+      document.getElementById('stat-avg').textContent=data.nodes.length?(2*data.links.length/data.nodes.length).toFixed(1):'0.0';
+      renderGraph(data);
+    }).catch(function(){document.getElementById('graph-loading').style.display='none';g.selectAll('*').remove();message(@json(__('The graph could not be loaded.')))});
   }
+
+  function message(t){g.append('text').attr('x',width/2).attr('y',height/2).attr('text-anchor','middle').attr('fill','#666').text(t)}
 
   function renderGraph(data){
     g.selectAll('*').remove();
-    if(!data.nodes||!data.nodes.length){g.append('text').attr('x',width/2).attr('y',height/2).attr('text-anchor','middle').attr('fill','#666').text('No entities found.');return;}
+    if(!data.nodes||!data.nodes.length){message(@json(__('No entities found.')));return;}
     simulation=d3.forceSimulation(data.nodes).force('link',d3.forceLink(data.links).id(function(d){return d.id}).distance(100)).force('charge',d3.forceManyBody().strength(-300)).force('center',d3.forceCenter(width/2,height/2)).force('collision',d3.forceCollide().radius(function(d){return(d.size||10)+5}));
     var link=g.append('g').selectAll('line').data(data.links).enter().append('line').attr('stroke','#999').attr('stroke-opacity',0.6).attr('stroke-width',function(d){return Math.min(5,d.weight||1)});
     var node=g.append('g').selectAll('g').data(data.nodes).enter().append('g').style('cursor','pointer').call(d3.drag().on('start',function(e,d){if(!e.active)simulation.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y}).on('drag',function(e,d){d.fx=e.x;d.fy=e.y}).on('end',function(e,d){if(!e.active)simulation.alphaTarget(0);d.fx=null;d.fy=null}));
@@ -101,7 +109,11 @@
     document.getElementById('entity-instructions').style.display='none';
     document.getElementById('entity-panel').style.display='block';
     document.getElementById('entity-panel-title').textContent=entity.label;
-    document.getElementById('entity-panel-content').innerHTML='<div class="mb-3"><span class="badge" style="background-color:'+(colorScale[entity.type]||'#999')+'">'+entity.type+'</span> <span class="badge bg-light text-dark ms-1">'+entity.occurrences+' occurrences</span></div><div class="d-grid gap-2"><a href="/heritage/search?ner_'+entity.type+'[]='+encodeURIComponent(entity.label)+'" class="btn btn-sm atom-btn-secondary"><i class="fas fa-search me-1"></i>View Records</a><a href="/heritage/entity/'+entity.type+'/'+encodeURIComponent(entity.label)+'" class="btn btn-sm atom-btn-white"><i class="fas fa-info-circle me-1"></i>Entity Details</a></div>';
+var box=document.getElementById('entity-panel-content');box.textContent='';
+    var b=document.createElement('p'),t=document.createElement('span');t.className='badge';t.style.backgroundColor=colorScale[entity.type]||'#999';t.textContent=entity.type;
+    b.append(t,' '+@json(__('Mentions')).concat(': ',entity.occurrences));box.append(b);
+    [[@json(url('/heritage/entity')).concat('/',entity.id),@json(__('Entity Details'))],[@json(route('heritage.search')).concat('?q=',encodeURIComponent(entity.value)),@json(__('Search Records'))]].forEach(function(l){
+      var a=document.createElement('a');a.className='btn btn-sm atom-btn-white w-100 mb-2';a.href=l[0];a.textContent=l[1];box.append(a)});
   }
 
   document.getElementById('refresh-graph').addEventListener('click',loadGraph);
@@ -109,7 +121,8 @@
   document.getElementById('close-entity-panel').addEventListener('click',function(){document.getElementById('entity-panel').style.display='none';document.getElementById('entity-instructions').style.display='block'});
   var st;document.getElementById('graph-search').addEventListener('input',function(){clearTimeout(st);st=setTimeout(loadGraph,500)});
   document.getElementById('min-occurrences').addEventListener('change',loadGraph);
-  loadGraph();
+  // the "View in Graph" button of an entity page names the entity
+  loadGraph(new URLSearchParams(location.search).get('focus'));
 })();
 </script>
 @endsection

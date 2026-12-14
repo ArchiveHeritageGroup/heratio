@@ -8,7 +8,7 @@
         </a>
         <div>
             <h2 class="mb-0">{{ __('Coverage Statistics') }}</h2>
-            <span class="badge bg-primary mt-1">{{ e($serial->title ?? '') }}</span>
+            <span class="badge bg-primary mt-1">{{ $serial->title ?? '' }}</span>
         </div>
     </div>
 
@@ -68,7 +68,7 @@
         <div class="col-md-4">
             <div class="card text-center">
                 <div class="card-body">
-                    <h3 class="mb-1">{{ e($serial->frequency ?? '') }}</h3>
+                    <h3 class="mb-1">{{ $serial->frequency ?? '' }}</h3>
                     <p class="text-muted mb-0">{{ __('Frequency') }}</p>
                 </div>
             </div>
@@ -99,8 +99,8 @@
                             $gapClass = $gapDays === null ? '' : ($gapDays > 90 ? 'table-danger' : ($gapDays > 45 ? 'table-warning' : ''));
                         @endphp
                         <tr class="{{ $gapClass }}">
-                            <td>{{ e($h['issue']->volume ?? '') }}</td>
-                            <td><code>{{ e($h['issue']->issue_number ?? '') }}</code></td>
+                            <td>{{ $h['issue']->volume ?? '' }}</td>
+                            <td><code>{{ $h['issue']->issue_number ?? '' }}</code></td>
                             <td>{{ $h['issue']->issue_date ? \Carbon\Carbon::parse($h['issue']->issue_date)->format('d M Y') : '-' }}</td>
                             <td>{{ $h['issue']->received_at ? \Carbon\Carbon::parse($h['issue']->received_at)->format('d M Y') : '-' }}</td>
                             <td>

@@ -117,6 +117,45 @@ body:has(.heritage-landing) .ahg-site-footer > .container { padding-inline: .75r
     animation: kenburns 20s ease-in-out infinite alternate;
 }
 
+.heritage-hero-bg.no-effect {
+    transition: none;
+}
+
+.heritage-hero-tint {
+    position: absolute;
+    inset: 0;
+}
+
+/* The words that belong to one slide; the site's own text stays in the middle. */
+.heritage-landing .heritage-hero-content a:not(.btn),
+.heritage-landing .heritage-scroll-indicator,
+.heritage-landing .heritage-scroll-indicator:hover {
+    color: #fff !important; /* the theme's link colour is unreadable on the picture */
+}
+
+.heritage-hero-caption {
+    display: none;
+    position: absolute;
+    bottom: 1.5rem;
+    z-index: 4;
+    max-width: 26rem;
+    color: #fff;
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.8);
+}
+
+.heritage-hero-caption.active { display: block; }
+.heritage-hero-caption.pos-left, .heritage-hero-caption.pos-bottom-left { left: 4rem; }
+.heritage-hero-caption.pos-right, .heritage-hero-caption.pos-bottom-right { right: 1.5rem; text-align: right; }
+.heritage-hero-caption.pos-center { left: 50%; transform: translateX(-50%); bottom: 5rem; text-align: center; }
+
+@media (min-width: 1500px) {
+    .heritage-hero-caption.pos-left, .heritage-hero-caption.pos-right { bottom: auto; top: 50%; transform: translateY(-50%); max-width: 18rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .heritage-hero-bg.kenburns { animation: none; }
+}
+
 @keyframes kenburns {
     0% {
         transform: scale(1) translate(0, 0);

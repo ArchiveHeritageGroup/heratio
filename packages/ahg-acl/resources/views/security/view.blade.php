@@ -12,7 +12,7 @@
         <ol class="breadcrumb">
           <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Home') }}</a></li>
           <li class="breadcrumb-item"><a href="{{ route('acl.security-index') }}">{{ __('Security Clearances') }}</a></li>
-          <li class="breadcrumb-item active">{{ e($targetUser->username ?? '') }}</li>
+          <li class="breadcrumb-item active">{{ $targetUser->username ?? '' }}</li>
         </ol>
       </nav>
 
@@ -41,8 +41,8 @@
               <div class="mb-3">
                 <i class="fas fa-user-circle fa-5x text-muted"></i>
               </div>
-              <h4>{{ e($targetUser->username ?? '') }}</h4>
-              <p class="text-muted">{{ e($targetUser->email ?? '') }}</p>
+              <h4>{{ $targetUser->username ?? '' }}</h4>
+              <p class="text-muted">{{ $targetUser->email ?? '' }}</p>
 
               @if($clearance ?? null)
                 @php
@@ -53,7 +53,7 @@
                 $isExpired = !empty($clearance->is_expired);
                 @endphp
                 <span class="badge bg-{{ $isExpired ? 'secondary' : $levelClass }} fs-5 mb-2">
-                  {{ e($clearance->classification_name ?? $clearance->name ?? '') }}
+                  {{ $clearance->classification_name ?? $clearance->name ?? '' }}
                 </span>
                 @if($isExpired)
                   <br><span class="badge bg-danger fs-6 mb-2">{{ __('EXPIRED') }}</span>
@@ -91,7 +91,7 @@
                 </li>
                 @if($clearance->notes ?? null)
                   <li class="list-group-item">
-                    <small class="text-muted">{{ e($clearance->notes) }}</small>
+                    <small class="text-muted">{{ $clearance->notes }}</small>
                   </li>
                 @endif
               </ul>
@@ -128,7 +128,7 @@
                       @foreach($accessGrants as $grant)
                         <tr>
                           <td>
-                            <strong>{{ e($grant->object_title ?? __('Unknown')) }}</strong>
+                            <strong>{{ $grant->object_title ?? __('Unknown') }}</strong>
                           </td>
                           <td>
                             <span class="badge bg-secondary">{{ ucfirst(str_replace('_', ' ', $grant->object_type ?? '')) }}</span>
@@ -187,10 +187,10 @@
                             {{ ucfirst($entry->action ?? '') }}
                           </span>
                           @if($entry->classification_name ?? null)
-                            <strong>{{ e($entry->classification_name) }}</strong>
+                            <strong>{{ $entry->classification_name }}</strong>
                           @endif
                           @if($entry->notes ?? null)
-                            <br><small class="text-muted">{{ e($entry->notes) }}</small>
+                            <br><small class="text-muted">{{ $entry->notes }}</small>
                           @endif
                         </div>
                         <small class="text-muted">
@@ -222,7 +222,7 @@
         </div>
         <div class="modal-body">
           <input type="hidden" name="user_id" value="{{ $targetUser->id ?? '' }}">
-          <p>{{ __('Granting clearance to:') }} <strong>{{ e($targetUser->username ?? '') }}</strong></p>
+          <p>{{ __('Granting clearance to:') }} <strong>{{ $targetUser->username ?? '' }}</strong></p>
 
           <div class="mb-3">
             <label for="classification_id" class="form-label">{{ __('Clearance Level') }}</label>

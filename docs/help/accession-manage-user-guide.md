@@ -57,6 +57,14 @@ Alternative identifiers, related dates, and events are entered as repeatable row
 
 From the accession edit form, search for an existing donor and link them. An accession can carry more than one donor. Links can be added or removed at any time using the link and unlink actions on the record.
 
+On the edit form, under **Related donors**:
+
+- **Add new** opens the donor dialog. Pick an existing donor from the list as you type, or type a new name to create a donor.
+- **Edit row** opens the donor's contact details. If you type another name here, that other (or new) donor is linked instead; correct a spelling on the donor's own page.
+- **Delete row** takes the donor off this accession when you save. The donor record and its contact details stay.
+
+Nothing changes until you save the accession.
+
 ---
 
 ## The intake workflow
@@ -90,12 +98,20 @@ For any accession you can open dedicated screens:
 - **Appraisal** (`/accession/{id}/appraisal`) - record significance (low to exceptional) and a recommendation (accept, reject, partial, defer), optionally scored against an appraisal template.
 - **Valuation** (`/accession/{id}/valuation`) - record monetary, insurance, or replacement value.
 - **Containers** (`/accession/{id}/containers`) - boxes, folders, and other holdings with barcodes, dimensions, and condition.
+  When container barcodes are switched on, type or scan a barcode and choose Lookup to show only that container; clear the box and look up again to see them all.
 - **Rights** (`/accession/{id}/rights`) - rights basis, holder, restriction type, and grant acts. Rights flagged to inherit are pushed to the archival description created from the accession.
 - **Attachments** (`/accession/{id}/attachments`) - deeds of gift, photographs, correspondence, inventories.
+  Office documents, PDFs, images, text and email files up to 50 MB are accepted. Select a file name to download it.
 - **Checklist** (`/accession/{id}/checklist`) - intake steps; each item records who completed it and when.
 - **Timeline** (`/accession/{id}/timeline`) - the chain-of-custody event log.
 
 ---
+
+- **Deaccession** (`/accession/{id}/deaccession`) - the date, scope, reason, extent and description of each deaccession are shown on the accession record.
+
+The **?** icons next to the fields on the accession and description forms open a short explanation of the field.
+
+Deleting an accession also deletes what was recorded on it: appraisals, valuations, containers, rights, checklist, timeline, deaccessions and attached files. The archival descriptions made from it are kept.
 
 ## Creating an archival description from an accession
 
@@ -121,3 +137,7 @@ Enumerated values (acquisition types, resource types, processing statuses and pr
 
 - Source: `packages/ahg-accession-manage/`
 - Issue: [GH #540](https://github.com/ArchiveHeritageGroup/heratio/issues/540)
+
+## Creating the archival description
+
+**Create archival description**, on the accession page and in its **More** menu, makes a description with the accession's title, number and scope and content, links it to the accession and opens it for editing.

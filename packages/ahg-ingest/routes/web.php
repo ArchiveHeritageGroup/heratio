@@ -12,6 +12,7 @@ Route::middleware(['auth', 'acl:import'])->prefix('ingest')->group(function () {
     Route::match(['get', 'post'], '/{id}/validate', [IngestController::class, 'validate'])->name('ingest.validate');
     Route::match(['get', 'post'], '/{id}/preview', [IngestController::class, 'preview'])->name('ingest.preview');
     Route::match(['get', 'post'], '/{id}/commit', [IngestController::class, 'commit'])->name('ingest.commit');
+    Route::post('/{id}/cancel', [IngestController::class, 'cancel'])->name('ingest.cancel');
     Route::get('/template/{sector?}', [IngestController::class, 'downloadTemplate'])->name('ingest.template');
 
     // heratio#1581 grid entry: type or paste descriptions under one parent; staged as an ingest session.

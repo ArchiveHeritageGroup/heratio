@@ -10,6 +10,23 @@ class UserBrowseSettingsRepository
 {
     protected string $table = 'user_browse_settings';
 
+    /** The browse page's own sorts and views, and what older saved values mean. */
+    public const SORTS = ['lastUpdated', 'alphabetic', 'identifier', 'refcode', 'startdate', 'enddate'];
+
+    public const VIEWS = ['card', 'grid', 'table', 'full', 'tile'];
+
+    public static function sortKey(?string $v): string
+    {
+        $v = ['updated_at' => 'lastUpdated', 'date' => 'lastUpdated', 'title' => 'alphabetic'][$v] ?? (string) $v;
+
+        return in_array($v, self::SORTS, true) ? $v : 'lastUpdated';
+    }
+
+    public static function viewKey(?string $v): string
+    {
+        return in_array($v, self::VIEWS, true) ? $v : 'table';
+    }
+
     public function getSettings(int $userId): array
     {
         $settings = DB::table($this->table)
@@ -110,8 +127,9 @@ class UserBrowseSettingsRepository
 
     public function resetSettings(int $userId): bool
     {
-        return DB::table($this->table)
-            ->where('user_id', $userId)
-            ->delete() > 0;
+        // Nothing saved is already the default, not a failure.
+        DB::table($this->table)->where('user_id', $userId)->delete();
+
+        return true;
     }
 }

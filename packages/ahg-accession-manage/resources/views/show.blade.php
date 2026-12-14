@@ -178,7 +178,7 @@
           <div class="col-9 p-2">
             <ul class="m-0 ms-1 ps-3">
               @foreach($alternativeIdentifiers as $altId)
-                <li>{{ $altId->label ?? '' }}: {{ $altId->identifier ?? '' }}</li>
+                <li>{{ $altId->label ?? '' }}: {{ $altId->identifier ?? '' }}@if($altId->note ?? null) <span class="text-muted">({{ $altId->note }})</span>@endif</li>
               @endforeach
             </ul>
           </div>
@@ -286,6 +286,14 @@
                     <div class="col-9 p-2"><a href="{{ $contactItem->website }}" target="_blank">{{ $contactItem->website }}</a></div>
                   </div>
                 @endif
+                @foreach(['latitude' => __('Latitude'), 'longitude' => __('Longitude'), 'contact_type' => __('Contact type'), 'note' => __('Note')] as $cf => $cfLabel)
+                  @if($contactItem->{$cf} ?? null)
+                    <div class="field row g-0">
+                      <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ $cfLabel }}</h3>
+                      <div class="col-9 p-2">{{ $contactItem->{$cf} }}</div>
+                    </div>
+                  @endif
+                @endforeach
               </div>
             @endforeach
           @endif
@@ -348,7 +356,7 @@
           @if(isset($dates) && count($dates) > 0)
             <ul class="m-0 ms-1 ps-3">
               @foreach($dates as $dateItem)
-                <li>{{ $dateItem->date_display ?? '' }} ({{ $dateItem->type_name ?? '' }})</li>
+                <li>{{ $dateItem->date_display ?: trim(($dateItem->start_date ?? '').' - '.($dateItem->end_date ?? ''), ' -') }} ({{ $dateItem->type_name ?? '' }})</li>
               @endforeach
             </ul>
           @endif
@@ -526,7 +534,10 @@
           <div class="field row g-0">
             <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Deaccession') }}</h3>
             <div class="col-9 p-2">
-              <a href="{{ url('/deaccession/' . $deaccession->slug) }}">{{ $deaccession->identifier ?: $deaccession->description ?: '[Untitled]' }}</a>
+              <strong>{{ $deaccession->identifier ?: __('[Untitled]') }}</strong>
+              @foreach([__('Date') => $deaccession->date, __('Scope') => $scopeNames[$deaccession->scope_id] ?? null, __('Reason') => $deaccession->reason, __('Extent') => $deaccession->extent, __('Description') => $deaccession->description] as $label => $value)
+                @if($value)<div><span class="text-muted">{{ $label }}:</span> {{ $value }}</div>@endif
+              @endforeach
             </div>
           </div>
         @endforeach
@@ -580,7 +591,13 @@
             {{ __('More') }}
           </button>
           <ul class="dropdown-menu mb-2">
-            <li><a href="{{ route('informationobject.create', ['accession' => $accession->id]) }}" class="dropdown-item">{{ __('Create :label', ['label' => config('atom.ui_label_informationobject', 'archival description')]) }}</a></li>
+            <li>
+              {{-- The same action as the button at the top: it copies the details and links the new record to this accession. --}}
+              <form method="POST" action="{{ route('accession.create-io', $accession->slug) }}" onsubmit="return confirm(@js(__('Create an archival description from this accession?')))">
+                @csrf
+                <button type="submit" class="dropdown-item">{{ __('Create :label', ['label' => config('atom.ui_label_informationobject', 'archival description')]) }}</button>
+              </form>
+            </li>
             <li><a href="{{ route('accession.rights', $accession->id) }}" class="dropdown-item">{{ __('Create new rights') }}</a></li>
             <li><a href="{{ route('physicalobject.link-to', $accession->slug) }}" class="dropdown-item">{{ __('Link physical storage') }}</a></li>
           </ul>

@@ -77,6 +77,9 @@
     @if(!$isNew)
       @method('PUT')
     @endif
+    @if($isNew && ($parentId ?? null))
+      <input type="hidden" name="parent_id" value="{{ $parentId }}">
+    @endif
 
     {{-- The Object Template in use. Saved on the record (ccoTemplate
          property); its required fields are checked on save. --}}
@@ -294,7 +297,7 @@
                 </button>
               </div>
               <div class="field-input">
-                <input type="text" class="form-control" id="title_language" name="title_language" value="{{ old('title_language', $museum->title_language ?? 'eng') }}">
+                <input type="text" class="form-control" id="title_language" name="title_language" value="{{ old('title_language', $museum ? ($museum->title_language ?? '') : 'eng') }}">
               </div>
               <div class="field-help" id="help-title_language" style="display: none;">
                 <div class="help-content">
@@ -1751,7 +1754,7 @@
               <div class="col-md-3">
                 <label class="form-label">{{ __('Access status') }}</label>
                 <select name="item_access_status" class="form-select">
-                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['access_status'] ?? [], 'selected' => old('item_access_status', $itemLocation['access_status'] ?? 'available')])
+                  @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['access_status'] ?? [], 'selected' => old('item_access_status', $itemLocation['access_status'] ?? '')])
                 </select>
               </div>
               <div class="col-md-6">
@@ -1861,9 +1864,7 @@
                     <label for="new_watermark_position" class="form-label">{{ __('Position') }}</label>
                     @php $wmPosition = old('new_watermark_position', $watermarkSetting->position ?? 'center'); @endphp
                     <select name="new_watermark_position" id="new_watermark_position" class="form-select">
-                      @foreach(['center' => 'Center', 'top left' => 'Top Left', 'top center' => 'Top Center', 'top right' => 'Top Right', 'left center' => 'Left Center', 'right center' => 'Right Center', 'bottom left' => 'Bottom Left', 'bottom center' => 'Bottom Center', 'bottom right' => 'Bottom Right', 'repeat' => 'Repeat/Tile'] as $val => $label)
-                        <option value="{{ $val }}" @selected($wmPosition == $val)>{{ __($label) }}</option>
-                      @endforeach
+                      @include('ahg-core::components.dropdown-options', ['options' => $dropdowns['watermark_position'] ?? [], 'selected' => $wmPosition])
                     </select>
                   </div>
                   <div class="col-md-6">

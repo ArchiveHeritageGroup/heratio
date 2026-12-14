@@ -72,27 +72,27 @@ $isColumnLayout = in_array($block->machine_name, ['row_1_col', 'row_2_col', 'row
       <small class="text-muted d-block mb-1">{{ $block->type_label }}</small>
       @switch($block->machine_name)
         @case('hero_banner')
-          <strong>{{ e($config['title'] ?? 'Hero Title') }}</strong>
+          <strong>{{ $config['title'] ?? 'Hero Title' }}</strong>
           @break
         @case('search_box')
-          <i class="bi bi-search"></i> "{{ e($config['placeholder'] ?? 'Search...') }}"
+          <i class="bi bi-search"></i> "{{ $config['placeholder'] ?? 'Search...' }}"
           @break
         @case('browse_panels')
           @php $panelCount = count($config['panels'] ?? []); @endphp
           <i class="bi bi-folder"></i> {{ __(':value1 browse panels', ['value1' => $panelCount]) }}
           @break
         @case('recent_items')
-          <i class="bi bi-clock-history"></i> {{ e($config['title'] ?? 'Recent Items') }} ({{ $config['limit'] ?? 6 }})
+          <i class="bi bi-clock-history"></i> {{ $config['title'] ?? 'Recent Items' }} ({{ $config['limit'] ?? 6 }})
           @break
         @case('statistics')
           @php $statCount = count($config['stats'] ?? []); @endphp
-          <i class="bi bi-bar-chart"></i> {{ e($config['title'] ?? 'Statistics') }} ({{ $statCount }})
+          <i class="bi bi-bar-chart"></i> {{ $config['title'] ?? 'Statistics' }} ({{ $statCount }})
           @break
         @case('text_content')
-          <i class="bi bi-file-text"></i> {{ e(\Illuminate\Support\Str::limit(strip_tags($config['content'] ?? 'Text content'), 50)) }}
+          <i class="bi bi-file-text"></i> {{ \Illuminate\Support\Str::limit(strip_tags($config['content'] ?? 'Text content'), 50) }}
           @break
         @case('holdings_list')
-          <i class="bi bi-book"></i> {{ e($config['title'] ?? 'Holdings') }} ({{ $config['limit'] ?? 10 }})
+          <i class="bi bi-book"></i> {{ $config['title'] ?? 'Holdings' }} ({{ $config['limit'] ?? 10 }})
           @break
         @case('image_carousel')
           @php $imgCount = count($config['images'] ?? []); @endphp

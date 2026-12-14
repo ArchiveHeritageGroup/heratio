@@ -79,8 +79,12 @@ class IngestCommitRunner
             ->where('is_valid', 1)
             ->where('is_excluded', 0)
             ->whereNull('created_atom_id')
+            ->whereNull('created_accession_id')
             ->orderBy('row_number')
             ->get();
+        if (($session->parent_placement ?? null) === 'csv_hierarchy') {
+            $rows = IngestRowOrder::parentsFirst($rows);
+        }
 
         $total = $rows->count();
         DB::table('ingest_job')->where('id', $jobId)->update(['total_rows' => $total]);
@@ -91,9 +95,18 @@ class IngestCommitRunner
         $errors = [];
         $createdIoIds = [];
 
-        foreach ($rows as $row) {
+        // "Create records" off: the import is only checked. The rows stay as they
+        // are, so turning it on and committing again imports them.
+        $createRecords = (int) ($session->output_create_records ?? 1) === 1;
+        foreach ($createRecords ? $rows : [] as $row) {
             try {
                 $result = $this->commitOneRow($row, $session);
+                foreach ($result['notes'] ?? [] as $note) {
+                    $errors[] = ['row' => $row->row_number, 'error' => $note];
+                }
+                if (! empty($result['accession_id'])) {
+                    $created++;
+                }
                 if ($result['io_id']) {
                     $createdIoIds[] = $result['io_id'];
                     $created++;
@@ -104,10 +117,11 @@ class IngestCommitRunner
                 DB::table('ingest_row')->where('id', $row->id)->update([
                     'created_atom_id' => $result['io_id'],
                     'created_do_id' => $result['do_id'],
+                    'created_accession_id' => $result['accession_id'] ?? null,
                 ]);
                 $processed++;
             } catch (\Throwable $e) {
-                $errors[] = ['row' => $row->row_number, 'error' => substr($e->getMessage(), 0, 500)];
+                $errors[] = ['row' => $row->row_number, 'error' => $this->plain($e)];
                 Log::warning("[ahg-ingest] commit row {$row->row_number} failed: " . $e->getMessage());
             }
 
@@ -129,6 +143,7 @@ class IngestCommitRunner
             'aip' => !empty($session->output_generate_aip),
             'dip' => !empty($session->output_generate_dip),
         ];
+        $packages = [];
         if (array_filter($packageBuild) && !empty($createdIoIds)) {
             // A package wraps files; a record imported from metadata only (no
             // digital object) has nothing to package. That is not an error - it
@@ -142,15 +157,16 @@ class IngestCommitRunner
                 foreach ($packageBuild as $type => $enabled) {
                     if (!$enabled) { continue; }
                     try {
-                        $this->packager->buildPackage($ioId, $type, [
+                        $built = $this->packager->buildPackage($ioId, $type, [
                             'originator' => $session->title ?: 'heratio-ingest',
                             'export_path' => $session->{'output_' . $type . '_path'} ?: null,
                             'created_by' => $session->user_id ?? null,
                         ]);
+                        $packages[$type.'_package_id'] ??= $built; // the report says which kinds were made
                     } catch (\Throwable $e) {
                         $errors[] = [
                             'row' => 'packaging',
-                            'error' => "{$type} build failed for IO {$ioId}: " . substr($e->getMessage(), 0, 400),
+                            'error' => "{$type} build failed for IO {$ioId}: " . $this->plain($e),
                         ];
                     }
                 }
@@ -167,9 +183,9 @@ class IngestCommitRunner
             'error_count' => count($errors),
             'error_log' => json_encode($errors),
             'completed_at' => now(),
-        ]);
+        ] + $packages);
         DB::table('ingest_session')->where('id', $sessionId)->update([
-            'status' => 'completed',
+            'status' => $createRecords ? 'completed' : 'commit',
             'updated_at' => now(),
         ]);
 
@@ -189,85 +205,127 @@ class IngestCommitRunner
     protected function commitOneRow(object $row, object $session): array
     {
         $data = $row->enriched_data ?: $row->data;
-        $fields = is_string($data) ? (json_decode($data, true) ?: []) : (array) $data;
+        $fields = IngestFields::canonical(is_string($data) ? (json_decode($data, true) ?: []) : (array) $data);
+        $fields['title'] ??= $row->title ?: __('Untitled');
+        $notes = [];
+        $file = $this->rowFile($row, $fields, $session, $notes);
 
-        // Normalise common field names - the wizard exports either
-        // camelCase (ingest wizard's own) or snake_case (DB style).
-        $title = $fields['title'] ?? $fields['Title'] ?? $row->title ?? 'Untitled';
-        $identifier = $fields['identifier'] ?? $fields['Identifier'] ?? null;
-        $lodLabel = $fields['levelOfDescription'] ?? $fields['level_of_description'] ?? $row->level_of_description ?? null;
-        $scope = $fields['scopeAndContent'] ?? $fields['scope_and_content'] ?? null;
-        $extent = $fields['extentAndMedium'] ?? $fields['extent_and_medium'] ?? null;
-        $digitalObjectPath = $row->digital_object_path ?: ($fields['digitalObjectPath'] ?? $fields['digital_object_path'] ?? null);
+        if (IngestFields::isAccession($session)) {
+            $writer = new IngestAccessionWriter;
+            $accessionId = $writer->create($fields);
+            if ($file) {
+                $writer->attach($accessionId, $file, $session->user_id ?? null);
+            }
 
+            return ['io_id' => null, 'do_id' => null, 'accession_id' => $accessionId, 'notes' => $notes];
+        }
+
+        $sector = SectorImportFields::sectorOf($session);
+        $level = $fields['levelOfDescription'] ?? $row->level_of_description ?? null;
+        $parentId = (new IngestParentResolver)->resolve($row, $session, fn (string $name) => $this->resolveLod($name));
+        $culture = $sector ? 'en' : IngestFields::culture($fields);
         $meta = array_filter([
-            'title' => $title,
-            'identifier' => $identifier,
-            'parent_id' => $session->parent_id ?? null,
-            'repository_id' => $session->repository_id ?? null,
-            'level_of_description_id' => $lodLabel ? $this->resolveLod($lodLabel) : null,
-            'scope_and_content' => $scope,
-            'extent_and_medium' => $extent,
+            'title' => $fields['title'],
+            'identifier' => $fields['identifier'] ?? null,
+            'parent_id' => $parentId,
+            'repository_id' => ($sector ? null : IngestFields::repositoryId($fields['repository'] ?? null)) ?? $session->repository_id ?? null,
+            'level_of_description_id' => $level ? $this->resolveLod((string) $level) : null,
+            'scope_and_content' => $fields['scopeAndContent'] ?? null,
+            'extent_and_medium' => $fields['extentAndMedium'] ?? null,
             'source_standard' => $session->standard ?? null,
-        ], fn($v) => $v !== null && $v !== '') + $this->records->isadText($fields);
+            'culture' => $culture,
+        ], fn ($v) => $v !== null && $v !== '') + $this->records->isadText($fields);
 
         // A gallery or museum session: the row becomes a real sector record,
         // stored by the service the edit form uses (audit I1). A file on the
         // row is then attached to that record by ingestFile().
-        $sectorIoId = $this->records->create($session, $fields);
+        $sectorIoId = $this->records->create($session, $fields, $parentId);
         if ($sectorIoId) {
             $meta = $this->records->existingRecordMeta($sectorIoId, $meta);
         }
 
-        // Path supplied AND file exists → create IO + attach DO via the same
-        // streaming entry point the scanner uses.
-        // #1395(G) - LFI guard: an operator-supplied digital_object_path (CSV field)
-        // must resolve INSIDE the ingest uploads base, never an arbitrary server
-        // file such as /etc/passwd. Out-of-base paths are dropped, not attached.
-        if ($digitalObjectPath) {
-            $real = realpath($digitalObjectPath);
-            $base = realpath((string) config('heratio.uploads_path', ''));
-            if ($real === false || ! is_string($base) || $base === '' || strncmp($real, $base.'/', strlen($base) + 1) !== 0) {
-                \Illuminate\Support\Facades\Log::warning('[ingest] #1395 rejected out-of-base digital_object_path: '.$digitalObjectPath);
-                $digitalObjectPath = null;
-            }
+        if (! $file) {
+            $ioId = $sectorIoId ?? \AhgInformationObjectManage\Services\InformationObjectService::create($meta, $culture);
+            array_push($notes, ...$this->afterCreate((int) $ioId, $session, $fields, $sector));
+            // #109: text-only AI steps still run when there's no DO (NER /
+            // summarize / spellcheck / translate work on the record's text).
+            $this->runAiSteps($session, $ioId, 0, null);
+
+            return ['io_id' => $ioId, 'do_id' => null, 'notes' => $notes];
         }
 
-        if ($digitalObjectPath && is_file($digitalObjectPath)) {
-            if ((int) ($session->process_virus_scan ?? 0) === 1) {
-                $this->virusCheck($digitalObjectPath);
-            }
-            $result = $this->ingest->ingestFile(
-                (int) $session->id,
-                $digitalObjectPath,
-                $meta,
-                basename($digitalObjectPath)
-            );
-            // #109: per-row AI orchestration. The configure form persists 8
-            // process_* gates onto ingest_session, but pre-this-release the
-            // runner never read them. Each gate fires its corresponding AI
-            // step right after IO+DO creation. Steps log + best-effort
-            // fail-soft - a DOWN GPU pool / missing model must not break
-            // the surrounding ingest commit (the row is already saved).
-            $this->records->afterCreate((int) $result['io_id'], $session, $fields);
-            $this->runAiSteps($session, (int) $result['io_id'], (int) ($result['do_id'] ?? 0), $digitalObjectPath);
-            // Archivematica-style preservation baseline (fixity + PRONOM +
-            // PREMIS) on every ingested digital object, regardless of toggles.
-            $this->runPreservationBaseline((int) $result['io_id'], (int) ($result['do_id'] ?? 0), $session);
-            // Custodial provenance (chain-of-custody / source) when captured.
-            $this->recordCustodialProvenance((int) $result['io_id'], $fields);
-            return ['io_id' => $result['io_id'], 'do_id' => $result['do_id']];
+        $result = $this->ingest->ingestFile((int) $session->id, $file, $meta, basename($file));
+        $ioId = (int) $result['io_id'];
+        $doId = (int) ($result['do_id'] ?? 0);
+        if ($sectorIoId || ! $result['was_existing_io']) {
+            array_push($notes, ...$this->afterCreate($ioId, $session, $fields, $sector));
+        } else {
+            $notes[] = __('A record with identifier :id already exists there, so only the file was added to it.', ['id' => $meta['identifier'] ?? '']);
         }
+        $this->ingest->makeDerivatives($session, $doId);
+        // #109: per-row AI steps the session asks for; they never break the row.
+        $master = DB::table('digital_object')->where('id', $doId)->first();
+        $stored = $master ? \AhgCore\Services\DigitalObjectService::resolveDiskPath($master) : null;
+        $this->runAiSteps($session, $ioId, $doId, $stored ?: $file);
+        // Archivematica-style preservation baseline (fixity + PRONOM +
+        // PREMIS) on every ingested digital object, regardless of toggles.
+        $this->runPreservationBaseline($ioId, $doId, $session);
 
-        // No digital object - create the IO only.
-        $ioId = $sectorIoId ?? \AhgInformationObjectManage\Services\InformationObjectService::create($meta, 'en');
-        $this->records->afterCreate((int) $ioId, $session, $fields);
-        // #109: text-only AI steps still run when there's no DO (NER /
-        // summarize / spellcheck / translate operate on the IO's text
-        // fields, not on a binary file).
-        $this->runAiSteps($session, $ioId, 0, null);
+        return ['io_id' => $ioId, 'do_id' => $doId, 'notes' => $notes];
+    }
+
+    /** Dates, creator, access points, notes and the custodial source of a new record. */
+    private function afterCreate(int $ioId, object $session, array $fields, ?string $sector): array
+    {
+        $this->records->afterCreate($ioId, $session, $fields);
         $this->recordCustodialProvenance($ioId, $fields);
-        return ['io_id' => $ioId, 'do_id' => null];
+        if ($sector) {
+            return [];
+        }
+        $mayPublish = empty($session->user_id) || \AhgCore\Services\AclService::hasPermission((int) $session->user_id, 'publish');
+
+        return (new IngestRowExtras)->apply($ioId, $fields, $mayPublish);
+    }
+
+    /**
+     * The file a row names, ready to be moved onto its record: checked against
+     * the folders this import may read (heratio#1395) and scanned when the
+     * session asks for it. A file that was not uploaded with this import is
+     * copied first, so the original stays where it is. A file that cannot be
+     * used is reported on the row; it used to be left out without a word.
+     */
+    private function rowFile(object $row, array $fields, object $session, array &$notes): ?string
+    {
+        $path = trim((string) ($row->digital_object_path ?: ($fields['digitalObjectPath'] ?? '')));
+        if ($path === '') {
+            return null;
+        }
+        [$real, $problem] = IngestPaths::file($path, $session);
+        if ($real === null) {
+            $notes[] = $problem;
+
+            return null;
+        }
+        if ((int) ($session->process_virus_scan ?? 0) === 1) {
+            $this->virusCheck($real);
+        }
+        if (IngestPaths::mayMove($real, $session)) {
+            return $real;
+        }
+        $dir = IngestPaths::staging((int) $session->id).'/copy-'.$row->id;
+        if ((! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) || ! @copy($real, $dir.'/'.basename($real))) {
+            throw new IngestFileException(__('The file :name could not be copied.', ['name' => basename($real)]));
+        }
+
+        return $dir.'/'.basename($real);
+    }
+
+    /** An error for the report: ours as written, anything from the database or PHP in plain words (the log has it in full). */
+    private function plain(\Throwable $e): string
+    {
+        return $e instanceof \RuntimeException && ! $e instanceof \PDOException
+            ? substr($e->getMessage(), 0, 500)
+            : __('This row could not be saved. The server log has the details.');
     }
 
     /**
@@ -285,7 +343,7 @@ class IngestCommitRunner
         }
         $r = $clam->scan($path);
         if (empty($r['clean'])) {
-            throw new \RuntimeException('Virus scan detected threat: '.(implode(', ', $r['threats'] ?? []) ?: 'unknown'));
+            throw new IngestFileException(__('The virus scan found a threat: :name', ['name' => implode(', ', $r['threats'] ?? []) ?: __('unknown')]));
         }
     }
 
@@ -476,22 +534,9 @@ class IngestCommitRunner
         }
     }
 
-    /**
-     * Resolve a level-of-description label (e.g. "Item", "Series") to a
-     * term_id. Prefers the canonical AtoM taxonomy (ids around 238-245).
-     */
+    /** A level of description by name, in any language of the site. */
     protected function resolveLod(string $label): ?int
     {
-        $row = DB::table('term as t')
-            ->join('term_i18n as ti', 'ti.id', '=', 't.id')
-            ->where('ti.name', $label)
-            ->where('ti.culture', 'en')
-            ->whereIn('t.id', [236, 238, 239, 240, 241, 242, 117, 249, 253, 311])
-            ->orderBy('t.id')
-            ->value('t.id');
-        if ($row) { return (int) $row; }
-        // Fallback: any term with that exact name.
-        $row = DB::table('term_i18n')->where('name', $label)->where('culture', 'en')->value('id');
-        return $row ? (int) $row : null;
+        return IngestFields::levelId($label);
     }
 }

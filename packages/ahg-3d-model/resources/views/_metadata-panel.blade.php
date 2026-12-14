@@ -17,7 +17,7 @@
         @if(!empty($__m->bounding_box))<tr><th class="ps-2">{{ __('Bounding box') }}</th><td class="text-break">{{ $__m->bounding_box }}</td></tr>@endif
         @if(!empty($__m->real_width) || !empty($__m->real_height) || !empty($__m->real_depth))<tr><th class="ps-2">{{ __('Dimensions') }}</th><td>{{ $__m->real_width ?? '?' }} &times; {{ $__m->real_height ?? '?' }} &times; {{ $__m->real_depth ?? '?' }} {{ $__m->dimension_unit }}</td></tr>@endif
         @if(!empty($__m->compression))<tr><th class="ps-2">{{ __('Compression') }}</th><td>{{ $__m->compression }}</td></tr>@endif
-        @if(!empty($__m->capture_method))<tr><th class="ps-2">{{ __('Capture') }}</th><td>{{ $__m->capture_method }}{{ !empty($__m->capture_device) ? ' · '.e($__m->capture_device) : '' }}</td></tr>@endif
+        @if(!empty($__m->capture_method))<tr><th class="ps-2">{{ __('Capture') }}</th><td>{{ $__m->capture_method }}{{ !empty($__m->capture_device) ? ' · '.$__m->capture_device : '' }}</td></tr>@endif
         @if(!empty($__m->accuracy_mm))<tr><th class="ps-2">{{ __('Accuracy') }}</th><td>{{ $__m->accuracy_mm }} mm</td></tr>@endif
         @if(!empty($__m->model_author))<tr><th class="ps-2">{{ __('Author') }}</th><td>{{ $__m->model_author }}</td></tr>@endif
         @if(!empty($__m->model_license))<tr><th class="ps-2">{{ __('Licence') }}</th><td>{{ $__m->model_license }}</td></tr>@endif

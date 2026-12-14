@@ -94,13 +94,13 @@
                 @endphp
                 <tr class="{{ $rowClass }}">
                   <td>
-                    <strong>{{ e($req->user_name ?? $req->username ?? '-') }}</strong>
-                    <br><small class="text-muted">{{ e($req->email ?? '') }}</small>
+                    <strong>{{ $req->user_name ?? $req->username ?? '-' }}</strong>
+                    <br><small class="text-muted">{{ $req->email ?? '' }}</small>
                   </td>
                   <td>
                     <span class="badge bg-secondary">{{ $req->current_classification ?? __('None') }}</span>
                     <i class="fas fa-arrow-right mx-1"></i>
-                    <span class="badge bg-primary">{{ e($req->classification_name ?? '-') }}</span>
+                    <span class="badge bg-primary">{{ $req->classification_name ?? '-' }}</span>
                   </td>
                   <td>
                     @php
@@ -111,7 +111,7 @@
                     <span class="badge bg-{{ $urgencyColor }}">{{ ucfirst($urgency) }}</span>
                   </td>
                   <td>
-                    <span title="{{ e($req->justification ?? $req->reason ?? '') }}">
+                    <span title="{{ $req->justification ?? $req->reason ?? '' }}">
                       {{ \Illuminate\Support\Str::limit($req->justification ?? $req->reason ?? '', 50) }}
                     </span>
                   </td>
@@ -141,7 +141,7 @@
                               <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                             </div>
                             <div class="modal-body text-start">
-                              <p>{{ __('Approve access request from') }} <strong>{{ e($req->user_name ?? $req->username ?? '') }}</strong>?</p>
+                              <p>{{ __('Approve access request from') }} <strong>{{ $req->user_name ?? $req->username ?? '' }}</strong>?</p>
                               <div class="mb-3">
                                 <label for="approve_notes_{{ $req->id }}" class="form-label">{{ __('Notes') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
                                 <textarea name="notes" id="approve_notes_{{ $req->id }}" class="form-control" rows="3"></textarea>
@@ -168,7 +168,7 @@
                               <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                             </div>
                             <div class="modal-body text-start">
-                              <p>{{ __('Deny access request from') }} <strong>{{ e($req->user_name ?? $req->username ?? '') }}</strong>?</p>
+                              <p>{{ __('Deny access request from') }} <strong>{{ $req->user_name ?? $req->username ?? '' }}</strong>?</p>
                               <div class="mb-3">
                                 <label for="deny_notes_{{ $req->id }}" class="form-label">{{ __('Reason for denial') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
                                 <textarea name="notes" id="deny_notes_{{ $req->id }}" class="form-control" rows="3"></textarea>

@@ -11,7 +11,7 @@ $colClass = 'col-md-' . (12 / $columns);
 @endphp
 
 @if (!empty($title))
-  <h2 class="h4 mb-4">{{ e($title) }}</h2>
+  <h2 class="h4 mb-4">{{ $title }}</h2>
 @endif
 
 @if (empty($items))
@@ -30,10 +30,10 @@ $colClass = 'col-md-' . (12 / $columns);
           @if ($showThumbnail)
             <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px; overflow: hidden;">
               @if ($thumbnailUrl)
-                <img src="{{ e($thumbnailUrl) }}"
+                <img src="{{ $thumbnailUrl }}"
                      class="w-100 h-100"
                      style="object-fit: cover;"
-                     alt="{{ e($itemTitle) }}"
+                     alt="{{ $itemTitle }}"
                      onerror="this.parentElement.innerHTML='<div class=\'text-center text-muted\'><i class=\'bi bi-image fs-1\'></i></div>'">
               @else
                 <div class="text-center text-muted">
@@ -46,7 +46,7 @@ $colClass = 'col-md-' . (12 / $columns);
             <h6 class="card-title mb-1 small">
               <a href="{{ route('informationobject.show', ['slug' => $itemSlug]) }}"
                  class="text-decoration-none stretched-link">
-                {{ e($itemTitle) }}
+                {{ $itemTitle }}
               </a>
             </h6>
             @if ($showDate && !empty($itemDate))
@@ -73,10 +73,10 @@ $colClass = 'col-md-' . (12 / $columns);
           @if ($showThumbnail)
             <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 150px; overflow: hidden;">
               @if ($thumbnailUrl)
-                <img src="{{ e($thumbnailUrl) }}"
+                <img src="{{ $thumbnailUrl }}"
                      class="w-100 h-100"
                      style="object-fit: cover;"
-                     alt="{{ e($itemTitle) }}"
+                     alt="{{ $itemTitle }}"
                      onerror="this.parentElement.innerHTML='<div class=\'text-center text-muted\'><i class=\'bi bi-image fs-1\'></i></div>'">
               @else
                 <div class="text-center text-muted">
@@ -89,7 +89,7 @@ $colClass = 'col-md-' . (12 / $columns);
             <h6 class="card-title mb-1">
               <a href="{{ route('informationobject.show', ['slug' => $itemSlug]) }}"
                  class="text-decoration-none stretched-link">
-                {{ e($itemTitle) }}
+                {{ $itemTitle }}
               </a>
             </h6>
             @if ($showDate && !empty($itemDate))
@@ -113,7 +113,7 @@ $colClass = 'col-md-' . (12 / $columns);
       <li class="list-group-item d-flex justify-content-between align-items-center px-0">
         <a href="{{ route('informationobject.show', ['slug' => $itemSlug]) }}"
            class="text-decoration-none">
-          {{ e($itemTitle) }}
+          {{ $itemTitle }}
         </a>
         @if ($showDate && !empty($itemDate))
           <small class="text-muted">{{ \Carbon\Carbon::parse($itemDate)->format('M j, Y') }}</small>

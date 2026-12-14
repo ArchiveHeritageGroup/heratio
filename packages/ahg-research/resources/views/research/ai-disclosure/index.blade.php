@@ -24,7 +24,7 @@
 <nav aria-label="{{ __('breadcrumb') }}">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ route('research.dashboard') }}">{{ __('Research') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ e($project->title ?? '') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('research.viewProject', $projectId) }}">{{ $project->title ?? '' }}</a></li>
         <li class="breadcrumb-item active">{{ __('AI Disclosure') }}</li>
     </ol>
 </nav>
@@ -91,11 +91,11 @@
                         @php $src = (string) ($l['source'] ?? 'detected'); @endphp
                         <tr>
                             <td><span class="badge bg-{{ $sourceBadge[$src] ?? 'secondary' }}">{{ $src === 'logged' ? __('Logged') : __('Detected') }}</span></td>
-                            <td>{{ e($l['slice'] ?? '') }}</td>
-                            <td class="small">{{ e($l['purpose'] ?? '') }}</td>
-                            <td class="small">{{ e($l['tool'] ?? '') }}</td>
-                            <td class="small">{{ ($l['model'] ?? null) ? e($l['model']) : '-' }}</td>
-                            <td class="small text-nowrap">{{ ($l['when'] ?? null) ? e(substr((string) $l['when'], 0, 16)) : '-' }}</td>
+                            <td>{{ $l['slice'] ?? '' }}</td>
+                            <td class="small">{{ $l['purpose'] ?? '' }}</td>
+                            <td class="small">{{ $l['tool'] ?? '' }}</td>
+                            <td class="small">{{ ($l['model'] ?? null) ? $l['model'] : '-' }}</td>
+                            <td class="small text-nowrap">{{ ($l['when'] ?? null) ? substr((string) $l['when'], 0, 16) : '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

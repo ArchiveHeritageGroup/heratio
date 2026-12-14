@@ -18,39 +18,32 @@
       $currentSort = request('sort', 'alphabetic');
       $baseParams = request()->except(['sort', 'sortDir', 'page']);
 
-      // Toggle sort direction helper
-      function storageSortUrl($field, $currentSort, $baseParams) {
-          $fieldMap = ['name' => 'alphabetic', 'location' => 'location'];
-          $sortKey = $fieldMap[$field] ?? $field;
-          $isActive = false;
-
-          // Check current sort matches this field
+      // Sort link for a column: clicking the active column flips the
+      // direction. A closure, not a global function: a second render in the
+      // same PHP process failed with "Cannot redeclare storageSortUrl()", and
+      // the direction is read from sortDir (it never flipped back to asc).
+      $storageSortUrl = function ($field) use ($currentSort, $baseParams) {
+          $sortKey = ['name' => 'alphabetic', 'location' => 'location'][$field] ?? $field;
           $activeField = match($currentSort) {
-              'alphabetic', 'nameUp' => 'name',
-              'nameDown' => 'name',
-              'location', 'locationUp' => 'location',
-              'locationDown' => 'location',
+              'alphabetic', 'nameUp', 'nameDown' => 'name',
+              'location', 'locationUp', 'locationDown' => 'location',
               default => '',
           };
-          $isActive = ($activeField === $field);
+          $currentDir = str_contains($currentSort, 'Down') ? 'desc' : (request('sortDir') === 'desc' ? 'desc' : 'asc');
+          $newDir = ($activeField === $field && $currentDir === 'asc') ? 'desc' : 'asc';
 
-          // Toggle direction
-          $currentDir = str_contains($currentSort, 'Down') ? 'desc' : 'asc';
-          $newDir = ($isActive && $currentDir === 'asc') ? 'desc' : 'asc';
-
-          $params = array_merge($baseParams, ['sort' => $sortKey, 'sortDir' => $newDir]);
-          return url('/physicalobject/browse') . '?' . http_build_query($params);
-      }
+          return url('/physicalobject/browse') . '?' . http_build_query(array_merge($baseParams, ['sort' => $sortKey, 'sortDir' => $newDir]));
+      };
     @endphp
     <div class="table-responsive mb-3">
       <table class="table table-bordered mb-0">
         <thead>
           <tr>
             <th class="sortable">
-              <a title="{{ __('Sort') }}" class="sortable" href="{{ storageSortUrl('name', $currentSort, $baseParams) }}">{{ __('Name') }}</a>
+              <a title="{{ __('Sort') }}" class="sortable" href="{{ $storageSortUrl('name') }}">{{ __('Name') }}</a>
             </th>
             <th class="sortable">
-              <a title="{{ __('Sort') }}" class="sortable" href="{{ storageSortUrl('location', $currentSort, $baseParams) }}">{{ __('Location') }}</a>
+              <a title="{{ __('Sort') }}" class="sortable" href="{{ $storageSortUrl('location') }}">{{ __('Location') }}</a>
             </th>
             <th>{{ __('Type') }}</th>
           </tr>

@@ -8,7 +8,7 @@
         </a>
         <div>
             <h2 class="mb-0">{{ __('Subscription') }}</h2>
-            <span class="badge bg-info mt-1">{{ e($serial->title ?? '') }}</span>
+            <span class="badge bg-info mt-1">{{ $serial->title ?? '' }}</span>
         </div>
     </div>
 

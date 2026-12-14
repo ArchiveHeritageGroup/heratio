@@ -27,8 +27,8 @@
         <form method="get" class="row g-3">
           @if(isset($repositories))
           <div class="col-md-3">
-            <label class="form-label">{{ __('Repository') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <select name="repository_id" class="form-select form-select-sm">
+            <label class="form-label" for="rep-repository_id">{{ __('Repository') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <select id="rep-repository_id" name="repository_id" class="form-select form-select-sm">
               <option value="">{{ __('All repositories') }}</option>
               @foreach($repositories ?? [] as $repo)
                 <option value="{{ $repo->id }}" {{ request('repository_id') == $repo->id ? 'selected' : '' }}>{{ $repo->name }}</option>
@@ -37,16 +37,16 @@
           </div>
           @endif
           <div class="col-md-2">
-            <label class="form-label">{{ __('From') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <input type="date" name="date_from" class="form-control form-control-sm" value="{{ request('date_from') }}">
+            <label class="form-label" for="rep-date_from">{{ __('From') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <input type="date" id="rep-date_from" name="date_from" class="form-control form-control-sm" value="{{ request('date_from') }}">
           </div>
           <div class="col-md-2">
-            <label class="form-label">{{ __('To ') }}<span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <input type="date" name="date_to" class="form-control form-control-sm" value="{{ request('date_to') }}">
+            <label class="form-label" for="rep-date_to">{{ __('To') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <input type="date" id="rep-date_to" name="date_to" class="form-control form-control-sm" value="{{ request('date_to') }}">
           </div>
           <div class="col-md-2">
-            <label class="form-label">{{ __('Per Page') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-            <select name="limit" class="form-select form-select-sm">
+            <label class="form-label" for="rep-limit">{{ __('Per Page') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+            <select id="rep-limit" name="limit" class="form-select form-select-sm">
               <option value="25" {{ request('limit',25)==25?'selected':'' }}>25</option>
               <option value="50" {{ request('limit')==50?'selected':'' }}>50</option>
               <option value="100" {{ request('limit')==100?'selected':'' }}>100</option>
@@ -83,8 +83,8 @@
           <table class="table table-bordered table-sm table-striped mb-0">
             <thead>
               <tr>
-                @foreach(array_keys((array)($results[0] ?? [])) as $col)
-                  <th>{{ ucwords(str_replace('_', ' ', $col)) }}</th>
+                @foreach($columns as $col)
+                  <th>{{ $col }}</th>
                 @endforeach
               </tr>
             </thead>
@@ -112,7 +112,7 @@
     </div>
 
     @if(isset($records) && method_exists($records, 'links'))
-      <div class="mt-3">{{ $records->withQueryString()->links() }}</div>
+      <div class="mt-3">{{ $records->appends(array_map(fn ($v) => $v ?? '', request()->query()))->links() }}</div>
     @endif
   </div>
 </div>

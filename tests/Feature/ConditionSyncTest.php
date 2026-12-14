@@ -42,6 +42,7 @@ use Tests\TestCase;
 class ConditionSyncTest extends TestCase
 {
     use DatabaseTransactions;
+    use \Tests\Concerns\FillsRenderedForms;
 
     private string $tmp;
 
@@ -246,11 +247,48 @@ class ConditionSyncTest extends TestCase
         $this->get('/condition/'.$check.'/view')->assertNotFound();
         $this->get('/condition/check/'.$check.'/photos')->assertNotFound();
         $this->assertContains($this->getJson('/api/v2/conditions/'.$check)->getStatusCode(), [403, 404]);
+        // The record is not published: its condition page is not theirs at all.
+        $this->get('/condition/csy-'.$this->record)->assertNotFound();
+        DB::table('status')->insert(['id' => $this->record, 'object_id' => $this->record, 'type_id' => 158, 'status_id' => 160]);
+        AclService::forgetUser();
         $this->get('/condition/csy-'.$this->record)->assertOk()->assertDontSee('Loose spine');
 
         // Staff see it on the record's condition tab, linked to the full view.
         $this->actingAs($this->user([AclGroup::ADMINISTRATOR_ID]));
         $this->get('/condition/csy-'.$this->record)->assertOk()->assertSee('Loose spine')->assertSee(route('condition.sync.check', $check), false);
+    }
+
+    /** The sync screen's own three forms, posted as rendered. */
+    public function test_the_sync_screen_links_retries_and_resolves(): void
+    {
+        $payload = $this->ready();
+        DB::table('condition_sync_profile')->where('external_id', 'cmp:9:dev1:profile:37')->update(['repository_id' => null]);
+        DB::table('actor_i18n')->insert(['id' => $this->repo, 'culture' => 'en', 'authorized_form_of_name' => $this->tag.' Museum']);
+        foreach ([7, 8] as $n) {
+            $this->assertSame('queued', $this->api('PUT', 'assessments/cmp:9:dev1:condition:1:'.$n, ($n === 8 ? ['title' => 'Nothing like it '.$this->tag, 'book_id' => 'ZZ-'.$this->tag] : []) + $payload)->json('data.status'));
+        }
+        $item = fn (int $n) => DB::table('condition_sync_queue')->where('external_id', 'cmp:9:dev1:condition:1:'.$n)->first();
+        $this->actingAs($this->user([AclGroup::ADMINISTRATOR_ID]));
+        $index = route('condition.sync.index');
+        $profile = DB::table('condition_sync_profile')->where('external_id', 'cmp:9:dev1:profile:37')->value('id');
+
+        $form = $this->formFromHtml($this->get($index)->assertOk()->assertSee($this->tag.' Museum')->getContent(), route('condition.sync.profile', $profile));
+        $this->from($index)->post($form['action'], ['repository_id' => $this->repo] + $form['fields'])->assertRedirect($index)->assertSessionHasNoErrors();
+        $shown = $this->formFromHtml($this->get($index)->assertSee('Profile link saved')->getContent(), route('condition.sync.profile', $profile), asRendered: true);
+        $this->assertSame((string) $this->repo, $shown['fields']['repository_id']);
+
+        $this->from($index)->post(route('condition.sync.retry'))->assertRedirect($index);
+        $this->get($index)->assertSee('queued assessment(s) matched.');
+        $this->assertNotSame('queued', $item(7)->status);
+        $this->assertSame('queued', $item(8)->status);
+
+        $form = $this->formFromHtml($this->get($index)->getContent(), route('condition.sync.resolve', $item(8)->id));
+        $this->assertSame(['record'], array_keys($form['fields']));
+        $this->from($index)->post($form['action'], ['record' => 'no-such-record-'.$this->tag])->assertSessionHasErrors('record');
+        $this->from($index)->post($form['action'], ['record' => 'csy-'.$this->record])->assertSessionHasNoErrors()->assertRedirect($index);
+        $this->get($index)->assertSee('Linked. The assessment is now condition check');
+        $this->assertNotSame('queued', $item(8)->status);
+        $this->assertGreaterThanOrEqual(1, DB::table('spectrum_condition_check')->where('object_id', $this->record)->count());
     }
 
     public function test_reports_surveys_status_and_the_staff_pages(): void
