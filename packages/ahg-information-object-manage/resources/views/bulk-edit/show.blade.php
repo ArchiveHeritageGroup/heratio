@@ -17,7 +17,7 @@
 
 @if($batch->status === 'done')
   <form method="post" action="{{ route('bulk-edit.undo', $batch->id) }}" class="mb-3"
-        onsubmit="return confirm(@json(__('Undo this batch? Values edited since the batch are left as they are.')));">
+        onsubmit="return confirm(@js(__('Undo this batch? Values edited since the batch are left as they are.')));">
     @csrf
     <button type="submit" class="btn atom-btn-outline-danger">{{ __('Undo this batch') }}</button>
   </form>

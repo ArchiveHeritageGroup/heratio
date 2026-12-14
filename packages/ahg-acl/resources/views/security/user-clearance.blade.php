@@ -27,7 +27,7 @@
             <p>
               <strong>{{ __('Level:') }}</strong><br>
               <span class="badge fs-5" style="background-color: {{ $clearance->color ?? '#666' }}">
-                {{ e($clearance->name ?? '') }}
+                {{ $clearance->name ?? '' }}
               </span>
             </p>
             <p>
@@ -51,11 +51,11 @@
           <div class="col-md-6">
             <p>
               <strong>{{ __('Vetting Reference:') }}</strong><br>
-              {{ e($clearance->vetting_reference ?? '-') }}
+              {{ $clearance->vetting_reference ?? '-' }}
             </p>
             <p>
               <strong>{{ __('Vetting Authority:') }}</strong><br>
-              {{ e($clearance->vetting_authority ?? '-') }}
+              {{ $clearance->vetting_authority ?? '-' }}
             </p>
             <p>
               {{-- #1478: user_security_clearance records no two_factor_verified
@@ -118,7 +118,7 @@
                   @foreach($classifications ?? [] as $level)
                   <option value="{{ $level->id }}"
                           {{ ($clearance && ($clearance->classification_id ?? null) == $level->id) ? 'selected' : '' }}>
-                    {{ e($level->name) }}
+                    {{ $level->name }}
                   </option>
                   @endforeach
                 </select>
@@ -143,7 +143,7 @@
               <div class="mb-3">
                 <label class="form-label">{{ __('Vetting Reference') }}</label>
                 <input type="text" name="vetting_reference" class="form-control"
-                       value="{{ e($clearance->vetting_reference ?? '') }}">
+                       value="{{ $clearance->vetting_reference ?? '' }}">
               </div>
             </div>
             <div class="col-md-4">
@@ -157,30 +157,33 @@
               <div class="mb-3">
                 <label class="form-label">{{ __('Vetting Authority') }}</label>
                 <input type="text" name="vetting_authority" class="form-control"
-                       value="{{ e($clearance->vetting_authority ?? '') }}">
+                       value="{{ $clearance->vetting_authority ?? '' }}">
               </div>
             </div>
           </div>
 
           <div class="mb-3">
             <label class="form-label">{{ __('Notes') }}</label>
-            <textarea name="notes" class="form-control" rows="2">{{ e($clearance->notes ?? '') }}</textarea>
+            <textarea name="notes" class="form-control" rows="2">{{ $clearance->notes ?? '' }}</textarea>
           </div>
 
           <button type="submit" class="btn btn-primary">{{ __('Save Clearance') }}</button>
 
           @if($clearance ?? null)
-          <form action="{{ route('acl.set-clearance') }}" method="post" style="display:inline;"
+          <button type="submit" form="clearance-revoke-form" class="btn btn-danger">
+              {{ __('Revoke Clearance') }}
+            </button>
+          @endif
+        </form>
+{{-- Kept outside the form above: nested, its fields went out with Save. --}}
+@if($clearance ?? null)
+<form id="clearance-revoke-form" class="d-none" action="{{ route('acl.set-clearance') }}" method="post"
                 onsubmit="return confirm('Are you sure you want to revoke this clearance?');">
             @csrf
             <input type="hidden" name="user_id" value="{{ $targetUser->id }}">
-            <input type="hidden" name="action_type" value="revoke">
-            <button type="submit" class="btn btn-danger">
-              {{ __('Revoke Clearance') }}
-            </button>
-          </form>
-          @endif
-        </form>
+            <input type="hidden" name="action_type" value="revoke"></form>
+@endif
+
       </div>
     </div>
 
@@ -206,8 +209,8 @@
             @foreach($compartments as $comp)
             <tr>
               <td>
-                <strong>{{ e($comp->code ?? '') }}</strong> -
-                {{ e($comp->name ?? '') }}
+                <strong>{{ $comp->code ?? '' }}</strong> -
+                {{ $comp->name ?? '' }}
               </td>
               <td>{{ $comp->granted_date ?? '' }}</td>
               <td>{{ $comp->expiry_date ?? '-' }}</td>
@@ -238,7 +241,7 @@
           <div class="col-md-6">
             <select name="compartment_id" class="form-select">
               @foreach($allCompartments ?? [] as $comp)
-              <option value="{{ $comp->id }}">{{ e($comp->code . ' - ' . $comp->name) }}</option>
+              <option value="{{ $comp->id }}">{{ $comp->code . ' - ' . $comp->name }}</option>
               @endforeach
             </select>
           </div>
@@ -260,8 +263,8 @@
         <h5 class="mb-0">{{ __('User Information') }}</h5>
       </div>
       <div class="card-body">
-        <p><strong>{{ __('Username:') }}</strong><br>{{ e($targetUser->username ?? '') }}</p>
-        <p><strong>{{ __('Email:') }}</strong><br>{{ e($targetUser->email ?? '') }}</p>
+        <p><strong>{{ __('Username:') }}</strong><br>{{ $targetUser->username ?? '' }}</p>
+        <p><strong>{{ __('Email:') }}</strong><br>{{ $targetUser->email ?? '' }}</p>
         <a href="{{ route('acl.user-security', ['id' => $targetUser->id]) }}" class="btn btn-sm btn-outline-info">
           <i class="fas fa-history"></i> {{ __('View Audit Log') }}
         </a>
@@ -285,13 +288,13 @@
             <small class="text-muted">{{ date('Y-m-d H:i', strtotime($h->created_at ?? '')) }}</small>
             <br>
             @if($h->previous_name ?? null)
-              {{ e($h->previous_name) }} &rarr;
+              {{ $h->previous_name }} &rarr;
             @endif
-            {{ e($h->new_name ?? __('None')) }}
+            {{ $h->new_name ?? __('None') }}
             <br>
-            <small>by {{ e($h->changed_by_name ?? '') }}</small>
+            <small>by {{ $h->changed_by_name ?? '' }}</small>
             @if($h->reason ?? null)
-            <br><small class="text-muted">{{ e($h->reason) }}</small>
+            <br><small class="text-muted">{{ $h->reason }}</small>
             @endif
           </li>
           @endforeach

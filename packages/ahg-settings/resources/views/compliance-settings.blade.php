@@ -60,13 +60,10 @@
               @endif
             </div>
             @if(\Illuminate\Support\Facades\Route::has('audit.prune'))
-              <form method="POST" action="{{ route('audit.prune') }}" class="m-0">
-                @csrf
-                <button type="submit" class="btn btn-sm btn-outline-primary"
+              <button type="submit" form="audit-prune-form" class="btn btn-sm btn-outline-primary"
                         onclick="return confirm('Run the audit-log pruner now? This deletes rows older than the configured retention from every audit table.')">
                   <i class="fas fa-broom me-1"></i> {{ __('Run prune now') }}
                 </button>
-              </form>
             @endif
           </div>
         @endif
@@ -90,13 +87,13 @@
             <div class="mb-3">
               <label for="{{ $key }}" class="form-label"><strong>{{ $label }}</strong></label>
               <input type="number" class="form-control" id="{{ $key }}"
-                     name="settings[{{ $key }}]" value="{{ e($val) }}" style="max-width:300px">
+                     name="settings[{{ $key }}]" value="{{ $val }}" style="max-width:300px">
             </div>
           @else
             <div class="mb-3">
               <label for="{{ $key }}" class="form-label"><strong>{{ $label }}</strong></label>
               <input type="text" class="form-control" id="{{ $key }}"
-                     name="settings[{{ $key }}]" value="{{ e($val) }}">
+                     name="settings[{{ $key }}]" value="{{ $val }}">
             </div>
           @endif
         @empty
@@ -125,4 +122,10 @@
     </a>
     @endif
   </form>
+{{-- Kept outside the form above: nested, its fields went out with Save. --}}
+@if(\Illuminate\Support\Facades\Route::has('audit.prune'))
+<form id="audit-prune-form" class="d-none" method="POST" action="{{ route('audit.prune') }}">
+                @csrf</form>
+@endif
+
 @endsection

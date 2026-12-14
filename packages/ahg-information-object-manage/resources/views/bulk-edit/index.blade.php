@@ -150,7 +150,7 @@
         <div class="card-body small text-muted">{{ __('Showing the first :n.', ['n' => count($preview['changes'])]) }}</div>
       @endif
       <div class="card-body">
-        <form method="post" action="{{ route('bulk-edit.run') }}" onsubmit="return confirm(@json(__('Apply these changes? They can be undone from the batch page.')));">
+        <form method="post" action="{{ route('bulk-edit.run') }}" onsubmit="return confirm(@js(__('Apply these changes? They can be undone from the batch page.')));">
           @csrf
           @foreach(['kind', 'scope_slug', 'repository_id', 'column', 'pattern', 'replacement', 'case_sensitive', 'field', 'value', 'template', 'mode'] as $k)
             <input type="hidden" name="{{ $k }}" value="{{ $input[$k] ?? '' }}">

@@ -23,7 +23,7 @@
           <td class="small">{{ $c->note }}</td>
           <td class="text-nowrap">
             <a href="{{ route('io.digitalobject.show', $c->digital_object_id) }}" class="btn btn-sm atom-btn-white">{{ __('Open') }}</a>
-            <form method="post" action="{{ route('io.digitalobject.checkout.cancel', $c->digital_object_id) }}" class="d-inline" onsubmit="return confirm(@json(__('Cancel this check-out? The user\'s edits will not be stored.')))">@csrf<input type="hidden" name="return" value="admin"><button class="btn btn-sm atom-btn-outline-danger">{{ __('Cancel check-out') }}</button></form>
+            <form method="post" action="{{ route('io.digitalobject.checkout.cancel', $c->digital_object_id) }}" class="d-inline" onsubmit="return confirm(@js(__('Cancel this check-out? The user\'s edits will not be stored.')))">@csrf<input type="hidden" name="return" value="admin"><button class="btn btn-sm atom-btn-outline-danger">{{ __('Cancel check-out') }}</button></form>
           </td>
         </tr>
       @endforeach

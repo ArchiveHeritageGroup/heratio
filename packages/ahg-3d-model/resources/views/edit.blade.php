@@ -11,7 +11,7 @@
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Home') }}</a></li>
       <li class="breadcrumb-item"><a href="{{ route('admin.3d-models.index') }}">{{ __('3D Models') }}</a></li>
-      <li class="breadcrumb-item"><a href="{{ route('admin.3d-models.view', $model->id) }}">{{ e($model->model_title ?: ($model->original_filename ?? '3D Model')) }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ route('admin.3d-models.view', $model->id) }}">{{ $model->model_title ?: ($model->original_filename ?? '3D Model') }}</a></li>
       <li class="breadcrumb-item active">{{ __('Edit') }}</li>
     </ol>
   </nav>
@@ -212,7 +212,7 @@
           </div>
           <div class="card-body">
             <table class="table table-sm mb-0">
-              <tr><th>{{ __('Filename') }}</th><td>{{ e($model->original_filename ?? '') }}</td></tr>
+              <tr><th>{{ __('Filename') }}</th><td>{{ $model->original_filename ?? '' }}</td></tr>
               <tr><th>{{ __('Format') }}</th><td>{{ strtoupper($model->format ?? '') }}</td></tr>
               <tr><th>{{ __('Size') }}</th><td>{{ number_format(($model->file_size ?? 0) / 1048576, 2) }} MB</td></tr>
               <tr><th>{{ __('Uploaded') }}</th><td>{{ !empty($model->created_at) ? \Carbon\Carbon::parse($model->created_at)->format('M j, Y') : '-' }}</td></tr>
@@ -237,7 +237,7 @@
                   <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                     <div>
                       <span class="badge" style="background-color:{{ $hotspot->color }};">{{ ucfirst($hotspot->hotspot_type) }}</span>
-                      <small class="ms-1">{{ e($hotspot->hotspot_title ?: 'Untitled') }}</small>
+                      <small class="ms-1">{{ $hotspot->hotspot_title ?: 'Untitled' }}</small>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-danger delete-hotspot" data-id="{{ $hotspot->id }}">
                       <i class="fas fa-trash"></i>
@@ -366,13 +366,9 @@
           </div>
           <div class="card-body">
             <p class="small text-muted">{{ __('Permanently delete this 3D model and all associated data.') }}</p>
-            <form action="{{ route('admin.3d-models.delete', $model->id) }}" method="POST" class="d-inline"
-                  onsubmit="return confirm('Are you sure you want to delete this 3D model? This cannot be undone.');">
-              @csrf
-              <button type="submit" class="btn atom-btn-outline-danger btn-sm">
+            <button type="submit" form="model-delete-form" class="btn atom-btn-outline-danger btn-sm">
                 <i class="fas fa-trash me-1"></i>{{ __('Delete Model') }}
               </button>
-            </form>
           </div>
         </div>
       </div>
@@ -389,6 +385,11 @@
       </button>
     </div>
   </form>
+{{-- Kept outside the form above: nested, its fields went out with Save. --}}
+<form id="model-delete-form" class="d-none" action="{{ route('admin.3d-models.delete', $model->id) }}" method="POST"
+                  onsubmit="return confirm('Are you sure you want to delete this 3D model? This cannot be undone.');">
+              @csrf</form>
+
 
   {{-- Add Hotspot Modal --}}
   <div class="modal fade" id="addHotspotModal" tabindex="-1">

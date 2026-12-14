@@ -107,12 +107,15 @@
     <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>{{ $isEdit ? 'Save' : 'Create rule' }}</button>
     <a href="{{ route('records.classification.index') }}" class="btn btn-outline-secondary">{{ __('Cancel') }}</a>
     @if($isEdit)
-      <form method="POST" action="{{ route('records.classification.destroy', $rule->id) }}" class="d-inline" onsubmit="return confirm('Delete this rule? Its rm_classification_log entries are kept for audit.');">
-        @csrf
-        @method('DELETE')
-        <button type="submit" class="btn btn-outline-danger"><i class="fas fa-trash me-1"></i>{{ __('Delete') }}</button>
-      </form>
+      <button type="submit" form="rule-delete-form" class="btn btn-outline-danger"><i class="fas fa-trash me-1"></i>{{ __('Delete') }}</button>
     @endif
   </div>
 </form>
+{{-- Kept outside the form above: nested, its fields went out with Save. --}}
+@if($isEdit)
+<form id="rule-delete-form" class="d-none" method="POST" action="{{ route('records.classification.destroy', $rule->id) }}" onsubmit="return confirm('Delete this rule? Its rm_classification_log entries are kept for audit.');">
+        @csrf
+        @method('DELETE')</form>
+@endif
+
 @endsection

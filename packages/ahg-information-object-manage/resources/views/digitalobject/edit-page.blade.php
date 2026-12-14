@@ -18,7 +18,7 @@
     <div class="d-flex flex-column">
         <h1 class="mb-0">{{ __('Edit :type', ['type' => mb_strtolower(config('app.ui_label_digitalobject', 'digital object'))]) }}</h1>
         @if($ioTitle)
-            <span class="small text-muted">{{ e($ioTitle) }}</span>
+            <span class="small text-muted">{{ $ioTitle }}</span>
         @endif
     </div>
 </div>
@@ -103,7 +103,7 @@
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label class="form-label text-muted small mb-0">{{ __('Filename') }}</label>
-                            <p class="fw-bold mb-0">{{ e(\AhgCore\Support\GlobalSettings::displayFilename($do->name) ?? '') }}</p>
+                            <p class="fw-bold mb-0">{{ \AhgCore\Support\GlobalSettings::displayFilename($do->name) ?? '' }}</p>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label text-muted small mb-0">{{ __('Filesize') }}</label>
@@ -111,7 +111,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label text-muted small mb-0">{{ __('MIME') }}</label>
-                            <p class="mb-0"><code>{{ e($do->mime_type) }}</code></p>
+                            <p class="mb-0"><code>{{ $do->mime_type }}</code></p>
                         </div>
                     </div>
 
@@ -241,7 +241,7 @@
                             </div>
                             @endif
                             <div class="col">
-                                <p class="mb-1"><strong>{{ __('Filename:') }}</strong> {{ e($referenceImage->name) }}</p>
+                                <p class="mb-1"><strong>{{ __('Filename:') }}</strong> {{ $referenceImage->name }}</p>
                                 <p class="mb-2"><strong>{{ __('Filesize:') }}</strong> {{ \AhgCore\Services\DigitalObjectService::formatFileSize($referenceImage->byte_size) }}</p>
                                 <a href="{{ $refUrl }}" target="_blank" class="btn btn-sm btn-outline-primary me-2"><i class="fas fa-external-link-alt me-1"></i>{{ __('View') }}</a>
                                 {{-- PSIS-parity per-representation delete. Button is
@@ -275,7 +275,7 @@
                             </div>
                             @endif
                             <div class="col">
-                                <p class="mb-1"><strong>{{ __('Filename:') }}</strong> {{ e($thumbnailImage->name) }}</p>
+                                <p class="mb-1"><strong>{{ __('Filename:') }}</strong> {{ $thumbnailImage->name }}</p>
                                 <p class="mb-2"><strong>{{ __('Filesize:') }}</strong> {{ \AhgCore\Services\DigitalObjectService::formatFileSize($thumbnailImage->byte_size) }}</p>
                                 <a href="{{ $thumbUrl }}" target="_blank" class="btn btn-sm btn-outline-primary me-2"><i class="fas fa-external-link-alt me-1"></i>{{ __('View') }}</a>
                                 <button type="submit" form="rep-delete-thumb-{{ $thumbnailImage->id }}" class="btn btn-sm btn-outline-danger"
@@ -335,11 +335,8 @@
 
     <ul class="actions mb-3 nav gap-2">
         <li>
-            <form method="POST" action="{{ route('io.digitalobject.delete', $do->id) }}" class="d-inline" onsubmit="return confirm('Delete this digital object?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn atom-btn-outline-danger">{{ __('Delete') }}</button>
-            </form>
+            {{-- Its form is below the edit form. Nested here, its DELETE went out with Save. --}}
+            <button type="submit" form="digital-object-delete-form" class="btn atom-btn-outline-danger">{{ __('Delete') }}</button>
         </li>
         @if($ioSlug)
             <li><a href="{{ url('/' . $ioSlug) }}" class="btn atom-btn-outline-light">{{ __('Cancel') }}</a></li>
@@ -347,6 +344,11 @@
         <li><input class="btn atom-btn-outline-success" type="submit" value="{{ __('Save') }}"></li>
     </ul>
 
+</form>
+
+<form id="digital-object-delete-form" method="POST" action="{{ route('io.digitalobject.delete', $do->id) }}" class="d-none" onsubmit="return confirm(@js(__('Delete this digital object?')))">
+    @csrf
+    @method('DELETE')
 </form>
 
 {{-- Sibling forms for the per-representation Delete buttons. Live OUTSIDE the
@@ -370,7 +372,7 @@
 @if($checkoutAvailable ?? false)
   <form id="checkout-form" method="post" action="{{ route('io.digitalobject.checkout', $do->id) }}" class="d-none">@csrf</form>
   <form id="checkin-form" method="post" action="{{ route('io.digitalobject.checkin', $do->id) }}" enctype="multipart/form-data" class="d-none">@csrf</form>
-  <form id="checkout-cancel-form" method="post" action="{{ route('io.digitalobject.checkout.cancel', $do->id) }}" class="d-none" onsubmit="return confirm(@json(__('Cancel this check-out? Nothing is stored and the file is released.')))">@csrf</form>
+  <form id="checkout-cancel-form" method="post" action="{{ route('io.digitalobject.checkout.cancel', $do->id) }}" class="d-none" onsubmit="return confirm(@js(__('Cancel this check-out? Nothing is stored and the file is released.')))">@csrf</form>
 @endif
 
 @foreach(($fileVersions ?? collect())->where('is_current', 0) as $v)

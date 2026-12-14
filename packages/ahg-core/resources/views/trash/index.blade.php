@@ -33,7 +33,7 @@
           <td class="text-nowrap">
             @if($status === 'trashed')
               <form method="post" action="{{ route('admin.trash.restore', $t->id) }}" class="d-inline">@csrf<button class="btn btn-sm atom-btn-white"><i class="fas fa-rotate-left me-1"></i>{{ __('Restore') }}</button></form>
-              <form method="post" action="{{ route('admin.trash.purge', $t->id) }}" class="d-inline" onsubmit="return confirm(@json(__('Delete these files for good?')))">@csrf<button class="btn btn-sm atom-btn-outline-danger"><i class="fas fa-xmark me-1"></i>{{ __('Delete now') }}</button></form>
+              <form method="post" action="{{ route('admin.trash.purge', $t->id) }}" class="d-inline" onsubmit="return confirm(@js(__('Delete these files for good?')))">@csrf<button class="btn btn-sm atom-btn-outline-danger"><i class="fas fa-xmark me-1"></i>{{ __('Delete now') }}</button></form>
             @endif
           </td>
         </tr>

@@ -425,7 +425,7 @@
       <div class="card-body">
         <p class="small text-muted mb-2">{{ __('Moves this term and every term beneath it. Descriptions keep their links to these terms.') }}</p>
         <form method="POST" action="{{ route('term.move-taxonomy', $term->slug) }}" class="row g-2 align-items-end"
-              onsubmit="return confirm(@json(__('Move this term and its narrower terms to the selected taxonomy?')));">
+              onsubmit="return confirm(@js(__('Move this term and its narrower terms to the selected taxonomy?')));">
           @csrf
           <div class="col-sm-8">
             <label for="target_taxonomy_id" class="form-label">{{ __('Target taxonomy') }}</label>
@@ -451,7 +451,7 @@
       <div class="card-body">
         <p class="small text-muted mb-2">{{ __('For a duplicate. Every description, narrower term and relation of this term moves to the term you keep, this term\'s name becomes a "use for" label there, and this term is deleted.') }}</p>
         <form method="POST" action="{{ route('term.merge', $term->slug) }}" class="row g-2 align-items-end"
-              onsubmit="return confirm(@json(__('Merge this term into the term named below and delete it? This cannot be undone.')));">
+              onsubmit="return confirm(@js(__('Merge this term into the term named below and delete it? This cannot be undone.')));">
           @csrf
           <div class="col-sm-8">
             <label for="merge_target" class="form-label">{{ __('Term to keep (name or slug, same taxonomy)') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
