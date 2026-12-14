@@ -42,11 +42,12 @@
             <div class="mb-3">
               <label for="rule_type" class="form-label">{{ __('Rule Type') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
               <select class="form-select" id="rule_type" name="rule_type">
-                <option value="required_field" {{ old('rule_type', $rule->rule_type ?? '') === 'required_field' ? 'selected' : '' }}>{{ __('Required Field') }}</option>
-                <option value="workflow_completed" {{ old('rule_type', $rule->rule_type ?? '') === 'workflow_completed' ? 'selected' : '' }}>{{ __('Workflow Completed') }}</option>
-                <option value="digital_object_required" {{ old('rule_type', $rule->rule_type ?? '') === 'digital_object_required' ? 'selected' : '' }}>{{ __('Digital Object Required') }}</option>
-                <option value="min_description_length" {{ old('rule_type', $rule->rule_type ?? '') === 'min_description_length' ? 'selected' : '' }}>{{ __('Min Description Length') }}</option>
-                <option value="custom_sql" {{ old('rule_type', $rule->rule_type ?? '') === 'custom_sql' ? 'selected' : '' }}>{{ __('Custom SQL') }}</option>
+                @php $__type = old('rule_type', $rule->rule_type ?? 'field_required'); @endphp
+                @foreach(\AhgWorkflow\Services\WorkflowService::GATE_RULE_TYPES as $code => $label)
+                  {{-- Two old names of existing types: only shown on a rule that still uses them. --}}
+                  @continue(in_array($code, ['required_field', 'digital_object_required'], true) && $__type !== $code)
+                  <option value="{{ $code }}" @selected($__type === $code)>{{ __($label) }}</option>
+                @endforeach
               </select>
             </div>
           </div>

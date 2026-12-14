@@ -157,6 +157,39 @@ class EmbeddedMetadataContextServiceTest extends TestCase
         $this->assertTrue($hints->isEmpty());
     }
 
+    private function insertFinding(int $do, string $status): void
+    {
+        DB::table('ahg_pii_finding_embedded')->insert([
+            'digital_object_id' => $do,
+            'pii_type' => 'gps_coordinate',
+            'source_table' => 'digital_object_metadata',
+            'source_field' => 'gps_latitude',
+            'confidence' => 0.95,
+            'resolution_status' => $status,
+            'scanned_at' => '2026-05-27 00:00:00',
+        ]);
+    }
+
+    public function test_an_unreviewed_location_is_withheld_including_the_place_name(): void
+    {
+        $this->insertProperty(110, 'gps:decimal', '12.3,45.6', 60);
+        $this->insertProperty(111, 'gps:place', 'A private farm', 61);
+
+        foreach ([110, 111] as $do) {
+            $hints = $this->svc()->forDigitalObject($do);
+            $this->assertNull($hints->placeHint);
+            $this->assertSame(['GPS suppressed: location not reviewed'], $hints->suppressedReasons);
+        }
+    }
+
+    public function test_a_location_marked_redacted_stays_withheld(): void
+    {
+        $this->insertProperty(112, 'gps:decimal', '12.3,45.6', 62);
+        $this->insertFinding(112, 'redacted');
+
+        $this->assertNull($this->svc()->forDigitalObject(112)->placeHint);
+    }
+
     public function test_hints_fetched_correctly_for_full_metadata(): void
     {
         $do = 100;
@@ -164,6 +197,7 @@ class EmbeddedMetadataContextServiceTest extends TestCase
         $this->insertProperty($do, 'gps:decimal',                '28.0473,-26.2041',     2);
         $this->insertProperty($do, 'iptc:byline',                'Neil Armstrong',       3);
         $this->insertProperty($do, 'iptc:keywords',              'Apollo, Moon, NASA',   4);
+        $this->insertFinding($do, 'cleared');
 
         $hints = $this->svc()->forDigitalObject($do);
 
@@ -204,7 +238,7 @@ class EmbeddedMetadataContextServiceTest extends TestCase
         $do = 102;
         $this->insertProperty($do, 'gps:decimal', '12.3,45.6', 20);
 
-        // A 'cleared' finding must not block; only pending/escalated do.
+        // Only a 'cleared' finding releases the location.
         DB::table('ahg_pii_finding_embedded')->insert([
             'digital_object_id' => $do,
             'pii_type' => 'gps_coordinate',
@@ -220,10 +254,9 @@ class EmbeddedMetadataContextServiceTest extends TestCase
         $this->assertSame([], $hints->suppressedReasons);
     }
 
-    public function test_no_sidecar_empty_case_when_pii_table_absent(): void
+    public function test_gps_is_withheld_when_the_findings_table_is_absent(): void
     {
-        // Drop the gate table - mimics #751 not yet shipped. GPS must still
-        // flow through with only a log warning (defensive fail-open).
+        // Without the table nobody can have reviewed the location.
         $schema = $this->capsule->getConnection()->getSchemaBuilder();
         $schema->drop('ahg_pii_finding_embedded');
 
@@ -231,8 +264,8 @@ class EmbeddedMetadataContextServiceTest extends TestCase
         $this->insertProperty($do, 'gps:decimal', '99.0,99.0', 30);
 
         $hints = $this->svc()->forDigitalObject($do);
-        $this->assertSame('99.0,99.0', $hints->placeHint);
-        $this->assertSame([], $hints->suppressedReasons);
+        $this->assertNull($hints->placeHint);
+        $this->assertNotEmpty($hints->suppressedReasons);
     }
 
     public function test_subject_hints_handle_json_encoded_lists(): void

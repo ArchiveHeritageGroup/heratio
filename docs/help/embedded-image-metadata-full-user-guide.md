@@ -23,7 +23,7 @@ php artisan ahg:backfill-embedded-metadata --id=123 # one master
 
 ## Privacy / GPS
 
-GPS coordinates are sensitive. In the **All metadata** section the entire GPS group is **redacted for non-administrator viewers** (shown as `[redacted]`); administrators see the full values. The curated GPS row and map links follow the page's existing access rules.
+GPS coordinates are sensitive. Administrators always see them. Everyone else sees a location - in the curated rows, the map links and the **All metadata** section alike - only after it has been marked **Cleared (not PII)** under **Admin > Privacy > Embedded PII Findings**.
 
 ## Notes
 

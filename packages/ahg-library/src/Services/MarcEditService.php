@@ -88,7 +88,8 @@ class MarcEditService
     public function parseMarcxml(string $marcxml): array
     {
         $dom = new DOMDocument();
-        if (! @$dom->loadXML($marcxml)) {
+        // loadXML('') throws: an item without a MARC record starts with an empty form.
+        if (trim($marcxml) === '' || ! @$dom->loadXML($marcxml)) {
             return ['leader' => '', 'control' => [], 'data' => []];
         }
 

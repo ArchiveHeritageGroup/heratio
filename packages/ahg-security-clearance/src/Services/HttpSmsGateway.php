@@ -14,7 +14,8 @@
  *                         unless your provider differs).
  *   sms_http_method     - POST (default) or GET.
  *
- * Returns false on any non-2xx response or transport error.
+ * Returns false on any non-2xx response or transport error. The number, the
+ * message and the provider's reply (which may repeat them) are never logged.
  *
  * Suitable for: in-house SMS gateways, Clickatell HTTP API, BulkSMS,
  * any provider with a single-endpoint POST. Per-provider drivers
@@ -39,7 +40,6 @@ class HttpSmsGateway implements SmsGatewayInterface
         if ($endpoint === '') {
             \Log::warning('sms.http.no_endpoint', [
                 'message' => 'sms_http_endpoint setting missing; SMS not sent.',
-                'to' => $to,
             ]);
 
             return false;
@@ -68,21 +68,19 @@ class HttpSmsGateway implements SmsGatewayInterface
 
             if (! $response->successful()) {
                 \Log::warning('sms.http.failed', [
-                    'to' => $to,
                     'status' => $response->status(),
-                    'body' => substr($response->body(), 0, 500),
                 ]);
 
                 return false;
             }
 
-            \Log::info('sms.http.sent', ['to' => $to, 'status' => $response->status()]);
+            \Log::info('sms.http.sent', ['status' => $response->status()]);
 
             return true;
         } catch (\Throwable $e) {
             \Log::warning('sms.http.exception', [
-                'to' => $to,
-                'error' => $e->getMessage(),
+                // Not the message: it can quote the URL, which holds the code on GET.
+                'error' => $e::class,
             ]);
 
             return false;

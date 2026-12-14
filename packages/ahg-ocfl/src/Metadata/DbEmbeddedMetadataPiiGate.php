@@ -3,21 +3,15 @@
 /**
  * DbEmbeddedMetadataPiiGate - default PII gate over `ahg_pii_finding_embedded`.
  *
- * Walks `digital_object` rows for the IO behind the OCFL object id, asks the
- * #751 findings table whether any pending / escalated `gps_coordinate`
- * finding exists, and strips GPS-shaped EXIF fields when it does. The
- * preservation policy is "we record the rest of the EXIF block, but we do
- * NOT permanently inscribe a GPS coordinate the privacy team has flagged
- * for review" - once the finding is resolved (cleared or accepted) the
- * next OCFL version will carry the coordinate again.
+ * Strips GPS-shaped fields unless every master file of the record has had its
+ * location reviewed and cleared (AhgCore\Support\GpsReleaseGate). An OCFL
+ * inventory cannot be changed later, so anything unreviewed, unresolved or
+ * failing stays out; once cleared, the next OCFL version carries it again.
  *
  * GPS-shaped keys (case-insensitive prefix match): `GPS*`, `gps*`,
  * `Geolocation*`, `Location*`. The conservative bias is intentional - a
  * false-positive redaction is harmless to fixity (it just omits a field);
  * a false-negative would inscribe PII into an immutable inventory.
- *
- * The table-absent path returns the input unchanged and logs once per
- * call (matches the ahg-ai-services pattern).
  *
  * @copyright  Johan Pieterse / Plain Sailing Information Systems
  * @license    AGPL-3.0-or-later
@@ -25,9 +19,8 @@
 
 namespace AhgOcfl\Metadata;
 
+use AhgCore\Support\GpsReleaseGate;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
 final class DbEmbeddedMetadataPiiGate implements EmbeddedMetadataPiiGate
 {
@@ -39,45 +32,20 @@ final class DbEmbeddedMetadataPiiGate implements EmbeddedMetadataPiiGate
 
     public function redact(string $ocflObjectId, array $block): ?array
     {
+        return $this->released($ocflObjectId) ? $block : self::stripGpsFromBlock($block);
+    }
+
+    private function released(string $ocflObjectId): bool
+    {
         try {
-            if (! Schema::hasTable('ahg_pii_finding_embedded')) {
-                Log::warning(
-                    'ahg-ocfl PII gate: ahg_pii_finding_embedded missing, '
-                    .'proceeding without privacy gate (issue #751 not yet shipped)'
-                );
-                return $block;
-            }
-
             $ioId = $this->resolveIoId($ocflObjectId);
-            if ($ioId === null) {
-                return $block;
-            }
 
-            $doIds = DB::table('digital_object')->where('object_id', $ioId)->pluck('id')->all();
-            if ($doIds === []) {
-                return $block;
-            }
-
-            $hasPending = DB::table('ahg_pii_finding_embedded')
-                ->whereIn('digital_object_id', $doIds)
-                ->where('pii_type', 'gps_coordinate')
-                ->whereIn('resolution_status', ['pending', 'escalated'])
-                ->exists();
-
-            if (! $hasPending) {
-                return $block;
-            }
-
-            return self::stripGpsFromBlock($block);
-        } catch (\Throwable $e) {
-            // Fail open + audit trail - never break OCFL write on
-            // privacy-side outage.
-            try {
-                Log::warning('ahg-ocfl PII gate probe failed: '.$e->getMessage());
-            } catch (\Throwable) {
-                // Logging itself is best-effort.
-            }
-            return $block;
+            return $ioId !== null && GpsReleaseGate::released(
+                DB::table('digital_object')->where('object_id', $ioId)->whereNull('parent_id')->pluck('id')->all()
+            );
+        } catch (\Throwable) {
+            // The OCFL write goes on, without the location.
+            return false;
         }
     }
 

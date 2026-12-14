@@ -35,9 +35,9 @@ Heratio wraps two external open-source binaries plus a no-op fallback:
 |---|---|---|---|
 | Siegfried | `sf` | PRONOM-aware format identification | https://www.itforarchivists.com/siegfried/ |
 | ClamAV | `clamscan` | Malware scan | `apt install clamav` |
-| Null | (none) | Fallback when neither is installed | always available |
+| Null | (none) | Fallback when neither is installed; identifies and scans nothing | always available |
 
-Both binaries are **optional**. If neither is present the scan still completes - it just records "unknown format, clean" for every file via the null tool. For production you should install at least Siegfried.
+Both binaries are **optional**. If neither is present the scan still completes - it records "unknown format" for every file and reports that no virus scan took place. A file is only ever recorded as clean after a real scan. For production install both.
 
 Use `--tools=` to force a particular order. The first tool whose `identify()` returns a non-unknown format wins; the first tool whose `scan()` reports a real scanner version wins. The null tool is always appended as a safety net.
 
@@ -47,21 +47,22 @@ For each digital object the service writes:
 
 - One `preservation_event` row of `event_type = format_identification`. Detail includes the format name, version, MIME type, and PRONOM PUID.
 - One `preservation_event` row of `event_type = virus_check`. Detail includes the scanner version and any threat names.
-- When the `preservation_virus_scan` table is present, a row there too (status `clean` or `infected`, scanner version, threats JSON).
+- When the `preservation_virus_scan` table is present, a row there too (status `clean`, `infected` or `error`, scanner version, threats JSON). No row is written when no virus scanner was available, so the file still counts as unscanned.
 
-Outcome is `success` for a clean scan / identified format, `warning` for an unknown format, `failure` for an infected file or a missing file on disk.
+Outcome is `success` for a clean scan / identified format, `warning` for an unknown format or when no virus scanner was available, `failure` for an infected file or a missing file on disk.
 
 ## Reading the output
 
 ```
 Tools in play: siegfried, clamav, null
-  io=1234 scanned=8 identified=8 clean=8 infected=0 errors=0
-  io=1287 scanned=3 identified=2 clean=3 infected=0 errors=0
+  io=1234 scanned=8 identified=8 clean=8 infected=0 not_scanned=0 errors=0
+  io=1287 scanned=3 identified=2 clean=3 infected=0 not_scanned=0 errors=0
 ```
 
 - **scanned** - how many digital objects were attempted (file present on disk).
 - **identified** - how many got a non-unknown format match.
 - **clean / infected** - malware results.
+- **not_scanned** - no virus scanner was available, so nothing is known about these files. Install ClamAV and run the scan again.
 - **errors** - missing files or tool failures. These also produce `failure` events.
 
 Infected files are surfaced inline with a warning line:

@@ -106,7 +106,7 @@ The response is the XMP packet read from the file itself, as a JSON-LD document 
 
 Ordered lists (`rdf:Seq`) come as `@list`, unordered ones (`rdf:Bag`) as `@set`, and alternatives (`rdf:Alt`, including the languages of a title) as a typed node whose items keep their order. Structures are nested objects; a qualified value carries `rdf:value`. The document expands in any JSON-LD processor, and converts back to the same XMP.
 
-Without the `Accept` header the endpoint answers exactly as before. A file with no XMP returns `404`. While a GPS finding is open, GPS properties are left out of the document altogether, at any depth.
+Without the `Accept` header the endpoint answers exactly as before. A file with no XMP returns `404`. Until the location has been reviewed and cleared, GPS properties are left out of the document altogether, at any depth.
 
 Preservation packages carry the same document: every new OCFL version writes it to `inventory.json` as `xmp_jsonld` in the `ahg-embedded-metadata` extension, next to the flat `xmp` block.
 
@@ -123,7 +123,7 @@ If your client receives the description but no `embedded_metadata` key after you
 
 Embedded EXIF GPS coordinates are personal information under GDPR, POPIA, CCPA, and CDPA - the photograph's capture location often identifies a sitter, archaeological site, or witness location. Heratio's privacy scanner ([Embedded PII findings](https://heratio.example.org/admin/privacy/embedded-findings)) flags every digital object whose sidecar tables hold GPS coordinates.
 
-When a digital object has a pending or escalated GPS finding, every GPS field in the API response is replaced with `null` and a sibling `_pii_redacted: true` flag is added:
+Until a privacy officer has marked the location as `cleared`, every GPS field in the API response is replaced with `null` and a sibling `_pii_redacted: true` flag is added:
 
 ```json
 {
@@ -138,7 +138,7 @@ When a digital object has a pending or escalated GPS finding, every GPS field in
 }
 ```
 
-Non-GPS fields (creator, headline, camera model) pass through untouched. Once a privacy officer marks the finding as `cleared` (not PII in this context) or `redacted` (purged from the source), the gate clears and GPS values are returned again. Re-scanning the file via the Embedded PII Backfill job creates a fresh finding if new GPS coordinates appear.
+Non-GPS fields (creator, headline, camera model) pass through untouched. GPS values are returned only after a privacy officer marks the finding as `cleared` (not personal information in this context). A file that has not been scanned yet, or whose finding is pending, escalated or redacted, keeps its location withheld. If a later scan finds a different location in the file, it has to be cleared again.
 
 ## Auth and rate limiting
 
@@ -158,7 +158,7 @@ The sidecar tables (`digital_object_metadata`, `dam_iptc_metadata`, `media_metad
 
 **Q. Why are GPS fields `null` even though the image has them?**
 
-Either the PII gate is active (look for `_pii_redacted: true` in the sub-block) or the extraction didn't capture them. The PII gate clears as soon as the finding moves out of `pending` / `escalated` state.
+Either the PII gate is active (look for `_pii_redacted: true` in the sub-block) or the extraction didn't capture them. The location is released once its finding is marked `cleared`; a file nobody has reviewed stays withheld.
 
 **Q. Can I edit metadata via this API?**
 

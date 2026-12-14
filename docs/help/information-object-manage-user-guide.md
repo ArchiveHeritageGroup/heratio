@@ -32,7 +32,7 @@ A single PDF, photograph, audio file, or other digital file lives in a `digital_
 | Edit | `/<slug>/edit` |
 | Move (reparent) | `/<slug>/move` |
 | Rename slug | `/<slug>/rename` |
-| Duplicate | `/informationobject/create?parent_id=<id>&copy_from=<id>` |
+| Duplicate | The **Duplicate** button on the record page. It copies the record into a draft placed under the original and opens the copy for editing |
 | Delete | `/<slug>/delete` |
 | Print | `/<slug>/print` |
 | Inventory (children list) | `/<slug>/inventory` |

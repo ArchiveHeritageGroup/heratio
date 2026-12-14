@@ -104,11 +104,18 @@
       ->filter(fn ($v) => $v !== null && $v !== '')
       ->count() : 0;
 
+  // Administrators always see the location. Everyone else sees it only after it
+  // was reviewed and cleared; until then no section below may print it.
+  $__isAdmin = \Illuminate\Support\Facades\Auth::check()
+      && class_exists('\AhgCore\Services\AclService')
+      && \AhgCore\Services\AclService::canAdmin(\Illuminate\Support\Facades\Auth::id());
+  $__showGps = $__isAdmin || \AhgCore\Support\GpsReleaseGate::released((int) $__doId);
+
   // GPS - prefer EXIF, fall back to IPTC. The map link is a plain href
   // (no embed) so this partial never makes an outbound request on render.
   $__gpsLat = $__exif->gps_latitude ?? $__iptc->gps_latitude ?? null;
   $__gpsLon = $__exif->gps_longitude ?? $__iptc->gps_longitude ?? null;
-  $__hasGps = $__gpsLat !== null && $__gpsLon !== null;
+  $__hasGps = $__showGps && $__gpsLat !== null && $__gpsLon !== null;
 
   $__panelId = 'image-metadata-' . $__doId;
 @endphp
@@ -166,7 +173,7 @@
                     {!! $__row(__('Camera Make'),   $__exif->camera_make   ?? null, 'camera') !!}
                     {!! $__row(__('Camera Model'),  $__exif->camera_model  ?? null, 'camera') !!}
                     {!! $__row(__('Application'),   $__exif->application   ?? null, 'text')   !!}
-                    @if(($__exif->gps_latitude ?? null) !== null && ($__exif->gps_longitude ?? null) !== null)
+                    @if($__showGps && ($__exif->gps_latitude ?? null) !== null && ($__exif->gps_longitude ?? null) !== null)
                       <tr>
                         <td class="text-muted" style="white-space:nowrap;width:1%">
                           <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ __('GPS') }}
@@ -233,7 +240,7 @@
                     {!! $__row(__('Color Space'),      $__iptc->color_space      ?? null, 'text')   !!}
                     {!! $__row(__('Bit Depth'),        $__iptc->bit_depth        ?? null, 'number') !!}
                     {!! $__row(__('Orientation'),      $__iptc->orientation      ?? null, 'text')   !!}
-                    @if(($__iptc->gps_latitude ?? null) !== null && ($__iptc->gps_longitude ?? null) !== null)
+                    @if($__showGps && ($__iptc->gps_latitude ?? null) !== null && ($__iptc->gps_longitude ?? null) !== null)
                       <tr>
                         <td class="text-muted" style="white-space:nowrap;width:1%">
                           <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ __('GPS') }}
@@ -286,7 +293,7 @@
                     {!! $__row(__('Model'),     $__media->model     ?? null, 'camera') !!}
                     {!! $__row(__('Software'),  $__media->software  ?? null, 'text')   !!}
                     {!! $__row(__('Format'),    $__media->format    ?? null, 'text')   !!}
-                    @if($__media->gps_coordinates ?? null)
+                    @if($__showGps && ($__media->gps_coordinates ?? null))
                       <tr>
                         <td class="text-muted" style="white-space:nowrap;width:1%">
                           <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ __('GPS') }}
@@ -304,7 +311,7 @@
         {{-- #1106 All metadata - the COMPLETE grouped ExifTool set from
              digital_object_metadata.raw_metadata (EXIF / IPTC / XMP / GPS /
              MakerNotes / ICC / …), grouped + client-side filterable. GPS-group
-             values are redacted for non-administrators (PII gate). --}}
+             values are withheld from non-administrators until cleared. --}}
         @php
           $__raw = ($__exif->raw_metadata ?? null) ? json_decode($__exif->raw_metadata, true) : null;
           $__rawGroups = [];
@@ -314,15 +321,13 @@
                   $__pos = strpos((string) $__k, ':');
                   $__grp = $__pos !== false ? substr((string) $__k, 0, $__pos) : 'Other';
                   $__tag = $__pos !== false ? substr((string) $__k, $__pos + 1) : (string) $__k;
+                  if (! $__showGps && is_array($__v)) { $__v = \AhgCore\Support\GpsReleaseGate::strip($__v); }
                   if (is_array($__v)) { $__v = json_encode($__v, JSON_UNESCAPED_SLASHES); }
                   $__rawGroups[$__grp][$__tag] = (string) $__v;
               }
               ksort($__rawGroups);
           }
           $__rawCount = array_sum(array_map('count', $__rawGroups));
-          $__isAdmin = \Illuminate\Support\Facades\Auth::check()
-              && class_exists('\AhgCore\Services\AclService')
-              && \AhgCore\Services\AclService::canAdmin(\Illuminate\Support\Facades\Auth::id());
         @endphp
         @if($__rawCount > 0)
           <div class="accordion-item">
@@ -349,7 +354,7 @@
                   <table class="table table-sm table-borderless mb-0">
                     <tbody>
                       @foreach($__tags as $__tag => $__val)
-                        @php $__display = (! $__isAdmin && $__grp === 'GPS') ? '[redacted]' : $__val; @endphp
+                        @php $__display = (! $__showGps && \AhgCore\Support\GpsReleaseGate::isLocationKey($__grp.':'.$__tag)) ? '[redacted]' : $__val; @endphp
                         <tr data-row="{{ strtolower($__grp.' '.$__tag.' '.$__display) }}">
                           <td class="text-muted" style="white-space:nowrap;width:1%">{{ $__tag }}</td>
                           <td class="text-break">{{ \Illuminate\Support\Str::limit($__display, 400) }}</td>
@@ -358,8 +363,8 @@
                     </tbody>
                   </table>
                 @endforeach
-                @unless($__isAdmin)
-                  <p class="form-text mb-0"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{{ __('GPS coordinates are hidden for non-administrators.') }}</p>
+                @unless($__showGps)
+                  <p class="form-text mb-0"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{{ __('GPS coordinates are hidden until the location has been reviewed and cleared.') }}</p>
                 @endunless
               </div>
             </div>

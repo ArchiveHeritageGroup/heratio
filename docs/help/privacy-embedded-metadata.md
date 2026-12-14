@@ -39,6 +39,12 @@ Click **Resolve** next to any finding to mark it as:
 
 Each resolution captures who acted on it and when, so the audit trail is intact.
 
+## Locations stay hidden until you clear them
+
+A photograph's embedded location is released to the public record page, the API, IIIF manifests, provenance manifests, preservation packages and the AI tools only when its GPS finding is marked **Cleared (not PII)**. Anything else - not scanned yet, pending, escalated or redacted - keeps it withheld. Administrators still see it on the record page.
+
+If your public pages showed locations that you do want to publish, run the scan below, then open the findings list, filter by GPS coordinate and clear the ones that are safe. When a later scan finds a different location in a cleared file, the finding goes back to pending.
+
 ## Re-running the scan
 
 Findings auto-generate on ingest. If you've imported objects that pre-date the scanner, run:

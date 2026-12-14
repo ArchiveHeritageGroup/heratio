@@ -547,7 +547,10 @@ class SecurityClearanceController extends Controller
      */
     public function removeTwoFactor(int $id)
     {
+        // Every factor, or the user is still asked for a second one at sign-in.
         $this->totp->disable($id);
+        $this->webauthn->disable($id);
+        $this->otp->disable($id);
         if (Schema::hasTable('security_2fa_session')) {
             DB::table('security_2fa_session')->where('user_id', $id)->delete();
         }
@@ -825,7 +828,10 @@ class SecurityClearanceController extends Controller
         $notes = $request->input('note', '');
         $durationHours = (int) $request->input('duration_hours', 24);
 
-        $this->service->reviewAccessRequest($id, 'approved', $reviewerId, $notes, $durationHours);
+        if (! $this->service->reviewAccessRequest($id, 'approved', $reviewerId, $notes, $durationHours)) {
+            return redirect()->route('security-clearance.access-requests')
+                ->with('error', __('The decision was not saved. You cannot decide on your own request; otherwise try again.'));
+        }
 
         return redirect()->route('security-clearance.access-requests')
             ->with('success', __('Access request approved.'));
@@ -840,7 +846,10 @@ class SecurityClearanceController extends Controller
         $reviewerId = auth()->id() ?? 1;
         $notes = $request->input('note', '');
 
-        $this->service->reviewAccessRequest($id, 'denied', $reviewerId, $notes);
+        if (! $this->service->reviewAccessRequest($id, 'denied', $reviewerId, $notes)) {
+            return redirect()->route('security-clearance.access-requests')
+                ->with('error', __('The decision was not saved. You cannot decide on your own request; otherwise try again.'));
+        }
 
         return redirect()->route('security-clearance.access-requests')
             ->with('success', __('Access request denied.'));

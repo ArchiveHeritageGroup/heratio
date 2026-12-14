@@ -162,7 +162,7 @@ sudo freshclam  # Update virus definitions
 # Scan up to 200 objects (default)
 php artisan ahg:preservation-virus-scan
 
-# Only scan objects with no prior scan record
+# Only scan objects with no completed scan (never scanned, or the last scan failed)
 php artisan ahg:preservation-virus-scan --unscanned --limit=100
 
 # Show recent virus-scan history and exit
@@ -171,6 +171,16 @@ php artisan ahg:preservation-virus-scan --report
 # Point at a specific ClamAV binary
 php artisan ahg:preservation-virus-scan --clamav-binary=/usr/bin/clamscan
 ```
+
+#### What the results mean
+
+| Result | Meaning |
+|--------|---------|
+| **clean** | ClamAV scanned the file and found nothing |
+| **infected** | ClamAV found a threat; the file is quarantined |
+| **error** | The scan did not finish (missing file, missing virus definitions). The file is neither clean nor infected; `--unscanned` tries it again |
+
+Scans made by earlier versions without a working scanner were recorded as clean or infected. Run the scan once with `--unscanned`: it finds those records and scans the files properly.
 
 #### Quarantine
 

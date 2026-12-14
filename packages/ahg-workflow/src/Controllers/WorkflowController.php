@@ -557,7 +557,7 @@ class WorkflowController extends Controller
         if ($request->isMethod('post')) {
             $request->validate([
                 'name' => 'required|string|max:255',
-                'rule_type' => 'required|string|max:100',
+                'rule_type' => ['required', \Illuminate\Validation\Rule::in(array_keys(WorkflowService::GATE_RULE_TYPES))],
                 'error_message' => 'required|string|max:500',
                 'severity' => 'required|string|max:50',
             ]);
@@ -685,22 +685,128 @@ class WorkflowController extends Controller
 
     public function myWork(Request $request)
     {
-        return view('ahg-workflow::my-work', ['rows' => collect()]);
+        return view('ahg-workflow::my-work', [
+            'rows' => $this->service->getOpenTasksFor([(int) auth()->id()], $this->workFilters($request)),
+            'queues' => $this->service->getQueues(),
+        ]);
     }
 
+    /**
+     * Publish simulation: what the rules say and what the public would see.
+     * Stores nothing and publishes nothing.
+     */
     public function publishSimulate(int $objectId)
     {
-        return view('ahg-workflow::publish-simulate', ['gates' => collect(), 'allPassed' => false]);
+        $evaluation = $this->service->evaluateGates($objectId, false);
+        if (! $evaluation['object']) {
+            abort(404, 'Object not found');
+        }
+
+        $io = $evaluation['object'];
+        $name = fn (string $table, string $column, $id) => $id
+            ? DB::table($table)->where('id', $id)->whereIn('culture', [app()->getLocale(), $io->source_culture])
+                ->orderByRaw('culture = ? DESC', [app()->getLocale()])->value($column)
+            : null;
+
+        return view('ahg-workflow::publish-simulate', [
+            'objectId' => $objectId,
+            'gates' => collect($evaluation['results'])->map(fn ($r) => (object) [
+                'name' => $r->rule_name,
+                'status' => $r->status,
+                'message' => $r->details,
+            ]),
+            'allPassed' => $evaluation['summary']['fail'] === 0,
+            'preview' => [
+                __('Title') => $io->title ?? null,
+                __('Identifier') => $io->identifier,
+                __('Level of description') => $name('term_i18n', 'name', $io->level_of_description_id),
+                __('Repository') => $name('actor_i18n', 'authorized_form_of_name', $io->repository_id),
+                __('Scope and content') => $io->scope_and_content ?? null,
+                __('Extent and medium') => $io->extent_and_medium ?? null,
+                __('Conditions governing access') => $io->access_conditions ?? null,
+                __('Conditions governing reproduction') => $io->reproduction_conditions ?? null,
+                __('Digital objects') => DB::table('digital_object')->where('object_id', $objectId)->whereNull('parent_id')->pluck('name')->implode(', '),
+            ],
+            'slug' => DB::table('slug')->where('object_id', $objectId)->value('slug'),
+        ]);
     }
 
     public function teamWork(Request $request)
     {
-        return view('ahg-workflow::team-work', ['rows' => collect()]);
+        $filters = $this->workFilters($request);
+        // 98 and 99 are the built-in "anonymous" and "authenticated" groups: everybody, not a team.
+        $groups = DB::table('acl_group as g')
+            ->leftJoin('acl_group_i18n as gi', fn ($j) => $j->on('gi.id', '=', 'g.id')->where('gi.culture', app()->getLocale()))
+            ->leftJoin('acl_group_i18n as ge', fn ($j) => $j->on('ge.id', '=', 'g.id')->where('ge.culture', 'en'))
+            ->whereNotIn('g.id', [1, 98, 99])
+            ->selectRaw('g.id, COALESCE(gi.name, ge.name) as name')->orderBy('name')
+            ->get()->filter(fn ($g) => $g->name)->pluck('name', 'id');
+
+        $groupId = (int) ($request->input('group_id')
+            ?: DB::table('acl_user_group')->where('user_id', auth()->id())->whereIn('group_id', $groups->keys())->value('group_id'));
+        $members = DB::table('acl_user_group')->where('group_id', $groupId)->pluck('user_id')->all();
+
+        return view('ahg-workflow::team-work', [
+            'groups' => $groups,
+            'groupId' => $groupId,
+            'members' => $this->service->getTeamSummary($members),
+            'rows' => $this->service->getOpenTasksFor($members, $filters),
+            'queues' => $this->service->getQueues(),
+        ]);
     }
 
-    public function timeline(int $id)
+    /** The workflow events of one record; ?format=csv or json downloads them. */
+    public function timeline(Request $request, int $id)
     {
-        return view('ahg-workflow::timeline', ['events' => collect()]);
+        $filters = $request->validate(['date_from' => 'nullable|date', 'date_to' => 'nullable|date', 'format' => 'nullable|in:csv,json']);
+        $record = DB::table('information_object as io')
+            ->leftJoin('information_object_i18n as i', fn ($j) => $j->on('i.id', '=', 'io.id')->on('i.culture', '=', 'io.source_culture'))
+            ->leftJoin('slug as s', 's.object_id', '=', 'io.id')
+            ->where('io.id', $id)->first(['io.id', 'i.title', 's.slug']);
+        if (! $record) {
+            abort(404, 'Object not found');
+        }
+
+        $icons = ['approved' => 'check', 'rejected' => 'times', 'claimed' => 'hand-paper', 'released' => 'undo', 'started' => 'play', 'completed' => 'flag-checkered', 'comment' => 'comment'];
+        $events = collect($this->service->getObjectHistory($id, $filters))->map(fn ($h) => (object) [
+            'icon' => $icons[$h->action] ?? 'circle',
+            'title' => ucfirst(str_replace('_', ' ', $h->action)),
+            'date' => $h->performed_at,
+            'performer' => $h->performer_name ?? $h->username ?? __('System'),
+            'workflow' => $h->workflow_name,
+            'from_status' => $h->from_status,
+            'to_status' => $h->to_status,
+            'description' => $h->comment,
+        ]);
+
+        $format = $filters['format'] ?? null;
+        if ($format === 'json') {
+            return response()->json(['object_id' => $id, 'events' => $events]);
+        }
+        if ($format === 'csv') {
+            return response()->streamDownload(function () use ($events) {
+                $out = fopen('php://output', 'w');
+                $columns = ['date', 'title', 'performer', 'workflow', 'from_status', 'to_status', 'description'];
+                fputcsv($out, $columns);
+                foreach ($events as $e) {
+                    // A leading = + - @ would run as a formula in a spreadsheet.
+                    fputcsv($out, array_map(fn ($c) => preg_replace('/^([=+\-@\t\r])/', "'$1", (string) $e->$c), $columns));
+                }
+                fclose($out);
+            }, "timeline_{$id}.csv", ['Content-Type' => 'text/csv']);
+        }
+
+        return view('ahg-workflow::timeline', ['events' => $events, 'record' => $record]);
+    }
+
+    private function workFilters(Request $request): array
+    {
+        return $request->validate([
+            'queue_id' => 'nullable|integer',
+            'group_id' => 'nullable|integer',
+            'status' => 'nullable|string|max:50',
+            'priority' => 'nullable|string|max:50',
+        ]);
     }
 
     // =========================================================================

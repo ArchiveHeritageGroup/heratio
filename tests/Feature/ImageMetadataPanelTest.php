@@ -79,6 +79,7 @@ class ImageMetadataPanelTest extends TestCase
             'gps_latitude'      => -25.74787900,
             'gps_longitude'     =>  28.22929300,
             'date_created'      => '2026-01-15',
+            'raw_metadata'      => json_encode(['EXIF:GPSLatitude' => '25.747879', 'Composite:GPSPosition' => '25.747 28.229', 'gps' => ['latitude' => -25.747879]]),
             'extraction_date'   => now(),
             'created_at'        => now(),
             'updated_at'        => now(),
@@ -100,6 +101,18 @@ class ImageMetadataPanelTest extends TestCase
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
 
         try {
+            // A visitor never sees a location nobody has reviewed, in any section.
+            $html = $this->renderPanel($doId);
+            $this->assertStringNotContainsString('25.747', $html);
+            $this->assertStringNotContainsString('28.229', $html);
+            $this->assertStringNotContainsString('openstreetmap.org', $html);
+            $this->assertStringContainsString('[redacted]', $html);
+
+            DB::statement('SET FOREIGN_KEY_CHECKS=0');
+            DB::table('ahg_pii_finding_embedded')->insert(['digital_object_id' => $doId, 'pii_type' => 'gps_coordinate',
+                'source_table' => 'digital_object_metadata', 'source_field' => 'gps_latitude',
+                'resolution_status' => 'cleared', 'scanned_at' => now()]);
+            DB::statement('SET FOREIGN_KEY_CHECKS=1');
             $html = $this->renderPanel($doId);
 
             $this->assertStringContainsString('Embedded Image Metadata', $html,

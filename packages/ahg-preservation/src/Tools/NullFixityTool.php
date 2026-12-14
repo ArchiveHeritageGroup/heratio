@@ -45,7 +45,8 @@ class NullFixityTool implements FixityToolInterface
     public function scan(string $path): array
     {
         return [
-            'clean'           => true,
+            'status'          => 'unavailable',
+            'clean'           => false,
             'threats'         => [],
             'scanner_version' => 'null (no-op)',
         ];

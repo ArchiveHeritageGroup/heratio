@@ -44,6 +44,7 @@ declare(strict_types=1);
 
 namespace AhgSecurityClearance\Controllers;
 
+use AhgSecurityClearance\Services\OtpNotSentException;
 use AhgSecurityClearance\Services\OtpService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -69,6 +70,7 @@ class OtpController extends Controller
         return view('ahg-security-clearance::otp.setup', [
             'returnUrl' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
             'defaultEmail' => DB::table('user')->where('id', auth()->id())->value('email'),
+            'smsAvailable' => $this->otp->smsAvailable(),
         ]);
     }
 
@@ -90,12 +92,19 @@ class OtpController extends Controller
                 return back()->withErrors(['destination' => __('Enter a valid email address.')])->withInput();
             }
         } else {
+            if (! $this->otp->smsAvailable()) {
+                return back()->withErrors(['factor_type' => __('SMS codes are not available: no SMS gateway is configured. Use email, or ask your administrator.')])->withInput();
+            }
             if (! preg_match('/^\+?[0-9 ()\-]{7,20}$/', $destination)) {
                 return back()->withErrors(['destination' => __('Enter a valid phone number (E.164 preferred, e.g. +27821234567).')])->withInput();
             }
         }
 
-        $factor = $this->otp->enrol((int) auth()->id(), $type, $destination, $label);
+        try {
+            $factor = $this->otp->enrol((int) auth()->id(), $type, $destination, $label);
+        } catch (OtpNotSentException) {
+            return back()->withErrors(['destination' => __('The verification code could not be sent, so nothing was added. Try again, or ask your administrator.')])->withInput();
+        }
 
         return redirect()->route('security-clearance.otp.verify-enrolment', [
             'factor' => $factor->id,
@@ -146,12 +155,14 @@ class OtpController extends Controller
             return redirect()->route('security-clearance.otp.list');
         }
 
-        $this->otp->sendChallenge($userId, $row);
+        $sent = $this->otp->sendChallenge($userId, $row)->sent;
 
         return redirect()->route('security-clearance.otp.verify-enrolment', [
             'factor' => $factor,
             'return' => \AhgCore\Support\LocalRedirect::path($request->input('return', '/user/profile'), '/user/profile'),
-        ])->with('info', __('If 60 seconds have passed since the last send, a new code is on its way.'));
+        ])->with($sent ? 'info' : 'error', $sent
+            ? __('If 60 seconds have passed since the last send, a new code is on its way.')
+            : __('The verification code could not be sent. Try again, or ask your administrator.'));
     }
 
     /** Management UI - enrolled factors with delete + verify timestamp. */
@@ -208,7 +219,12 @@ class OtpController extends Controller
             return back()->with('error', __('Factor not found.'));
         }
 
-        $this->otp->sendChallenge($userId, $factor);
+        if (! $this->otp->sendChallenge($userId, $factor)->sent) {
+            return redirect()->route('security-clearance.otp.verify', [
+                'factor' => $factorId,
+                'return' => \AhgCore\Support\LocalRedirect::path($request->input('return', $request->session()->get('mfa_return_url', '/'))),
+            ])->with('error', __('The verification code could not be sent. Use another destination, or ask your administrator to remove this factor.'));
+        }
 
         $request->session()->flash('otp_code_sent', true);
 

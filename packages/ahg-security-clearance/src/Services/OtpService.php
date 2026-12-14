@@ -19,9 +19,8 @@
  *     be replayed.
  *
  * The senders are pluggable: Mail (Laravel queue) for email; an
- * SmsGatewayInterface implementation for SMS (NullSmsGateway in dev,
- * HttpSmsGateway in production once the operator has configured an
- * endpoint).
+ * SmsGatewayInterface implementation for SMS (HttpSmsGateway once the
+ * operator has configured an endpoint; until then SMS is not offered).
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -81,6 +80,8 @@ class OtpService
      * Enrol a new factor. Sends the first challenge code to the destination
      * but leaves verified_at NULL until verifyEnrolment() succeeds. Callers
      * must run their own destination-format validation before invoking this.
+     *
+     * @throws OtpNotSentException when the first code could not be sent (nothing is enrolled)
      */
     public function enrol(int $userId, string $type, string $destination, string $label): object
     {
@@ -118,8 +119,12 @@ class OtpService
 
         // Send the first code so the user has something to type into the
         // verifyEnrolment form. Throttle does not apply on first enrolment
-        // because no challenge exists yet.
-        $this->sendChallenge($userId, $factor, ignoreThrottle: true);
+        // because no challenge exists yet. No delivery, no factor.
+        if (! $this->sendChallenge($userId, $factor, ignoreThrottle: true)->sent) {
+            $this->deleteFactor($userId, (int) $id);
+
+            throw new OtpNotSentException("The first {$type} code could not be sent.");
+        }
 
         \Log::info('otp.enrol.created', [
             'user_id' => $userId,
@@ -177,7 +182,8 @@ class OtpService
     /**
      * Generate a fresh 6-digit code, store its SHA-256 hash, and dispatch
      * it via the channel matching $factor->factor_type. Returns the
-     * challenge row (without the plaintext code attached).
+     * challenge row (without the plaintext code attached); `sent` tells
+     * whether a code was handed to the mail queue or the SMS provider.
      *
      * Set $ignoreThrottle = true only when enrol() calls this for the very
      * first time. All user-initiated send-again paths must honour the
@@ -191,7 +197,11 @@ class OtpService
                 'factor_id' => $factor->id,
             ]);
 
-            return $this->latestChallenge($factor->id) ?? (object) ['throttled' => true];
+            $latest = $this->latestChallenge($factor->id) ?? new \stdClass;
+            $latest->sent = true; // the previous code is still under way
+            $latest->throttled = true;
+
+            return $latest;
         }
 
         $code = $this->generateCode();
@@ -205,12 +215,17 @@ class OtpService
             'created_at' => now(),
         ]);
 
-        $this->dispatch($userId, $factor, $code);
+        $sent = $this->dispatch($userId, $factor, $code);
+        if (! $sent) {
+            // Nobody received this code: close it, and let the user retry at once.
+            DB::table('ahg_otp_challenge')->where('id', $challengeId)->update(['consumed_at' => now()]);
+        }
 
         return (object) [
             'id' => $challengeId,
             'factor_id' => $factor->id,
             'expires_at' => now()->addMinutes(self::CHALLENGE_TTL_MINUTES),
+            'sent' => $sent,
         ];
     }
 
@@ -331,8 +346,7 @@ class OtpService
     /**
      * Build the SmsGatewayInterface implementation matching the current
      * ahg_setting.sms_gateway value. Defaults to NullSmsGateway when the
-     * setting is missing or unknown so dev environments never crash on
-     * SMS dispatch.
+     * setting is missing or unknown; that one sends nothing and returns false.
      */
     public function smsGateway(): SmsGatewayInterface
     {
@@ -342,6 +356,15 @@ class OtpService
             'http' => app(HttpSmsGateway::class),
             default => app(NullSmsGateway::class),
         };
+    }
+
+    /** Can an SMS really be sent? Without a gateway SMS must not be offered. */
+    public function smsAvailable(): bool
+    {
+        $gateway = $this->smsGateway();
+
+        return ! $gateway instanceof NullSmsGateway
+            && ! ($gateway instanceof HttpSmsGateway && (string) (AhgSettingsService::get('sms_http_endpoint') ?? '') === '');
     }
 
     // ─── internals ───────────────────────────────────────────────────────────
@@ -438,7 +461,8 @@ class OtpService
         return str_pad((string) random_int(0, $max), self::CODE_LENGTH, '0', STR_PAD_LEFT);
     }
 
-    private function dispatch(int $userId, object $factor, string $code): void
+    /** Hand the code to the mail queue or the SMS provider. True when it was accepted. */
+    private function dispatch(int $userId, object $factor, string $code): bool
     {
         if ($factor->factor_type === self::TYPE_EMAIL) {
             $locale = $this->resolveUserLocale($userId);
@@ -454,26 +478,31 @@ class OtpService
                 \Log::warning('otp.email.queue_failed', [
                     'user_id' => $userId,
                     'factor_id' => $factor->id,
-                    'error' => $e->getMessage(),
+                    // Not the message: a failed queue insert quotes the code.
+                    'error' => $e::class,
                 ]);
+
+                return false;
             }
 
-            return;
+            return true;
         }
 
         if ($factor->factor_type === self::TYPE_SMS) {
             $body = sprintf('Your %s code is %s. It expires in %d minutes.',
                 config('app.name', 'Heratio'), $code, self::CHALLENGE_TTL_MINUTES);
             try {
-                $this->smsGateway()->send($factor->destination, $body);
+                return $this->smsGateway()->send($factor->destination, $body);
             } catch (\Throwable $e) {
                 \Log::warning('otp.sms.send_failed', [
                     'user_id' => $userId,
                     'factor_id' => $factor->id,
-                    'error' => $e->getMessage(),
+                    'error' => $e::class,
                 ]);
             }
         }
+
+        return false;
     }
 
     private function resolveUserLocale(int $userId): ?string

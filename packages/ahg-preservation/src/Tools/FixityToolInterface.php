@@ -29,9 +29,12 @@ interface FixityToolInterface
     public function identify(string $path): array;
 
     /**
-     * Malware / virus scan.
+     * Malware / virus scan. `status` is 'clean' or 'infected' only when the
+     * file was really scanned; a tool that cannot scan answers 'unavailable'.
+     * A scanner that failed throws.
      *
      * @return array{
+     *   status: string,
      *   clean: bool,
      *   threats: array<int, string>,
      *   scanner_version: string

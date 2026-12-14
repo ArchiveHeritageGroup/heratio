@@ -4,7 +4,7 @@
  * SmsGatewayInterface - pluggable SMS sender for OTP MFA (issue #722).
  *
  * Concrete implementations:
- *   - NullSmsGateway: logs to laravel.log only (development default).
+ *   - NullSmsGateway: no provider configured; sends nothing, returns false.
  *   - HttpSmsGateway: POSTs to a configurable HTTP endpoint with `to` +
  *     `body` form params. Suitable for any HTTP-based SMS provider
  *     (Clickatell, BulkSMS, in-house gateway, etc.).

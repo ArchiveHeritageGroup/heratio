@@ -31,10 +31,26 @@ use AhgWorkflow\Mail\WorkflowTaskRejectedMail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class WorkflowService
 {
+    /** Publish rule types evaluateSingleGate() can check. The first six are the ones installs ship with. */
+    public const GATE_RULE_TYPES = [
+        'field_required' => 'Required Field',
+        'field_not_empty' => 'Field Not Empty',
+        'has_digital_object' => 'Digital Object Required',
+        'has_rights' => 'Rights Statement Required',
+        'has_access_condition' => 'Access Conditions Required',
+        'security_cleared' => 'No Security Classification',
+        'workflow_completed' => 'Workflow Completed',
+        'min_description_length' => 'Min Description Length',
+        'custom_sql' => 'Custom SQL',
+        'required_field' => 'Required Field',
+        'digital_object_required' => 'Digital Object Required',
+    ];
+
     /**
      * Get dashboard stats for a user.
      */
@@ -100,6 +116,58 @@ class WorkflowService
         }
 
         return $query->get()->toArray();
+    }
+
+    /**
+     * Open tasks of these users, most urgent first, with the record title.
+     *
+     * @param  array<int,int>  $userIds
+     * @param  array{queue_id?: mixed, status?: mixed, priority?: mixed}  $filters
+     */
+    public function getOpenTasksFor(array $userIds, array $filters = []): \Illuminate\Support\Collection
+    {
+        $culture = app()->getLocale();
+
+        return DB::table('ahg_workflow_task as t')
+            ->leftJoin('ahg_workflow_step as s', 's.id', '=', 't.workflow_step_id')
+            ->leftJoin('ahg_workflow as w', 'w.id', '=', 't.workflow_id')
+            ->leftJoin('ahg_workflow_queue as q', 'q.id', '=', 't.queue_id')
+            ->leftJoin('user as u', 'u.id', '=', 't.assigned_to')
+            ->leftJoin('actor_i18n as ai', fn ($j) => $j->on('ai.id', '=', 'u.id')->where('ai.culture', $culture))
+            ->leftJoin('information_object_i18n as ioi', fn ($j) => $j->on('ioi.id', '=', 't.object_id')
+                ->where('ioi.culture', $culture)->where('t.object_type', 'information_object'))
+            ->whereIn('t.assigned_to', $userIds)
+            ->whereIn('t.status', ['pending', 'claimed', 'in_progress'])
+            ->when($filters['queue_id'] ?? null, fn ($q, $v) => $q->where('t.queue_id', $v))
+            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('t.status', $v))
+            ->when($filters['priority'] ?? null, fn ($q, $v) => $q->where('t.priority', $v))
+            ->select('t.*', 's.name as step_name', 'w.name as workflow_name', 'q.name as queue_name',
+                'ioi.title as object_title', DB::raw("COALESCE(NULLIF(ai.authorized_form_of_name, ''), NULLIF(u.username, ''), CONCAT('#', u.id)) as assignee_name"))
+            ->orderByRaw("FIELD(t.priority, 'urgent', 'high', 'normal', 'low')")
+            ->orderByRaw('t.due_date IS NULL')->orderBy('t.due_date')->orderBy('t.id')
+            ->get();
+    }
+
+    /**
+     * Per member: open, completed and overdue tasks, and the average days from
+     * creation to decision.
+     *
+     * @param  array<int,int>  $userIds
+     */
+    public function getTeamSummary(array $userIds): \Illuminate\Support\Collection
+    {
+        return DB::table('ahg_workflow_task as t')
+            ->join('user as u', 'u.id', '=', 't.assigned_to')
+            ->leftJoin('actor_i18n as ai', fn ($j) => $j->on('ai.id', '=', 'u.id')->where('ai.culture', app()->getLocale()))
+            ->whereIn('t.assigned_to', $userIds)
+            ->groupBy('u.id', 'u.username', 'ai.authorized_form_of_name')
+            ->selectRaw("COALESCE(NULLIF(ai.authorized_form_of_name, ''), NULLIF(u.username, ''), CONCAT('#', u.id)) as member,
+                SUM(t.status IN ('pending','claimed','in_progress')) as open_tasks,
+                SUM(t.decision_at IS NOT NULL) as completed,
+                SUM(t.status IN ('pending','claimed','in_progress') AND t.due_date < CURDATE()) as overdue,
+                AVG(TIMESTAMPDIFF(HOUR, t.created_at, t.decision_at)) / 24 as avg_days")
+            ->orderBy('member')
+            ->get();
     }
 
     /**
@@ -744,7 +812,7 @@ class WorkflowService
     /**
      * Get all history for a specific object.
      */
-    public function getObjectHistory(int $objectId): array
+    public function getObjectHistory(int $objectId, array $filters = []): array
     {
         return DB::table('ahg_workflow_history')
             ->leftJoin('user', 'ahg_workflow_history.performed_by', '=', 'user.id')
@@ -754,6 +822,9 @@ class WorkflowService
             })
             ->leftJoin('ahg_workflow', 'ahg_workflow_history.workflow_id', '=', 'ahg_workflow.id')
             ->where('ahg_workflow_history.object_id', $objectId)
+            ->where('ahg_workflow_history.object_type', 'information_object')
+            ->when($filters['date_from'] ?? null, fn ($q, $v) => $q->whereDate('ahg_workflow_history.performed_at', '>=', $v))
+            ->when($filters['date_to'] ?? null, fn ($q, $v) => $q->whereDate('ahg_workflow_history.performed_at', '<=', $v))
             ->select(
                 'ahg_workflow_history.*',
                 'user.username',
@@ -885,18 +956,20 @@ class WorkflowService
     }
 
     /**
-     * Evaluate all applicable gate rules for an object.
+     * Evaluate all applicable gate rules for an object. $record = false only
+     * looks: nothing is stored (the publish simulation).
      */
-    public function evaluateGates(int $objectId): array
+    public function evaluateGates(int $objectId, bool $record = true): array
     {
         // Get the object info
         $io = DB::table('information_object')
             ->leftJoin('information_object_i18n', function ($join) {
                 $join->on('information_object.id', '=', 'information_object_i18n.id')
-                    ->where('information_object_i18n.culture', '=', 'en');
+                    ->on('information_object_i18n.culture', '=', 'information_object.source_culture');
             })
             ->where('information_object.id', $objectId)
-            ->select('information_object.*', 'information_object_i18n.title', 'information_object_i18n.scope_and_content')
+            // i18n first: the id of a record without a description must survive the join.
+            ->select('information_object_i18n.*', 'information_object.*')
             ->first();
 
         if (! $io) {
@@ -932,18 +1005,22 @@ class WorkflowService
 
             if ($status === 'fail' || $status === 'warning') {
                 $details = $rule->error_message;
+                if (! isset(self::GATE_RULE_TYPES[$rule->rule_type])) {
+                    $details = __('Not checked: unknown rule type :type.', ['type' => $rule->rule_type]);
+                }
             }
 
-            // Store the result
-            DB::table('ahg_publish_gate_result')->updateOrInsert(
-                ['object_id' => $objectId, 'rule_id' => $rule->id],
-                [
-                    'status' => $status,
-                    'details' => $details,
-                    'evaluated_at' => now(),
-                    'evaluated_by' => auth()->id(),
-                ]
-            );
+            if ($record) {
+                DB::table('ahg_publish_gate_result')->updateOrInsert(
+                    ['object_id' => $objectId, 'rule_id' => $rule->id],
+                    [
+                        'status' => $status,
+                        'details' => $details,
+                        'evaluated_at' => now(),
+                        'evaluated_by' => auth()->id(),
+                    ]
+                );
+            }
 
             $results[] = (object) [
                 'rule_id' => $rule->id,
@@ -969,31 +1046,52 @@ class WorkflowService
      */
     private function evaluateSingleGate(object $rule, object $io): string
     {
+        $verdict = fn (bool $ok): string => $ok ? 'pass' : ($rule->severity === 'warning' ? 'warning' : 'fail');
+
         switch ($rule->rule_type) {
             case 'required_field':
+            case 'field_required':
+            case 'field_not_empty':
                 $fieldName = $rule->field_name;
                 if (! $fieldName) {
                     return 'pass';
                 }
-                $value = $io->$fieldName ?? null;
 
-                return (! empty($value) && trim((string) $value) !== '') ? 'pass' : ($rule->severity === 'warning' ? 'warning' : 'fail');
+                return $verdict(trim(strip_tags((string) ($io->$fieldName ?? ''))) !== '');
+
+            case 'has_access_condition':
+                return $verdict(trim((string) ($io->access_conditions ?? '')) !== '');
+
+            case 'has_digital_object':
+            case 'digital_object_required':
+                return $verdict(DB::table('digital_object')->where('object_id', $io->id)->exists());
+
+            case 'has_rights':
+                // PREMIS rights hang on the relation table (type 168); rights
+                // statements have their own table.
+                return $verdict(
+                    DB::table('relation')->where('subject_id', $io->id)->where('type_id', 168)->exists()
+                    || (Schema::hasTable('object_rights_statement')
+                        && DB::table('object_rights_statement')->where('object_id', $io->id)->exists())
+                );
+
+            case 'security_cleared':
+                if (! Schema::hasTable('object_security_classification')) {
+                    return 'pass';
+                }
+
+                return $verdict(! DB::table('object_security_classification as oc')
+                    ->join('security_classification as c', 'c.id', '=', 'oc.classification_id')
+                    ->where('oc.object_id', $io->id)->where('oc.active', 1)->where('c.level', '>', 0)
+                    ->exists());
 
             case 'workflow_completed':
                 // Check if all workflow tasks for this object are completed
-                $pending = DB::table('ahg_workflow_task')
+                return $verdict(DB::table('ahg_workflow_task')
                     ->where('object_id', $io->id)
+                    ->where('object_type', 'information_object')
                     ->whereIn('status', ['pending', 'claimed', 'in_progress'])
-                    ->count();
-
-                return $pending === 0 ? 'pass' : ($rule->severity === 'warning' ? 'warning' : 'fail');
-
-            case 'digital_object_required':
-                $hasDo = DB::table('digital_object')
-                    ->where('information_object_id', $io->id)
-                    ->exists();
-
-                return $hasDo ? 'pass' : ($rule->severity === 'warning' ? 'warning' : 'fail');
+                    ->doesntExist());
 
             case 'min_description_length':
                 $config = json_decode($rule->rule_config, true);
@@ -1018,7 +1116,8 @@ class WorkflowService
                 return 'pass';
 
             default:
-                return 'pass';
+                // A rule nobody checked has not passed.
+                return $verdict(false);
         }
     }
 

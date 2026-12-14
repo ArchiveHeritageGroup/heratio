@@ -6,9 +6,13 @@
 @section('content')
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0"><i class="fas fa-tasks me-2" aria-hidden="true"></i>{{ __('Workflow Dashboard') }}</h1>
-    <a href="{{ route('workflow.admin') }}" class="btn btn-outline-primary">
-      <i class="fas fa-cog me-1" aria-hidden="true"></i>{{ __('Manage Workflows') }}
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ route('workflow.my-work') }}" class="btn btn-outline-primary"><i class="fas fa-user-check me-1" aria-hidden="true"></i>{{ __('My Work') }}</a>
+      <a href="{{ route('workflow.team-work') }}" class="btn btn-outline-primary"><i class="fas fa-users me-1" aria-hidden="true"></i>{{ __('Team Work') }}</a>
+      <a href="{{ route('workflow.admin') }}" class="btn btn-outline-primary">
+        <i class="fas fa-cog me-1" aria-hidden="true"></i>{{ __('Manage Workflows') }}
+      </a>
+    </div>
   </div>
 
 {{-- Stats Cards --}}

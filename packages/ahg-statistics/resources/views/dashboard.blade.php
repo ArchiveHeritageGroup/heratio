@@ -97,11 +97,11 @@
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card bg-secondary text-white h-100">
+            <div class="card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="card-subtitle mb-1 text-white-50">{{ __('Countries') }}</h6>
+                            <h6 class="card-subtitle mb-1 text-muted">{{ __('Countries') }}</h6>
                             <h2 class="card-title mb-0">{{ number_format($stats['countries'] ?? 0) }}</h2>
                         </div>
                         <i class="fas fa-globe fa-2x opacity-50"></i>
@@ -179,7 +179,7 @@
                                         <td class="text-end">{{ number_format($item->total) }}</td>
                                     </tr>
                                 @endforeach
-                                @if(empty($topItems))
+                                @if(! count($topItems ?? []))
                                     <tr><td colspan="3" class="text-center text-muted">{{ __('No data') }}</td></tr>
                                 @endif
                             </tbody>
@@ -220,7 +220,7 @@
                                         <td class="text-end">{{ number_format($item->total) }}</td>
                                     </tr>
                                 @endforeach
-                                @if(empty($topDownloads))
+                                @if(! count($topDownloads ?? []))
                                     <tr><td colspan="3" class="text-center text-muted">{{ __('No data') }}</td></tr>
                                 @endif
                             </tbody>

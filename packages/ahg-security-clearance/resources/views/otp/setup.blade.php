@@ -32,17 +32,21 @@
               <label class="form-label">{{ __('Channel') }}</label>
               <div class="btn-group w-100" role="group" aria-label="{{ __('OTP channel') }}">
                 <input type="radio" class="btn-check" name="factor_type" id="ftEmail" value="email"
-                       {{ old('factor_type', 'email') === 'email' ? 'checked' : '' }} required>
+                       {{ ! $smsAvailable || old('factor_type', 'email') === 'email' ? 'checked' : '' }} required>
                 <label class="btn btn-outline-primary" for="ftEmail">
                   <i class="bi bi-envelope-fill"></i> {{ __('Email') }}
                 </label>
 
                 <input type="radio" class="btn-check" name="factor_type" id="ftSms" value="sms"
-                       {{ old('factor_type') === 'sms' ? 'checked' : '' }}>
+                       {{ $smsAvailable ? '' : 'disabled' }}
+                       {{ $smsAvailable && old('factor_type') === 'sms' ? 'checked' : '' }}>
                 <label class="btn btn-outline-primary" for="ftSms">
                   <i class="bi bi-phone-fill"></i> {{ __('SMS') }}
                 </label>
               </div>
+              @unless($smsAvailable)
+                <div class="form-text">{{ __('SMS is not available: no SMS gateway is configured on this system.') }}</div>
+              @endunless
             </div>
 
             <div class="mb-3">

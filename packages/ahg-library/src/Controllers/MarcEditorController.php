@@ -286,6 +286,8 @@ class MarcEditorController extends Controller
                 'formData' => $formData,
                 'libraryItemId' => $libraryItemId,
             ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e; // the 404 above
         } catch (Throwable $e) {
             Log::error('MarcEditor edit error: ' . $e->getMessage());
             abort(500, 'Failed to load MARC record: ' . $e->getMessage());

@@ -102,7 +102,12 @@ class EmbeddedMetadataJsonLdTest extends TestCase
         $titles = array_column(array_filter($doc['dc:title'], 'is_array'), '@value', '@language');
         $this->assertSame('Wilde sampioen', $titles['af'] ?? null);
         $this->assertSame(['fungi', 'macro'], $doc['dc:subject']['@set']);
-        $this->assertArrayHasKey('exif:GPSLatitude', $doc, 'no open finding: GPS stays');
+        $gps = fn (array $d) => array_filter(array_keys($d), fn ($k) => stripos($k, ':GPS') !== false);
+        $this->assertSame([], $gps($doc), 'an unreviewed location is withheld');
+
+        DB::table('ahg_pii_finding_embedded')->insert(['digital_object_id' => $do, 'pii_type' => 'gps_coordinate',
+            'source_table' => 'digital_object_metadata', 'source_field' => 'gps_latitude', 'resolution_status' => 'cleared', 'scanned_at' => now()]);
+        $this->assertArrayHasKey('exif:GPSLatitude', $this->fetchMeta($do, true)->json(), 'a cleared location is released');
     }
 
     public function test_gps_is_withheld_from_the_json_ld_while_a_finding_is_open(): void

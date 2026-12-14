@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace AhgAiServices\Services;
 
 use AhgAiServices\DTO\AiContextHints;
+use AhgCore\Support\GpsReleaseGate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -46,11 +47,9 @@ use Illuminate\Support\Facades\Schema;
  * computed at most once per Laravel request, regardless of how many AI
  * services consume them.
  *
- * Privacy gate: GPS hints are dropped when `ahg_pii_finding_embedded`
- * (#751) has flagged the source coordinate. When the #751 table is absent
- * (still in flight), a warning is logged and GPS proceeds ungated - the
- * defence-in-depth principle is "fail open with audit trail" rather than
- * "fail closed and silently drop the feature".
+ * Privacy gate: a place hint (coordinates or a place name derived from them)
+ * reaches a model only when the location was reviewed and cleared
+ * (AhgCore\Support\GpsReleaseGate). Unknown means withheld.
  *
  * Audit hook: the consumer is expected to log an `inference_context_used`
  * event to the inference receipt chain (issue #693 / ahg-ai-compliance)
@@ -275,20 +274,17 @@ final class EmbeddedMetadataContextService
      * name when a geocoder writes one back to gps:place; fall through to
      * "lat,lon" decimal from gps:decimal; fall through to lat/lon split.
      *
-     * GPS is gated through the #751 PII finding table. Anything flagged
-     * there is dropped entirely and a suppressedReason is surfaced for
-     * the receipt event.
+     * Both are withheld unless the location was cleared; a suppressedReason is
+     * then surfaced for the receipt event.
      *
      * @return array{0:?string,1:?string} [hint, suppressedReason]
      */
     private function resolvePlaceHint(array $props, int $digitalObjectId): array
     {
-        if (!empty($props['gps:place'])) {
-            return [$props['gps:place'], null];
-        }
-
         $latLon = null;
-        if (!empty($props['gps:decimal'])) {
+        if (!empty($props['gps:place'])) {
+            $latLon = $props['gps:place'];
+        } elseif (!empty($props['gps:decimal'])) {
             $latLon = $props['gps:decimal'];
         } elseif (!empty($props['gps:latitude']) && !empty($props['gps:longitude'])) {
             $latLon = $props['gps:latitude'] . ',' . $props['gps:longitude'];
@@ -307,35 +303,26 @@ final class EmbeddedMetadataContextService
     }
 
     /**
-     * Apply the issue #751 privacy gate. Returns a non-null suppression
-     * reason when the digital_object has an open GPS PII finding; returns
-     * null when the gate clears or the gate table is missing (defence:
-     * fail open, log a warning so the operator notices).
+     * Why the location may not be used, or null when it was cleared. Names the
+     * open finding when there is one, so the receipt can be traced.
      */
     private function checkGpsPrivacyGate(int $digitalObjectId): ?string
     {
-        try {
-            if (!Schema::hasTable('ahg_pii_finding_embedded')) {
-                Log::warning('[ahg-ai] embedded-metadata GPS gate: ahg_pii_finding_embedded missing, proceeding without privacy gate (issue #751 not yet shipped)');
-                return null;
-            }
-
-            $finding = DB::table('ahg_pii_finding_embedded')
-                ->where('digital_object_id', $digitalObjectId)
-                ->where('pii_type', 'gps_coordinate')
-                ->whereIn('resolution_status', ['pending', 'escalated'])
-                ->orderByDesc('id')
-                ->first();
-
-            if ($finding === null) {
-                return null;
-            }
-
-            return 'GPS suppressed by PII finding #' . $finding->id;
-        } catch (\Throwable $e) {
-            Log::warning('[ahg-ai] embedded-metadata GPS gate probe failed: ' . $e->getMessage());
+        if (GpsReleaseGate::released($digitalObjectId)) {
             return null;
         }
+
+        try {
+            $id = DB::table('ahg_pii_finding_embedded')
+                ->where('digital_object_id', $digitalObjectId)
+                ->where('pii_type', 'gps_coordinate')
+                ->where('resolution_status', '!=', 'cleared')
+                ->max('id');
+        } catch (\Throwable $e) {
+            $id = null;
+        }
+
+        return $id ? 'GPS suppressed by PII finding #' . $id : 'GPS suppressed: location not reviewed';
     }
 
     /**

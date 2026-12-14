@@ -102,4 +102,8 @@
       @endif
     </div>
   </div>
+  <div class="mt-3">
+    <a href="{{ route('workflow.publish-simulate', $objectId) }}" class="btn atom-btn-white"><i class="fas fa-play-circle me-1"></i> {{ __('Publish Readiness Simulation') }}</a>
+    <a href="{{ route('workflow.timeline', $objectId) }}" class="btn atom-btn-white"><i class="fas fa-stream me-1"></i> {{ __('Workflow Timeline') }}</a>
+  </div>
 @endsection

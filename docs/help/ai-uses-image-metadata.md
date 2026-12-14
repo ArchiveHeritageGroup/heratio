@@ -13,13 +13,13 @@ Hints from image metadata: date=1969-07-20 20:17:40; location=28.0473,-26.2041; 
 Practically this means:
 
 - **Better dates.** The NER service stops inventing dates - it sees the real EXIF DateTimeOriginal and grounds extracted date entities accordingly.
-- **Better places.** When GPS coordinates are embedded, the AI knows where the photo was taken and is far less likely to confuse a place name like "Paris" between France and Texas.
+- **Better places.** When GPS coordinates are embedded and the Privacy team has cleared them, the AI knows where the photo was taken and is far less likely to confuse a place name like "Paris" between France and Texas.
 - **Better creator attribution.** IPTC By-line and XMP dc:creator are surfaced so the AI doesn't fabricate a photographer.
 - **Better subjects.** IPTC Keywords already curated by a cataloguer are made visible to the AI so its suggestions stay aligned.
 
 ## What the AI does not see
 
-- **Suppressed GPS.** If the Privacy team has flagged a coordinate as sensitive (issue #751 PII findings), the location hint is removed entirely from the AI's prompt. The AI cannot leak a coordinate it was never given.
+- **Locations nobody has cleared.** The location hint is sent to the AI only after the Privacy team has marked the file's location as **Cleared (not PII)** in the embedded findings list. A file that was never scanned, or whose finding is pending, escalated or redacted, sends no location. The AI cannot leak a coordinate it was never given.
 - **Empty metadata.** If a digital object has no embedded EXIF / IPTC / XMP - for example, a scanned page from an old film negative - no hint prefix is added and the AI sees the same prompt it saw before this change.
 - **Other digital objects.** Hints are computed per-file. The AI only sees hints from the specific image it is processing.
 

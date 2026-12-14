@@ -57,7 +57,10 @@
     <a href="{{ route('informationobject.create', $_addChildParams) }}" class="btn atom-btn-outline-light">{{ __('Add new') }}</a>
   </li>
   <li>
-    <a href="{{ route('informationobject.create', ['parent_id' => $io->id, 'copy_from' => $io->id]) }}" class="btn atom-btn-outline-light">{{ __('Duplicate') }}</a>
+    <form action="{{ route('informationobject.duplicate', $io->slug) }}" method="POST">
+      @csrf
+      <button type="submit" class="btn atom-btn-outline-light">{{ __('Duplicate') }}</button>
+    </form>
   </li>
   @endif
   @if($_canUpdate)

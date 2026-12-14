@@ -766,7 +766,10 @@
       <a href="{{ route('dam.create') }}" class="btn atom-btn-outline-light">{{ __('Add new') }}</a>
     </li>
     <li>
-      <a href="{{ route('informationobject.create', ['parent_id' => $asset->id, 'copy_from' => $asset->id]) }}" class="btn atom-btn-outline-light">{{ __('Duplicate') }}</a>
+      <form action="{{ route('informationobject.duplicate', $asset->slug) }}" method="POST">
+        @csrf
+        <button type="submit" class="btn atom-btn-outline-light">{{ __('Duplicate') }}</button>
+      </form>
     </li>
     @endif
     @if($canUpdate)

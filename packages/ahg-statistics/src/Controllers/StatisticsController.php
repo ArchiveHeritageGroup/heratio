@@ -92,7 +92,7 @@ class StatisticsController extends Controller
         $startDate = $request->get('start', now()->subDays(30)->toDateString());
         $endDate = $request->get('end', now()->toDateString());
         $eventType = $request->get('type', 'view');
-        $limit = min((int) $request->get('limit', 50), 500);
+        $limit = max(1, min((int) $request->get('limit', 50), 500));
 
         $items = $this->service->getTopItems($eventType, $limit, $startDate, $endDate);
 
@@ -211,7 +211,11 @@ class StatisticsController extends Controller
         $startDate = $request->get('start', now()->subDays(30)->toDateString());
         $endDate = $request->get('end', now()->toDateString());
 
-        $csv = $this->service->exportToCsv($type, $startDate, $endDate);
+        $request->merge(['type' => $type, 'start' => $startDate, 'end' => $endDate])
+            ->validate(['type' => 'in:views,downloads,top_items,geographic', 'start' => 'date', 'end' => 'date']);
+
+        $csv = $this->service->exportToCsv($type, $startDate, $endDate, $request->get('event') === 'download' ? 'download' : 'view',
+            max(1, min((int) $request->get('limit', 500), 500)), (string) $request->get('group', 'day'));
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv',

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace AhgC2pa\Manifest;
 
+use AhgCore\Support\GpsReleaseGate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -112,7 +113,8 @@ final class StandardMetadataLoader
             }
         }
 
-        if ($this->hasPendingGpsFinding($digitalObjectId)) {
+        // A signed manifest is public and permanent: only a cleared location goes in.
+        if (!GpsReleaseGate::released($digitalObjectId)) {
             $hadGps = isset($out['Exif/GPSLatitude']) || isset($out['Exif/GPSLongitude']);
             unset(
                 $out['Exif/GPSLatitude'],
@@ -126,46 +128,6 @@ final class StandardMetadataLoader
         }
 
         return $out;
-    }
-
-    /**
-     * Returns true when ahg_pii_finding_embedded has a pending/escalated
-     * gps_coordinate finding for the digital object. False on any error or
-     * when the table is missing - the gate fails open so a fresh install
-     * pre-#751 doesn't break existing manifest issuance, but a warning is
-     * logged so the operator can spot the gap.
-     */
-    private function hasPendingGpsFinding(int $digitalObjectId): bool
-    {
-        if (!$this->tableExists('ahg_pii_finding_embedded')) {
-            // Defensive fail-open. Log once at debug-level - in production
-            // this means Phase 2 of #751 has not been deployed yet.
-            try {
-                Log::debug('c2pa.stds_exif: PII gate table absent, GPS not redacted', [
-                    'digital_object_id' => $digitalObjectId,
-                ]);
-            } catch (Throwable) {
-                // Log facade not bound - test harness without a logger.
-            }
-            return false;
-        }
-        try {
-            return DB::table('ahg_pii_finding_embedded')
-                ->where('digital_object_id', $digitalObjectId)
-                ->where('pii_type', 'gps_coordinate')
-                ->whereIn('resolution_status', ['pending', 'escalated'])
-                ->exists();
-        } catch (Throwable $e) {
-            try {
-                Log::warning('c2pa.stds_exif: PII gate query failed; proceeding without redaction', [
-                    'digital_object_id' => $digitalObjectId,
-                    'err'               => $e->getMessage(),
-                ]);
-            } catch (Throwable) {
-                // ignore - test harness
-            }
-            return false;
-        }
     }
 
     /**

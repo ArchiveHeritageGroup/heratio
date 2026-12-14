@@ -543,14 +543,28 @@ class SecurityClearanceService
 
             // Log the action
             $req = DB::table('security_access_request')->where('id', $requestId)->first();
-            if ($req && Schema::hasTable('security_access_log')) {
-                DB::table('security_access_log')->insert([
-                    'user_id' => $req->user_id,
-                    'object_id' => $req->object_id,
-                    'action' => $decision === 'approved' ? 'access_granted' : 'access_denied',
-                    'details' => json_encode(['request_id' => $requestId, 'reviewer' => $reviewerId]),
-                    'created_at' => now(),
-                ]);
+            $classification = $req->classification_id ?? ($req->object_id
+                ? DB::table('object_security_classification')->where('object_id', $req->object_id)->where('active', 1)->value('classification_id')
+                : null);
+            // The table needs a record and a classification; a request without
+            // them (a clearance upgrade) is kept in security_access_request only.
+            if ($req->object_id && $classification && Schema::hasTable('security_access_log')) {
+                try {
+                    DB::table('security_access_log')->insert([
+                        'user_id' => $req->user_id,
+                        'object_id' => $req->object_id,
+                        'classification_id' => $classification,
+                        'access_granted' => $decision === 'approved' ? 1 : 0,
+                        'denial_reason' => $decision === 'approved' ? null : mb_substr((string) $notes, 0, 255),
+                        'action' => $decision === 'approved' ? 'access_granted' : 'access_denied',
+                        'details' => json_encode(['request_id' => $requestId, 'reviewer' => $reviewerId]),
+                        'request_id' => $requestId,
+                        'reviewer' => (string) $reviewerId,
+                        'created_at' => now(),
+                    ]);
+                } catch (\Exception $e) {
+                    \Log::warning('security_access_log insert failed', ['request_id' => $requestId, 'error' => $e->getMessage()]);
+                }
             }
 
             return true;

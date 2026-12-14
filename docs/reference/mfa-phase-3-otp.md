@@ -60,7 +60,7 @@ Two new tables, both auto-installed by the
   `packages/ahg-security-clearance/resources/views/emails/{en,af}/otp-code.blade.php`
   and extend the shared `emails._layout` for branded styling.
 - **SMS**: pluggable via `SmsGatewayInterface`. Concrete drivers:
-  - `NullSmsGateway` — logs to `laravel.log` only. Default for dev / CI.
+  - `NullSmsGateway` - sends nothing and reports that it sent nothing. Default. SMS cannot be enrolled while it is in use.
   - `HttpSmsGateway` — POSTs `to=…&body=…` (form-encoded) to a
     configurable HTTP endpoint. Suitable for any HTTP-based SMS
     provider; per-provider native drivers (Twilio, Vonage, Clickatell)
@@ -124,8 +124,9 @@ The chooser blade auto-shows every enrolled factor as a tile.
   is also somehow able to trigger sends, from flooding the user's inbox
   or burning SMS credit.
 - The SMS gateway is opt-in. With no operator configuration the system
-  uses `NullSmsGateway` which only logs — so a careless deploy cannot
-  accidentally start sending SMS to live numbers.
+  uses `NullSmsGateway`, which sends nothing and reports failure, so a
+  careless deploy cannot start sending SMS to live numbers. Codes, numbers
+  and provider replies are never logged.
 
 ## Open follow-ups (out of scope for #722)
 

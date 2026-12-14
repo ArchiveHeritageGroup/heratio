@@ -30,6 +30,8 @@ use AhgCore\Support\I18nFallback;
 
 class StatisticsService
 {
+    private const VISITOR = 'COALESCE(ip_hash, ip_address)';
+
     /** Usage events by people: bots are recorded (flagged) but not reported. */
     private function people(): \Illuminate\Database\Query\Builder
     {
@@ -110,16 +112,17 @@ class StatisticsService
         $uniqueVisitors = $this->people()
             ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
             ->distinct()
-            ->count(DB::raw('COALESCE(ip_hash, ip_address)'));
+            ->count(DB::raw(self::VISITOR));
 
         return [
-            'views' => $views,
-            'downloads' => $downloads,
+            'total_views' => $views,
+            'total_downloads' => $downloads,
             'unique_visitors' => $uniqueVisitors,
+            'countries' => count($this->getGeographicStats($startDate, $endDate)),
         ];
     }
 
-    public function getTopItems(string $eventType, int $limit, string $startDate, string $endDate): \Illuminate\Support\Collection
+    public function getTopItems(string $eventType, int $limit, string $startDate, string $endDate, ?int $repositoryId = null): \Illuminate\Support\Collection
     {
         $culture = app()->getLocale();
 
@@ -129,9 +132,10 @@ class StatisticsService
             ->where('e.event_type', $eventType)
             ->whereBetween('e.created_at', [$startDate, $endDate.' 23:59:59'])
             ->whereNotNull('e.object_id')
-            ->select('e.object_id', I18nFallback::col('ioi', 'title', 'title'), 's.slug', DB::raw('COUNT(*) as count'))
+            ->when($repositoryId, fn ($q) => $q->whereIn('e.object_id', fn ($r) => $r->select('id')->from('information_object')->where('repository_id', $repositoryId)))
+            ->select('e.object_id', I18nFallback::col('ioi', 'title', 'title'), 's.slug', DB::raw('COUNT(*) as total'), DB::raw('COUNT(DISTINCT '.self::VISITOR.') as unique_visitors'))
             ->groupBy('e.object_id', I18nFallback::col('ioi', 'title'), 's.slug')
-            ->orderByDesc('count')
+            ->orderByDesc('total')
             ->limit($limit)
             ->get();
     }
@@ -142,9 +146,9 @@ class StatisticsService
         return $this->people()
             ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
             ->whereNotNull('country_code')
-            ->select('country_code as country', 'country_name', DB::raw('COUNT(*) as count'))
+            ->select('country_code', 'country_name', DB::raw('COUNT(*) as total'), DB::raw('COUNT(DISTINCT '.self::VISITOR.') as unique_visitors'))
             ->groupBy('country_code', 'country_name')
-            ->orderByDesc('count')
+            ->orderByDesc('total')
             ->get()
             ->toArray();
     }
@@ -156,7 +160,7 @@ class StatisticsService
         return $this->people()
             ->where('event_type', 'view')
             ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
-            ->select(DB::raw("DATE_FORMAT(created_at, '{$format}') as period"), DB::raw('COUNT(*) as count'))
+            ->select(DB::raw("DATE_FORMAT(created_at, '{$format}') as period"), DB::raw('COUNT(*) as total'), DB::raw('COUNT(DISTINCT '.self::VISITOR.') as unique_visitors'))
             ->groupBy('period')
             ->orderBy('period')
             ->get()
@@ -168,7 +172,7 @@ class StatisticsService
         return $this->people()
             ->where('event_type', 'download')
             ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
-            ->select(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d') as period"), DB::raw('COUNT(*) as count'))
+            ->select(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d') as period"), DB::raw('COUNT(*) as total'), DB::raw('COUNT(DISTINCT '.self::VISITOR.') as unique_visitors'))
             ->groupBy('period')
             ->orderBy('period')
             ->get()
@@ -177,51 +181,51 @@ class StatisticsService
 
     public function getItemStats(int $objectId, string $startDate, string $endDate): array
     {
+        $events = $this->people()->where('object_id', $objectId)
+            ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59']);
+        $views = (clone $events)->where('event_type', 'view');
+
         return [
-            'views' => $this->people()
-                ->where('object_id', $objectId)
-                ->where('event_type', 'view')
-                ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
-                ->count(),
-            'downloads' => $this->people()
-                ->where('object_id', $objectId)
-                ->where('event_type', 'download')
-                ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
-                ->count(),
+            'total_views' => (clone $views)->count(),
+            'unique_views' => (clone $views)->distinct()->count(DB::raw(self::VISITOR)),
+            'total_downloads' => (clone $events)->where('event_type', 'download')->count(),
+            'top_countries' => (clone $events)->whereNotNull('country_code')
+                ->select('country_code', 'country_name', DB::raw('COUNT(*) as count'))
+                ->groupBy('country_code', 'country_name')->orderByDesc('count')->limit(10)->get()->all(),
+            'views_by_day' => (clone $views)->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+                ->groupBy('date')->orderBy('date')->get()->all(),
         ];
     }
 
     public function getRepositoryStats(int $repositoryId, string $startDate, string $endDate): array
     {
-        $objectIds = DB::table('information_object')
-            ->where('repository_id', $repositoryId)
-            ->pluck('id');
+        $records = fn ($q) => $q->select('id')->from('information_object')->where('repository_id', $repositoryId);
+        $events = $this->people()->whereIn('object_id', $records)
+            ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59']);
 
         return [
-            'views' => $this->people()
-                ->whereIn('object_id', $objectIds)
-                ->where('event_type', 'view')
-                ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
-                ->count(),
-            'downloads' => $this->people()
-                ->whereIn('object_id', $objectIds)
-                ->where('event_type', 'download')
-                ->whereBetween('created_at', [$startDate, $endDate.' 23:59:59'])
-                ->count(),
-            'total_objects' => $objectIds->count(),
+            'total_views' => (clone $events)->where('event_type', 'view')->count(),
+            'total_downloads' => (clone $events)->where('event_type', 'download')->count(),
+            'unique_visitors' => (clone $events)->distinct()->count(DB::raw(self::VISITOR)),
+            'top_items' => $this->getTopItems('view', 10, $startDate, $endDate, $repositoryId)->all(),
+            'total_objects' => DB::table('information_object')->where('repository_id', $repositoryId)->count(),
         ];
     }
 
-    public function exportToCsv(string $type, string $startDate, string $endDate): string
+    public function exportToCsv(string $type, string $startDate, string $endDate, string $eventType = 'view', int $limit = 500, string $groupBy = 'day'): string
     {
         $output = fopen('php://temp', 'r+');
 
-        if ($type === 'views') {
-            fputcsv($output, ['Date', 'Views']);
-            $data = $this->getViewsOverTime($startDate, $endDate);
-            foreach ($data as $row) {
-                fputcsv($output, [$row->period ?? $row['period'], $row->count ?? $row['count']]);
-            }
+        [$heads, $rows] = match ($type) {
+            'downloads' => [['Date', 'Downloads', 'Unique visitors'], $this->getDownloadsOverTime($startDate, $endDate)],
+            'top_items' => [['Record id', 'Title', 'Slug', 'Total', 'Unique visitors'], $this->getTopItems($eventType, $limit, $startDate, $endDate)],
+            'geographic' => [['Country code', 'Country', 'Total', 'Unique visitors'], $this->getGeographicStats($startDate, $endDate)],
+            default => [['Date', 'Views', 'Unique visitors'], $this->getViewsOverTime($startDate, $endDate, $groupBy)],
+        };
+        fputcsv($output, $heads);
+        foreach ($rows as $row) {
+            // A leading = + - @ would run as a formula in a spreadsheet.
+            fputcsv($output, array_map(fn ($c) => preg_replace('/^([=+\-@\t\r])/', "'$1", (string) $c), array_values((array) $row)));
         }
 
         rewind($output);

@@ -1,12 +1,12 @@
 <?php
 
 /**
- * NullSmsGateway - dev/CI default. Logs the outbound SMS instead of
- * dispatching it to a real provider. Used when ahg_setting.sms_gateway
- * is 'null', unset, or the operator has not yet picked a driver.
+ * NullSmsGateway - no SMS provider is configured (ahg_setting.sms_gateway is
+ * 'null', unset or unknown).
  *
- * The log line carries the recipient + body verbatim so a developer can
- * verify the code locally without provisioning a paid SMS service.
+ * It sends nothing and says so. The number and the message never go to the log:
+ * the message carries a sign-in code, and anyone who can read the log could
+ * use it.
  *
  * Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
  * License: AGPL-3.0-or-later
@@ -20,11 +20,8 @@ class NullSmsGateway implements SmsGatewayInterface
 {
     public function send(string $to, string $body): bool
     {
-        \Log::info('sms.null.send', [
-            'to' => $to,
-            'body' => $body,
-        ]);
+        \Log::warning('sms.not_sent', ['reason' => 'no SMS gateway is configured']);
 
-        return true;
+        return false;
     }
 }

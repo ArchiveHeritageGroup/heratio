@@ -92,7 +92,7 @@
                                         <td class="text-end">{{ number_format($item->total) }}</td>
                                     </tr>
                                 @endforeach
-                                @if(empty($topDownloads))
+                                @if(! count($topDownloads ?? []))
                                     <tr><td colspan="3" class="text-center text-muted">{{ __('No downloads recorded') }}</td></tr>
                                 @endif
                             </tbody>

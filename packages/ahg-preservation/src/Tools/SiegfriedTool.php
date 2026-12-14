@@ -72,7 +72,8 @@ class SiegfriedTool implements FixityToolInterface
     {
         // Siegfried is identification-only.
         return [
-            'clean'           => true,
+            'status'          => 'unavailable',
+            'clean'           => false,
             'threats'         => [],
             'scanner_version' => 'siegfried (identify-only)',
         ];

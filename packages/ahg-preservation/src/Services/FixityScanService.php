@@ -59,6 +59,7 @@ class FixityScanService
      *   identified: int,
      *   clean: int,
      *   infected: int,
+     *   not_scanned: int,
      *   errors: int,
      *   results: array<int, array>
      * }
@@ -71,6 +72,7 @@ class FixityScanService
             'identified'      => 0,
             'clean'           => 0,
             'infected'        => 0,
+            'not_scanned'     => 0,
             'errors'          => 0,
             'results'         => [],
         ];
@@ -115,11 +117,12 @@ class FixityScanService
 
             try {
                 $row['scan'] = $this->runScan($fullPath);
-                if (! empty($row['scan']['clean'])) {
-                    $summary['clean']++;
-                } else {
-                    $summary['infected']++;
-                }
+                $summary[match ($row['scan']['status']) {
+                    'clean'    => 'clean',
+                    'infected' => 'infected',
+                    'error'    => 'errors',
+                    default    => 'not_scanned',
+                }]++;
                 $this->writeScanEvent((int) $do->id, $ioId, $row['scan']);
             } catch (Throwable $e) {
                 $row['error'] = trim(($row['error'] ?? '') . ' scan:' . $e->getMessage());
@@ -184,25 +187,35 @@ class FixityScanService
         return $last ?? (new NullFixityTool())->identify($path);
     }
 
+    /**
+     * The first real scan result. When no tool scanned the file the status says
+     * so: 'error' (a scanner failed) or 'unavailable' (there is no scanner).
+     */
     protected function runScan(string $path): array
     {
-        $last = null;
+        $error = null;
         foreach ($this->tools as $tool) {
             try {
                 if (! $tool->isAvailable()) {
                     continue;
                 }
                 $result = $tool->scan($path);
-                $last = $result;
-                if (! str_contains((string) ($result['scanner_version'] ?? ''), 'identify-only')
-                    && ! str_contains((string) ($result['scanner_version'] ?? ''), 'null')) {
+                if (in_array($result['status'] ?? null, ['clean', 'infected'], true)) {
                     return $result;
                 }
             } catch (Throwable $e) {
-                Log::debug('fixity scan failed', ['tool' => $tool->name(), 'error' => $e->getMessage()]);
+                Log::warning('virus scan failed', ['tool' => $tool->name(), 'error' => $e->getMessage()]);
+                $error ??= $tool->name() . ': ' . $e->getMessage();
             }
         }
-        return $last ?? (new NullFixityTool())->scan($path);
+
+        return [
+            'status'          => $error === null ? 'unavailable' : 'error',
+            'clean'           => false,
+            'threats'         => [],
+            'scanner_version' => '',
+            'error'           => $error,
+        ];
     }
 
     protected function writeIdentifyEvent(int $doId, int $ioId, array $identify): void
@@ -220,10 +233,19 @@ class FixityScanService
 
     protected function writeScanEvent(int $doId, int $ioId, array $scan): void
     {
-        $outcome = ($scan['clean'] ?? false) ? 'success' : 'failure';
-        $threats = ! empty($scan['threats']) ? ' threats=' . implode(',', $scan['threats']) : '';
-        $detail  = sprintf('Malware scan via %s%s', $scan['scanner_version'] ?? 'unknown', $threats);
-        $this->preservation->logEvent($doId, $ioId, 'virus_check', $detail, $outcome);
+        $status = $scan['status'];
+        if ($status === 'unavailable') {
+            // Not a scan: no virus-scan record, so the file stays "unscanned".
+            $this->preservation->logEvent($doId, $ioId, 'virus_check', 'Not scanned: no virus scanner is available', 'warning');
+
+            return;
+        }
+
+        $detail = $status === 'error'
+            ? 'Malware scan failed: ' . $scan['error']
+            : 'Malware scan via ' . $scan['scanner_version']
+                . ($scan['threats'] ? ' threats=' . implode(',', $scan['threats']) : '');
+        $this->preservation->logEvent($doId, $ioId, 'virus_check', $detail, $status === 'clean' ? 'success' : 'failure');
 
         if (Schema::hasTable('preservation_virus_scan')) {
             try {
@@ -233,15 +255,16 @@ class FixityScanService
                 DB::table('preservation_virus_scan')->insert([
                     'digital_object_id' => $doId,
                     'scan_engine'       => 'ClamAV',
-                    'engine_version'    => substr((string) ($scan['scanner_version'] ?? ''), 0, 50) ?: null,
+                    'engine_version'    => substr((string) $scan['scanner_version'], 0, 50) ?: null,
                     'scanned_at'        => now()->format('Y-m-d H:i:s'),
                     'scanned_by'        => 'preservation:scan',
-                    'status'            => ($scan['clean'] ?? false) ? 'clean' : 'infected',
-                    'threat_name'       => ! empty($scan['threats']) ? mb_substr(implode(', ', $scan['threats']), 0, 255) : null,
+                    'status'            => $status,
+                    'threat_name'       => $scan['threats'] ? mb_substr(implode(', ', $scan['threats']), 0, 255) : null,
+                    'error_message'     => $scan['error'] ?? null,
                     'created_at'        => now()->format('Y-m-d H:i:s'),
                 ]);
             } catch (Throwable $e) {
-                Log::debug('preservation_virus_scan insert failed', ['error' => $e->getMessage()]);
+                Log::warning('preservation_virus_scan insert failed', ['error' => $e->getMessage()]);
             }
         }
     }

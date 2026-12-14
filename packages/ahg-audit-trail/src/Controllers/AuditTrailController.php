@@ -117,7 +117,7 @@ class AuditTrailController extends Controller
                 ->offset(($page - 1) * $limit)
                 ->limit($limit)
                 ->get()
-                ->map(fn ($item) => (array) $item)
+                ->map(fn ($item) => (array) $this->withValues($item))
                 ->toArray();
 
             // Get distinct entity types and actions for filter dropdowns
@@ -340,7 +340,7 @@ class AuditTrailController extends Controller
         }
 
         return view('ahg-audit-trail::show', [
-            'entry' => $entry,
+            'entry' => $this->withValues($entry),
             'table' => $table,
         ]);
     }
@@ -478,19 +478,39 @@ class AuditTrailController extends Controller
         ]);
     }
 
+    /** Sign-ins, sign-outs and failed attempts. */
     public function authentication(Request $request)
     {
-        $recentLogins = DB::table('audit_log')->where('action', 'login')->orderByDesc('created_at')->limit(50)->get();
-        $suspiciousActivity = DB::table('audit_log')->whereIn('action', ['failed_login', 'locked'])->orderByDesc('created_at')->limit(50)->get();
+        $rows = $this->filteredRows($request)
+            ->whereIn('action', ['login', 'login_failed', 'failed_login', 'locked', 'logout'])
+            ->paginate(50)->withQueryString();
 
-        return view('ahg-audit-trail::authentication', compact('recentLogins', 'suspiciousActivity'));
+        return view('ahg-audit-trail::authentication', ['rows' => $rows]);
     }
 
-    public function entityHistory(int $id)
+    public function entityHistory(Request $request, int $id)
     {
-        $rows = DB::table('audit_log')->where('entity_id', $id)->orderByDesc('created_at')->get();
+        $column = $this->resolveTable() === 'ahg_audit_log' ? 'entity_id' : 'record_id';
+        $rows = $this->filteredRows($request)->where($column, $id)->paginate(50)->withQueryString();
 
         return view('ahg-audit-trail::entity-history', ['rows' => $rows]);
+    }
+
+    /** Audit rows, newest first, with the filters of the _filter partial (username, from_date, to_date). */
+    private function filteredRows(Request $request): \Illuminate\Database\Query\Builder
+    {
+        $request->validate(['username' => 'nullable|string|max:255', 'from_date' => 'nullable|date', 'to_date' => 'nullable|date']);
+
+        return $this->applyFilters($request, DB::table($this->resolveTable()), 'username', 'created_at')
+            ->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    private function applyFilters(Request $request, \Illuminate\Database\Query\Builder $query, string $user, string $date): \Illuminate\Database\Query\Builder
+    {
+        return $query
+            ->when($request->input('username'), fn ($q, $v) => $q->where($user, 'like', '%'.addcslashes($v, '%_\\').'%'))
+            ->when($request->input('from_date'), fn ($q, $v) => $q->where($date, '>=', Carbon::parse($v)->startOfDay()))
+            ->when($request->input('to_date'), fn ($q, $v) => $q->where($date, '<=', Carbon::parse($v)->endOfDay()));
     }
 
     /**
@@ -594,84 +614,106 @@ class AuditTrailController extends Controller
         ]);
     }
 
+    /**
+     * Who was given or refused access, and who opened classified records.
+     */
     public function securityAccess(Request $request)
     {
-        return view('ahg-audit-trail::security-access', ['rows' => collect()]);
+        $request->validate(['username' => 'nullable|string|max:255', 'from_date' => 'nullable|date', 'to_date' => 'nullable|date']);
+        $titles = fn ($q, string $col) => $q
+            ->leftJoin('information_object_i18n as ioi', fn ($j) => $j->on('ioi.id', '=', $col)->where('ioi.culture', app()->getLocale()))
+            ->leftJoin('slug', 'slug.object_id', '=', $col);
+
+        $decisions = $accesses = collect();
+
+        if (Schema::hasTable('security_access_request')) {
+            $query = DB::table('security_access_request as r')
+                ->leftJoin('user as u', 'u.id', '=', 'r.user_id')
+                ->leftJoin('user as rv', 'rv.id', '=', 'r.reviewed_by')
+                ->leftJoin('security_classification as c', 'c.id', '=', 'r.classification_id')
+                ->whereNotNull('r.reviewed_at')
+                ->select('r.id', 'r.request_type', 'r.status', 'r.review_notes', 'r.reviewed_at', 'u.username',
+                    'rv.username as reviewer', 'c.name as classification', 'ioi.title', 'slug.slug');
+            $decisions = $this->applyFilters($request, $titles($query, 'r.object_id'), 'u.username', 'r.reviewed_at')
+                ->orderByDesc('r.reviewed_at')->paginate(50, ['*'], 'decisions')->withQueryString();
+        }
+
+        if (Schema::hasTable('security_audit_log') && Schema::hasTable('object_security_classification')) {
+            $query = DB::table('security_audit_log as l')
+                ->join('object_security_classification as oc', fn ($j) => $j->on('oc.object_id', '=', 'l.object_id')->where('oc.active', 1))
+                ->join('security_classification as c', 'c.id', '=', 'oc.classification_id')
+                ->select('l.id', 'l.action', 'l.user_name as username', 'l.ip_address', 'l.created_at',
+                    'c.name as classification', 'ioi.title', 'slug.slug');
+            $accesses = $this->applyFilters($request, $titles($query, 'l.object_id'), 'l.user_name', 'l.created_at')
+                ->orderByDesc('l.created_at')->orderByDesc('l.id')->paginate(50, ['*'], 'accesses')->withQueryString();
+        }
+
+        return view('ahg-audit-trail::security-access', compact('decisions', 'accesses'));
     }
 
     public function userActivity(Request $request)
     {
-        return view('ahg-audit-trail::user-activity', ['rows' => collect()]);
+        return view('ahg-audit-trail::user-activity', [
+            'rows' => $this->filteredRows($request)->paginate(50)->withQueryString(),
+        ]);
     }
 
     /**
-     * Compare old/new data for a specific audit entry.
+     * The before and after values of one entry, as JSON for the compare dialog.
      */
-    public function compareData(int $id)
+    /**
+     * Edits carry their before and after values in the entry's details
+     * (AuditLog::captureEdit), not in the two value columns: fill those from
+     * there, so the list, the entry page and Compare all show them.
+     */
+    private function withValues(object $entry): object
     {
-        $table = $this->resolveTable();
-
-        if ($table === 'ahg_audit_log') {
-            $entry = DB::table('ahg_audit_log')->where('id', $id)
-                ->select(['id', 'entity_type', 'entity_id', 'entity_title', 'action', 'old_values', 'new_values', 'changed_fields', 'username', 'created_at'])
-                ->first();
-        } else {
-            $entry = DB::table('audit_log')->where('id', $id)
-                ->select(['id', 'table_name', 'record_id', 'action', 'old_value', 'new_value', 'old_record', 'new_record', 'field_name', 'username', 'created_at'])
-                ->first();
+        $details = json_decode((string) ($entry->metadata ?? ''), true)['details'] ?? null;
+        foreach (['old_values' => 'before', 'new_values' => 'after'] as $column => $key) {
+            if (property_exists($entry, $column) && empty($entry->$column) && ! empty($details[$key])) {
+                $entry->$column = json_encode($details[$key], JSON_UNESCAPED_UNICODE);
+            }
         }
 
+        return $entry;
+    }
+
+    public function compareData(int $id)
+    {
+        $entry = DB::table($this->resolveTable())->where('id', $id)->first();
         if (! $entry) {
             abort(404);
         }
+        $entry = $this->withValues($entry);
 
-        return view('ahg-audit-trail::compare', [
-            'entry' => $entry,
-            'table' => $table,
+        return response()->json([
+            'id' => $entry->id,
+            'title' => $entry->entity_title ?? trim(($entry->entity_type ?? $entry->table_name ?? '').' #'.($entry->entity_id ?? $entry->record_id ?? '')),
+            'username' => $entry->username,
+            'created_at' => $entry->created_at,
+            'old_values' => $entry->old_values ?? $entry->old_record ?? $entry->old_value ?? null,
+            'new_values' => $entry->new_values ?? $entry->new_record ?? $entry->new_value ?? null,
         ]);
     }
 
     /**
      * User activity filtered by user ID (legacy URL).
      */
-    public function userActivityById(int $userId)
+    public function userActivityById(Request $request, int $userId)
     {
-        $table = $this->resolveTable();
-
-        $rows = DB::table($table)
-            ->where('user_id', $userId)
-            ->orderByDesc('created_at')
-            ->limit(200)
-            ->get();
-
-        $username = DB::table('user')->where('id', $userId)->value('username') ?? "User #{$userId}";
-
         return view('ahg-audit-trail::user-activity', [
-            'rows' => $rows,
-            'username' => $username,
+            'rows' => $this->filteredRows($request)->where('user_id', $userId)->paginate(50)->withQueryString(),
+            'username' => DB::table('user')->where('id', $userId)->value('username') ?? "User #{$userId}",
         ]);
     }
 
     /**
      * Entity history filtered by type + ID (legacy URL).
      */
-    public function entityHistoryByType(string $entityType, int $entityId)
+    public function entityHistoryByType(Request $request, string $entityType, int $entityId)
     {
-        $table = $this->resolveTable();
-
-        if ($table === 'ahg_audit_log') {
-            $rows = DB::table('ahg_audit_log')
-                ->where('entity_type', $entityType)
-                ->where('entity_id', $entityId)
-                ->orderByDesc('created_at')
-                ->get();
-        } else {
-            $rows = DB::table('audit_log')
-                ->where('table_name', $entityType)
-                ->where('record_id', $entityId)
-                ->orderByDesc('created_at')
-                ->get();
-        }
+        [$type, $id] = $this->resolveTable() === 'ahg_audit_log' ? ['entity_type', 'entity_id'] : ['table_name', 'record_id'];
+        $rows = $this->filteredRows($request)->where($type, $entityType)->where($id, $entityId)->paginate(50)->withQueryString();
 
         return view('ahg-audit-trail::entity-history', ['rows' => $rows]);
     }

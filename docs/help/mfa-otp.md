@@ -9,7 +9,8 @@ you can sign in with a 6-digit code delivered by email or SMS.
 2. Click **Email and SMS factors**, then **Add factor**.
 3. Pick **Email** or **SMS** and enter the destination address or phone
    number. For SMS, use international format with a `+` prefix
-   (for example `+27821234567`).
+   (for example `+27821234567`). **SMS** can only be chosen when your
+   administrator has set up an SMS gateway.
 4. Give the factor a label (e.g. "Work email", "Cellphone") so you can
    tell it apart from any other factors you enrol later.
 5. We send a 6-digit code to that destination. Enter it on the next
@@ -17,7 +18,7 @@ you can sign in with a 6-digit code delivered by email or SMS.
 
 The factor is marked **Verified** as soon as you enter the first code
 correctly. You can enrol as many email and SMS destinations as you
-like.
+like. If the code cannot be sent, Heratio says so and adds nothing.
 
 ## Signing in with an email or SMS code
 
@@ -44,8 +45,9 @@ you cannot sign in with it any more.
 manages their own factors; there is no cross-user check.
 
 **What happens if I lose access to my email or phone?** Sign in with a
-different factor if you have one, or contact your administrator to
-remove the factor from your account.
+different factor if you have one, or contact your administrator.
+**Remove 2FA** on the security clearance page removes every factor from
+the account: authenticator app, passkeys, and email and SMS codes.
 
 **Are the codes safe to share?** No - a 6-digit code is a one-time
 key. Never share it. Heratio will never ask you to read your code out

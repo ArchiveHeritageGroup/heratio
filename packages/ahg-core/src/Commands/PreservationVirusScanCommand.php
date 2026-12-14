@@ -3,6 +3,7 @@
 namespace AhgCore\Commands;
 
 use AhgPreservation\Services\PreservationService;
+use AhgPreservation\Tools\ClamAVTool;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -10,7 +11,7 @@ class PreservationVirusScanCommand extends Command
 {
     protected $signature = 'ahg:preservation-virus-scan
         {--limit=200 : Max digital_objects to scan in this run}
-        {--unscanned : Only scan digital_objects with no prior scan record}
+        {--unscanned : Only scan digital_objects that were never really scanned (failed scans are retried)}
         {--report : Show recent virus scan history and exit}
         {--clamav-binary=clamscan : Path to ClamAV CLI}';
 
@@ -30,25 +31,32 @@ class PreservationVirusScanCommand extends Command
         }
 
         $bin = (string) $this->option('clamav-binary');
-        $check = @shell_exec("{$bin} --version 2>/dev/null");
-        if (! $check) {
+        $scanner = new ClamAVTool($bin);
+        if (! $scanner->isAvailable()) {
             $this->error("ClamAV binary '{$bin}' not found in PATH. Install clamav or pass --clamav-binary=/full/path.");
 
             return self::FAILURE;
         }
-        $this->line('ClamAV: '.trim($check));
-
         // Pick targets: digital_objects with no scan event yet (when --unscanned), capped to --limit.
         $limit = max(1, (int) $this->option('limit'));
         $q = DB::table('digital_object as do')->select('do.id', 'do.path', 'do.name');
         if ($this->option('unscanned')) {
-            $q->whereNotExists(fn ($w) => $w->from('preservation_virus_scan as vs')->whereColumn('vs.digital_object_id', 'do.id'));
+            // A real result only. Before December 2026 a tool that cannot scan was
+            // recorded as "clean", and a scanner error as "infected": scan those again.
+            $q->whereNotExists(fn ($w) => $w->from('preservation_virus_scan as vs')
+                ->whereColumn('vs.digital_object_id', 'do.id')
+                ->whereIn('vs.status', ['clean', 'infected'])
+                ->whereRaw("COALESCE(vs.engine_version, '') NOT LIKE 'null%' AND COALESCE(vs.engine_version, '') NOT LIKE '%identify-only%'")
+                ->whereRaw("COALESCE(vs.threat_name, '') NOT LIKE '%ERROR%'"));
+            // Files that failed before go last, so they cannot crowd out new ones.
+            $q->orderByRaw('(SELECT COUNT(*) FROM preservation_virus_scan v WHERE v.digital_object_id = do.id)')->orderBy('do.id');
         }
         $rows = $q->limit($limit)->get();
         $this->info("scanning {$rows->count()} digital_objects");
 
         $clean = 0;
         $infected = 0;
+        $errors = 0;
         $skipped = 0;
         foreach ($rows as $r) {
             // path is the web folder (/uploads/r/...): the shared resolver strips
@@ -59,22 +67,36 @@ class PreservationVirusScanCommand extends Command
 
                 continue;
             }
-            $out = @shell_exec(escapeshellcmd($bin).' --no-summary '.escapeshellarg($full).' 2>&1');
-            $ok = $out !== null && str_contains((string) $out, ': OK');
-            $svc->logEvent((int) $r->id, null, 'virus_scan', trim((string) $out), $ok ? 'clean' : 'infected');
+            try {
+                $scan = $scanner->scan($full);
+                $detail = 'Malware scan via '.$scan['scanner_version'].($scan['threats'] ? ' threats='.implode(',', $scan['threats']) : '');
+            } catch (\Throwable $e) {
+                $scan = ['status' => 'error', 'threats' => [], 'scanner_version' => ''];
+                $detail = 'Malware scan failed: '.$e->getMessage();
+            }
+            $status = $scan['status'];
+            $svc->logEvent((int) $r->id, null, 'virus_scan', $detail, $status);
             // The dashboard and Virus Scans page count preservation_virus_scan, not events.
             DB::table('preservation_virus_scan')->insert([
                 'digital_object_id' => (int) $r->id, 'scan_engine' => 'ClamAV', 'file_path' => $full,
+                'engine_version' => mb_substr($scan['scanner_version'], 0, 50) ?: null,
                 'file_size' => @filesize($full) ?: null, 'scanned_at' => now(), 'scanned_by' => 'ahg:preservation-virus-scan',
-                'status' => $ok ? 'clean' : 'infected', 'threat_name' => $ok ? null : mb_substr(trim((string) $out), 0, 255), 'created_at' => now(),
+                'status' => $status, 'threat_name' => $scan['threats'] ? mb_substr(implode(', ', $scan['threats']), 0, 255) : null,
+                'error_message' => $status === 'error' ? $detail : null, 'created_at' => now(),
             ]);
-            $ok ? $clean++ : $infected++;
-            if (! $ok) {
-                $this->line("  INFECTED do={$r->id} path={$full}");
+            match ($status) {
+                'clean' => $clean++,
+                'infected' => $infected++,
+                default => $errors++,
+            };
+            if ($status !== 'clean') {
+                $this->line('  '.strtoupper($status)." do={$r->id} path={$full}".($status === 'error' ? " ({$detail})" : ''));
             }
         }
-        $this->info("done; clean={$clean} infected={$infected} skipped={$skipped}");
+        $this->info("done; clean={$clean} infected={$infected} errors={$errors} skipped={$skipped}");
 
-        return $infected === 0 ? self::SUCCESS : self::FAILURE;
+        // A few unreadable files are reported above; a scanner that could not scan
+        // anything is a failed run.
+        return $infected > 0 || ($errors > 0 && $clean === 0) ? self::FAILURE : self::SUCCESS;
     }
 }

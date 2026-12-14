@@ -191,7 +191,7 @@ class PiiScanEmbeddedMetadataTest extends TestCase
 
     public function test_persist_skips_when_finding_already_exists(): void
     {
-        // First call: exists() returns true (dedup), so insert is NOT called.
+        // The finding is already there (dedup), so insert is NOT called.
         Schema::shouldReceive('hasTable')->andReturn(true);
 
         $insertCalls = 0;
@@ -199,7 +199,7 @@ class PiiScanEmbeddedMetadataTest extends TestCase
         DB::shouldReceive('table')->andReturnUsing(function () use (&$insertCalls, &$updateCalls) {
             $builder = Mockery::mock();
             $builder->shouldReceive('where')->andReturnSelf();
-            $builder->shouldReceive('exists')->andReturn(true);
+            $builder->shouldReceive('first')->andReturn((object) ['id' => 1, 'source_value' => '-25.7461', 'resolution_status' => 'cleared']);
             $builder->shouldReceive('update')->andReturnUsing(function () use (&$updateCalls) {
                 $updateCalls++;
                 return 1;

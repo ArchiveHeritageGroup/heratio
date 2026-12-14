@@ -16,6 +16,8 @@ The panel header card collapses on click. Inside, each of the three families get
 
 If either EXIF or IPTC has a `gps_latitude` and `gps_longitude` value, a fourth accordion section is added with the formatted coordinates and two outbound links (OpenStreetMap, Google Maps). No map is embedded inline. The panel never makes an outbound HTTP request on render. Users have to click an outbound link to open a map.
 
+Administrators always see the location. Everyone else sees it only after it has been marked **Cleared (not PII)** under **Admin > Privacy > Embedded PII Findings**.
+
 ## When the panel does not appear
 
 The panel suppresses itself when none of the three sidecar tables has a row for the digital object. This is the common case for very old AtoM ports where extraction was never run, or for non-image digital objects. The audio and video "Media Information" panel above it covers those cases separately.

@@ -42,6 +42,7 @@ declare(strict_types=1);
 
 namespace AhgApi\Services;
 
+use AhgCore\Support\GpsReleaseGate;
 use AhgMetadataExtraction\Xmp\XmpJsonLd;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -183,7 +184,7 @@ class EmbeddedMetadataService
             return [];
         }
 
-        return $this->hasPendingGps($digitalObjectId) ? (XmpJsonLd::stripGps($doc) ?? []) : $doc;
+        return GpsReleaseGate::released($digitalObjectId) ? $doc : (XmpJsonLd::stripGps($doc) ?? []);
     }
 
     /**
@@ -410,44 +411,14 @@ class EmbeddedMetadataService
     ];
 
     /**
-     * PII redaction gate (issue #747 + #751). When `ahg_pii_finding_embedded`
-     * holds a pending (or escalated) GPS finding for the digital object, we
-     * replace every GPS-flavoured key in the exif/iptc/xmp blocks with null
-     * and add a sibling `_pii_redacted: true` marker so clients can tell the
-     * value was suppressed (vs simply absent).
-     *
-     * Defensive: if the privacy schema (#751) hasn't shipped yet, log a
-     * warning and pass the block through untouched. We never block read
-     * access on a missing gate table.
+     * Location gate (issue #747 + #751). Unless the location was reviewed and
+     * cleared (AhgCore\Support\GpsReleaseGate), every GPS-flavoured key in the
+     * exif/iptc/xmp blocks becomes null, with a sibling `_pii_redacted: true`
+     * marker so clients can tell the value was withheld, not absent.
      */
     private function applyPiiRedaction(int $digitalObjectId, array $block): array
     {
-        return $this->hasPendingGps($digitalObjectId) ? $this->redactGpsKeys($block) : $block;
-    }
-
-    /**
-     * Is a GPS finding open for this file? Fails open with a logged warning:
-     * a missing or broken privacy schema must not break the read API.
-     */
-    private function hasPendingGps(int $digitalObjectId): bool
-    {
-        try {
-            if (! $this->hasTable('ahg_pii_finding_embedded')) {
-                Log::warning('[ahg-api] embedded-metadata PII gate: ahg_pii_finding_embedded missing - proceeding without redaction (issue #751 not yet shipped)');
-
-                return false;
-            }
-
-            return DB::table('ahg_pii_finding_embedded')
-                ->where('digital_object_id', $digitalObjectId)
-                ->where('pii_type', 'gps_coordinate')
-                ->whereIn('resolution_status', ['pending', 'escalated'])
-                ->exists();
-        } catch (\Throwable $e) {
-            Log::warning('[ahg-api] embedded-metadata PII gate probe failed: ' . $e->getMessage());
-
-            return false;
-        }
+        return GpsReleaseGate::released($digitalObjectId) ? $block : $this->redactGpsKeys($block);
     }
 
     /**

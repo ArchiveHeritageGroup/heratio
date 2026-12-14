@@ -291,7 +291,9 @@ class PreservationController extends Controller
         $unscannedObjects = 0;
         try {
             $totalObjects = \Illuminate\Support\Facades\DB::table('digital_object')->count();
+            // A failed scan is not a scan.
             $scannedObjects = \Illuminate\Support\Facades\DB::table('preservation_virus_scan')
+                ->whereIn('status', ['clean', 'infected'])
                 ->distinct('digital_object_id')
                 ->count('digital_object_id');
             $unscannedObjects = $totalObjects - $scannedObjects;

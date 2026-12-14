@@ -74,6 +74,7 @@ class ClamAVTool implements FixityToolInterface
         }
 
         return [
+            'status'          => $clean ? 'clean' : 'infected',
             'clean'           => $clean,
             'threats'         => $threats,
             'scanner_version' => $this->versionString(),

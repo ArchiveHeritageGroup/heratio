@@ -130,6 +130,7 @@ Route::get('/privacy/redacted-asset/{slug}/{do?}', [PrivacyController::class, 'r
 Route::middleware('auth')->group(function () {
     Route::post('/admin/fix-missing-slug', [InformationObjectController::class, 'fixMissingSlug'])->name('admin.fix-missing-slug')->middleware('admin');
     Route::get('/informationobject/add', [InformationObjectController::class, 'create'])->name('informationobject.create');
+    Route::post('/informationobject/{slug}/duplicate', [InformationObjectController::class, 'duplicate'])->name('informationobject.duplicate')->middleware('acl:create');
     Route::post('/informationobject/store', [InformationObjectController::class, 'store'])->name('informationobject.store')->middleware('acl:create');
     Route::match(['get', 'post'], '/informationobject/{slug}/reports', [InformationObjectController::class, 'reports'])->name('informationobject.reports');
     Route::get('/informationobject/{slug}/reports/{type}', [InformationObjectController::class, 'generateReport'])->name('informationobject.generateReport');

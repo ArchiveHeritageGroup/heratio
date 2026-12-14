@@ -27,7 +27,7 @@
         <h1 class="h3 mb-0">
             <i class="fas fa-trophy me-2"></i>{{ __('Top :value1 Items', ['value1' => $eventType === 'view' ? 'Viewed' : 'Downloaded']) }}
         </h1>
-        <a href="{{ route('statistics.export', ['type' => 'top_items', 'start' => $startDate, 'end' => $endDate]) }}" class="btn btn-outline-secondary">
+        <a href="{{ route('statistics.export', ['type' => 'top_items', 'event' => $eventType, 'limit' => $limit, 'start' => $startDate, 'end' => $endDate]) }}" class="btn btn-outline-secondary">
             <i class="fas fa-download me-1"></i>{{ __('Export CSV') }}
         </a>
     </div>
@@ -109,7 +109,7 @@
                                 </td>
                             </tr>
                         @endforeach
-                        @if(empty($items))
+                        @if(! count($items ?? []))
                             <tr><td colspan="5" class="text-center text-muted py-4">{{ __('No data for this period') }}</td></tr>
                         @endif
                     </tbody>

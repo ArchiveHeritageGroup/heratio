@@ -21,11 +21,16 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use AhgCore\Services\AhgSettingsService;
+use AhgSecurityClearance\Services\HttpSmsGateway;
 use AhgSecurityClearance\Services\NullSmsGateway;
+use AhgSecurityClearance\Services\OtpNotSentException;
 use AhgSecurityClearance\Services\OtpService;
 use AhgSecurityClearance\Services\SmsGatewayInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -44,9 +49,6 @@ class OtpServiceTest extends TestCase
             $this->markTestSkipped('OTP tables not present in test DB; run ServiceProvider boot to install.');
         }
 
-        // Force the null SMS driver inside the service container so SMS
-        // assertions never hit a real provider.
-        $this->app->bind(SmsGatewayInterface::class, NullSmsGateway::class);
         Mail::fake();
 
         $this->cleanupForUser(self::SYNTHETIC_USER_ID);
@@ -58,6 +60,7 @@ class OtpServiceTest extends TestCase
     protected function tearDown(): void
     {
         $this->cleanupForUser(self::SYNTHETIC_USER_ID);
+        DB::table('ahg_settings')->where('setting_key', 'sms_http_endpoint')->delete();
         Cache::flush();
         parent::tearDown();
     }
@@ -108,6 +111,91 @@ class OtpServiceTest extends TestCase
         $this->assertFalse($ok);
         $row = DB::table('ahg_otp_factor')->where('id', $factor->id)->first();
         $this->assertNull($row->verified_at, 'verified_at must stay null on bad code');
+    }
+
+    // ─── delivery ───────────────────────────────────────────────────────────
+
+    /** An OtpService whose SMS gateway answers $result. */
+    private function withGateway(bool $result): OtpService
+    {
+        return new class($result) extends OtpService
+        {
+            public function __construct(private bool $result) {}
+
+            public function smsGateway(): SmsGatewayInterface
+            {
+                return new class($this->result) implements SmsGatewayInterface
+                {
+                    public function __construct(private bool $result) {}
+
+                    public function send(string $to, string $body): bool
+                    {
+                        return $this->result;
+                    }
+                };
+            }
+        };
+    }
+
+    public function test_the_null_gateway_sends_nothing_and_logs_neither_number_nor_code(): void
+    {
+        $logged = [];
+        Log::listen(function ($m) use (&$logged) {
+            $logged[] = $m->message.json_encode($m->context);
+        });
+
+        $this->assertFalse((new NullSmsGateway)->send('+27821234567', 'Your code is 123456.'));
+        $this->assertNotEmpty($logged);
+        $this->assertStringNotContainsString('27821234567', implode($logged));
+        $this->assertStringNotContainsString('123456', implode($logged));
+    }
+
+    public function test_the_http_gateway_logs_neither_number_nor_provider_reply(): void
+    {
+        $logged = [];
+        Log::listen(function ($m) use (&$logged) {
+            $logged[] = $m->message.json_encode($m->context);
+        });
+        AhgSettingsService::set('sms_http_endpoint', 'https://example.com/sms', 'security');
+        foreach ([200, 500] as $status) {
+            Http::swap(new \Illuminate\Http\Client\Factory);
+            Http::fake(['*' => Http::response('sent 123456 to +27821234567', $status)]);
+            $this->assertSame($status === 200, (new HttpSmsGateway)->send('+27821234567', 'Your code is 123456.'));
+        }
+        $this->assertNotEmpty($logged);
+        $this->assertStringNotContainsString('27821234567', implode($logged));
+        $this->assertStringNotContainsString('123456', implode($logged));
+    }
+
+    public function test_sms_is_not_enrolled_when_no_code_can_be_sent(): void
+    {
+        $this->assertFalse($this->svc->smsAvailable(), 'no gateway configured');
+        foreach ([$this->svc, $this->withGateway(false)] as $svc) {
+            try {
+                $svc->enrol(self::SYNTHETIC_USER_ID, OtpService::TYPE_SMS, '+27821234567', 'Phone');
+                $this->fail('enrolment must fail');
+            } catch (OtpNotSentException) {
+                $this->assertSame(0, DB::table('ahg_otp_factor')->where('user_id', self::SYNTHETIC_USER_ID)->count());
+                $this->assertSame(0, DB::table('ahg_otp_challenge')->where('user_id', self::SYNTHETIC_USER_ID)->count());
+            }
+        }
+
+        $factor = $this->withGateway(true)->enrol(self::SYNTHETIC_USER_ID, OtpService::TYPE_SMS, '+27821234567', 'Phone');
+        $this->assertSame('+27821234567', $factor->destination);
+    }
+
+    public function test_a_code_that_was_not_sent_is_closed_and_does_not_block_a_retry(): void
+    {
+        $factor = $this->withGateway(true)->enrol(self::SYNTHETIC_USER_ID, OtpService::TYPE_SMS, '+27821234567', 'Phone');
+        DB::table('ahg_otp_challenge')->where('factor_id', $factor->id)->update(['created_at' => now()->subMinutes(5)]);
+
+        $this->assertFalse($this->withGateway(false)->sendChallenge(self::SYNTHETIC_USER_ID, $factor)->sent);
+        $failed = DB::table('ahg_otp_challenge')->where('factor_id', $factor->id)->orderByDesc('id')->first();
+        $this->assertNotNull($failed->consumed_at);
+
+        $retry = $this->withGateway(true)->sendChallenge(self::SYNTHETIC_USER_ID, $factor);
+        $this->assertTrue($retry->sent);
+        $this->assertGreaterThan($failed->id, $retry->id, 'the retry sends a new code at once');
     }
 
     // ─── verify (post-enrol) ───────────────────────────────────────────────

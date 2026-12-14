@@ -65,17 +65,21 @@ class PreservationScanCommand extends Command
     {
         $r = $service->scanIo($ioId);
         $this->line(sprintf(
-            '  io=%d scanned=%d identified=%d clean=%d infected=%d errors=%d',
+            '  io=%d scanned=%d identified=%d clean=%d infected=%d not_scanned=%d errors=%d',
             $r['information_object_id'],
             $r['objects_scanned'],
             $r['identified'],
             $r['clean'],
             $r['infected'],
+            $r['not_scanned'],
             $r['errors']
         ));
+        if ($r['not_scanned'] > 0) {
+            $this->warn('    Not scanned for viruses: no virus scanner is available (install ClamAV).');
+        }
         if (! empty($r['infected'])) {
             foreach ($r['results'] as $row) {
-                if (! empty($row['scan']) && empty($row['scan']['clean'])) {
+                if (($row['scan']['status'] ?? null) === 'infected') {
                     $this->warn(sprintf(
                         '    INFECTED do=%d threats=%s',
                         $row['digital_object_id'],

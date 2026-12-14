@@ -311,6 +311,9 @@
             <a href="{{ route('workflow.publish-readiness', $task->object_id) }}" class="btn atom-btn-white">
               <i class="fas fa-clipboard-check"></i> {{ __('Check Publish Gates') }}
             </a>
+            <a href="{{ route('workflow.timeline', $task->object_id) }}" class="btn atom-btn-white mt-2">
+              <i class="fas fa-stream"></i> {{ __('Workflow Timeline') }}
+            </a>
           </div>
         </div>
       @endif

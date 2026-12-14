@@ -202,6 +202,16 @@ final class StandardMetadataLoaderTest extends TestCase
     {
         $this->seedFullSidecars(10, 99);
 
+        DB::table('ahg_pii_finding_embedded')->insert([
+            'digital_object_id' => 10,
+            'pii_type'          => 'gps_coordinate',
+            'source_table'      => 'digital_object_metadata',
+            'source_field'      => 'gps_latitude',
+            'confidence'        => 0.95,
+            'resolution_status' => 'cleared',
+            'scanned_at'        => '2026-05-27 00:00:00',
+        ]);
+
         $loader = new StandardMetadataLoader();
         $exif = $loader->loadExif(10);
         $iptc = $loader->loadIptc(10, 99);
@@ -316,16 +326,33 @@ final class StandardMetadataLoaderTest extends TestCase
         $this->assertArrayNotHasKey('_pii_redacted', $exif);
     }
 
-    public function test_pii_gate_table_absent_proceeds_without_redaction(): void
+    public function test_gps_is_withheld_when_the_findings_table_is_absent(): void
     {
-        // Simulate a fresh install where #751 phase-2 schema has not landed.
+        // Without the table nobody can have reviewed the location.
         $this->capsule->getConnection()->getSchemaBuilder()->drop('ahg_pii_finding_embedded');
 
         $this->seedFullSidecars(40, 41);
 
         $exif = (new StandardMetadataLoader())->loadExif(40);
-        $this->assertArrayHasKey('Exif/GPSLatitude', $exif);
-        $this->assertArrayNotHasKey('_pii_redacted', $exif);
+        $this->assertArrayNotHasKey('Exif/GPSLatitude', $exif);
+        $this->assertTrue($exif['_pii_redacted']);
+    }
+
+    public function test_gps_is_withheld_when_unreviewed_or_marked_redacted(): void
+    {
+        $this->seedFullSidecars(50, 51);
+        $this->assertArrayNotHasKey('Exif/GPSLatitude', (new StandardMetadataLoader())->loadExif(50));
+
+        DB::table('ahg_pii_finding_embedded')->insert([
+            'digital_object_id' => 50,
+            'pii_type'          => 'gps_coordinate',
+            'source_table'      => 'digital_object_metadata',
+            'source_field'      => 'gps_latitude',
+            'confidence'        => 0.95,
+            'resolution_status' => 'redacted',
+            'scanned_at'        => '2026-05-27 00:00:00',
+        ]);
+        $this->assertArrayNotHasKey('Exif/GPSLatitude', (new StandardMetadataLoader())->loadExif(50));
     }
 
     public function test_round_trip_verify_passes_with_three_stds_assertions(): void

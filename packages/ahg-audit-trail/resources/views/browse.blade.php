@@ -64,6 +64,7 @@
       <ul class="list-unstyled">
         <li><a href="{{ route('audit.authentication') }}">{{ __('Authentication Log') }}</a></li>
         <li><a href="{{ route('audit.security-access') }}">{{ __('Security Access Log') }}</a></li>
+        <li><a href="{{ route('audit.user-activity') }}">{{ __('User Activity') }}</a></li>
         <li><a href="{{ route('audit.statistics') }}">{{ __('Statistics Dashboard') }}</a></li>
         <li><a href="{{ route('audit.settings') }}">{{ __('Settings') }}</a></li>
       </ul>
@@ -123,7 +124,7 @@
             <td class="text-end">
               <div class="btn-group btn-group-sm">
                 @if(in_array($action, ['update', 'create']) && (!empty($log['old_values']) || !empty($log['new_values'])))
-                  <button type="button" class="btn btn-outline-warning btn-audit-compare" data-audit-id="{{ $log['id'] }}" title="{{ __('Compare Changes') }}">
+                  <button type="button" class="btn btn-outline-warning btn-audit-compare" data-compare-url="{{ route('audit.compare', $log['id']) }}" title="{{ __('Compare Changes') }}">
                     <i class="fas fa-exchange-alt"></i>
                   </button>
                 @endif
@@ -167,3 +168,31 @@
 
   @include('ahg-audit-trail::_compare-modal')
 @endsection
+
+@push('js')
+<script nonce="{{ $cspNonce ?? '' }}">
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('.btn-audit-compare');
+  if (!btn) { return; }
+  var set = function (id, text) { document.getElementById(id).textContent = text; };
+  var pretty = function (v) {
+    if (v === null || v === '') { return '-'; }
+    try { return JSON.stringify(typeof v === 'string' ? JSON.parse(v) : v, null, 2); } catch (err) { return String(v); }
+  };
+  fetch(btn.dataset.compareUrl, { headers: { 'Accept': 'application/json' } })
+    .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+    .then(function (d) {
+      set('compareEntityTitle', d.title || '-');
+      set('compareUsername', d.username || '-');
+      set('compareDate', d.created_at || '-');
+      set('compareOldValues', pretty(d.old_values));
+      set('compareNewValues', pretty(d.new_values));
+    })
+    .catch(function () {
+      set('compareEntityTitle', @json(__('The comparison could not be loaded.')));
+      ['compareUsername', 'compareDate', 'compareOldValues', 'compareNewValues'].forEach(function (id) { set(id, '-'); });
+    })
+    .finally(function () { bootstrap.Modal.getOrCreateInstance(document.getElementById('auditCompareModal')).show(); });
+});
+</script>
+@endpush

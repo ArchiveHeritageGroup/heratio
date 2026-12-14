@@ -387,6 +387,9 @@ final class PiiScanService
             'creator_website'     => 'person_contact',
             'date_created'        => 'sensitive_date',
             'broadcast_date'      => 'sensitive_date',
+            'gps_latitude'        => 'gps_coordinate',
+            'gps_longitude'       => 'gps_coordinate',
+            'gps_altitude'        => 'gps_coordinate',
         ],
         // media_metadata - audio / video stream metadata.
         'media_metadata' => [
@@ -517,21 +520,24 @@ final class PiiScanService
                     ->where('pii_type',          $f['pii_type'])
                     ->where('source_table',      $f['source_table'])
                     ->where('source_field',      $f['source_column'])
-                    ->exists();
+                    ->first(['id', 'source_value', 'resolution_status']);
                 if ($existing) {
+                    $value = mb_substr((string) $f['value'], 0, 4000);
+                    // A clearance covers the location that was reviewed. A
+                    // different location (replaced file) needs its own review.
+                    $moved = $f['pii_type'] === 'gps_coordinate'
+                        && $existing->resolution_status === 'cleared'
+                        && (float) $existing->source_value !== (float) $value;
                     // Refresh scanned_at so the operator can tell when the
                     // last scan touched this row, but leave resolution_status
                     // alone - a redacted/cleared finding stays resolved.
                     DB::table('ahg_pii_finding_embedded')
-                        ->where('digital_object_id', $digitalObjectId)
-                        ->where('pii_type',          $f['pii_type'])
-                        ->where('source_table',      $f['source_table'])
-                        ->where('source_field',      $f['source_column'])
+                        ->where('id', $existing->id)
                         ->update([
                             'scanned_at'  => $now,
-                            'source_value' => mb_substr((string) $f['value'], 0, 4000),
+                            'source_value' => $value,
                             'confidence'  => (float) $f['confidence'],
-                        ]);
+                        ] + ($moved ? ['resolution_status' => 'pending'] : []));
                     continue;
                 }
                 DB::table('ahg_pii_finding_embedded')->insert([

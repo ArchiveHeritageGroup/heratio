@@ -1026,8 +1026,11 @@ class IiifCollectionService
                             $manifest['metadata'][] = $cameraRow;
                         }
 
-                        // GPS decimal "lat, long" (#1101 AtoM parity).
-                        $gpsRow = IiifMetadataEnricher::fromGpsCoordinates($exif);
+                        // GPS decimal "lat, long" (#1101), only once the
+                        // location was reviewed and cleared.
+                        $gpsRow = \AhgCore\Support\GpsReleaseGate::released((int) $firstDo->id)
+                            ? IiifMetadataEnricher::fromGpsCoordinates($exif)
+                            : null;
                         if ($gpsRow !== null) {
                             $manifest['metadata'][] = $gpsRow;
                         }

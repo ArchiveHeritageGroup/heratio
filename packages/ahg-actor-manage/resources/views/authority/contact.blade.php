@@ -1,4 +1,4 @@
-@extends('ahg-theme-b5::layout.1col')
+@extends('theme::layouts.1col')
 
 @section('title')
   <h1><i class="fas fa-address-book me-2"></i>{{ __('Contact Information') }}</h1>

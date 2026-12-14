@@ -25,7 +25,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0"><i class="fas fa-eye me-2"></i>{{ __('Views Over Time') }}</h1>
-        <a href="{{ route('statistics.export', ['type' => 'views', 'start' => $startDate, 'end' => $endDate]) }}" class="btn btn-outline-secondary">
+        <a href="{{ route('statistics.export', ['type' => 'views', 'group' => $groupBy ?? 'day', 'start' => $startDate, 'end' => $endDate]) }}" class="btn btn-outline-secondary">
             <i class="fas fa-download me-1"></i>{{ __('Export CSV') }}
         </a>
     </div>

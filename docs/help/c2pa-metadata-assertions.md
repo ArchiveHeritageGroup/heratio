@@ -24,10 +24,9 @@ the assertions appear automatically on the next manifest issuance.
 
 ## Privacy: GPS redaction
 
-Heratio is opinionated about embedded location data. When the embedded
-PII scanner (issue #751) flags an asset's GPS coordinates as a pending
-or escalated PII finding, the GPS keys are stripped from the
-**stds.exif** assertion before it is signed, and a marker
+Heratio is opinionated about embedded location data. Unless the asset's
+location was reviewed and marked **Cleared (not PII)**, the GPS keys are
+stripped from the **stds.exif** assertion before it is signed, and a marker
 `_pii_redacted: true` is added to the assertion so verifiers can see the
 redaction was intentional.
 
