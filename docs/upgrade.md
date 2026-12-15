@@ -21,7 +21,7 @@ sudo -u www-data git fetch --tags
 sudo -u www-data git checkout vX.Y.Z        # the release you are moving to
 sudo bin/install                            # idempotent: composer, assets, schema, seeds
 sudo -u www-data php artisan migrate --force
-sudo -u www-data ./bin/deploy-check         # vendor matches composer.lock, no high advisories, app boots
+sudo -u www-data ./bin/deploy-check         # vendor matches composer.lock, no high advisories, app boots, queue workers restart
 ```
 
 `bin/install` on an existing install leaves `.env`, the admin user and the nginx vhost alone, re-runs the package schema pass and re-applies seeds without duplicating rows. Section 12 of [standalone-install-howto.md](standalone-install-howto.md#12-updating) lists exactly what it skips.

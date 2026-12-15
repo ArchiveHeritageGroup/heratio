@@ -79,7 +79,7 @@ Safe to re-run - every step is idempotent.
 ### After onboarding - verify
 
 ```bash
-./bin/deploy-check                                  # vendor↔lock, audit, boots
+./bin/deploy-check                                  # vendor↔lock, audit, boots, queue restart
 curl -s localhost:9200/_cat/indices?v | grep <prefix>
 # open the browse page - the count should match your published record total
 ```

@@ -11,6 +11,7 @@
 #   1. vendor/ is in sync with composer.lock  (no pending install/update/remove)
 #   2. `composer audit` reports no HIGH/CRITICAL advisory  (medium/low = warn)
 #   3. the app still boots  (`artisan about` succeeds — catches stale manifests)
+#   7. background queue workers restart on the new code  (if the app boots)
 #
 # Exit codes:
 #   0 — all good
@@ -95,7 +96,9 @@ fi
 
 #-- 3. app boots (catches stale bootstrap/cache manifests) --------------------
 echo -en "3. application boots … "
+BOOTS=0
 if artisan about --only=environment >/dev/null 2>&1; then
+    BOOTS=1
     echo -e "${GRN}OK${NC}"
 else
     echo -e "${RED}FAIL${NC} (artisan about errored — check bootstrap/cache/*.php + logs)"
@@ -215,6 +218,24 @@ elif echo "$TERM_OUT" | grep -q "need repair"; then
     echo -e "   ${YEL}repair: php artisan ahg:term-object-collisions --apply${NC}"
 else
     echo -e "${YEL}SKIP${NC} (check could not run)"
+fi
+
+#-- 7. queue workers pick up the new code ------------------------------------
+# A running `queue:work` keeps the code it started with in memory, so a pull
+# never reaches background jobs (imports, exports, AI jobs) until the worker
+# restarts. On 15 Dec 2026 the EAD import fix was live on the web but imports
+# kept failing, because the worker had been up since the day before.
+# queue:restart lets each worker finish its current job, exit, and come back
+# (systemd) on the new code. Skipped if the app does not boot, so a broken
+# deploy does not turn into a restart loop.
+echo -en "7. queue workers restart on the new code … "
+if [ "$BOOTS" != 1 ]; then
+    echo -e "${YEL}SKIP${NC} (app does not boot - fix that first, then run: php artisan queue:restart)"
+elif artisan queue:restart >/dev/null 2>&1; then
+    echo -e "${GRN}OK${NC}  restart signal sent"
+else
+    echo -e "${RED}FAIL${NC} (run: php artisan queue:restart)"
+    fail=1
 fi
 
 echo
