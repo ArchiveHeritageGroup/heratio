@@ -171,7 +171,9 @@ jobs:
           for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/login && break; sleep 1; done
           fail=0
           for p in / /login /glam/browse; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$p" || true)
+            # Follow redirects: since 1.168.1 a signed-out visitor to / is sent to the
+            # heritage landing page, so the page that must answer 200 is where it lands.
+            code=$(curl -sL -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$p" || true)
             echo "$p -> $code"
             [ "$code" = 200 ] || fail=1
           done

@@ -54,6 +54,8 @@ The heritage search provides intelligent discovery:
 | **Filters** | Format, time, place, subject, creator |
 | **Results Ranking** | Relevance + quality + engagement scoring |
 
+The search box uses the same search index as the main browse page. Results come in order of relevance, and a search shows at most the 2,000 best matches. The filters at the side are built from those matches, so they show where your results are. If the site has no search index, the search falls back to a direct database search, which works on small catalogues but is slow on large ones.
+
 ---
 
 ## Explore Categories

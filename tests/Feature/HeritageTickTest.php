@@ -116,8 +116,20 @@ class HeritageTickTest extends TestCase
 
     public function test_search_finds_by_word_and_hides_drafts(): void
     {
-        $this->record('Qazword visible');
-        $this->record('Qazword hidden', false);
+        $visible = $this->record('Qazword visible');
+        $hidden = $this->record('Qazword hidden', false);
+        // The search index finds both; the draft must still be left out.
+        $this->app->instance(\AhgSearch\Services\ElasticsearchService::class, new class([$visible->id, $hidden->id]) extends \AhgSearch\Services\ElasticsearchService
+        {
+            public function __construct(private array $ids) {}
+
+            public function rankedIoIds(string $query, string $culture = 'en', int $size = 2000): ?array
+            {
+                $ids = str_contains($query, 'Qazword') ? $this->ids : [];
+
+                return ['ids' => $ids, 'total' => count($ids)];
+            }
+        });
         $this->get('/heritage/search?q=Qazword')->assertOk()->assertSee('Qazword visible')->assertDontSee('Qazword hidden');
         $this->get('/heritage/search?q=Qaznothing')->assertOk()->assertDontSee('Qazword visible');
     }

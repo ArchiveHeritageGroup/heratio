@@ -66,8 +66,13 @@ class HeritageSearchService
         // Build the base query
         $baseQuery = $this->buildBaseQuery();
 
-        // Apply keyword search if query is not empty
-        if (!empty($terms)) {
+        // Apply keyword search if query is not empty. The search index finds and
+        // ranks the matches; the text match in MySQL is only the fallback for a
+        // site without one, since on a large catalogue it runs for minutes.
+        $hits = !empty($terms) ? $this->indexHits($query) : null;
+        if ($hits !== null) {
+            $baseQuery->whereIn('io.id', $hits['ids'] ?: [0]);
+        } elseif (!empty($terms)) {
             $baseQuery = $this->applyKeywordSearch($baseQuery, $terms);
         }
 
@@ -84,7 +89,10 @@ class HeritageSearchService
         $offset = ($page - 1) * $this->limit;
 
         // Order and paginate
-        if (!empty($terms)) {
+        if ($hits !== null && $hits['ids'] !== []) {
+            // Best match first, in the order the search index ranked them.
+            $baseQuery->orderByRaw('FIELD(io.id, ' . implode(',', $hits['ids']) . ')');
+        } elseif (!empty($terms)) {
             // Relevance ordering: title matches first, then by updated_at
             $baseQuery->orderByRaw("CASE WHEN ioi.title LIKE ? THEN 0 ELSE 1 END", ['%' . $terms[0] . '%']);
         }
@@ -96,10 +104,14 @@ class HeritageSearchService
         $results = $this->formatResults($rows);
 
         // Analyze term matches
-        $termMatches = $this->analyzeTermMatches($terms, $query);
+        $termMatches = $hits !== null ? $this->indexTermMatches($terms) : $this->analyzeTermMatches($terms, $query);
 
-        // Build facets from the full result set (without pagination)
-        $facets = $this->buildFacets($query, $filters);
+        // With the search index, facets come from the matching records (at most
+        // 2000), which is quick at any catalogue size. Without it they cover every
+        // published record, as before.
+        $facets = $hits !== null
+            ? $this->buildFacets($query, $filters, $hits['ids'])
+            : $this->buildFacets($query, $filters);
 
         return [
             'total'        => $total,
@@ -111,6 +123,38 @@ class HeritageSearchService
             'search_id'    => 0,
             'suggestions'  => [],
         ];
+    }
+
+    /**
+     * Ranked ids for the query from the search index (best 2000), or null when
+     * the index cannot answer.
+     *
+     * @return array{ids: array<int,int>, total: int}|null
+     */
+    private function indexHits(string $query): ?array
+    {
+        if (!class_exists(\AhgSearch\Services\ElasticsearchService::class)) {
+            return null;
+        }
+        try {
+            return app(\AhgSearch\Services\ElasticsearchService::class)->rankedIoIds($query, $this->culture, 2000);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Which search words match anything, counted by the search index.
+     */
+    private function indexTermMatches(array $terms): array
+    {
+        $matches = [];
+        foreach ($terms as $term) {
+            $count = $this->indexHits($term)['total'] ?? 0;
+            $matches[] = ['term' => $term, 'count' => $count, 'matched' => $count > 0];
+        }
+
+        return $matches;
     }
 
     /**
@@ -422,10 +466,12 @@ class HeritageSearchService
      * AtoM computes facets across the entire published corpus, not just search results.
      * This ensures the sidebar always shows all available filter options.
      */
-    private function buildFacets(string $query, array $currentFilters): array
+    private function buildFacets(string $query, array $currentFilters, ?array $ids = null): array
     {
-        // Get ALL published IO ids for facet computation (matching AtoM)
+        // Get ALL published IO ids for facet computation (matching AtoM), or
+        // the published ones among the search matches when they are given.
         $allIds = DB::table('information_object as io')
+            ->when($ids !== null, fn ($q) => $q->whereIn('io.id', $ids ?: [0]))
             ->join('status as pub_status', function ($join) {
                 $join->on('io.id', '=', 'pub_status.object_id')
                     ->where('pub_status.type_id', '=', 158);

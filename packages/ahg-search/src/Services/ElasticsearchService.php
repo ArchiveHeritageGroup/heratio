@@ -539,6 +539,33 @@ class ElasticsearchService
     }
 
     /**
+     * The best-ranked information object ids for a plain search and the total
+     * number of matches, over the browse search fields. Every word must match
+     * when there are one or two; with more, all but one. Null when the index
+     * cannot answer, so the caller can fall back to its own query.
+     *
+     * @return array{ids: array<int,int>, total: int}|null
+     */
+    public function rankedIoIds(string $query, string $culture = 'en', int $size = 2000): ?array
+    {
+        $url = "{$this->host}/{$this->indexPrefix}qubitinformationobject/_search";
+        $q = BrowseQueryBuilder::text(BrowseQueryBuilder::plainWords($query), $this->browseSearchFields($culture), '2<-1');
+        try {
+            $response = Http::timeout(5)->post($url, BrowseQueryBuilder::idSearchBody($q, max(0, $size)));
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if (! $response->successful()) {
+            return null;
+        }
+
+        return [
+            'ids' => array_map(fn ($h) => (int) $h['_id'], $response->json('hits.hits', [])),
+            'total' => (int) $response->json('hits.total.value', 0),
+        ];
+    }
+
+    /**
      * The fields the browse search box searches: catalogue fields first, then
      * `transcript` (heratio#1763) at a low weight. `all` is never searched.
      *
