@@ -206,9 +206,12 @@ class ImportJob implements ShouldQueue
             $dateDisplay = (string) $did->unitdate;
             $normal = (string) ($did->unitdate['normal'] ?? '');
             if ($normal) {
+                // "2003/2026" or "2003-05" are valid EAD normal dates but not
+                // MySQL dates: expand them (start of year, end of year) and
+                // drop anything unreadable; the display date keeps the text.
                 $parts = explode('/', $normal, 2);
-                $startDate = $parts[0] ?? null;
-                $endDate = $parts[1] ?? null;
+                $startDate = \AhgAccessionManage\Services\AccessionRelatedDataService::normaliseDate($parts[0], false);
+                $endDate = isset($parts[1]) ? \AhgAccessionManage\Services\AccessionRelatedDataService::normaliseDate($parts[1], true) : null;
             }
         }
 

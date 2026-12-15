@@ -31,6 +31,15 @@ Open **Admin -> Metadata Export -> EAD Import** (or navigate directly to
    chained audit log entry (when `ahg-audit-trail` is installed) so the
    import is tamper-evident.
 
+### Dates in imported EAD
+
+The XML import on an archival description (**Import -> XML**) reads the
+`normal` attribute of `<unitdate>` for the start and end dates. A year on
+its own is accepted: `normal="2003/2026"` becomes 1 January 2003 to
+31 December 2026, and a year and month (`1999-02`) becomes the first or
+last day of that month. A normal date that cannot be read is skipped; the
+date text as written in `<unitdate>` is always kept as the display date.
+
 ### Field mapping (recovered fields)
 
 | EAD element                             | Heratio column                          |
