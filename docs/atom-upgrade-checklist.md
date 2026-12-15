@@ -1,6 +1,6 @@
 # AtoM Upgrade Checklist
 
-Heratio is a standalone Laravel 12 application but ships with tooling that
+Heratio is a standalone Laravel 13 application but ships with tooling that
 imports content from AtoM - XLIFF translations, schema patterns, taxonomy
 seeds, partial templates. When Heratio is installed onto a host that already
 runs AtoM (or when AtoM is later upgraded under a host running Heratio), the

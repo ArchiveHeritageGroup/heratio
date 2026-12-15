@@ -16,7 +16,7 @@ A modern, self-hostable alternative to legacy archival and museum software such 
 
 ## Overview
 
-Heratio is a pure Laravel 12 application built by **Plain Sailing Information Systems (PSIS)** and supported by **[The Archive and Heritage Group (AHG)](https://www.theahg.co.za)**. It unifies archival description, museum collections management, digital asset management, digital preservation, and records management on a single standards-based stack (PHP 8.3, MySQL 8, OpenSearch or Elasticsearch).
+Heratio is a pure Laravel 13 application built by **Plain Sailing Information Systems (PSIS)** and supported by **[The Archive and Heritage Group (AHG)](https://www.theahg.co.za)**. It unifies archival description, museum collections management, digital asset management, digital preservation, and records management on a single standards-based stack (PHP 8.3, MySQL 8, OpenSearch or Elasticsearch).
 
 Heratio supports galleries, libraries, archives, and museums of any size, and universities managing special collections, institutional archives, and research data together. It is built for the international GLAM market: the core is jurisdiction-neutral, and country-specific compliance (for example GRAP 103, POPIA, GDPR, IPSAS) ships as pluggable per-market modules rather than baked into the core.
 
@@ -148,7 +148,7 @@ At the AtoM Foundation AGM in September 2026, members put their wishes for the p
 
 | Wish | In Heratio |
 | --- | --- |
-| A modern, long-term-supported framework (PHP 7.3+, Composer) | Laravel 12 on PHP 8.3, managed with Composer |
+| A modern, long-term-supported framework (PHP 7.3+, Composer) | Laravel 13 on PHP 8.3, managed with Composer |
 | Get rid of nested sets for performance | Closure-table hierarchy queries (`HierarchyQueryService`) |
 | A better REST API with create, update and delete | REST v1/v2 with full CRUD on descriptions and authorities, keyed and rate-limited |
 | Merge duplicate terms | Merge a term into another of its taxonomy: every description link, narrower term and term-typed field moves across and the old name becomes a "use for" label. Dedupe merges duplicate descriptions for real, keeps a copy in the merge log and redirects the old address |

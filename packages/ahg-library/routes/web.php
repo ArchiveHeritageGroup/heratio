@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 // #766 per-event JS instrumentation beacon
 Route::post('/api/library/usage-event', [UsageEventController::class, 'record'])
     ->name('library.usage-event')
-    ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class]);
 
 // SUSHI 5.0 server
 Route::prefix('api/sushi/r5')->group(function () {
@@ -115,7 +115,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/library/ingest/onix', [OnixIngestController::class, 'apiIngest'])
         ->name('library.onix-api-ingest')
         ->middleware('acl:create')
-        ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+        ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class]);
 
     // ── Authority Control ──────────────────────────────────────────────────
     Route::get('/library-manage/authority', [AuthorityControlController::class, 'index'])->name('library.authority-index');

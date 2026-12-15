@@ -60,8 +60,7 @@ Route::prefix('sharepoint')->middleware(['auth', 'admin'])->group(function () {
 });
 
 // Phase 2 - Graph webhook receiver. PUBLIC, NO CSRF.
-// Excluded from VerifyCsrfToken middleware - see App\Http\Middleware\VerifyCsrfToken
-// $except array (must be added during Phase 2 implementation).
+// Excluded from the request forgery check (PreventRequestForgery since Laravel 13).
 Route::match(['get', 'post'], '/sharepoint/webhook', [SharePointWebhookController::class, 'receive'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])
     ->name('sharepoint.webhook');
