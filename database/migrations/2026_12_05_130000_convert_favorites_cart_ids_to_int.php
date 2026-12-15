@@ -58,7 +58,26 @@ return new class extends Migration
             }
 
             $modify = implode(', ', array_map(fn ($c) => "MODIFY `{$c}` INT NULL DEFAULT NULL", $todo));
-            DB::statement("ALTER TABLE `{$table}` {$modify}");
+            $this->alterAllowingZeroDates("ALTER TABLE `{$table}` {$modify}");
+        }
+    }
+
+    /**
+     * Older catalogues carry '0000-00-00 00:00:00' in favorites.completed_at
+     * (15 Dec 2026, a site migrated from an earlier system). MODIFY rebuilds
+     * the table and strict mode refuses those rows, failing the migration.
+     * Run the ALTER with the zero-date checks off for this session only; the
+     * stored values are not changed.
+     */
+    private function alterAllowingZeroDates(string $sql): void
+    {
+        $mode = DB::selectOne('SELECT @@SESSION.sql_mode AS m')->m;
+        $relaxed = implode(',', array_diff(explode(',', $mode), ['NO_ZERO_DATE', 'NO_ZERO_IN_DATE', 'STRICT_TRANS_TABLES', 'STRICT_ALL_TABLES']));
+        DB::statement('SET SESSION sql_mode = ?', [$relaxed]);
+        try {
+            DB::statement($sql);
+        } finally {
+            DB::statement('SET SESSION sql_mode = ?', [$mode]);
         }
     }
 
