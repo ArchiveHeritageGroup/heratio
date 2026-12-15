@@ -10,6 +10,7 @@
   $endonyms = [
     'nr' => 'isiNdebele', 'nso' => 'Sepedi', 'st' => 'Sesotho', 'tn' => 'Setswana',
     'ss' => 'siSwati', 've' => 'Tshivenda', 'ts' => 'Xitsonga', 'kj' => 'Oshikwanyama', 'umb' => 'Umbundu',
+    'id' => 'Bahasa Indonesia',
   ];
 @endphp
 

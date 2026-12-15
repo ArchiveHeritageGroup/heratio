@@ -151,7 +151,9 @@ class MarcxmlSerializer
         //   pos 35-37 = language (3-letter)
         //   pos 38    = modified record ' '
         //   pos 39    = cataloguing source ' '
-        $entryDate = gmdate('ymd', $ts);
+        // Date entered on file: set once, so it comes from the creation date.
+        // From updated_at it moved with every edit.
+        $entryDate = gmdate('ymd', $io->created_at ? strtotime($io->created_at) : $ts);
         $year = '';
         foreach ($events as $event) {
             if ($event->start_date) {

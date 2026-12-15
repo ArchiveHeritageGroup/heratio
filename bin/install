@@ -37,7 +37,7 @@
 #   5. DB create     - CREATE DATABASE heratio (skipped if exists; --fresh drops+recreates)
 #   6. Core schema   - load database/core/0[0-3]_*.sql via mysql
 #   7. Plugin schema - php artisan heratio:install-bootstrap --pass=2
-#   8. Seeds         - load database/seeds/0[0-7]_*.sql via mysql
+#   8. Seeds         - load database/seeds/[0-9]*.sql via mysql
 #   9. Admin user    - create admin (user row + admin ACL group 100)
 #   9b. Migrations   - php artisan migrate --force (after seeds+admin; idempotent)
 #   10. Storage      - mkdir HERATIO_UPLOADS_PATH/HERATIO_BACKUPS_PATH
@@ -549,10 +549,10 @@ php artisan heratio:install-bootstrap --pass=2
 ok "plugin schemas loaded"
 
 # ============================================================================
-# 8. Seeds (00→07)
+# 8. Seeds
 # ============================================================================
 say "Stage 8/14 - seeds"
-for f in database/seeds/0*.sql; do
+for f in database/seeds/[0-9]*.sql; do
     [[ -f "$f" ]] || continue
     bn="$(basename "$f")"
     mysql_run "$DB_NAME" < "$f" 2>"${LOG_DIR}/${bn}.err" && \

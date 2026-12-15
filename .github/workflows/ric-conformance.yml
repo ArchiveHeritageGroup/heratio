@@ -77,7 +77,7 @@ jobs:
           done
           DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
             php artisan heratio:install-bootstrap --pass=2 --no-interaction --env=testing
-          for f in database/seeds/0[0-6]_*.sql; do
+          for f in database/seeds/[0-9]*.sql; do
             mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
           done
           DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \

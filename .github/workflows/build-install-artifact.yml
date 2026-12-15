@@ -206,6 +206,9 @@ jobs:
             heritage_purpose heritage_filter_type heritage_feature_toggle
             ahg_dropdown
             note note_i18n
+            rights_statement rights_statement_i18n
+            rights_cc_license rights_cc_license_i18n
+            rights_tk_label rights_tk_label_i18n
             relation status
           )
           mysqldump -h 127.0.0.1 -uroot \

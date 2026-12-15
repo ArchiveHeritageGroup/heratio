@@ -6,6 +6,8 @@
 
 Manage copyright, licensing, access restrictions, and cultural heritage labels for your archival records.
 
+The standard rights statements, Creative Commons licences and Traditional Knowledge labels are loaded when Heratio is installed or updated. A list that already has entries is never changed.
+
 ---
 
 ## Workflow Overview

@@ -8,7 +8,7 @@
 #   1. drop and recreate the database
 #   2. load database/core/0*.sql          (base schema)
 #   3. heratio:install-bootstrap 1 and 2  (every package's install.sql)
-#   4. load database/seeds/0*.sql         (taxonomies, settings, ACL)
+#   4. load database/seeds/[0-9]*.sql         (taxonomies, settings, ACL)
 #   5. php artisan migrate                (migration-only schema)
 #   6. ahg:build-closure --all            (hierarchy closure tables)
 #
@@ -63,7 +63,7 @@ echo "  package install.sql (install-bootstrap passes 1 and 2)"
 artisan heratio:install-bootstrap --pass=1 --no-interaction || true
 artisan heratio:install-bootstrap --pass=2 --no-interaction || true
 
-for f in database/seeds/0*.sql; do
+for f in database/seeds/[0-9]*.sql; do
     echo "  seed    $f"
     "${MYSQL[@]}" "$TARGET_DB" < "$f" || echo "  (seed $f returned non-zero, continuing)"
 done

@@ -33,6 +33,7 @@
 
 namespace AhgAcl\Controllers;
 
+use AhgCore\Support\InterfaceLanguages;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,21 +41,6 @@ use Illuminate\Support\Facades\DB;
 
 class TranslatePermissionController extends Controller
 {
-    /**
-     * Fallback locale set when no i18n_languages setting is configured yet.
-     * Covers the language codes that ship in the bundled translation files.
-     */
-    public const DEFAULT_LOCALES = [
-        'en' => 'English',
-        'fr' => 'French',
-        'es' => 'Spanish',
-        'de' => 'German',
-        'it' => 'Italian',
-        'pt' => 'Portuguese',
-        'nl' => 'Dutch',
-        'af' => 'Afrikaans',
-    ];
-
     /**
      * GET /admin/translate-permissions - render the matrix.
      */
@@ -81,7 +67,7 @@ class TranslatePermissionController extends Controller
     {
         $data = $request->validate([
             'group_id' => 'required|integer|exists:acl_group,id',
-            'locale' => 'required|string|max:8|regex:/^[a-z]{2,3}(_[A-Z]{2})?$/',
+            'locale' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($this->getLocales()))],
             'grant' => 'required|boolean',
         ]);
 
@@ -140,28 +126,12 @@ class TranslatePermissionController extends Controller
             ->get();
     }
 
-    /**
-     * Look up enabled locales from the i18n_languages setting; fall back to
-     * the DEFAULT_LOCALES list if it's missing or empty. Returns an
-     * associative array keyed by language code.
-     */
+    /** The languages switched on for this site: code => name. */
     private function getLocales(): array
     {
-        $value = DB::table('setting as s')
-            ->leftJoin('setting_i18n as si', function ($j) {
-                $j->on('si.id', '=', 's.id')->where('si.culture', '=', 'en');
-            })
-            ->where('s.name', 'i18n_languages')
-            ->value('si.value');
-
-        $codes = $value ? json_decode($value, true) : null;
-        if (! is_array($codes) || empty($codes)) {
-            return self::DEFAULT_LOCALES;
-        }
-
         $out = [];
-        foreach ($codes as $code) {
-            $out[$code] = self::DEFAULT_LOCALES[$code] ?? strtoupper($code);
+        foreach (InterfaceLanguages::enabled() as $code) {
+            $out[$code] = InterfaceLanguages::name($code);
         }
 
         return $out;

@@ -277,7 +277,7 @@ XML;
         [, $itemId] = $this->makeItem();
         $this->store->snapshot($itemId, 'edit');
         DB::table('object')->where('id', DB::table('library_item')->where('id', $itemId)->value('information_object_id'))
-            ->update(['updated_at' => now()->addHour()]);
+            ->update(['updated_at' => now()->addDays(2)]);
         $this->store->snapshot($itemId, 'edit');
 
         $this->assertCount(1, $this->store->versions($itemId));

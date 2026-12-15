@@ -173,10 +173,12 @@ class PackageInstaller
         // that is complete costs no query even where ReleaseOnce re-runs (tests,
         // a cleared schema cache); a changed seed file is checked again.
         $memo = is_readable($file) ? 'ahg_seed_once:'.$key.':'.md5_file($file) : null;
-        if ($memo && \Illuminate\Support\Facades\Cache::get($memo)) {
-            return;
-        }
         try {
+            // Inside the try: the cache is a database table by default, and the
+            // database does not exist yet while composer installs a new site.
+            if ($memo && \Illuminate\Support\Facades\Cache::get($memo)) {
+                return;
+            }
             \AhgCore\Support\ReleaseOnce::run($key.'-dropdown-seed', function () use ($packageRoot, $file, $memo) {
                 if (! is_readable($file) || ! Schema::hasTable('ahg_dropdown')) {
                     return false;

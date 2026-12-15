@@ -214,7 +214,7 @@ jobs:
       - name: Create database + load core schema + base seeds + run migrations
         # bin/install Stage 6 loads database/core/0[0-3]_*.sql (schema, ~995
         # tables: object, information_object, actor, term, slug, ...) and
-        # Stage 8 loads database/seeds/0[0-6]_*.sql (base taxonomies, including
+        # Stage 8 loads database/seeds/[0-9]*.sql (base taxonomies, including
         # term IDs 131/132/133 for Corporate body / Person / Family). Tests
         # need both: schema alone gives FK violations like
         # "actor_FK_2 references term(id)" when ActorFactory inserts entity_type_id=132.
@@ -238,7 +238,7 @@ jobs:
           # ICIP label catalogue), as bin/install Stage 7 does before the seeds.
           DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
             php artisan heratio:install-bootstrap --pass=2 --no-interaction --env=testing
-          for f in database/seeds/0[0-6]_*.sql; do
+          for f in database/seeds/[0-9]*.sql; do
             echo "Seeding $f"
             mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
           done
@@ -319,7 +319,7 @@ jobs:
           # ICIP label catalogue), as bin/install Stage 7 does before the seeds.
           DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
             php artisan heratio:install-bootstrap --pass=2 --no-interaction --env=testing
-          for f in database/seeds/0[0-6]_*.sql; do
+          for f in database/seeds/[0-9]*.sql; do
             echo "Seeding $f"
             mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
           done
@@ -401,7 +401,7 @@ jobs:
           # ICIP label catalogue), as bin/install Stage 7 does before the seeds.
           DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
             php artisan heratio:install-bootstrap --pass=2 --no-interaction --env=testing
-          for f in database/seeds/0[0-6]_*.sql; do
+          for f in database/seeds/[0-9]*.sql; do
             echo "Seeding $f"
             mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
           done
@@ -536,7 +536,7 @@ jobs:
           # ICIP label catalogue), as bin/install Stage 7 does before the seeds.
           DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
             php artisan heratio:install-bootstrap --pass=2 --no-interaction --env=testing
-          for f in database/seeds/0[0-6]_*.sql; do
+          for f in database/seeds/[0-9]*.sql; do
             echo "Seeding $f"
             mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
           done
@@ -622,7 +622,7 @@ jobs:
           # ICIP label catalogue), as bin/install Stage 7 does before the seeds.
           DB_HOST=127.0.0.1 DB_DATABASE=heratio_test DB_USERNAME=root DB_PASSWORD=root \
             php artisan heratio:install-bootstrap --pass=2 --no-interaction --env=testing
-          for f in database/seeds/0[0-6]_*.sql; do
+          for f in database/seeds/[0-9]*.sql; do
             echo "Seeding $f"
             mysql -h 127.0.0.1 -u root -proot heratio_test < "$f"
           done

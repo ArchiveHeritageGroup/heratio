@@ -487,25 +487,7 @@ class SettingsController extends SettingsControllerBase
                     .(! empty($m[3]) ? '@'.strtolower($m[3]) : '');
             }
             if ($code !== '') {
-                $exists = DB::table('setting')
-                    ->where('scope', 'i18n_languages')
-                    ->where('name', $code)
-                    ->exists();
-                if (! $exists) {
-                    $id = DB::table('setting')->insertGetId([
-                        'name' => $code,
-                        'scope' => 'i18n_languages',
-                        'editable' => 1,
-                        'deleteable' => 1,
-                        'source_culture' => $culture,
-                        'serial_number' => 0,
-                    ]);
-                    DB::table('setting_i18n')->insert([
-                        'id' => $id,
-                        'culture' => $culture,
-                        'value' => $code,
-                    ]);
-
+                if (\AhgCore\Support\InterfaceLanguages::enable($code)) {
                     return redirect()->route('settings.languages')->with('success', __('Language ":code" added.', ['code' => $code]));
                 }
 

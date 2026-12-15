@@ -22,6 +22,7 @@ use Tests\TestCase;
 
 class DocumentFieldExtractorTest extends TestCase
 {
+    use \Tests\Concerns\MintsApiAdmin;
     use DatabaseTransactions;
 
     private string $dir;
@@ -135,8 +136,7 @@ class DocumentFieldExtractorTest extends TestCase
         DB::table('slug')->insert(['object_id' => $inv, 'slug' => 'docfields-'.$inv]);
         DB::table('information_object_i18n')->insert(['id' => $inv, 'culture' => 'en', 'title' => 'Zz invoice record']);
         $this->answer(['document_type' => 'invoice', 'number' => 'INV-9002', 'total' => 'R 99.00']);
-        $uid = (int) DB::table('acl_user_group')->where('group_id', 100)->value('user_id');
-        $admin = \AhgCore\Models\User::findOrFail($uid);
+        $admin = \AhgCore\Models\User::findOrFail($this->mintApiAdmin()->id);
 
         $this->actingAs($admin)->post(route('admin.ai.document-fields.extract', 'docfields-'.$inv))->assertRedirect()->assertSessionHas('success');
         $this->actingAs($admin)->get(route('admin.ai.document-fields', 'docfields-'.$inv))->assertOk()->assertSee('INV-9002')->assertSee('R 99.00');

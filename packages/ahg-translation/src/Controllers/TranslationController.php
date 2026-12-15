@@ -27,6 +27,7 @@
 
 namespace AhgTranslation\Controllers;
 
+use AhgCore\Support\InterfaceLanguages;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -652,31 +653,22 @@ class TranslationController extends Controller
      */
     public function languages()
     {
-        // AtoM stores setting values on `setting_i18n`, keyed by setting.id + culture.
-        $culture = app()->getLocale();
-        $cultures = DB::table('setting as s')
-            ->leftJoin('setting_i18n as si', function ($j) use ($culture) {
-                $j->on('si.id', '=', 's.id')->where('si.culture', '=', $culture);
-            })
-            ->where('s.name', 'i18n_languages')
-            ->value('si.value');
+        $enabledCultures = InterfaceLanguages::enabled();
+        $defaultCulture = (string) config('app.locale', 'en');
 
-        $defaultCulture = DB::table('setting as s')
-            ->leftJoin('setting_i18n as si', function ($j) use ($culture) {
-                $j->on('si.id', '=', 's.id')->where('si.culture', '=', $culture);
-            })
-            ->where('s.name', 'default_culture')
-            ->value('si.value') ?? 'en';
+        // Everything that ships a translation, plus what is already on.
+        $names = InterfaceLanguages::shipped();
+        foreach ($enabledCultures as $code) {
+            $names[$code] ??= InterfaceLanguages::name($code);
+        }
+        asort($names);
 
-        $enabledCultures = $cultures ? json_decode($cultures, true) : ['en'];
-
-        // Build language list with names
         $languageList = [];
-        foreach (self::targetLanguages() as $code => $name) {
+        foreach ($names as $code => $name) {
             $languageList[] = [
                 'code' => $code,
                 'name' => $name,
-                'enabled' => in_array($code, $enabledCultures),
+                'enabled' => in_array($code, $enabledCultures, true),
                 'default' => $code === $defaultCulture,
             ];
         }
@@ -691,52 +683,21 @@ class TranslationController extends Controller
     /**
      * POST /admin/translation/languages
      *
-     * Add/update a language in the system i18n_languages setting.
+     * Switch on a shipped language for the interface.
      */
     public function addLanguage(Request $request)
     {
         $request->validate([
-            'code' => 'required|string|max:8',
+            'code' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(InterfaceLanguages::shipped()))],
         ]);
-
-        $code = trim($request->input('code'));
-
-        // AtoM setting values live on `setting_i18n`, keyed by setting.id + culture.
-        $culture = app()->getLocale();
-        $row = DB::table('setting as s')
-            ->leftJoin('setting_i18n as si', function ($j) use ($culture) {
-                $j->on('si.id', '=', 's.id')->where('si.culture', '=', $culture);
-            })
-            ->where('s.name', 'i18n_languages')
-            ->select('s.id', 'si.value')
-            ->first();
-        $cultures = ($row && $row->value) ? json_decode($row->value, true) : ['en'];
-
-        if (!in_array($code, $cultures)) {
-            $cultures[] = $code;
-            $json = json_encode($cultures);
-
-            if ($row) {
-                DB::table('setting_i18n')->updateOrInsert(
-                    ['id' => $row->id, 'culture' => $culture],
-                    ['value' => $json]
-                );
-            } else {
-                $settingId = DB::table('setting')->insertGetId([
-                    'name'           => 'i18n_languages',
-                    'scope'          => 'global',
-                    'source_culture' => $culture,
-                ]);
-                DB::table('setting_i18n')->insert([
-                    'id'      => $settingId,
-                    'culture' => $culture,
-                    'value'   => $json,
-                ]);
-            }
+        $code = (string) $request->input('code');
+        if (in_array($code, InterfaceLanguages::enabled(), true) || ! InterfaceLanguages::enable($code)) {
+            return redirect()->route('ahgtranslation.languages')
+                ->with('notice', __('Language ":code" already exists.', ['code' => $code]));
         }
 
         return redirect()->route('ahgtranslation.languages')
-            ->with('notice', __('Language "') . e($code) . '" added.');
+            ->with('notice', __('Language ":code" added.', ['code' => $code]));
     }
 
     // ── Private helpers (migrated from AhgTranslationService) ────────

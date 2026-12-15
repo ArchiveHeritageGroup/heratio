@@ -195,7 +195,7 @@ The installer runs **14 idempotent stages**. Re-running picks up where it left o
 | 5 | `CREATE DATABASE heratio` | - |
 | 6 | Load `database/core/0[0-3]_*.sql` (370 tables - Qubit + ACL + accession + framework) | - |
 | 7 | `php artisan heratio:install-bootstrap --pass=2` (475 plugin tables) | - |
-| 8 | Load `database/seeds/0[0-7]_*.sql` (50 taxonomies, 344 terms, 67 menus, 187 settings, 7 ACL groups, 3 static pages, eras, report templates) | - |
+| 8 | Load `database/seeds/[0-9]*.sql` (50 taxonomies, 344 terms, 67 menus, 187 settings, 7 ACL groups, 3 static pages, eras, report templates, researcher types, Afrikaans dropdown labels) | - |
 | 9 | Create admin user (`object` + `actor` + `actor_i18n` + `user`) | - |
 | 10 | Create storage paths under `${INSTALL_DIR}/uploads` (override with `--storage-path`) | - |
 | 11 | `php artisan ahg:es-reindex --drop` (build empty ES indices) | `--skip-es` |

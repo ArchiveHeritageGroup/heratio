@@ -1,4 +1,3 @@
-app/Http/Controllers/Auth/LoginController.php	flash	Account created successfully. Please log in.
 app/Http/Controllers/Auth/LoginController.php	flash	If an account with that email exists, password reset instructions have been sent.
 app/Http/Controllers/Auth/LoginController.php	flash	Password changed successfully.
 app/Http/Controllers/Auth/LoginController.php	flash	Profile updated successfully.
@@ -10,9 +9,6 @@ packages/ahg-3d-model/resources/views/upload.blade.php	text	.obj
 packages/ahg-3d-model/resources/views/upload.blade.php	text	.ply
 packages/ahg-3d-model/resources/views/upload.blade.php	text	.stl
 packages/ahg-3d-model/resources/views/upload.blade.php	text	.usdz
-packages/ahg-acl/resources/views/edit.blade.php	text	The security fieldset is included in the information object edit form via the partial.
-packages/ahg-acl/resources/views/security/isad-edit.blade.php	text	The security fieldset is included in the information object edit form via the partial.
-packages/ahg-ai-services/resources/views/condition-bulk.blade.php	text	php artisan ahg:ai-condition-bulk-scan --limit=50 --confidence=0.25
 packages/ahg-ai-services/resources/views/htr/results.blade.php	text	non_genealogical
 packages/ahg-ai-services/resources/views/index.blade.php	text	The National Archives of South Africa in Pretoria holds the records of Jan van Riebeeck from 1652. The Dutch East India Company (VOC) established a refreshment station at the Cape of Good Hope on 6 April 1652.
 packages/ahg-api/resources/views/graph-explorer/index.blade.php	text	{{…}} ( - JSON-LD, Turtle, RDF/XML).
@@ -28,12 +24,16 @@ packages/ahg-exhibition/resources/views/exhibition-space/builder.blade.php	text	
 packages/ahg-exhibition/resources/views/reconstruction/_player-js.blade.php	text	= n - 1; } function showFinished() { // Reduced-motion / no-animation end-state: full structure, CTA shown. if (mode === 'assembly') { for (var k = 0; k
 packages/ahg-extended-rights/resources/views/admin/statements.blade.php	text	creativecommons.org
 packages/ahg-extended-rights/resources/views/admin/statements.blade.php	text	rightsstatements.org
+packages/ahg-extended-rights/resources/views/rights/edit.blade.php	placeholder	https://
 packages/ahg-federation/resources/views/edit-peer.blade.php	text	oai_dc (Dublin Core)
 packages/ahg-federation/resources/views/edit-peer.blade.php	text	oai_eac (EAC-CPF)
 packages/ahg-federation/resources/views/edit-peer.blade.php	text	oai_ead (EAD)
 packages/ahg-ftp-upload/resources/views/index.blade.php	text	Files uploaded here are stored at the remote path shown below. In your CSV import file, set the column to:
+packages/ahg-graphql/resources/views/playground.blade.php	text	{ informationObjects }
+packages/ahg-graphql/resources/views/playground.blade.php	text	{"limit": 10, "offset": 0}
 packages/ahg-heritage-manage/resources/views/contribute.blade.php	title-attr	'.e($opp['reason']).'
 packages/ahg-icip/resources/views/partials/ocap-badges.blade.php	title-attr	' . e(__('OCAP: :label', ['label' => $label])) . '
+packages/ahg-ingest/resources/views/preview.blade.php	aria-label	' . e(__('Show or hide what is under :title', ['title' => $node['title'] ?? ''])) . '
 packages/ahg-ingest/resources/views/preview.blade.php	title-attr	' . htmlspecialchars(__('Has digital object')) . '
 packages/ahg-jobs-manage/src/Controllers/JobController.php	flash	{$count} inactive job(s) cleared.
 packages/ahg-library/resources/views/authority/_hierarchy.blade.php	placeholder	sh85034652
@@ -60,10 +60,6 @@ packages/ahg-research/resources/views/research/api-keys.blade.php	text	/projects
 packages/ahg-research/resources/views/research/api-keys.blade.php	text	/projects
 packages/ahg-research/resources/views/research/api-keys.blade.php	text	/searches
 packages/ahg-research/resources/views/research/api-keys.blade.php	text	/stats
-packages/ahg-research/resources/views/research/entity-resolution.blade.php	text	memberOf
-packages/ahg-research/resources/views/research/entity-resolution.blade.php	text	partOf
-packages/ahg-research/resources/views/research/entity-resolution.blade.php	text	relatedTo
-packages/ahg-research/resources/views/research/entity-resolution.blade.php	text	sameAs
 packages/ahg-ric/resources/views/_ric-view-actor.blade.php	text	isCreatorOf / isAccumulatorOf
 packages/ahg-ric/resources/views/_ric-view-actor.blade.php	text	rico:{{…}}
 packages/ahg-ric/resources/views/_ric-view-gallery.blade.php	text	rico:hasCreator
@@ -71,10 +67,9 @@ packages/ahg-ric/resources/views/_ric-view-io.blade.php	text	rico:{{…}}
 packages/ahg-ric/resources/views/_ric-view-library.blade.php	text	rico:hasCreator
 packages/ahg-ric/resources/views/_ric-view-museum.blade.php	text	rico:hasCreator
 packages/ahg-ric/resources/views/_ric-view-repository.blade.php	text	isHolderOf (Top-level holdings)
-packages/ahg-ric/resources/views/capture-studio.blade.php	text	openric.org
-packages/ahg-ric/resources/views/capture-studio.blade.php	text	viewer.openric.org
 packages/ahg-ric/resources/views/components/type-pill.blade.php	text	rico:{{…}}
 packages/ahg-settings/resources/views/ahg-integration.blade.php	text	#67 - AHG Central settings (closed: client wired in v1.53.10)
+packages/ahg-settings/resources/views/email.blade.php	placeholder	name@example.org, other@example.org
 packages/ahg-settings/resources/views/encryption-settings.blade.php	text	-- California Consumer Privacy Act, reasonable security measures
 packages/ahg-settings/resources/views/encryption-settings.blade.php	text	-- General Data Protection Regulation (EU), Article 32
 packages/ahg-settings/resources/views/encryption-settings.blade.php	text	-- National Archives and Record Service of South Africa

@@ -716,7 +716,7 @@ class LoginController extends Controller
         ]);
 
         return redirect()->route('login')
-            ->with('success', 'Account created. A staff member must approve it before you can log in.');
+            ->with('success', __('Account created. A staff member must approve it before you can log in.'));
     }
 
     /**

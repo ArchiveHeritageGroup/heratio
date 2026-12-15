@@ -60,6 +60,7 @@ class GalleryRecordTickTest extends TestCase
 
     public function test_field_values_and_object_data_save_review_and_show_in_the_target_language(): void
     {
+        \AhgCore\Support\InterfaceLanguages::enable('af'); // off on a new site
         $admin = $this->user(100);
         [$id, $slug] = $this->artwork($admin);
         $save = fn (array $d) => $this->as($admin)->postJson(route('ahgtranslation.save'), $d + ['object_id' => $id, 'culture' => 'af', 'confirmed' => 1]);

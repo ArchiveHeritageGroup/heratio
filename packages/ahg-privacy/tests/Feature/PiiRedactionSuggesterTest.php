@@ -22,6 +22,7 @@ use Tests\TestCase;
 
 class PiiRedactionSuggesterTest extends TestCase
 {
+    use \Tests\Concerns\MintsApiAdmin;
     use DatabaseTransactions;
 
     private string $dir;
@@ -90,8 +91,7 @@ PY;
         DB::table('slug')->insert(['object_id' => $io, 'slug' => 'pii-suggest-'.$io]);
         $this->post(route('privacy.redaction.suggest-pii', 'pii-suggest-'.$io))->assertRedirect();
         $this->assertSame(0, DB::table('privacy_visual_redaction')->where('object_id', $io)->where('source', 'manual')->count());
-        $uid = (int) DB::table('acl_user_group')->where('group_id', 100)->value('user_id');
-        $this->actingAs(\AhgCore\Models\User::findOrFail($uid))
+        $this->actingAs($this->mintApiAdmin())
             ->from('/privacy/redaction/pii-suggest-'.$io)
             ->post(route('privacy.redaction.suggest-pii', 'pii-suggest-'.$io))
             ->assertRedirect('/privacy/redaction/pii-suggest-'.$io)->assertSessionHas('success');
