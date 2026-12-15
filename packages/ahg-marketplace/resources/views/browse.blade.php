@@ -45,6 +45,9 @@
       <a href="{{ route('ahgmarketplace.my-favourites') }}" class="btn btn-outline-danger me-1" title="{{ __('My favourites') }}">
         <i class="fas fa-heart me-1"></i>{{ __('My Favourites') }}
       </a>
+      <a href="{{ route('ahgmarketplace.my-purchases') }}" class="btn btn-outline-secondary me-1">
+        <i class="fas fa-receipt me-1"></i>{{ __('My Purchases') }}
+      </a>
       <a href="{{ route('ahgmarketplace.dashboard') }}" class="btn btn-primary">
         <i class="fas fa-store me-1"></i> {{ __('Sell') }}
       </a>

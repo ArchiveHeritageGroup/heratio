@@ -8,6 +8,12 @@
         <h2><i class="bi bi-input-cursor-text"></i> {{ __('Custom Fields') }}</h2>
         <div>
             <a href="{{ route('customFields.export') }}" class="atom-btn-white me-2"><i class="bi bi-download me-1"></i>{{ __('Export') }}</a>
+            <form method="POST" action="{{ route('customFields.import') }}" enctype="multipart/form-data" class="d-inline-flex align-items-center me-2">
+                @csrf
+                <label for="cf-import-file" class="visually-hidden">{{ __('CSV file to import') }}</label>
+                <input type="file" name="file" id="cf-import-file" accept=".csv,text/csv" class="form-control form-control-sm me-1" required style="max-width:15rem">
+                <button type="submit" class="atom-btn-white"><i class="bi bi-upload me-1"></i>{{ __('Import CSV') }}</button>
+            </form>
             <a href="{{ route('customFields.add') }}" class="atom-btn-white"><i class="bi bi-plus me-1"></i>{{ __('Add Field') }}</a>
         </div>
     </div>

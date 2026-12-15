@@ -31,9 +31,14 @@
         <span class="badge bg-secondary ms-2">{{ number_format($total ?? 0) }}</span>
       </h1>
     </div>
-    <a href="{{ route('donor.agreement.add') }}" class="btn btn-primary">
-      <i class="fas fa-plus me-1"></i> {{ __('New Agreement') }}
-    </a>
+    <div class="d-flex gap-2">
+      <a href="{{ route('donor.agreement.reminders') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-bell me-1"></i> {{ __('Reminders') }}
+      </a>
+      <a href="{{ route('donor.agreement.add') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i> {{ __('New Agreement') }}
+      </a>
+    </div>
   </div>
 
   <div class="card mb-4">

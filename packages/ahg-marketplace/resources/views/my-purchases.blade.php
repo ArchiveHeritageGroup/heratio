@@ -41,6 +41,9 @@
     <a href="{{ route('ahgmarketplace.my-offers') }}" class="btn btn-outline-secondary btn-sm">
       <i class="fas fa-hand-holding-usd me-1"></i>{{ __('My Offers') }}
     </a>
+    <a href="{{ route('ahgmarketplace.my-following') }}" class="btn btn-outline-secondary btn-sm ms-1">
+      <i class="fas fa-user-plus me-1"></i>{{ __('Sellers I follow') }}
+    </a>
   </div>
 </div>
 

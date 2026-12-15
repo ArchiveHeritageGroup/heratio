@@ -304,7 +304,13 @@ return redirect()->route('integrity.policies')->with('success', __('Policy updat
         $run = Schema::hasTable('integrity_run') ? DB::table('integrity_run')->where('id', $id)->first() : null;
         if (! $run) {
             abort(404);
-        } $failures = Schema::hasTable('integrity_dead_letter') ? DB::table('integrity_dead_letter')->where('run_id', $id)->get() : collect();
+        }
+        // This run's failed checks come from the ledger (integrity_dead_letter
+        // has no run_id; it only remembers the last run that hit an object).
+        $failures = Schema::hasTable('integrity_ledger')
+            ? DB::table('integrity_ledger')->where('run_id', $id)->where('outcome', '!=', 'pass')
+                ->select('digital_object_id', 'outcome as failure_type', 'error_detail as message')->orderBy('id')->limit(500)->get()
+            : collect();
 
         return view('ahg-integrity::integrity.run-detail', compact('run', 'failures'));
     }
@@ -329,7 +335,9 @@ return view('ahg-integrity::integrity.schedule-edit', compact('schedule'));
     public function scheduleUpdate(\Illuminate\Http\Request $request, int $id)
     {
         if (Schema::hasTable('integrity_schedule')) {
-            DB::table('integrity_schedule')->where('id', $id)->update($request->only(['name', 'cron_expression']) + ['is_active' => $request->boolean('is_active'), 'updated_at' => now()]);
+            // The column is is_enabled (writing is_active failed every save).
+            $data = $request->validate(['name' => 'required|string|max:255', 'cron_expression' => 'nullable|string|max:100']);
+            DB::table('integrity_schedule')->where('id', $id)->update($data + ['is_enabled' => $request->boolean('is_active'), 'updated_at' => now()]);
         }
 
 return redirect()->route('integrity.schedules')->with('success', __('Schedule updated.'));

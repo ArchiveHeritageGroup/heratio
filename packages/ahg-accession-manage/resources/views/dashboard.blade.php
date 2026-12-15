@@ -12,6 +12,7 @@
     <div class="d-flex flex-wrap gap-2 ms-auto">
       <a href="{{ route('accession.browse') }}" class="btn btn-sm atom-btn-white">{{ __('Browse :value1s', ['value1' => mb_strtolower(config('app.ui_label_accession', 'Accession'))]) }}</a>
       <a href="{{ route('accession.create') }}" class="btn btn-sm atom-btn-white">{{ __('Add new') }}</a>
+      <a href="{{ route('accession.valuation-report') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-coins me-1"></i>{{ __('Valuation report') }}</a>
     </div>
   </div>
 @endsection

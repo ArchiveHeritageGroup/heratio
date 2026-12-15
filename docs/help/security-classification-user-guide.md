@@ -112,3 +112,7 @@ Contact your security administrator or records manager if you:
 ---
 
 *Part of the Heratio AHG Framework*
+
+## Where to find it
+
+In the **AHG Plugins** menu (cubes icon), the **Security** section has **Clearances**, **Classification levels**, **Scheduled declassification**, **Term permissions** and **Translation permissions**.

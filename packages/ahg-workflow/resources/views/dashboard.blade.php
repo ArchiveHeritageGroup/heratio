@@ -9,6 +9,7 @@
     <div class="d-flex gap-2 flex-wrap">
       <a href="{{ route('workflow.my-work') }}" class="btn btn-outline-primary"><i class="fas fa-user-check me-1" aria-hidden="true"></i>{{ __('My Work') }}</a>
       <a href="{{ route('workflow.team-work') }}" class="btn btn-outline-primary"><i class="fas fa-users me-1" aria-hidden="true"></i>{{ __('Team Work') }}</a>
+      <a href="{{ route('workflow.queues') }}" class="btn btn-outline-primary"><i class="fas fa-layer-group me-1" aria-hidden="true"></i>{{ __('Queues') }}</a>
       <a href="{{ route('workflow.admin') }}" class="btn btn-outline-primary">
         <i class="fas fa-cog me-1" aria-hidden="true"></i>{{ __('Manage Workflows') }}
       </a>

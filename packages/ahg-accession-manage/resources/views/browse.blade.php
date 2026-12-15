@@ -94,5 +94,11 @@
   <section class="actions mb-3 d-flex flex-wrap gap-2">
     <a href="{{ route('accession.create') }}" class="btn atom-btn-outline-light">{{ __('Add new') }}</a>
     <a href="{{ route('accession.export-csv') }}" class="btn atom-btn-outline-light"><i class="fas fa-download me-1"></i>{{ __('Export CSV') }}</a>
+    @if(auth()->check() && \AhgCore\Services\AclService::isAdministrator(auth()->user()))
+      <a href="{{ route('accession.caais-export-all') }}" class="btn atom-btn-outline-light" title="{{ __('All accessions in the CAAIS 1.0 profile, including confidential sources') }}"><i class="fas fa-file-code me-1"></i>{{ __('Export CAAIS') }}</a>
+      <a href="{{ route('accession.caais-export-all', ['external' => 1]) }}" class="btn atom-btn-outline-light" title="{{ __('Leaves out sources marked confidential, for sharing outside the institution') }}"><i class="fas fa-file-export me-1"></i>{{ __('Export CAAIS (external)') }}</a>
+      <a href="{{ route('accession.dashboard') }}" class="btn atom-btn-outline-light"><i class="fas fa-tachometer-alt me-1"></i>{{ __('Dashboard') }}</a>
+      <a href="{{ route('accession.valuation-report') }}" class="btn atom-btn-outline-light"><i class="fas fa-coins me-1"></i>{{ __('Valuation report') }}</a>
+    @endif
   </section>
 @endsection

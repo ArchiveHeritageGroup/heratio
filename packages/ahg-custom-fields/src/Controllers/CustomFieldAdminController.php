@@ -164,7 +164,7 @@ class CustomFieldAdminController extends Controller
             $imported++;
         }
 
-        return redirect()->route('customFields.index')->with('notice', __(':count custom field(s) imported.', ['count' => $imported]));
+        return redirect()->route('customFields.index')->with('notice', __(':count custom field(s) imported, :skipped skipped (invalid type or entity, or the key already exists).', ['count' => $imported, 'skipped' => count($rows) - $imported]));
     }
 
     /**

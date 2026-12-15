@@ -87,3 +87,7 @@ Once a supplier accepts, it has 14 days to ship. After that the request appears 
 If timeouts do not fail over, check that Automatic routing is on and that the application scheduler is running on your server.
 
 For partners using the manual file transport, outbound files are written to the folder set by `HERATIO_ILL_EDI_OUTBOUND_PATH`, by default `storage/app/library-edi/outbound`. The web server must be able to write to it, or sends will fail.
+
+## Requests from the library account page
+
+A signed-in user whose e-mail address matches a library patron sees **Request an interlibrary loan** on **My Library Account** (`/opac/account`). After sending the request the account page shows its reference number.

@@ -157,3 +157,7 @@ against it.
 
 - Source package: `packages/ahg-integrity/`
 - GitHub issue: [GH #586](https://github.com/ArchiveHeritageGroup/heratio/issues/586)
+
+## Schedules and runs
+
+On **Schedules** (`/integrity/schedules`) each schedule has an **Edit** button to change its name, cron expression and whether it is enabled. On **Runs** (`/integrity/runs`) each run has a **View** button that lists the checks in that run that did not pass, with the object and the reason.

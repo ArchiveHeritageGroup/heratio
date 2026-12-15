@@ -75,6 +75,7 @@ Spotted something you want to think about? Use **Reserve** on a fixed-price list
 | Page | What's there |
 | --- | --- |
 | **My Purchases** (`/marketplace/my-purchases`) | All paid items, with a "Download licence" link per item |
+| **Sellers I follow** (`/marketplace/my-following`) | Sellers you follow; open it from the button on My Purchases. My Purchases itself has a button on the marketplace browse page. |
 | **My Licences** (`/marketplace/my-licences`) | Per-item licences for digital purchases (CC / commercial / etc.) |
 | **My Following** (`/marketplace/my-following`) | Listings you favourited |
 | **My Bids** | Active and historical bids |

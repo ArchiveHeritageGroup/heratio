@@ -26,6 +26,7 @@ Issues are the individual parts that arrive over time (for example each weekly o
 2. Attach a subscription with the supplier, frequency and renewal date.
 3. Receive each issue as it arrives, checking the expected enumeration.
 4. Review the issue list periodically for gaps and claim missing numbers.
+5. **Overdue claims** at the top of the Serials list shows every issue that is late and can be claimed.
 
 ## Tips
 

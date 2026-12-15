@@ -147,7 +147,9 @@ class HeritageController extends HeritageControllerBase
                 ->whereNotNull('digital_object.id')
                 ->where('information_object.id', '!=', 1)
                 ->tap(fn ($q) => app(\AhgCore\Services\DisclosureGate::class)->excludeRestricted($q, 'information_object.id'))
-                ->orderByDesc('object.created_at')
+                // Newest first by id: ids grow in creation order and use the primary key, where
+                // object.created_at has no index and made MySQL sort every published record (20 s on 450k).
+                ->orderByDesc('information_object.id')
                 ->limit(12)
                 ->get();
         } catch (\Exception $e) {

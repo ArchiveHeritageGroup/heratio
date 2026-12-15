@@ -267,3 +267,7 @@ These restrictions automatically apply to all linked records.
 ---
 
 *For technical support, contact your system administrator.*
+
+## Reminders
+
+The **Reminders** button at the top of the Donor Agreements list (`/donor/agreements`) opens the agreement reminders.

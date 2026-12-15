@@ -81,3 +81,7 @@ Everything in this phase fails soft. If the database is unreachable or the schem
 - Reference: `/docs/reference/ai-services-phase-1-quotas-cost-tm-ner.md`
 - GitHub issue: ArchiveHeritageGroup/heratio#667
 - Source: `packages/ahg-ai-services/src/Services/{QuotaService,CostService,NerGazetteerService,TranslationMemoryService}.php`
+
+## Where to find it
+
+Open the **AHG Plugins** menu (cubes icon) and look under **AI**: **AI Services**, **AI governance**, **AI usage and cost** and **AI quotas**.

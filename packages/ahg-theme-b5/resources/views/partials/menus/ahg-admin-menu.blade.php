@@ -54,9 +54,28 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Security') }}</h6></li>
     <li><a class="dropdown-item" href="{{ route('acl.clearances') }}"><i class="fas fa-user-lock me-2"></i>{{ __('Clearances') }}</a></li>
+    <li><a class="dropdown-item" href="{{ route('acl.classifications') }}"><i class="fas fa-layer-group me-2"></i>{{ __('Classification levels') }}</a></li>
+    <li><a class="dropdown-item" href="{{ route('acl.declassification') }}"><i class="fas fa-calendar-minus me-2"></i>{{ __('Scheduled declassification') }}</a></li>
+    <li><a class="dropdown-item" href="{{ route('admin.term-permissions') }}"><i class="fas fa-tags me-2"></i>{{ __('Term permissions') }}</a></li>
+    <li><a class="dropdown-item" href="{{ route('admin.translate-permissions') }}"><i class="fas fa-language me-2"></i>{{ __('Translation permissions') }}</a></li>
     @if(\Illuminate\Support\Facades\Route::has('user.browse'))
     {{-- Each user's API keys are on their user page; your own are under the user menu. --}}
     <li><a class="dropdown-item" href="{{ route('user.browse') }}" title="{{ __('Open a user to see and revoke their API keys') }}"><i class="fas fa-plug me-2"></i>{{ __('Users and API keys') }}</a></li>
+    @endif
+    @if(Route::has('ahggraphql.playground'))
+    <li><a class="dropdown-item" href="{{ route('ahggraphql.playground') }}"><i class="fas fa-code me-2"></i>{{ __('GraphQL playground') }}</a></li>
+    @endif
+
+    {{-- AI --}}
+    @if(Route::has('admin.ai.index'))
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header">{{ __('AI') }}</h6></li>
+    <li><a class="dropdown-item" href="{{ route('admin.ai.index') }}"><i class="fas fa-brain me-2"></i>{{ __('AI Services') }}</a></li>
+    @if(Route::has('admin.governance.index'))
+    <li><a class="dropdown-item" href="{{ route('admin.governance.index') }}"><i class="fas fa-scale-balanced me-2"></i>{{ __('AI governance') }}</a></li>
+    @endif
+    <li><a class="dropdown-item" href="{{ route('admin.ai-services.cost') }}"><i class="fas fa-coins me-2"></i>{{ __('AI usage and cost') }}</a></li>
+    <li><a class="dropdown-item" href="{{ route('admin.ai-services.quotas') }}"><i class="fas fa-gauge me-2"></i>{{ __('AI quotas') }}</a></li>
     @endif
 
     {{-- Research --}}
@@ -152,10 +171,14 @@
     @endif
 
     {{-- Media --}}
-    @if(Route::has('pointclouds.index'))
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header">{{ __('Media') }}</h6></li>
+    @if(Route::has('pointclouds.index'))
     <li><a class="dropdown-item" href="{{ route('pointclouds.index') }}"><i class="fas fa-cubes me-2"></i>{{ __('Point clouds') }}</a></li>
+    @endif
+    <li><a class="dropdown-item" href="{{ route('admin.media-checkout') }}"><i class="fas fa-file-signature me-2"></i>{{ __('Checked-out files') }}</a></li>
+    @if(Route::has('iiif.workspaces.index'))
+    <li><a class="dropdown-item" href="{{ route('iiif.workspaces.index') }}"><i class="fas fa-window-restore me-2"></i>{{ __('Viewer workspaces') }}</a></li>
     @endif
     {{-- Gaussian splats have no standalone manager: they upload as digital objects (Link digital object) and render on the record. --}}
 

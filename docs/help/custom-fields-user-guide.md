@@ -19,6 +19,8 @@ Record types that can take custom fields:
 1. Sign in as an administrator.
 2. Open the **AHG Plugins** menu (the cubes icon at the top) and choose **Custom Fields** (`/admin/custom-fields`).
 
+To load several fields at once, use **Import CSV** at the top of the list. The file needs the columns `field_label`, `field_type` and `entity_type` (the same columns **Export** writes). Rows with an unknown type or entity, or a key that already exists, are skipped, and the message after the import says how many were added and how many were skipped.
+
 The list shows every field with its label, key, type, entity type, order, and whether it is required and active.
 
 ## Define a new field

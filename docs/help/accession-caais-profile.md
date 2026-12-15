@@ -62,6 +62,8 @@ Keep the codes `physical_transfer` and `legal_transfer` in the event type taxono
 
 ## Exporting
 
+Administrators see **Export CAAIS** and **Export CAAIS (external)** at the bottom of the accession browse page. The first exports every accession; the external one leaves out sources marked confidential. The same row has links to the accession **Dashboard** and the **Valuation report**.
+
 Administrators see two export links on the view page:
 
 - **Full record (JSON)** downloads the accession as a CAAIS record, donor contact details included. It is meant for your own systems.

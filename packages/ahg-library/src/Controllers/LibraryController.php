@@ -964,7 +964,10 @@ class LibraryController extends Controller
 
     public function opacIllStore(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
-        $patronId = auth()->user()->patron_id ?? null;
+        // Same lookup as opacAccount(): the user has no patron_id column, the
+        // patron is matched by e-mail (this read user->patron_id, always null,
+        // so every request was refused).
+        $patronId = DB::table('library_patron')->where('email', auth()->user()->email)->value('id');
         if (!$patronId) {
             abort(403, 'No patron record linked to your account.');
         }
@@ -983,8 +986,8 @@ class LibraryController extends Controller
 
         $id = $this->ill->patronCreate($patronId, $data);
 
-        return redirect()->route('library.opac')
-            ->with('ill_success', "ILL request submitted. Reference: {$id}");
+        return redirect()->route('library.opac-account')
+            ->with('ill_success', __('Interlibrary loan request submitted. Reference: :id', ['id' => $id]));
     }
 
 

@@ -40,6 +40,7 @@ Manage configurable approval workflows for archival submissions with role-based 
 Buttons at the top of the dashboard open two lists:
 
 - **My Work** (`/workflow/my-work`) - your own open tasks, most urgent first, with filters for queue, status and priority. Overdue dates are shown in red.
+- **Queues** (`/workflow/queues`) - the work queues and how many tasks each holds. Open it with the **Queues** button on the workflow dashboard.
 - **Team Work** (`/workflow/team-work`) - choose a team (a user group) to see each member's open, completed and overdue tasks, the average number of days to a decision, and the open tasks themselves.
 
 ---
