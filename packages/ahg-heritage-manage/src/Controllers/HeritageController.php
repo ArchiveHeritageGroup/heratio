@@ -81,7 +81,9 @@ class HeritageController extends HeritageControllerBase
             $suggestedSearches = json_decode($suggestedSearches, true) ?: [];
         }
         // The "Statistics" switch: counts of what a visitor can open.
-        $stats = ($config->show_stats ?? 0) ? \Illuminate\Support\Facades\Cache::remember('heritage.landing.stats', 600, fn () => app(HeritageDiscoveryPageService::class)->publicCounts()) : [];
+        // Counting takes seconds on a large catalogue: fresh for 10 minutes, then the
+        // old figures are served for up to an hour while they refresh after the response.
+        $stats = ($config->show_stats ?? 0) ? \Illuminate\Support\Facades\Cache::flexible('heritage.landing.stats', [600, 3600], fn () => app(HeritageDiscoveryPageService::class)->publicCounts()) : [];
 
         // --- Curated Collections ---
         $curatedCollections = $this->getCuratedCollections($culture, 12);
