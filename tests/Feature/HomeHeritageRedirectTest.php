@@ -40,7 +40,9 @@ class HomeHeritageRedirectTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['heratio.homepage_mode' => null]);
+        // Pin the address: CI's .env.testing uses a marketing host, which never redirects.
+        config(['heratio.homepage_mode' => null, 'app.url' => 'http://localhost']);
+        \Illuminate\Support\Facades\URL::forceRootUrl('http://localhost');
         if (! DB::table('heritage_landing_config')->exists()) {
             DB::table('heritage_landing_config')->insert(['hero_tagline' => 'Test heritage']);
         }
