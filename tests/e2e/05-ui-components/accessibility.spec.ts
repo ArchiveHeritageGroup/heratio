@@ -16,6 +16,7 @@ import AxeBuilder from '@axe-core/playwright';
 import * as fs from 'fs';
 import * as path from 'path';
 import { loadRoleCredentials } from '../fixtures/credentials';
+import { gotoPastBotCheck } from '../helpers/crawl-helpers';
 
 const HERATIO_URL = process.env.HERATIO_URL || 'https://heratio.theahg.co.za';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -66,17 +67,17 @@ async function scan(page, name: string) {
 test.describe('Accessibility (WCAG 2.2 AA, automated)', () => {
   for (const p of PAGES) {
     test(`${p.name} has no new critical or serious violations`, async ({ page }) => {
-      await page.goto(`${HERATIO_URL}${p.path}`, { waitUntil: 'domcontentloaded' });
+      await gotoPastBotCheck(page, `${HERATIO_URL}${p.path}`, { waitUntil: 'domcontentloaded' });
       expect(await scan(page, p.name)).toEqual([]);
     });
   }
 
   test('a published record page has no new critical or serious violations', async ({ page }) => {
-    await page.goto(`${HERATIO_URL}/glam/browse`, { waitUntil: 'domcontentloaded' });
+    await gotoPastBotCheck(page, `${HERATIO_URL}/glam/browse`, { waitUntil: 'domcontentloaded' });
     const first = page.locator('a[href*="/"]').filter({ hasText: /\S/ }).locator('xpath=ancestor-or-self::a[contains(@class,"record") or ancestor::*[contains(@class,"browse")]]').first();
     const href = await first.getAttribute('href').catch(() => null);
     test.skip(!href, 'no published record on this instance');
-    await page.goto(href!.startsWith('http') ? href! : `${HERATIO_URL}${href}`, { waitUntil: 'domcontentloaded' });
+    await gotoPastBotCheck(page, href!.startsWith('http') ? href! : `${HERATIO_URL}${href}`, { waitUntil: 'domcontentloaded' });
     expect(await scan(page, 'record')).toEqual([]);
   });
 });
@@ -88,7 +89,7 @@ test.describe('Accessibility (WCAG 2.2 AA, automated), staff pages', () => {
     // with fs (as the baseline is): importing the JSON fails under ESM.
     const roles = loadRoleCredentials().roles;
     const admin = { email: process.env.TEST_ADMIN_EMAIL || roles.admin.email, password: process.env.TEST_ADMIN_PASSWORD || roles.admin.password };
-    await page.goto(`${HERATIO_URL}/login`, { waitUntil: 'domcontentloaded' });
+    await gotoPastBotCheck(page, `${HERATIO_URL}/login`, { waitUntil: 'domcontentloaded' });
     await page.locator('input[name="email"], input[type="email"]').first().fill(admin.email);
     await page.locator('input[name="password"]').first().fill(admin.password);
     await page.locator('button[type="submit"]').first().click();
@@ -104,7 +105,7 @@ test.describe('Accessibility (WCAG 2.2 AA, automated), staff pages', () => {
 
   for (const p of STAFF_PAGES) {
     test(`${p.name} has no new critical or serious violations`, async ({ page }) => {
-      await page.goto(`${HERATIO_URL}${p.path}`, { waitUntil: 'domcontentloaded' });
+      await gotoPastBotCheck(page, `${HERATIO_URL}${p.path}`, { waitUntil: 'domcontentloaded' });
       expect(await scan(page, p.name)).toEqual([]);
     });
   }

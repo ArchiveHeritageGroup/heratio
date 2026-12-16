@@ -12,6 +12,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { gotoPastBotCheck } from '../helpers/crawl-helpers';
 import * as fs from 'fs';
 import * as path from 'path';
 import { loadRoleCredentials } from '../fixtures/credentials';
@@ -25,7 +26,7 @@ test.describe('Browse and Search', () => {
   
   test.beforeEach(async ({ page }) => {
     // Login before each test
-    await page.goto(`${HERATIO_URL}/login`);
+    await gotoPastBotCheck(page, `${HERATIO_URL}/login`);
     await page.fill('input[name="email"]', credentials.roles.admin.email);
     await page.fill('input[name="password"]', credentials.roles.admin.password);
     // Submit via Enter on the password field, not a bare button[type=submit]:
@@ -53,7 +54,7 @@ test.describe('Browse and Search', () => {
   test.describe('Browse Records', () => {
     
     test('records browse page loads', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/records/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/records/browse`);
       
       await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
       
@@ -63,7 +64,7 @@ test.describe('Browse and Search', () => {
     });
 
     test('can filter records by level of description', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/records/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/records/browse`);
       
       // Look for level filter
       const levelFilter = page.locator('select[name*="level"], #levelFilter, [data-filter*="level"]').first();
@@ -82,7 +83,7 @@ test.describe('Browse and Search', () => {
     });
 
     test('can sort records', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/records/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/records/browse`);
       
       // Look for sort dropdown
       const sortDropdown = page.locator('select[name*="sort"], #sortBy, [data-sort]').first();
@@ -93,7 +94,7 @@ test.describe('Browse and Search', () => {
     });
 
     test('pagination works', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/records/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/records/browse`);
       
       // Look for pagination
       const pagination = page.locator('.pagination, nav[aria-label="pagination"]');
@@ -119,13 +120,13 @@ test.describe('Browse and Search', () => {
   test.describe('Browse Actors', () => {
     
     test('actor browse page loads', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/actor/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/actor/browse`);
       
       await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
     });
 
     test('can filter actors by type', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/actor/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/actor/browse`);
       
       // Look for type filter (person, family, corporate body)
       const typeFilter = page.locator('select[name*="type"], #typeFilter, select[name*="entity"]').first();
@@ -144,7 +145,7 @@ test.describe('Browse and Search', () => {
     });
 
     test('actor results are displayed', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/actor/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/actor/browse`);
       
       // Look for results (table, list, or grid)
       const results = page.locator('table tbody tr, .actor-list .actor-item, .grid .card');
@@ -162,13 +163,13 @@ test.describe('Browse and Search', () => {
   test.describe('Browse Repositories', () => {
     
     test('repository browse page loads', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/repository/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/repository/browse`);
       
       await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
     });
 
     test('can view repository details', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/repository/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/repository/browse`);
       
       // Try to find and click first repository link
       const repoLink = page.locator('table tbody tr:first-child a, .repository-list a:first-child, a[href*="/repository/"]').first();
@@ -190,13 +191,13 @@ test.describe('Browse and Search', () => {
   test.describe('Browse Terms', () => {
     
     test('term browse page loads', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/term/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/term/browse`);
       
       await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
     });
 
     test('can filter terms by taxonomy', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/term/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/term/browse`);
       
       const taxonomyFilter = page.locator('select[name*="taxonomy"], #taxonomyFilter').first();
       if (await taxonomyFilter.isVisible()) {
@@ -218,7 +219,7 @@ test.describe('Browse and Search', () => {
   test.describe('Search', () => {
     
     test('global search page loads', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/search`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/search`);
       
       await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
       
@@ -228,7 +229,7 @@ test.describe('Browse and Search', () => {
     });
 
     test('can perform search', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/search`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/search`);
       
       // Find search input
       const searchInput = page.locator('input[type="search"], input[name*="search"], input[name*="q"]').first();
@@ -251,7 +252,7 @@ test.describe('Browse and Search', () => {
     });
 
     test('search with no results shows message', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/search`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/search`);
       
       // Enter unlikely search term
       const searchInput = page.locator('input[type="search"], input[name*="search"], input[name*="q"]').first();
@@ -273,7 +274,7 @@ test.describe('Browse and Search', () => {
     });
 
     test('search suggestions or autocomplete works', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/search`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/search`);
       
       const searchInput = page.locator('input[type="search"], input[name*="search"], input[name*="q"]').first();
       await searchInput.fill('arch');
@@ -296,13 +297,13 @@ test.describe('Browse and Search', () => {
   test.describe('Browse Accessions', () => {
     
     test('accession browse page loads', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/accession/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/accession/browse`);
       
       await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
     });
 
     test('can filter accessions by type', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/accession/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/accession/browse`);
       
       const typeFilter = page.locator('select[name*="type"], #typeFilter').first();
       if (await typeFilter.isVisible()) {

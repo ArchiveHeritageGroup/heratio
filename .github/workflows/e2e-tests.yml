@@ -333,10 +333,16 @@ jobs:
       - name: Run CRUD Tests
         # Audit H-29: CRUD creates, edits and deletes records, so it never runs
         # against the public site. It needs a disposable instance in the
-        # E2E_DISPOSABLE_URL repository variable; without one it is refused.
+        # E2E_DISPOSABLE_URL repository variable; without one the step is
+        # skipped (with a warning below) so the accessibility scans still run.
+        if: vars.E2E_DISPOSABLE_URL != ''
         env:
           HERATIO_URL: ${{ vars.E2E_DISPOSABLE_URL }}
         run: npx playwright test tests/e2e/03-workflows/crud-records.spec.ts --reporter=list
+
+      - name: CRUD Tests not run
+        if: vars.E2E_DISPOSABLE_URL == ''
+        run: echo "::warning::CRUD tests not run - set the E2E_DISPOSABLE_URL repository variable to a disposable Heratio instance."
 
       # heratio#1532: WCAG 2.2 AA axe scans of the main public pages. Fails on a
       # regression against tests/e2e/05-ui-components/a11y-baseline.json.
