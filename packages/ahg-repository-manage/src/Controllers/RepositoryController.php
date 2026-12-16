@@ -286,6 +286,7 @@ class RepositoryController extends Controller
             'maintenanceNotes' => null,
             'parallelNames' => collect(),
             'otherNames' => collect(),
+            'selectedTerms' => ['repository_type_ids' => [], 'thematic_area_ids' => [], 'geographic_subregion_ids' => []],
         ]);
     }
 
@@ -310,6 +311,11 @@ class RepositoryController extends Controller
             'maintenanceNotes' => $maintenanceNotes,
             'parallelNames' => $parallelNames,
             'otherNames' => $otherNames,
+            'selectedTerms' => [
+                'repository_type_ids' => $this->service->getRepositoryTypes($repository->id)->pluck('id')->all(),
+                'thematic_area_ids' => $this->service->getThematicAreas($repository->id)->pluck('id')->all(),
+                'geographic_subregion_ids' => $this->service->getGeographicSubregions($repository->id)->pluck('id')->all(),
+            ],
         ]);
     }
 
@@ -318,6 +324,16 @@ class RepositoryController extends Controller
         $request->validate([
             'authorized_form_of_name' => 'required|string|max:1024',
             'identifier' => 'nullable|string|max:1024',
+            'parallel_name' => 'nullable|array',
+            'parallel_name.*' => 'nullable|string|max:1024',
+            'other_name' => 'nullable|array',
+            'other_name.*' => 'nullable|string|max:1024',
+            'repository_type_ids' => 'nullable|array',
+            'repository_type_ids.*' => 'nullable|integer',
+            'thematic_area_ids' => 'nullable|array',
+            'thematic_area_ids.*' => 'nullable|integer',
+            'geographic_subregion_ids' => 'nullable|array',
+            'geographic_subregion_ids.*' => 'nullable|integer',
         ]);
         \AhgCustomFields\Services\CustomFieldService::validateRequest($request, 'repository'); // heratio#1548
 
@@ -342,6 +358,16 @@ class RepositoryController extends Controller
         $request->validate([
             'authorized_form_of_name' => 'required|string|max:1024',
             'identifier' => 'nullable|string|max:1024',
+            'parallel_name' => 'nullable|array',
+            'parallel_name.*' => 'nullable|string|max:1024',
+            'other_name' => 'nullable|array',
+            'other_name.*' => 'nullable|string|max:1024',
+            'repository_type_ids' => 'nullable|array',
+            'repository_type_ids.*' => 'nullable|integer',
+            'thematic_area_ids' => 'nullable|array',
+            'thematic_area_ids.*' => 'nullable|integer',
+            'geographic_subregion_ids' => 'nullable|array',
+            'geographic_subregion_ids.*' => 'nullable|integer',
         ]);
         \AhgCustomFields\Services\CustomFieldService::validateRequest($request, 'repository'); // heratio#1548
 
@@ -533,6 +559,8 @@ class RepositoryController extends Controller
             'desc_language', 'desc_script',
             // Special fields (stored in other_name / note tables)
             'parallel_name', 'other_name', 'maintenance_notes',
+            // Terms (object_term_relation): Type, Thematic area, Geographic subregion
+            'repository_type_ids', 'thematic_area_ids', 'geographic_subregion_ids',
             // Contacts
             'contacts',
             // ICIP cultural-sensitivity URI (issue #36 Phase 2b) - persisted to actor.icip_sensitivity.

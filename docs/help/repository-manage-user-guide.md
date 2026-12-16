@@ -42,6 +42,11 @@ The edit form covers all six ISDIAH areas:
 - **5.4 Access** - opening hours, conditions and requirements for access and use, accessibility (disabled access, public transport)
 - **5.5 Services** - research services, reproduction services, public areas
 - **5.6 Control** - description identifier, institution responsible, rules, status, level of detail, dates, language, sources, maintenance notes
+- **Access points** - thematic area and geographic subregion
+
+**Repeatable names.** Parallel form(s) of name and Other form(s) of name take as many names as you need: **Add new** gives another row, the cross removes one. Every saved name shows when you open the form again.
+
+**Type, Thematic area and Geographic subregion** are lists of the terms in their taxonomies (Repository Types, Thematic Area, Geographic Subregion). Hold Ctrl (Cmd on a Mac) to select more than one; click a selected term with Ctrl held to clear it. If a taxonomy has no terms yet, the form says so and links to it: add the terms there first (for example your own regions under Geographic Subregion), then come back to the form. Before version 1.172.55 these three fields were not saved, and only the first parallel and other name could be edited.
 
 Multilingual: every text field has per-culture rows in `actor_i18n` + `repository_i18n`.
 
@@ -52,7 +57,7 @@ Multilingual: every text field has per-culture rows in `actor_i18n` + `repositor
 ### Set up a new institution
 
 1. `/repository/add` - log in as admin (only admins create repositories).
-2. Fill the Identity area (authorized form of name, type - National / Regional / Private / Specialised).
+2. Fill the Identity area (authorized form of name, any parallel or other names, and one or more types from the Repository Types list).
 3. Fill Contact (street address, phone, web). The web field powers the **Visit website** link on the public show page.
 4. Save. The institution gets a slug like `national-archive-of-bechuanaland`.
 

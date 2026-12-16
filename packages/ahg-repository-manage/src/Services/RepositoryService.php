@@ -438,6 +438,9 @@ class RepositoryService
         return [
             'descriptionStatuses' => $termLookup(33),  // Description Statuses
             'descriptionDetails' => $termLookup(31),   // Description Detail Levels
+            'repositoryTypes' => $termLookup(38),      // Repository Types (ISDIAH 5.1.5)
+            'thematicAreas' => $termLookup(72),        // Thematic Area access points
+            'geographicSubregions' => $termLookup(73), // Geographic Subregion access points
         ];
     }
 
@@ -548,13 +551,16 @@ class RepositoryService
 
             // 7. Save parallel name(s) (other_name table, type_id 148)
             if (! empty($data['parallel_name'])) {
-                $this->saveOtherName($id, $data['parallel_name'], 148);
+                $this->syncOtherNames($id, $data['parallel_name'], 148);
             }
 
             // 8. Save other name(s) (other_name table, type_id 149)
             if (! empty($data['other_name'])) {
-                $this->saveOtherName($id, $data['other_name'], 149);
+                $this->syncOtherNames($id, $data['other_name'], 149);
             }
+
+            // 8b. Type, thematic area and geographic subregion terms
+            $this->syncTermFields($id, $data);
 
             // 9. Save maintenance notes (note table, type_id 174)
             if (! empty($data['maintenance_notes'])) {
@@ -684,13 +690,16 @@ class RepositoryService
 
             // 4. Sync parallel name(s) (other_name table, type_id 148)
             if (array_key_exists('parallel_name', $data)) {
-                $this->syncOtherName($id, $data['parallel_name'], 148);
+                $this->syncOtherNames($id, $data['parallel_name'], 148);
             }
 
             // 5. Sync other name(s) (other_name table, type_id 149)
             if (array_key_exists('other_name', $data)) {
-                $this->syncOtherName($id, $data['other_name'], 149);
+                $this->syncOtherNames($id, $data['other_name'], 149);
             }
+
+            // 5b. Type, thematic area and geographic subregion terms
+            $this->syncTermFields($id, $data);
 
             // 6. Sync maintenance notes (note table, type_id 174)
             if (array_key_exists('maintenance_notes', $data)) {
@@ -922,46 +931,93 @@ class RepositoryService
     }
 
     /**
-     * Sync an other_name record (upsert first, delete if empty).
+     * Sync every name of one type (parallel or other form) with the list posted.
+     * Both are repeatable in ISDIAH: names are matched by position, so the
+     * first row posted updates the first stored name, extra rows are added and
+     * names no longer posted are removed. A single string is one name.
      */
-    protected function syncOtherName(int $objectId, ?string $name, int $typeId): void
+    protected function syncOtherNames(int $objectId, array|string|null $names, int $typeId): void
     {
-        // Find existing record of this type
+        $names = array_values(array_unique(array_filter(
+            array_map(fn ($n) => trim((string) $n), (array) $names),
+            fn ($n) => $n !== ''
+        )));
         $existing = DB::table('other_name')
             ->where('object_id', $objectId)
             ->where('type_id', $typeId)
-            ->first();
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
 
-        if (empty(trim($name ?? ''))) {
-            // Remove existing if name cleared
-            if ($existing) {
-                DB::table('other_name_i18n')->where('id', $existing->id)->delete();
-                DB::table('other_name')->where('id', $existing->id)->delete();
+        foreach ($names as $i => $name) {
+            if (! isset($existing[$i])) {
+                $this->saveOtherName($objectId, $name, $typeId);
+
+                continue;
             }
-
-            return;
+            DB::table('other_name_i18n')->updateOrInsert(
+                ['id' => $existing[$i], 'culture' => $this->culture],
+                ['name' => $name]
+            );
         }
 
-        if ($existing) {
-            // Upsert i18n
-            $exists = DB::table('other_name_i18n')
-                ->where('id', $existing->id)
-                ->where('culture', $this->culture)
-                ->exists();
-            if ($exists) {
-                DB::table('other_name_i18n')
-                    ->where('id', $existing->id)
-                    ->where('culture', $this->culture)
-                    ->update(['name' => trim($name)]);
-            } else {
-                DB::table('other_name_i18n')->insert([
-                    'id' => $existing->id,
-                    'culture' => $this->culture,
-                    'name' => trim($name),
-                ]);
+        $gone = array_slice($existing, count($names));
+        if ($gone) {
+            DB::table('other_name_i18n')->whereIn('id', $gone)->delete();
+            DB::table('other_name')->whereIn('id', $gone)->delete();
+        }
+    }
+
+    /**
+     * Sync the posted Type, Thematic area and Geographic subregion terms.
+     * Each field is only touched when the form posted it (the form posts an
+     * empty marker so that clearing every term is saved too).
+     */
+    protected function syncTermFields(int $repoId, array $data): void
+    {
+        foreach (['repository_type_ids' => 38, 'thematic_area_ids' => 72, 'geographic_subregion_ids' => 73] as $field => $taxonomyId) {
+            if (array_key_exists($field, $data)) {
+                $this->syncTermRelations($repoId, $taxonomyId, (array) $data[$field]);
             }
-        } else {
-            $this->saveOtherName($objectId, $name, $typeId);
+        }
+    }
+
+    /**
+     * Make the record's terms of one taxonomy exactly the given term ids.
+     * Ids that are not terms of that taxonomy are ignored; relations that stay
+     * are left as they are (with any dates they carry).
+     */
+    protected function syncTermRelations(int $objectId, int $taxonomyId, array $termIds): void
+    {
+        $wanted = DB::table('term')
+            ->where('taxonomy_id', $taxonomyId)
+            ->whereIn('id', array_map('intval', array_filter($termIds, 'is_numeric')))
+            ->pluck('id')
+            ->all();
+        $current = DB::table('object_term_relation')
+            ->join('term', 'term.id', '=', 'object_term_relation.term_id')
+            ->where('object_term_relation.object_id', $objectId)
+            ->where('term.taxonomy_id', $taxonomyId)
+            ->pluck('object_term_relation.term_id', 'object_term_relation.id')
+            ->all();
+
+        $drop = array_keys(array_diff($current, $wanted));
+        if ($drop) {
+            DB::table('object_term_relation')->whereIn('id', $drop)->delete();
+            DB::table('object')->whereIn('id', $drop)->delete();
+        }
+        foreach (array_diff($wanted, $current) as $termId) {
+            $relId = DB::table('object')->insertGetId([
+                'class_name' => 'QubitObjectTermRelation',
+                'created_at' => now(),
+                'updated_at' => now(),
+                'serial_number' => 0,
+            ]);
+            DB::table('object_term_relation')->insert([
+                'id' => $relId,
+                'object_id' => $objectId,
+                'term_id' => (int) $termId,
+            ]);
         }
     }
 

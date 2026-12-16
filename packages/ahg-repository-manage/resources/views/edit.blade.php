@@ -61,23 +61,49 @@
             </div>
 
             <div class="mb-3">
-              <label for="parallel_name" class="form-label">{{ __('Parallel form(s) of name') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-              <input type="text" name="parallel_name" id="parallel_name" class="form-control"
-                     value="{{ old('parallel_name', $parallelNames->first()->name ?? '') }}">
+              <label class="form-label">{{ __('Parallel form(s) of name') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              @php $rows = old('parallel_name', $parallelNames->pluck('name')->all()); $rows = $rows ?: ['']; @endphp
+              <div class="ahg-name-rows" data-field="parallel_name">
+                @foreach($rows as $row)
+                  <div class="input-group mb-2 ahg-name-row">
+                    <input type="text" name="parallel_name[]" class="form-control" value="{{ $row }}" aria-label="{{ __('Parallel form(s) of name') }}">
+                    <button type="button" class="btn atom-btn-white ahg-name-remove"><i class="fas fa-times" aria-hidden="true"></i><span class="visually-hidden">{{ __('Remove') }}</span></button>
+                  </div>
+                @endforeach
+              </div>
+              <button type="button" class="btn btn-sm atom-btn-white ahg-name-add" data-field="parallel_name"><i class="fas fa-plus me-1" aria-hidden="true"></i>{{ __('Add new') }}</button>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('"Purpose: To indicate the various forms in which the authorised form of name of an institution occurs in other languages or script form(s). Rule: Record the parallel form(s) of name of the institution in accordance with any relevant national or international conventions or rules applied by the agency that created the description, including any necessary sub elements and/or qualifiers required by those conventions or rules. Specify in the Rules and/or conventions used element (5.6.3) which rules have been applied." (ISDIAH 5.1.3)') }}"><i class="fas fa-question-circle"></i></button>
             </div>
 
             <div class="mb-3">
-              <label for="other_name" class="form-label">{{ __('Other form(s) of name') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-              <input type="text" name="other_name" id="other_name" class="form-control"
-                     value="{{ old('other_name', $otherNames->first()->name ?? '') }}">
+              <label class="form-label">{{ __('Other form(s) of name') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              @php $rows = old('other_name', $otherNames->pluck('name')->all()); $rows = $rows ?: ['']; @endphp
+              <div class="ahg-name-rows" data-field="other_name">
+                @foreach($rows as $row)
+                  <div class="input-group mb-2 ahg-name-row">
+                    <input type="text" name="other_name[]" class="form-control" value="{{ $row }}" aria-label="{{ __('Other form(s) of name') }}">
+                    <button type="button" class="btn atom-btn-white ahg-name-remove"><i class="fas fa-times" aria-hidden="true"></i><span class="visually-hidden">{{ __('Remove') }}</span></button>
+                  </div>
+                @endforeach
+              </div>
+              <button type="button" class="btn btn-sm atom-btn-white ahg-name-add" data-field="other_name"><i class="fas fa-plus me-1" aria-hidden="true"></i>{{ __('Add new') }}</button>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('"Record any other name(s) by which the institution may be known. This could include other forms of the same name, acronyms, other institutional names, or changes of name over time, including, if possible, relevant dates." (ISDIAH 5.1.4)') }}"><i class="fas fa-question-circle"></i></button>
             </div>
 
             <div class="mb-3">
-              <label for="repository_type" class="form-label">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-              <input type="text" name="repository_type" id="repository_type" class="form-control"
-                     value="{{ old('repository_type', $repository->repository_type ?? '') }}" placeholder="{{ __('Type to search repository types...') }}" autocomplete="off">
+              <label for="repository_type_ids" class="form-label">{{ __('Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              @php $picked = array_map('intval', (array) old('repository_type_ids', $selectedTerms['repository_type_ids'] ?? [])); $opts = $formChoices['repositoryTypes'] ?? collect(); @endphp
+              <input type="hidden" name="repository_type_ids[]" value="">
+              @if($opts->isNotEmpty())
+                <select name="repository_type_ids[]" id="repository_type_ids" class="form-select" multiple size="{{ min(8, max(3, $opts->count())) }}" aria-describedby="repository_type_ids-hint">
+                  @foreach($opts as $opt)
+                    <option value="{{ $opt->id }}" @selected(in_array((int) $opt->id, $picked, true))>{{ $opt->name }}</option>
+                  @endforeach
+                </select>
+                <div id="repository_type_ids-hint" class="form-text">{{ __('Hold Ctrl (Cmd on a Mac) to select more than one.') }}</div>
+              @else
+                <div id="repository_type_ids" class="form-text">{{ __('There are no repository types yet.') }} <a href="{{ url('/taxonomy/38') }}">{{ __('Open the taxonomy') }}</a></div>
+              @endif
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('Record the type of the institution. (ISDIAH 5.1.5) Select as many types as desired from the drop-down menu; these values are drawn from the Repository Types taxonomy.') }}"><i class="fas fa-question-circle"></i></button>
             </div>
           </div>
@@ -522,17 +548,37 @@
         <div id="points-collapse" class="accordion-collapse collapse" aria-labelledby="points-heading">
           <div class="accordion-body">
             <div class="mb-3">
-              <label for="thematic_area" class="form-label">{{ __('Thematic area') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-              <input type="text" class="form-control" id="thematic_area" name="thematic_area"
-                     value="{{ old('thematic_area') }}" placeholder="{{ __('Type to search thematic areas...') }}" autocomplete="off">
-              <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="Search for an existing term in the Thematic Areas taxonomy by typing the first few characters of the term name. This should be used to identify major collecting areas."><i class="fas fa-question-circle"></i></button>
+              <label for="thematic_area_ids" class="form-label">{{ __('Thematic area') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              @php $picked = array_map('intval', (array) old('thematic_area_ids', $selectedTerms['thematic_area_ids'] ?? [])); $opts = $formChoices['thematicAreas'] ?? collect(); @endphp
+              <input type="hidden" name="thematic_area_ids[]" value="">
+              @if($opts->isNotEmpty())
+                <select name="thematic_area_ids[]" id="thematic_area_ids" class="form-select" multiple size="{{ min(8, max(3, $opts->count())) }}" aria-describedby="thematic_area_ids-hint">
+                  @foreach($opts as $opt)
+                    <option value="{{ $opt->id }}" @selected(in_array((int) $opt->id, $picked, true))>{{ $opt->name }}</option>
+                  @endforeach
+                </select>
+                <div id="thematic_area_ids-hint" class="form-text">{{ __('Hold Ctrl (Cmd on a Mac) to select more than one.') }}</div>
+              @else
+                <div id="thematic_area_ids" class="form-text">{{ __('There are no thematic area terms yet.') }} <a href="{{ url('/taxonomy/72') }}">{{ __('Open the taxonomy') }}</a></div>
+              @endif
+              <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('Select one or more terms from the Thematic Areas taxonomy. This should be used to identify major collecting areas.') }}"><i class="fas fa-question-circle"></i></button>
             </div>
 
             <div class="mb-3">
-              <label for="geographic_subregion" class="form-label">{{ __('Geographic subregion') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-              <input type="text" class="form-control" id="geographic_subregion" name="geographic_subregion"
-                     value="{{ old('geographic_subregion') }}" placeholder="{{ __('Type to search geographic subregions...') }}" autocomplete="off">
-              <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="Search for an existing term in the Geographic Subregion taxonomy by typing the first few characters of the term name."><i class="fas fa-question-circle"></i></button>
+              <label for="geographic_subregion_ids" class="form-label">{{ __('Geographic subregion') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              @php $picked = array_map('intval', (array) old('geographic_subregion_ids', $selectedTerms['geographic_subregion_ids'] ?? [])); $opts = $formChoices['geographicSubregions'] ?? collect(); @endphp
+              <input type="hidden" name="geographic_subregion_ids[]" value="">
+              @if($opts->isNotEmpty())
+                <select name="geographic_subregion_ids[]" id="geographic_subregion_ids" class="form-select" multiple size="{{ min(8, max(3, $opts->count())) }}" aria-describedby="geographic_subregion_ids-hint">
+                  @foreach($opts as $opt)
+                    <option value="{{ $opt->id }}" @selected(in_array((int) $opt->id, $picked, true))>{{ $opt->name }}</option>
+                  @endforeach
+                </select>
+                <div id="geographic_subregion_ids-hint" class="form-text">{{ __('Hold Ctrl (Cmd on a Mac) to select more than one.') }}</div>
+              @else
+                <div id="geographic_subregion_ids" class="form-text">{{ __('There are no geographic subregion terms yet.') }} <a href="{{ url('/taxonomy/73') }}">{{ __('Open the taxonomy') }}</a></div>
+              @endif
+              <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('Select one or more terms from the Geographic Subregion taxonomy.') }}"><i class="fas fa-question-circle"></i></button>
             </div>
           </div>
         </div>
@@ -621,6 +667,24 @@
 @push('js')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+  // Repeatable name rows (parallel and other forms of name, ISDIAH 5.1.3 and 5.1.4)
+  document.addEventListener('click', function(e) {
+    var add = e.target.closest('.ahg-name-add');
+    if (add) {
+      var box = document.querySelector('.ahg-name-rows[data-field="' + add.dataset.field + '"]');
+      var row = box.querySelector('.ahg-name-row').cloneNode(true);
+      row.querySelector('input').value = '';
+      box.appendChild(row);
+      row.querySelector('input').focus();
+      return;
+    }
+    var del = e.target.closest('.ahg-name-remove');
+    if (del) {
+      var rows = del.closest('.ahg-name-rows');
+      if (rows.querySelectorAll('.ahg-name-row').length > 1) { del.closest('.ahg-name-row').remove(); }
+      else { del.closest('.ahg-name-row').querySelector('input').value = ''; }
+    }
+  });
   document.querySelectorAll('.ahg-field-help').forEach(function(btn, i) { btn.dataset.helpId = 'help-' + i; });
   document.addEventListener('click', function(e) {
     var btn = e.target.closest('.ahg-field-help');
