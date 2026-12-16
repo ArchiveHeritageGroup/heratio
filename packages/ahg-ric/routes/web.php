@@ -234,14 +234,13 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
         return redirect('/repository/' . $key, 303, $headers);
     }
 
-    $singular = [
-        'functions' => 'function',
-        'places' => 'place',
-        'activities' => 'activity',
-        'rules' => 'rule',
-        'instantiations' => 'instantiation',
-    ][$apiType];
-    return redirect('/admin/ric/entities/' . $singular . '/' . $key, 303, $headers);
+    // The entity page is /admin/ric/entities/{plural type}/{slug} (ric.entities.show),
+    // while the JSON-LD API above takes the numeric id for these types;
+    // the singular type and numeric id sent here before 16 Dec 2026 404ed for everyone.
+    if (ctype_digit($key)) {
+        $key = \DB::table('slug')->where('object_id', (int) $key)->value('slug') ?? $key;
+    }
+    return redirect('/admin/ric/entities/' . $apiType . '/' . $key, 303, $headers);
 })->where('instance', '[a-z0-9_-]+')
   ->where('type', 'record|recordset|informationobject|agent|actor|person|corporatebody|family|repository|function|place|activity|rule|instantiation')
   ->where('key', '[A-Za-z0-9_-]+')

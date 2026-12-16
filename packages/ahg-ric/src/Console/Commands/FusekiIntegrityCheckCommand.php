@@ -85,6 +85,19 @@ class FusekiIntegrityCheckCommand extends Command
         $relationalIds = [];
         foreach (RicGraphManifest::TYPES as $entityType => $cfg) {
             $ids = DB::table($cfg['table'])->pluck($cfg['id'])->all();
+            if ($entityType === 'agent') {
+                // Only named actors are published as rico:Agent (ahg:ric:fuseki-load).
+                // The root actor and user accounts have no authorized name and are
+                // never published, so they are not "missing" (16 Dec 2026: all 25
+                // reported on production were of this kind).
+                $ids = DB::table('actor as a')
+                    ->join('actor_i18n as ai', function ($j) {
+                        $j->on('ai.id', '=', 'a.id')->on('ai.culture', '=', 'a.source_culture');
+                    })
+                    ->whereNotNull('ai.authorized_form_of_name')
+                    ->where('ai.authorized_form_of_name', '<>', '')
+                    ->pluck('a.id')->all();
+            }
             $relationalIds[$entityType] = array_flip(array_map('intval', $ids));
         }
 

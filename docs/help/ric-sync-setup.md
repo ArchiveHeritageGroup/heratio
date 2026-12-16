@@ -16,6 +16,10 @@ RiC writes go only to a triple store address set for this site: the Fuseki endpo
 
 Reads use the same single address. RiC search, the relationship and linked-data graph views, SHACL validation, RDF export, vocabulary look-ups and the graph-listing commands all query the dataset named in the RiC settings (or `FUSEKI_ENDPOINT`, or `RIC_FUSEKI_URL` with its dataset), so what a site reads is always what it writes. The old per-feature settings `FUSEKI_URL` and the separate defaults for `/heratio`, `/ric` and `/openric-model` are no longer read. With no address set, these features show no triple store results and send no requests.
 
+The integrity check (`php artisan ahg:fuseki-integrity-check`) counts an authority record as missing only if it has an authorised name. The root record and user accounts are never published as RiC agents, so they no longer show as missing.
+
+RiC identifiers such as `https://ric.theahg.co.za/ric/place/912324` resolve: a browser is sent to the entity's page and a linked-data client (Accept: application/ld+json) to its JSON-LD. Place, activity, rule, function and instantiation identifiers now open the entity page by its slug; before 1.172.53 they led to a page that did not exist.
+
 The Fuseki settings page no longer fills in `http://localhost:3030/ric` when the field is empty, so saving the page without typing an address keeps the site without a triple store. The BIBFRAME, FRBR and Z39.50 hand-offs to an OpenRiC service send nothing unless `services.openric.url` is configured.
 
 ---
