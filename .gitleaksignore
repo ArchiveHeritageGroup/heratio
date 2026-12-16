@@ -4,3 +4,5 @@
 # CI scans the working tree (--no-git), so only tracked files are checked;
 # new/real secrets elsewhere still fail the Security Audit job.
 # Regenerate after auditing if a doc's line numbers shift.
+# Accession slug in a QA tick list (words and numbers, a record address), 16 Dec 2026.
+docs/qa/tick-lists/09-ahg-accession-manage.md:generic-api-key:517
