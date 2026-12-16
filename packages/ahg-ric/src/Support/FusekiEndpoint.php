@@ -35,6 +35,22 @@ use Illuminate\Support\Facades\DB;
 class FusekiEndpoint
 {
     /**
+     * The triple store's admin page for a browser, or '' when there is none to
+     * offer: no address set, or one on the server itself (localhost, 127.x,
+     * ::1), which in a visitor's browser would point at their own computer.
+     */
+    public static function adminUrl(?string $base = null): string
+    {
+        $base = trim((string) ($base ?? self::storeBase()));
+        $host = strtolower(trim((string) parse_url($base, PHP_URL_HOST), '[]'));
+        if ($host === '' || $host === 'localhost' || $host === '::1' || str_starts_with($host, '127.')) {
+            return '';
+        }
+
+        return preg_replace('#/[^/]+/?$#', '/', $base);
+    }
+
+    /**
      * The one triple store address for this site, for reads and writes alike:
      * the RiC setting fuseki_endpoint, then FUSEKI_ENDPOINT in .env, then
      * RIC_FUSEKI_URL with RIC_FUSEKI_DATASET. Empty string when none is set.

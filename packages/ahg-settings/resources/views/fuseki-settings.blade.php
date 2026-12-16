@@ -194,10 +194,11 @@
           <a href="https://www.ica.org/standards/RiC/ontology" target="_blank" class="btn btn-outline-info">
             <i class="fas fa-book me-1"></i>{{ __('RiC-O Reference') }}
           </a>
-          @if (! empty($settings['fuseki_endpoint']))
           @php
-            $fusekiAdmin = preg_replace('#/[^/]+$#', '/', $settings['fuseki_endpoint']);
+            // Hidden when the store is on the server itself: localhost in a visitor's browser is their own computer.
+            $fusekiAdmin = class_exists(\AhgRic\Support\FusekiEndpoint::class) ? \AhgRic\Support\FusekiEndpoint::adminUrl($settings['fuseki_endpoint'] ?? '') : '';
           @endphp
+          @if ($fusekiAdmin !== '')
           <a href="{{ $fusekiAdmin }}" target="_blank" class="btn btn-outline-secondary">
             <i class="fas fa-database me-1"></i>{{ __('Fuseki Admin') }}
           </a>

@@ -135,4 +135,26 @@ class FusekiNoDefaultAddressTest extends TestCase
         $html = view('ahg-settings::fuseki-settings', ['settings' => []])->render();
         $this->assertMatchesRegularExpression('/id="fuseki_endpoint"[^>]*value=""/s', $html, 'saving an untouched form must not store localhost');
     }
+
+    public function test_the_fuseki_admin_button_never_points_at_localhost(): void
+    {
+        $url = fn ($b) => \AhgRic\Support\FusekiEndpoint::adminUrl($b);
+        $this->assertSame('', $url(''));
+        $this->assertSame('', $url('http://localhost:3031/heratio'));
+        $this->assertSame('', $url('http://127.0.0.1:3030/heratio'));
+        $this->assertSame('', $url('http://[::1]:3031/heratio'));
+        $this->assertSame('https://store.example.org/', $url('https://store.example.org/heratio'));
+
+        // A store on the server itself: no button on the settings page or the RiC dashboard links.
+        $html = view('ahg-settings::fuseki-settings', ['settings' => ['fuseki_endpoint' => 'http://localhost:3031/heratio']])->render();
+        $this->assertStringNotContainsString('href="http://localhost:3031', $html);
+        $this->assertStringNotContainsString('Fuseki Admin', $html);
+        $html = view('ahg-settings::fuseki-settings', ['settings' => ['fuseki_endpoint' => 'https://store.example.org/heratio']])->render();
+        $this->assertStringContainsString('href="https://store.example.org/"', $html);
+
+        DB::table('ahg_settings')->insert(['setting_key' => 'fuseki_endpoint', 'setting_value' => 'http://localhost:3031/heratio', 'setting_group' => 'fuseki']);
+        $this->assertStringNotContainsString('Fuseki Admin', view('ahg-ric::_external-links')->render());
+        DB::table('ahg_settings')->where('setting_key', 'fuseki_endpoint')->update(['setting_value' => 'https://store.example.org/heratio']);
+        $this->assertStringContainsString('href="https://store.example.org/"', view('ahg-ric::_external-links')->render());
+    }
 }

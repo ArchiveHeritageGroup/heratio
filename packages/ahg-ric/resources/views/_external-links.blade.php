@@ -14,10 +14,10 @@
         <i class="fas fa-book"></i> {{ __('RiC-O Ontology Reference') }}
       </a>
       @php
-        $fusekiEndpoint = \AhgRic\Support\FusekiEndpoint::storeBase();
-        $fusekiAdmin = preg_replace('#/[^/]+$#', '/', $fusekiEndpoint);
+        // Hidden when the store is on the server itself: localhost in a visitor's browser is their own computer.
+        $fusekiAdmin = \AhgRic\Support\FusekiEndpoint::adminUrl();
       @endphp
-      @if ($fusekiEndpoint !== '')
+      @if ($fusekiAdmin !== '')
       <a href="{{ $fusekiAdmin }}" target="_blank" class="btn btn-outline-dark">
         <i class="fas fa-database"></i> {{ __('Fuseki Admin') }}
       </a>
