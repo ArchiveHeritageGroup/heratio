@@ -233,7 +233,17 @@ class PhotoProcessor
         $exitCode = -1;
         exec($cmd, $output, $exitCode);
         if ($exitCode !== 0) {
-            throw new PhotoProcessorException("ImageMagick failed (exit $exitCode): ".implode("\n", $output));
+            // Removing metadata is a privacy promise: without it the upload is refused.
+            if (in_array('-strip', $args, true)) {
+                throw new PhotoProcessorException("ImageMagick failed (exit $exitCode): ".implode("\n", $output));
+            }
+            // Rotation and compression are only refinements: keep the original
+            // as uploaded, so an install without ImageMagick can still take photos.
+            Log::warning('[photo] ImageMagick unavailable or failed, original kept', [
+                'path' => $path,
+                'exit' => $exitCode,
+                'output' => implode("\n", $output),
+            ]);
         }
     }
 

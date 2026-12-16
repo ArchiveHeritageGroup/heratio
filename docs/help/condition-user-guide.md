@@ -203,6 +203,7 @@ The install also creates `condition_report`, `condition_image`, `condition_damag
 ### Photo storage and quota
 
 - Uploaded photos are processed by the media-processing photo processor, which writes a master file and small, medium, and large thumbnails, and extracts EXIF metadata (photographer, date, camera).
+- Rotation, compression and thumbnails use ImageMagick. On a server without it, photos are still saved as uploaded, without thumbnails, and a warning is written to the log. The exception is when the photo settings ask for metadata to be removed (EXIF strip or auto-orient): then the upload is refused, so a photo is never kept with its location and camera details against that setting.
 - Before processing, the upload is checked against the owning repository's storage quota (`spectrum_condition_check.object_id` -> `information_object.repository_id`). If the repository is over its cap, the upload is refused up-front and logged (`[condition] uploadPhoto rejected by repository quota`) so no processing is wasted.
 - Photos are served to the annotation screen from `/uploads/condition_photos/{filename}`.
 
