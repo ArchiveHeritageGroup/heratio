@@ -12,6 +12,8 @@ Heratio's RiC (Records in Contexts) module can mirror archival descriptions into
 
 The sync is **optional**. A Heratio install with no Fuseki configured is fully functional - the RiC *dashboard* and *entity management* features work without Fuseki. Only the **Sync to Fuseki** button on `/admin/ric` requires it.
 
+RiC writes go only to a triple store address set for this site: the Fuseki endpoint in the RiC settings, `FUSEKI_ENDPOINT` in `.env`, or `RIC_FUSEKI_URL` with its dataset. With none of these set, nothing is written and sync stays off, even if a Fuseki answers on `localhost:3030`. On a shared server that Fuseki can belong to another site, so Heratio no longer guesses it. To see where this site's writes go, and whether sync is on, without changing anything, run `php artisan ahg:ric:fuseki-sync-default --report`.
+
 ---
 
 ## Readiness gate (how the UI decides if sync is safe)

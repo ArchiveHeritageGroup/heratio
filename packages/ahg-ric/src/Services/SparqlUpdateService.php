@@ -53,18 +53,29 @@ class SparqlUpdateService
     public function __construct()
     {
         // Resolution order, most specific to least: ahg_settings (DB-driven,
-        // edited via /admin/settings), then ahg-ric config, then localhost
-        // default. The DB-first order matches SparqlQueryService and the
-        // rest of the Heratio Fuseki integration so credentials surface in
-        // one place.
-        $base = rtrim(
-            $this->setting('fuseki_endpoint',
-                config('ahg-ric.fuseki_endpoint',
-                    config('heratio.fuseki_endpoint', 'http://localhost:3030/heratio')
-                )
-            ),
-            '/'
-        );
+        // edited via /admin/settings), then FUSEKI_ENDPOINT in .env, then the
+        // split RIC_FUSEKI_URL + dataset. There is no default address. The
+        // DB-first order matches the rest of the Heratio Fuseki integration
+        // so credentials surface in one place.
+        $base = rtrim((string) $this->setting('fuseki_endpoint', config('ahg-ric.fuseki_endpoint_env')), '/');
+        if ($base === '') {
+            $split = app(\AhgRic\Support\FusekiEndpoint::class)->resolve();
+            if (! empty($split['url']) && ! empty($split['dataset'])) {
+                $base = rtrim($split['url'], '/').'/'.trim($split['dataset'], '/');
+            }
+        }
+
+        // Nothing set on purpose: no triple store, so nothing is written. The
+        // old fallback to localhost:3030 wrote into whatever Fuseki answered
+        // there, which on a shared server is another site's store.
+        if ($base === '') {
+            $this->updateEndpoint = '';
+            $this->username = null;
+            $this->password = null;
+            $this->timeoutSeconds = 30;
+
+            return;
+        }
 
         $derived = \AhgRic\Support\TripleStore::updateUrl($base); // #1518
 
@@ -116,6 +127,12 @@ class SparqlUpdateService
     public function updateEndpoint(): string
     {
         return $this->updateEndpoint;
+    }
+
+    /** True when a triple store address was set for this site. */
+    public function configured(): bool
+    {
+        return $this->updateEndpoint !== '';
     }
 
     public function username(): ?string
@@ -292,6 +309,9 @@ class SparqlUpdateService
     {
         if (self::writesBlocked()) {
             return ['ok' => true, 'status' => 0, 'error' => null, 'skipped' => 'fuseki writes are disabled under tests (heratio#1527)'];
+        }
+        if (! $this->configured()) {
+            return ['ok' => true, 'status' => 0, 'error' => null, 'skipped' => 'no triple store is configured for this site'];
         }
 
         $ch = curl_init($this->updateEndpoint);

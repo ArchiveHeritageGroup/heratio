@@ -48,7 +48,8 @@ use Illuminate\Support\Facades\Schema;
 class FusekiSyncDefaultCommand extends Command
 {
     protected $signature = 'ahg:ric:fuseki-sync-default
-        {--setup : Turn RiC sync on now that Fuseki is configured (fails if the endpoint does not answer)}';
+        {--setup : Turn RiC sync on now that Fuseki is configured (fails if the endpoint does not answer)}
+        {--report : Show where RiC writes go and whether sync is on; changes nothing}';
 
     protected $description = 'Set fuseki_sync_enabled from whether the Fuseki endpoint answers (install default, or --setup)';
 
@@ -63,6 +64,19 @@ class FusekiSyncDefaultCommand extends Command
         }
 
         $current = DB::table('ahg_settings')->where('setting_key', self::KEY)->value('setting_value');
+
+        if ($this->option('report')) {
+            $upd = app(\AhgRic\Services\SparqlUpdateService::class);
+            $from = DB::table('ahg_settings')->where('setting_key', 'fuseki_endpoint')->where('setting_value', '!=', '')->exists()
+                ? 'RiC settings (fuseki_endpoint)'
+                : (config('ahg-ric.fuseki_endpoint_env') ? 'FUSEKI_ENDPOINT in .env'
+                : (config('ahg-ric.fuseki.url') ? 'RIC_FUSEKI_URL in .env' : null));
+            $this->line('Writes go to:   '.($upd->configured() ? $upd->updateEndpoint() : 'nowhere (no triple store address is set)'));
+            $this->line('Address set in: '.($from ?? '-'));
+            $this->line('Sync setting:   '.($current ?? 'not set').'; sync is '.(app(\AhgRic\Services\FusekiSyncService::class)->enabled() ? 'ON' : 'OFF'));
+
+            return self::SUCCESS;
+        }
         $url = $endpoint->resolve()['url'];
         $answers = ! empty($url) && $endpoint->reachable($url);
 

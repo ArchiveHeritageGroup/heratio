@@ -40,6 +40,9 @@ class FusekiSyncJob implements ShouldQueue
         if (\AhgRic\Services\SparqlUpdateService::writesBlocked()) {
             return;
         }
+        if ($this->updateEndpoint === '') {
+            return;   // queued before the site had a triple store address
+        }
 
         $ch = curl_init($this->updateEndpoint);
         curl_setopt_array($ch, [

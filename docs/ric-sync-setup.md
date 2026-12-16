@@ -65,6 +65,14 @@ php artisan ahg:ric:fuseki-sync-default --setup
 
 This sets `fuseki_sync_enabled` to on once the Fuseki endpoint answers, and changes nothing (exiting non-zero with the reason) if it does not. New installs start with sync **off** unless Fuseki was already answering during `bin/install` (heratio#1598). The same switch is on the Fuseki settings page (`/admin/ahgSettings/fuseki`).
 
+RiC writes go only to a triple store address set for this site: the Fuseki endpoint in the RiC settings, `FUSEKI_ENDPOINT` in `.env`, or `RIC_FUSEKI_URL` with its dataset. With none of these set, nothing is written and sync stays off, even if a Fuseki answers on `localhost:3030`. On a shared server that Fuseki can belong to another site, so Heratio no longer guesses it.
+
+To see where this site's writes go, and whether sync is on, without changing anything:
+
+```bash
+php artisan ahg:ric:fuseki-sync-default --report
+```
+
 ### What each key does
 
 | Key | Purpose |

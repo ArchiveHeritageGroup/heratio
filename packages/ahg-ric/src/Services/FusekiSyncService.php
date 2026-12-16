@@ -38,6 +38,9 @@ class FusekiSyncService
     public function enabled(): bool
     {
         // default: preserve existing behavior (attempt writes)
+        if (! $this->upd->configured()) {
+            return false;   // no address set for this site: never sync to a guessed store
+        }
         $v = $this->setting('fuseki_sync_enabled', '1');
         return (bool) intval($v);
     }

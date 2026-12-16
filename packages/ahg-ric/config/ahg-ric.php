@@ -35,6 +35,11 @@ return [
     */
     'fuseki_endpoint' => env('FUSEKI_ENDPOINT', 'http://localhost:3030/heratio'),
 
+    // The same address as set in .env, or null when it is not set. Writes go
+    // only to an address someone chose: the localhost default above may be
+    // another site's triple store on a shared server, so it is never written to.
+    'fuseki_endpoint_env' => env('FUSEKI_ENDPOINT'),
+
     /*
     |--------------------------------------------------------------------------
     | RIC-O Instance ID
