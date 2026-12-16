@@ -1,6 +1,6 @@
 #!/bin/bash
 #===============================================================================
-# AtoM Heratio - Release Script
+# Heratio - Release Script
 #===============================================================================
 # Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged]
 #
@@ -55,7 +55,7 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 echo -e "${CYAN}════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  AtoM Heratio - Release${NC}"
+echo -e "${CYAN}  Heratio - Release${NC}"
 echo -e "${CYAN}════════════════════════════════════════════${NC}"
 echo ""
 
@@ -343,7 +343,7 @@ if command -v gh &> /dev/null && gh auth status &> /dev/null 2>&1; then
     echo ""
     echo -e "${BLUE}Creating GitHub release...${NC}"
 
-    RELEASE_NOTES="## AtoM Heratio ${TAG}
+    RELEASE_NOTES="## Heratio ${TAG}
 
 **Release Date:** ${DATE}
 
@@ -374,7 +374,7 @@ cp .env.example .env && php artisan key:generate
 
     gh release create "${TAG}" \
         --repo "$REPO" \
-        --title "AtoM Heratio ${TAG}" \
+        --title "Heratio ${TAG}" \
         --notes "${RELEASE_NOTES}" 2>/dev/null || echo "  Release may already exist"
 
     #===========================================================================
