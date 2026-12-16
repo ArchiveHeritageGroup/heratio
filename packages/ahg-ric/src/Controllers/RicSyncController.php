@@ -759,7 +759,7 @@ class RicSyncController extends RicControllerBase
     protected function checkFusekiStatusQuick(): array
     {
         $config = $this->getFusekiConfig();
-        $endpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? config('services.ric.fuseki_endpoint', 'http://localhost:3030/ric'));
+        $endpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? \AhgRic\Support\FusekiEndpoint::storeBase());
         $username = $config['fuseki_username'] ?? config('services.ric.fuseki_username', 'admin');
         $password = SecretCrypto::reveal($config['fuseki_password'] ?? config('services.ric.fuseki_password', '')); // #1395(D) decrypt-at-rest
 

@@ -30,7 +30,7 @@ class BibframeSerialisationService
 
     public function __construct()
     {
-        $this->openricUrl = rtrim(config('services.openric.url', 'http://localhost:3030'), '/');
+        $this->openricUrl = rtrim((string) config('services.openric.url'), '/');
         $this->easyrdfAvailable = class_exists(\EasyRdf\Graph::class);
 
         // EasyRdf does not ship the bf prefix; without it 'bf:Work' was written

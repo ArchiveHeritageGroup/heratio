@@ -59,7 +59,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
      */
     private function executeSparql(string $query): array
     {
-        $endpoint = config('heratio.fuseki_endpoint', 'http://localhost:3030/heratio');
+        $endpoint = \AhgRic\Support\FusekiEndpoint::storeBase();
         $url = \AhgRic\Support\TripleStore::queryUrl($endpoint, '/sparql');
         $query = \AhgRic\Support\TripleStore::scope($query); // #1518
 

@@ -105,7 +105,7 @@ class RicSerializationService
         // and a Heratio-host IRI in prod, so entity IRIs were not stable.
         $this->baseUri = config('ric.base_uri');
         $this->instanceId = SettingHelper::get('ahg_ric_instance_id', 'default');
-        $this->fusekiEndpoint = config('heratio.fuseki_endpoint', 'http://localhost:3030/heratio');
+        $this->fusekiEndpoint = \AhgRic\Support\FusekiEndpoint::storeBase();
     }
 
     /**

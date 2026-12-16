@@ -57,13 +57,7 @@ class SparqlUpdateService
         // split RIC_FUSEKI_URL + dataset. There is no default address. The
         // DB-first order matches the rest of the Heratio Fuseki integration
         // so credentials surface in one place.
-        $base = rtrim((string) $this->setting('fuseki_endpoint', config('ahg-ric.fuseki_endpoint_env')), '/');
-        if ($base === '') {
-            $split = app(\AhgRic\Support\FusekiEndpoint::class)->resolve();
-            if (! empty($split['url']) && ! empty($split['dataset'])) {
-                $base = rtrim($split['url'], '/').'/'.trim($split['dataset'], '/');
-            }
-        }
+        $base = \AhgRic\Support\FusekiEndpoint::storeBase();
 
         // Nothing set on purpose: no triple store, so nothing is written. The
         // old fallback to localhost:3030 wrote into whatever Fuseki answered

@@ -60,7 +60,7 @@
           <div class="col-md-8">
             <label for="fuseki_endpoint" class="form-label fw-bold">{{ __('Fuseki SPARQL Endpoint') }}</label>
             <input type="url" class="form-control" id="fuseki_endpoint" name="fuseki_endpoint"
-                   value="{{ $settings['fuseki_endpoint'] ?? config('ric.fuseki_endpoint', 'http://localhost:3030/ric') }}"
+                   value="{{ $settings['fuseki_endpoint'] ?? '' }}"
                    placeholder="{{ __('http://localhost:3030/ric') }}">
             <div class="form-text">{{ __('Full URL to Fuseki SPARQL endpoint (e.g., http://localhost:3030/ric)') }}</div>
           </div>
@@ -194,12 +194,14 @@
           <a href="https://www.ica.org/standards/RiC/ontology" target="_blank" class="btn btn-outline-info">
             <i class="fas fa-book me-1"></i>{{ __('RiC-O Reference') }}
           </a>
+          @if (! empty($settings['fuseki_endpoint']))
           @php
-            $fusekiAdmin = preg_replace('#/[^/]+$#', '/', $settings['fuseki_endpoint'] ?? config('ric.fuseki_endpoint', 'http://localhost:3030/ric'));
+            $fusekiAdmin = preg_replace('#/[^/]+$#', '/', $settings['fuseki_endpoint']);
           @endphp
           <a href="{{ $fusekiAdmin }}" target="_blank" class="btn btn-outline-secondary">
             <i class="fas fa-database me-1"></i>{{ __('Fuseki Admin') }}
           </a>
+          @endif
         </div>
       </div>
     </div>

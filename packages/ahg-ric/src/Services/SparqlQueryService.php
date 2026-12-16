@@ -28,13 +28,12 @@ class SparqlQueryService
 
     public function __construct(?string $endpoint = null)
     {
-        // Default /openric-model on purpose: its callers - the authority-
-        // resolution candidate adapters and KM grounding (#1320) - work on
-        // Heratio's own agents and places loaded there as urn:ahg:ric:* by
-        // ahg:ric:fuseki-load (#139). The archival /ric store has its own
-        // client (RelationshipService, RicController). Pass $endpoint to
-        // query another dataset (heratio#1516).
-        $this->fusekiEndpoint = rtrim($endpoint ?? config('heratio.fuseki_endpoint', 'http://localhost:3030/openric-model'), '/');
+        // The site's one triple store (RiC settings), which holds Heratio's
+        // own agents and places as urn:ahg:ric:* (ahg:ric:fuseki-load, #139)
+        // for authority resolution and KM grounding (#1320). It used to
+        // default to localhost:3030/openric-model, another product's dataset
+        // on a shared server. Pass $endpoint to query another dataset (#1516).
+        $this->fusekiEndpoint = rtrim($endpoint ?? \AhgRic\Support\FusekiEndpoint::storeBase(), '/');
         $this->pythonScript = __DIR__ . '/../../tools/ric_semantic_search.py';
     }
 

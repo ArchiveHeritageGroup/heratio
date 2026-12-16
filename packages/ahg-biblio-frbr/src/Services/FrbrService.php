@@ -51,7 +51,7 @@ class FrbrService
     {
         // OpenRiC is the authoritative RiC-O service; FRBR conversion is a passthrough.
         // Gracefully degrade if OpenRiC is not configured.
-        $this->openricUrl = rtrim(config('services.openric.url', 'http://localhost:3030'), '/');
+        $this->openricUrl = rtrim((string) config('services.openric.url'), '/');
     }
 
     /**
@@ -513,6 +513,11 @@ XML;
      */
     protected function proxyToOpenric(string $xmlContent, string $action): array
     {
+        // No OpenRiC service address set: nothing is sent anywhere.
+        if ($this->openricUrl === '') {
+            return ['proxied' => false, 'via' => 'openric', 'url' => ''];
+        }
+
         try {
             $response = Http::timeout(5)
                 ->withHeaders(['Accept' => 'application/json'])

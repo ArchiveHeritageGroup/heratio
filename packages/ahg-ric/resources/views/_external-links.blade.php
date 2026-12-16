@@ -14,17 +14,15 @@
         <i class="fas fa-book"></i> {{ __('RiC-O Ontology Reference') }}
       </a>
       @php
-        $fusekiConfig = \Illuminate\Support\Facades\DB::table('ahg_settings')
-          ->where('setting_group', 'fuseki')
-          ->pluck('setting_value', 'setting_key')
-          ->toArray();
-        $fusekiEndpoint = $fusekiConfig['fuseki_endpoint'] ?? 'http://localhost:3030/ric';
+        $fusekiEndpoint = \AhgRic\Support\FusekiEndpoint::storeBase();
         $fusekiAdmin = preg_replace('#/[^/]+$#', '/', $fusekiEndpoint);
       @endphp
+      @if ($fusekiEndpoint !== '')
       <a href="{{ $fusekiAdmin }}" target="_blank" class="btn btn-outline-dark">
         <i class="fas fa-database"></i> {{ __('Fuseki Admin') }}
       </a>
-      <a href="https://ric.theahg.co.za/explorer" target="_blank" class="btn btn-outline-success">
+      @endif
+      <a href="{{ route('ric.explorer') }}" class="btn btn-outline-success">
         <i class="fas fa-project-diagram"></i> {{ __('RIC Explorer') }}
       </a>
       <a href="{{ route('ric.semantic-search') }}" class="btn btn-outline-secondary">

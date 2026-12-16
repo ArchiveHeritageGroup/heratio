@@ -59,7 +59,7 @@ class RelationshipService
             $config = $rows;
         }
 
-        $this->fusekiEndpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? config('ric.fuseki.url', 'http://localhost:3030/ric'));
+        $this->fusekiEndpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? \AhgRic\Support\FusekiEndpoint::storeBase());
         $this->fusekiUsername = $config['fuseki_username'] ?? config('ric.fuseki.user', '');
         $this->fusekiPassword = SecretCrypto::reveal($config['fuseki_password'] ?? config('ric.fuseki.password', '')); // #1395(D) decrypt-at-rest
         $this->baseUri = $config['ric_base_uri'] ?? config('ric.base_uri');

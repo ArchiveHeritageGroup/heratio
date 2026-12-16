@@ -31,7 +31,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * heratio#139 - publish RiC instance data into the /openric-model Fuseki
+ * heratio#139 - publish RiC instance data into the site's own Fuseki dataset (RiC settings; /openric-model until 16 Dec 2026)
  * dataset so the authority-resolution engine's Fuseki candidate adapters
  * (FusekiAgentAdapter / FusekiPlaceAdapter) have something to match.
  *
@@ -240,7 +240,7 @@ class FusekiInstanceLoadCommand extends Command
             return [0, 0];
         }
 
-        $this->line(sprintf('Loading %d %s into the /openric-model default graph ...', $count, $kind));
+        $this->line(sprintf('Loading %d %s into the default graph of %s ...', $count, $kind, $sparql->updateEndpoint()));
 
         $loaded = 0;
         $failed = 0;

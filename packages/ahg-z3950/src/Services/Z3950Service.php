@@ -288,7 +288,12 @@ class Z3950Service
      */
     protected function proxyToOpenric(string $marcContent, string $action): array
     {
-        $openricUrl = rtrim(config('services.openric.url', 'http://localhost:3030'), '/');
+        $openricUrl = rtrim((string) config('services.openric.url'), '/');
+
+        // No OpenRiC service address set: nothing is sent anywhere.
+        if ($openricUrl === '') {
+            return ['proxied' => false, 'via' => 'openric', 'url' => ''];
+        }
 
         try {
             $response = \Illuminate\Support\Facades\Http::timeout(5)

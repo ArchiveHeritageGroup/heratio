@@ -67,6 +67,10 @@ This sets `fuseki_sync_enabled` to on once the Fuseki endpoint answers, and chan
 
 RiC writes go only to a triple store address set for this site: the Fuseki endpoint in the RiC settings, `FUSEKI_ENDPOINT` in `.env`, or `RIC_FUSEKI_URL` with its dataset. With none of these set, nothing is written and sync stays off, even if a Fuseki answers on `localhost:3030`. On a shared server that Fuseki can belong to another site, so Heratio no longer guesses it.
 
+Reads use the same single address. RiC search, the relationship and linked-data graph views, SHACL validation, RDF export, vocabulary look-ups and the graph-listing commands all query the dataset named in the RiC settings (or `FUSEKI_ENDPOINT`, or `RIC_FUSEKI_URL` with its dataset), so what a site reads is always what it writes. The old per-feature settings `FUSEKI_URL` and the separate defaults for `/heratio`, `/ric` and `/openric-model` are no longer read. With no address set, these features show no triple store results and send no requests.
+
+The Fuseki settings page no longer fills in `http://localhost:3030/ric` when the field is empty, so saving the page without typing an address keeps the site without a triple store. The BIBFRAME, FRBR and Z39.50 hand-offs to an OpenRiC service send nothing unless `services.openric.url` is configured.
+
 To see where this site's writes go, and whether sync is on, without changing anything:
 
 ```bash

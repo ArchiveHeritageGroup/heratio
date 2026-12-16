@@ -268,10 +268,11 @@ return [
     | RiC / Fuseki triplestore
     |--------------------------------------------------------------------------
     |
-    | FUSEKI_ENDPOINT       - Base URL of the Fuseki dataset holding the
-    |                         OpenRiC graph. SparqlQueryService queries
-    |                         {fuseki_endpoint}/sparql. Instance data lives
-    |                         in the openric-model dataset.
+    | FUSEKI_ENDPOINT       - Base URL of this site's own Fuseki dataset,
+    |                         used only when the RiC settings set none.
+    |                         Reads and writes both use it. No default:
+    |                         with nothing set, RiC sends no triple store
+    |                         requests.
     | RIC_SPARQL_VIA_PYTHON - SparqlQueryService routing. Direct HTTP to the
     |                         Fuseki SPARQL endpoint is the default. Leave
     |                         false: the shipped ric_semantic_search.py is a
@@ -282,7 +283,7 @@ return [
     |                         CONTAINS match suits /openric-model (heratio#1516).
     |
     */
-    'fuseki_endpoint' => env('FUSEKI_ENDPOINT', 'http://localhost:3030/openric-model'),
+    'fuseki_endpoint' => env('FUSEKI_ENDPOINT'), // no default address; read via AhgRic\Support\FusekiEndpoint::storeBase()
 
     // heratio#1540: IIIF image server (Cantaloupe) base for server-side
     // info.json reads; the IIIF Server URL setting overrides it.

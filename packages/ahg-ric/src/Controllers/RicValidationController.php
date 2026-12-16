@@ -57,7 +57,7 @@ class RicValidationController extends RicControllerBase
         }
 
         $config = $this->getFusekiConfig();
-        $fusekiEndpoint = $config['fuseki_endpoint'] ?? config('services.ric.fuseki_endpoint', 'http://localhost:3030/ric');
+        $fusekiEndpoint = $config['fuseki_endpoint'] ?? \AhgRic\Support\FusekiEndpoint::storeBase();
         $fusekiUsername = $config['fuseki_username'] ?? config('services.ric.fuseki_username', 'admin');
         $fusekiPassword = SecretCrypto::reveal($config['fuseki_password'] ?? config('services.ric.fuseki_password', '')); // #1395(D) decrypt-at-rest
 
@@ -150,7 +150,7 @@ class RicValidationController extends RicControllerBase
     public function shaclValidate()
     {
         $config = $this->getFusekiConfig();
-        $fusekiEndpoint = $config['fuseki_endpoint'] ?? config('services.ric.fuseki_endpoint', 'http://localhost:3030/ric');
+        $fusekiEndpoint = $config['fuseki_endpoint'] ?? \AhgRic\Support\FusekiEndpoint::storeBase();
         $fusekiUsername  = $config['fuseki_username'] ?? config('services.ric.fuseki_username', 'admin');
         $fusekiPassword  = SecretCrypto::reveal($config['fuseki_password'] ?? config('services.ric.fuseki_password', '')); // #1395(D) decrypt-at-rest
 

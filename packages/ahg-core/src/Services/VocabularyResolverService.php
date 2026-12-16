@@ -37,8 +37,10 @@ class VocabularyResolverService
 
     public function __construct(?string $sparqlEndpoint = null, ?int $cacheTtlSeconds = null)
     {
-        $this->sparqlEndpoint = $sparqlEndpoint
-            ?? rtrim((string) config('ric.fuseki.url', 'http://localhost:3030/ric'), '/').'/query';
+        // The site's one triple store address (RiC settings); none set means
+        // no endpoint, and lookups fall back to their local data.
+        $base = class_exists(\AhgRic\Support\FusekiEndpoint::class) ? \AhgRic\Support\FusekiEndpoint::storeBase() : '';
+        $this->sparqlEndpoint = $sparqlEndpoint ?? ($base === '' ? '' : $base.'/query');
         $this->cacheTtlSeconds = $cacheTtlSeconds ?? (int) config('ric.vocabulary_cache_ttl', 86400);
     }
 
@@ -265,6 +267,9 @@ class VocabularyResolverService
 
     private function runSparql(string $query): array
     {
+        if ($this->sparqlEndpoint === '') {
+            return [];
+        }
         try {
             $req = Http::timeout(10)
                 ->withHeaders(['Accept' => 'application/sparql-results+json'])

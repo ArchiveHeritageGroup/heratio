@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'fuseki' => [
-        'url' => env('FUSEKI_URL', 'http://localhost:3030/ric'),
+        'url' => env('FUSEKI_URL'), // no default address; the site's store is AhgRic\Support\FusekiEndpoint::storeBase()
         'user' => env('FUSEKI_USER', ''),
         'password' => env('FUSEKI_PASSWORD', ''),
     ],

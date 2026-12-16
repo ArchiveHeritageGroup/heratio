@@ -33,7 +33,7 @@ return [
     | The URL of the Apache Jena Fuseki server endpoint.
     |
     */
-    'fuseki_endpoint' => env('FUSEKI_ENDPOINT', 'http://localhost:3030/heratio'),
+    'fuseki_endpoint' => env('FUSEKI_ENDPOINT'), // no default address; see AhgRic\Support\FusekiEndpoint::storeBase()
 
     // The same address as set in .env, or null when it is not set. Writes go
     // only to an address someone chose: the localhost default above may be

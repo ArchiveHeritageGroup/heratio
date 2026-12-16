@@ -37,7 +37,7 @@ class RdfImportController extends Controller
         return view('ahg-ric::import', [
             'result'       => null,
             'committed'    => null,
-            'sparqlEnabled'=> (bool) config('ahg-ric.fuseki_endpoint'),
+            'sparqlEnabled'=> \AhgRic\Support\FusekiEndpoint::storeBase() !== '',
         ]);
     }
 
@@ -82,7 +82,7 @@ class RdfImportController extends Controller
         return view('ahg-ric::import', [
             'result'        => $result,
             'committed'     => $committed,
-            'sparqlEnabled' => (bool) config('ahg-ric.fuseki_endpoint'),
+            'sparqlEnabled' => \AhgRic\Support\FusekiEndpoint::storeBase() !== '',
         ]);
     }
 

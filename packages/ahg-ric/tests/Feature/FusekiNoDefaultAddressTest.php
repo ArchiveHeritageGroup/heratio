@@ -31,6 +31,7 @@ use AhgRic\Services\FusekiSyncService;
 use AhgRic\Services\SparqlUpdateService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class FusekiNoDefaultAddressTest extends TestCase
@@ -97,5 +98,41 @@ class FusekiNoDefaultAddressTest extends TestCase
             ->expectsOutputToContain('sync is OFF')
             ->assertSuccessful();
         $this->assertFalse(DB::table('ahg_settings')->where('setting_key', 'fuseki_sync_enabled')->exists(), 'the report changes nothing');
+    }
+
+    public function test_reads_use_the_same_single_address_and_have_no_default(): void
+    {
+        config(['ric.fuseki.url' => 'http://localhost:3030/ric', 'heratio.fuseki_endpoint' => 'http://localhost:3030/openric-model']);
+        $this->assertSame('', \AhgRic\Support\FusekiEndpoint::storeBase(), 'the old per-feature keys are no longer read');
+        $this->assertSame('', \AhgRic\Support\TripleStore::queryUrl(''), 'no address gives no URL to call');
+        $this->assertSame('', \AhgRic\Support\TripleStore::updateUrl(''));
+
+        DB::table('ahg_settings')->insert(['setting_key' => 'fuseki_endpoint', 'setting_value' => self::DEAD.'/', 'setting_group' => 'fuseki']);
+        $this->assertSame(self::DEAD, \AhgRic\Support\FusekiEndpoint::storeBase());
+        $this->assertSame(self::DEAD.'/update', $this->fresh()->updateEndpoint(), 'reads and writes share the dataset');
+    }
+
+    public function test_no_address_sends_no_vocabulary_or_openric_requests(): void
+    {
+        config(['services.openric.url' => null]);
+        Http::fake();
+
+        $vocab = new \AhgCore\Services\VocabularyResolverService();
+        $run = new \ReflectionMethod($vocab, 'runSparql');
+        $run->setAccessible(true);
+        $this->assertSame([], $run->invoke($vocab, 'SELECT * WHERE { ?s ?p ?o } LIMIT 1'));
+
+        $z = app(\AhgZ3950\Services\Z3950Service::class);
+        $proxy = new \ReflectionMethod($z, 'proxyToOpenric');
+        $proxy->setAccessible(true);
+        $this->assertSame(['proxied' => false, 'via' => 'openric', 'url' => ''], $proxy->invoke($z, 'marc', 'import'));
+
+        Http::assertNothingSent();
+    }
+
+    public function test_the_settings_page_does_not_prefill_an_address(): void
+    {
+        $html = view('ahg-settings::fuseki-settings', ['settings' => []])->render();
+        $this->assertMatchesRegularExpression('/id="fuseki_endpoint"[^>]*value=""/s', $html, 'saving an untouched form must not store localhost');
     }
 }

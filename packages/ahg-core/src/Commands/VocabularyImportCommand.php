@@ -80,7 +80,12 @@ class VocabularyImportCommand extends Command
         $this->info(sprintf('Loaded %s (%s bytes)', $source, number_format($bytes)));
 
         // 2) Where does Fuseki live?
-        $fusekiBase = rtrim((string) config('ric.fuseki.url', 'http://localhost:3030/ric'), '/');
+        $fusekiBase = class_exists(\AhgRic\Support\FusekiEndpoint::class) ? \AhgRic\Support\FusekiEndpoint::storeBase() : '';
+        if ($fusekiBase === '') {
+            $this->error('No triple store address is set for this site (RiC settings, Fuseki endpoint). Nothing loaded.');
+
+            return self::FAILURE;
+        }
         $dataEndpoint = $fusekiBase.'/data?graph='.urlencode($graph);
         $queryEndpoint = $fusekiBase.'/query';
         $this->info("Fuseki data endpoint: {$dataEndpoint}");

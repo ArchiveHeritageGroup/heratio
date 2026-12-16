@@ -51,11 +51,21 @@ class TripleStore
     /** Fuseki keeps the caller's service path; QLever serves SPARQL at its root. */
     public static function queryUrl(string $base, string $fusekiPath = '/query'): string
     {
+        // No address set: an empty URL, so the caller's request fails at once
+        // without reaching any server.
+        if (trim($base) === '') {
+            return '';
+        }
+
         return self::driver() === 'qlever' ? rtrim($base, '/') : $base.$fusekiPath;
     }
 
     public static function updateUrl(string $base): string
     {
+        if (trim($base) === '') {
+            return '';
+        }
+
         return self::driver() === 'qlever' ? rtrim($base, '/') : $base.'/update';
     }
 

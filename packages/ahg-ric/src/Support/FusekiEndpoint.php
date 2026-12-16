@@ -35,6 +35,33 @@ use Illuminate\Support\Facades\DB;
 class FusekiEndpoint
 {
     /**
+     * The one triple store address for this site, for reads and writes alike:
+     * the RiC setting fuseki_endpoint, then FUSEKI_ENDPOINT in .env, then
+     * RIC_FUSEKI_URL with RIC_FUSEKI_DATASET. Empty string when none is set.
+     *
+     * There is deliberately no default. A localhost:3030 fallback reaches
+     * whatever Fuseki answers there, which on a shared server is another
+     * site's store (writes fixed in 1.172.50, reads here).
+     */
+    public static function storeBase(): string
+    {
+        try {
+            $set = DB::table('ahg_settings')->where('setting_key', 'fuseki_endpoint')->value('setting_value');
+        } catch (\Throwable $e) {
+            $set = null;
+        }
+        $base = trim((string) ($set ?: config('ahg-ric.fuseki_endpoint_env')));
+        if ($base === '') {
+            $split = app(self::class)->resolve();
+            if (! empty($split['url']) && ! empty($split['dataset'])) {
+                $base = rtrim($split['url'], '/').'/'.trim($split['dataset'], '/');
+            }
+        }
+
+        return rtrim($base, '/');
+    }
+
+    /**
      * Resolve the Fuseki base URL, dataset and credentials.
      *
      * .env-backed config (RIC_FUSEKI_*) wins; when it is empty, fall back to
