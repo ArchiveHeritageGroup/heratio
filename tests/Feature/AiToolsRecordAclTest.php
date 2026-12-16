@@ -132,7 +132,9 @@ class AiToolsRecordAclTest extends TestCase
 
     public function test_htr_settings_cannot_write_extra_lines_into_env(): void
     {
-        $before = md5_file(base_path('.env'));
+        // CI has no .env, only .env.testing: then it must still not exist afterwards.
+        $env = base_path('.env');
+        $before = is_file($env) ? md5_file($env) : null;
         $this->actingAs($this->user(null));
 
         $this->post('/admin/ai/htr/save-fs-config', [
@@ -141,6 +143,6 @@ class AiToolsRecordAclTest extends TestCase
             'fs_password' => 'secret',
         ])->assertSessionHasErrors('fs_client_id');
 
-        $this->assertSame($before, md5_file(base_path('.env')));
+        $this->assertSame($before, is_file($env) ? md5_file($env) : null);
     }
 }

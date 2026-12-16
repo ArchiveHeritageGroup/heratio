@@ -181,7 +181,8 @@ class GalleryScreensTickTest extends TestCase
         auth()->logout();
         \AhgCore\Services\AclService::forgetUser();
         $this->assertStringNotContainsString('/gallery/artists/'.$id.'"', $this->get($list)->assertOk()->getContent());
-        $this->assertStringNotContainsString('/edit"', $this->get('/gallery/artists/'.$id)->getContent());
+        // The artist's own edit link only: demo sites' guided tour names an /edit address too.
+        $this->assertStringNotContainsString('/gallery/artists/'.$id.'/edit"', $this->get('/gallery/artists/'.$id)->getContent());
         $this->get("/gallery/artists/$id/edit")->assertRedirect();
         $this->withoutMiddleware(VerifyCsrfToken::class)->put('/gallery/artists/'.$id, ['display_name' => 'QA guest'])->assertRedirect();
         $this->assertFalse(DB::table('gallery_artist')->where('display_name', 'QA guest')->exists());
