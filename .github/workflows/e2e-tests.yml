@@ -92,6 +92,10 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist
 
+      # Watermarks and photo uploads run ImageMagick; the runner image does not ship it.
+      - name: Install ImageMagick
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+
       - name: Create testing database + load core schema
         # bin/install Stage 6 loads database/core/0[0-3]_*.sql against a fresh
         # database. Tests need the same ~995 tables (object, information_object,

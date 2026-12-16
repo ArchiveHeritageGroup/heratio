@@ -11,6 +11,7 @@ import { test, expect, Page, Response } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { loadRoleCredentials } from '../fixtures/credentials';
+import { gotoPastBotCheck } from '../helpers/crawl-helpers';
 
 // Load fixtures
 const seedUrls = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../fixtures/seed-urls.json'), 'utf-8'));
@@ -152,7 +153,7 @@ test.describe('Heratio Discovery Crawler', () => {
     
     let response: Response | null = null;
     try {
-      response = await page.goto(url, {
+      response = await gotoPastBotCheck(page, url, {
         // 'domcontentloaded' (not 'networkidle'): the live site keeps long-lived
         // connections open (analytics beacons, exhibition presence/live-data
         // polling), so 'networkidle' never settles and the goto burns its full

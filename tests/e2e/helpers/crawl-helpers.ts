@@ -4,7 +4,7 @@
  * Provides utilities for URL discovery, form detection, and link extraction
  */
 
-import { Page, BrowserContext } from '@playwright/test';
+import { Page, BrowserContext, Response } from '@playwright/test';
 import seedUrls from '../fixtures/seed-urls.json';
 
 export interface CrawlResult {
@@ -308,4 +308,37 @@ export function comparePages(
     newForms,
     newButtons
   };
+}
+
+/**
+ * Go to a URL and get past the site's edge browser check.
+ *
+ * heratio.org answers faceted browse, search, print and export with a 403
+ * "Checking your browser" page the first time (deploy/nginx/heratio-bot-check).
+ * The page solves a small proof of work, gets a cookie and reloads itself.
+ * A real browser sees the page it asked for a second or two later; this waits
+ * for that reload and returns the reloaded page's response instead of the 403.
+ */
+export async function gotoPastBotCheck(
+  page: Page,
+  url: string,
+  options: { waitUntil?: 'load' | 'domcontentloaded' | 'networkidle' | 'commit'; timeout?: number } = {}
+): Promise<Response | null> {
+  const response = await page.goto(url, options);
+  if (!response || response.status() !== 403) return response;
+  // Listen before reading the body: the check can finish and reload quickly.
+  const timeout = 30000;
+  const reloaded = page.waitForResponse(
+    (r) => r.request().isNavigationRequest() && r.frame() === page.mainFrame() && r.status() !== 403,
+    { timeout }
+  );
+  const loaded = page.waitForEvent(options.waitUntil === 'domcontentloaded' ? 'domcontentloaded' : 'load', { timeout });
+  const body = await response.text().catch(() => '');
+  if (!body.includes('<title>Checking your browser</title>')) {
+    reloaded.catch(() => null);
+    loaded.catch(() => null);
+    return response;
+  }
+  const [next] = await Promise.all([reloaded, loaded]);
+  return next;
 }

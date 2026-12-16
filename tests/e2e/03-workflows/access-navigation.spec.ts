@@ -7,6 +7,7 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { gotoPastBotCheck } from '../helpers/crawl-helpers';
 
 const HERATIO_URL = process.env.HERATIO_URL || 'https://heratio.theahg.co.za';
 
@@ -31,7 +32,7 @@ test.describe('Access and Navigation', () => {
     });
 
     test('records browse page loads', async ({ page }) => {
-      await page.goto(`${HERATIO_URL}/records/browse`);
+      await gotoPastBotCheck(page, `${HERATIO_URL}/records/browse`);
       await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
     });
 
@@ -73,7 +74,7 @@ test.describe('Access and Navigation', () => {
 
     for (const pageInfo of keyPages) {
       test(`${pageInfo.name} loads without errors`, async ({ page }) => {
-        const response = await page.goto(`${HERATIO_URL}${pageInfo.url}`);
+        const response = await gotoPastBotCheck(page, `${HERATIO_URL}${pageInfo.url}`);
         const status = response?.status() || 0;
         expect([200, 301, 302]).toContain(status);
         await expect(page.locator('body')).toBeVisible({ timeout: 10000 });
