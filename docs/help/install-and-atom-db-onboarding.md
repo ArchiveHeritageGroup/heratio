@@ -8,7 +8,7 @@ Operator guide for standing up Heratio from git, and for bringing an **existing 
 
 ## 1. Install from git
 
-Heratio is a Laravel 12 / PHP 8.3 application. Develop on a dev checkout, then push to prod - never edit application code directly on prod.
+Heratio is a Laravel 13 / PHP 8.3 application. Develop on a dev checkout, then push to prod - never edit application code directly on prod.
 
 ```bash
 # 1. Clone

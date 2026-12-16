@@ -52,6 +52,17 @@ On every start the container runs the package schema pass and `migrate`, then re
 - If search results look stale, rebuild the index: `php artisan ahg:es-reindex`.
 - The version in the page footer and in `version.json` should show the new release.
 
+## Moving to 1.172.46 (Laravel 13)
+
+Release 1.172.46 moves Heratio from Laravel 12 to Laravel 13. Laravel 12 gets security fixes only until 24 February 2027.
+
+- PHP 8.3 or later is required, as before.
+- `bin/install` runs `composer install`, so the new framework arrives with the update. On a checkout where you pull by hand, run `sudo -u www-data composer install --no-dev` after the pull and before `migrate`.
+- If you keep local changes to `composer.json`, merge them with the new file before running Composer.
+- Signed-in users stay signed in. The session and cache settings are unchanged.
+- Docker images from 1.172.46 on carry Laravel 13. Nothing changes in `.env.docker`.
+- If you added your own routes that switch off the CSRF check with `withoutMiddleware([VerifyCsrfToken::class])`, change them to `PreventRequestForgery::class`. Otherwise the exemption stops working.
+
 ## Going back
 
 Restore the database dump and uploads you took in step 1, then check out the previous tag (or set the previous image tag) and run step 2 or 3 again. Running an older release over a newer schema without restoring is not supported.
