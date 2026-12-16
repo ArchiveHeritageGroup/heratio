@@ -163,7 +163,7 @@ class DoiService
      */
     public function buildMetadata(int $objectId, object $config, string $doi): array
     {
-        $row = DB::connection('atom')->table('information_object as i')
+        $row = DB::table('information_object as i')
             ->leftJoin('information_object_i18n as i18n', function ($j) {
                 $j->on('i.id', '=', 'i18n.id')->where('i18n.culture', '=', 'en');
             })
@@ -208,7 +208,7 @@ class DoiService
         }
 
         // Subjects from taxonomy 35 (Subject access points)
-        $subjects = DB::connection('atom')->table('object_term_relation as r')
+        $subjects = DB::table('object_term_relation as r')
             ->join('term as t', 'r.term_id', '=', 't.id')
             ->join('term_i18n as ti', function ($j) {
                 $j->on('t.id', '=', 'ti.id')->where('ti.culture', '=', 'en');
@@ -228,7 +228,7 @@ class DoiService
             ->all();
 
         // Dates from event table - keep earliest start_date for publicationYear
-        $events = DB::connection('atom')->table('event as e')
+        $events = DB::table('event as e')
             ->leftJoin('event_i18n as ei', function ($j) {
                 $j->on('e.id', '=', 'ei.id')->where('ei.culture', '=', 'en');
             })
@@ -358,7 +358,7 @@ class DoiService
     {
         $out = [];
         try {
-            $actors = DB::connection('atom')->table('event as e')
+            $actors = DB::table('event as e')
                 ->join('actor as a', 'a.id', '=', 'e.actor_id')
                 ->leftJoin('actor_i18n as ai', function ($j) {
                     $j->on('a.id', '=', 'ai.id')->where('ai.culture', '=', 'en');
@@ -457,7 +457,7 @@ class DoiService
         // we surface the relationship as the IO URL until per-derivative
         // identifiers ship).
         try {
-            $derivCount = DB::connection('atom')->table('digital_object')
+            $derivCount = DB::table('digital_object')
                 ->where('object_id', $objectId)
                 ->count();
             if ($derivCount > 1) {
@@ -508,7 +508,7 @@ class DoiService
     {
         $out = [];
         try {
-            $places = DB::connection('atom')->table('object_term_relation as r')
+            $places = DB::table('object_term_relation as r')
                 ->join('term as t', 'r.term_id', '=', 't.id')
                 ->join('term_i18n as ti', function ($j) {
                     $j->on('t.id', '=', 'ti.id')->where('ti.culture', '=', 'en');
@@ -982,7 +982,7 @@ class DoiService
 
         // IO owner / creator
         try {
-            $owner = DB::connection('atom')->table('information_object as i')
+            $owner = DB::table('information_object as i')
                 ->leftJoin('user as u', 'u.id', '=', 'i.created_by')
                 ->where('i.id', $objectId)
                 ->select('u.email', 'u.username', 'u.preferred_locale')
@@ -1013,7 +1013,7 @@ class DoiService
     protected function resolveObjectTitle(int $objectId): string
     {
         try {
-            $row = DB::connection('atom')->table('information_object_i18n')
+            $row = DB::table('information_object_i18n')
                 ->where('id', $objectId)
                 ->where('culture', 'en')
                 ->value('title');
