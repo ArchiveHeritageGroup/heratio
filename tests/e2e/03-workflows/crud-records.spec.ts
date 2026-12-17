@@ -89,49 +89,33 @@ test.describe('CRUD Records', () => {
 
     test('can submit valid create form', async ({ page }) => {
       await page.goto(`${HERATIO_URL}/records/add`);
-      
-      // Fill required fields
-      const titleInput = page.locator('input[name*="title"], #title, input[name*="name"]').first();
-      if (await titleInput.isVisible()) {
-        await titleInput.fill('Test Record ' + Date.now());
+      const title = 'Test Record ' + Date.now();
+
+      // Title and identifier sit in the Identity area, which opens collapsed.
+      const identity = page.locator('button[aria-controls="identity-collapse"]');
+      if ((await identity.getAttribute('aria-expanded')) !== 'true') {
+        await identity.click();
       }
-      
-      // Select level of description if present
-      const lodSelect = page.locator('select[name*="level"], #levelOfDescription').first();
-      if (await lodSelect.isVisible()) {
-        await lodSelect.selectOption({ index: 1 });
-      }
-      
-      // Fill identifier if present
-      const identifierInput = page.locator('input[name*="identifier"], #identifier').first();
-      if (await identifierInput.isVisible()) {
-        await identifierInput.fill('TEST-' + Date.now());
-      }
-      
-      // Submit
-      const submitBtn = page.locator('button[type="submit"]:has-text("Save"), button[type="submit"]:has-text("Create"), button:has-text("Save")').first();
-      if (await submitBtn.isVisible()) {
-        await submitBtn.click();
-        
-        // Wait for redirect or success message
-        await page.waitForLoadState('networkidle');
-        
-        // Check for success indicators
-        const successMsg = page.locator('.alert-success, .toast-success, [role="status"]:has-text("success"), .flash-success');
-        const isOnDetailPage = page.url().match(/\/records\/.+/);
-        
-        // Should either show success or redirect to detail page
-        const hasSuccess = await successMsg.isVisible().catch(() => false) || isOnDetailPage;
-        expect(hasSuccess).toBeTruthy();
-      }
+      await page.locator('#title').fill(title);
+      // The identifier is read-only until focused (it keeps password managers out).
+      await page.locator('#identifier').click();
+      await page.locator('#identifier').fill('TEST-' + Date.now());
+
+      // The form's own submit is an input labelled Create; the header search
+      // form's button comes first on the page.
+      await page.locator('form:has(#title) input[type="submit"]').first().click();
+      await page.waitForLoadState('domcontentloaded');
+
+      // A saved record opens its own page, which shows the title.
+      expect(new URL(page.url()).pathname).not.toMatch(/\/add$/);
+      await expect(page.getByText(title).first()).toBeVisible({ timeout: 10000 });
     });
 
     test('shows validation errors for missing required fields', async ({ page }) => {
       await page.goto(`${HERATIO_URL}/records/add`);
       
-      // Submit empty form
-      const submitBtn = page.locator('button[type="submit"]').first();
-      await submitBtn.click();
+      // Submit the empty form (its own submit, not the header search button)
+      await page.locator('form:has(#title) input[type="submit"]').first().click();
       
       // Wait for validation
       await page.waitForTimeout(500);
