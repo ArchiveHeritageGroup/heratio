@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 30
     services:
       mysql:
-        image: public.ecr.aws/docker/library/mysql:8.0
+        image: mirror.gcr.io/library/mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: heratio_test

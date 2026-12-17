@@ -50,7 +50,7 @@ jobs:
     
     services:
       mysql:
-        image: public.ecr.aws/docker/library/mysql:8.0
+        image: mirror.gcr.io/library/mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: heratio_test
@@ -369,12 +369,12 @@ jobs:
 
       - name: Pull service images from the public mirror
         # Same official images as docker-compose.yml names, without Docker Hub
-        # (its anonymous pulls were refused on 16 Dec 2026).
+        # (its anonymous pulls were refused on 16 Dec 2026; the Amazon public mirror hit its data limit on 17 Dec).
         run: |
-          docker pull public.ecr.aws/docker/library/mysql:8.0
-          docker tag public.ecr.aws/docker/library/mysql:8.0 mysql:8.0
-          docker pull public.ecr.aws/opensearchproject/opensearch:3.4.0
-          docker tag public.ecr.aws/opensearchproject/opensearch:3.4.0 opensearchproject/opensearch:3.4.0
+          docker pull mirror.gcr.io/library/mysql:8.0
+          docker tag mirror.gcr.io/library/mysql:8.0 mysql:8.0
+          docker pull mirror.gcr.io/opensearchproject/opensearch:3.4.0
+          docker tag mirror.gcr.io/opensearchproject/opensearch:3.4.0 opensearchproject/opensearch:3.4.0
           sudo sysctl -w vm.max_map_count=262144
 
       - name: Write throwaway stack settings
