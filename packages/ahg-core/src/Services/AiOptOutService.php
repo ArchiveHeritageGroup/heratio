@@ -76,7 +76,11 @@ class AiOptOutService
 
         $candidates = [$objectId, $ioId];
         $io = DB::table('information_object')->where('id', $ioId)->first(['lft', 'rgt', 'repository_id']);
-        if ($io) {
+        if ($io && $io->repository_id) {
+            $candidates[] = (int) $io->repository_id;
+        }
+        // A record without nested-set values has no ancestors to walk.
+        if ($io && $io->lft !== null && $io->rgt !== null) {
             $chain = DB::table('information_object')
                 ->where('lft', '<=', $io->lft)->where('rgt', '>=', $io->rgt)
                 ->get(['id', 'repository_id']);
@@ -85,9 +89,6 @@ class AiOptOutService
                 if ($a->repository_id) {
                     $candidates[] = (int) $a->repository_id;
                 }
-            }
-            if ($io->repository_id) {
-                $candidates[] = (int) $io->repository_id;
             }
         }
 
