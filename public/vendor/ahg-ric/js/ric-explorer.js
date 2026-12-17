@@ -130,6 +130,102 @@
         return out;
     }
 
+    var edgeSeq = 0;
+
+    // Cytoscape elements for graph nodes and edges.
+    function toElements(nodes, edges, maxLabelLen) {
+        maxLabelLen = maxLabelLen || 25;
+        var out = [];
+        nodes.forEach(function(node) {
+            out.push({ group: 'nodes', data: {
+                id: node.id,
+                label: node.label ? node.label.substring(0, maxLabelLen) : 'Unknown',
+                type: node.type,
+                color: getColor(node),
+                shape: getShape(node),
+                central: node.central || false,
+                context: node.context || false,
+                atomId: node.atomId || null,
+                atomUrl: node.atomUrl || null,
+                node: node
+            } });
+        });
+        edges.forEach(function(edge) {
+            out.push({ group: 'edges', data: {
+                id: 'e' + (edgeSeq++),
+                source: edge.source,
+                target: edge.target,
+                label: edge.context ? '' : (edge.label || ''),
+                context: edge.context || false
+            } });
+        });
+        return out;
+    }
+
+    // The database id a node stands for, for fetching its own graph.
+    function entityId(node) {
+        if (!node) return null;
+        if (node.atomId) return String(node.atomId);
+        var m = /\/(\d+)$/.exec(node.id || '');
+        return m ? m[1] : null;
+    }
+
+    // Types whose own graph the server can build: records, agents, terms.
+    var EXPANDABLE = /^(RecordSet|Record|RecordPart|Instantiation|Person|Family|CorporateBody|Place|Thing|Concept|DocumentaryFormType|CarrierType|ContentType)$/;
+    function canExpand(node) {
+        return !!entityId(node) && EXPANDABLE.test(getEffectiveType(node));
+    }
+
+    /**
+     * Merge another graph into this one. Returns the nodes and edges that were
+     * new; the merged graph keeps its own centre.
+     */
+    function mergeGraph(graphData, extra) {
+        var have = {};
+        graphData.nodes.forEach(function(n) { have[n.id] = true; });
+        // One line per pair of nodes: a pair already joined (in either
+        // direction, dashed or not) gets no second line.
+        var edgeKey = function(e) { return [e.source, e.target].sort().join('|'); };
+        var haveEdge = {};
+        (graphData.edges || []).forEach(function(e) { haveEdge[edgeKey(e)] = true; });
+        var nodes = [], edges = [];
+        ((extra && extra.nodes) || []).forEach(function(n) {
+            if (have[n.id]) return;
+            have[n.id] = true;
+            var copy = Object.assign({}, n);
+            delete copy.central;
+            nodes.push(copy);
+        });
+        ((extra && extra.edges) || []).forEach(function(e) {
+            if (haveEdge[edgeKey(e)] || !have[e.source] || !have[e.target]) return;
+            haveEdge[edgeKey(e)] = true;
+            edges.push(e);
+        });
+        graphData.nodes = graphData.nodes.concat(nodes);
+        graphData.edges = (graphData.edges || []).concat(edges);
+        return { nodes: nodes, edges: edges };
+    }
+
+    /**
+     * Add expanded nodes to a live 2D graph: start them next to the node that
+     * was expanded, then let the layout settle from the current positions.
+     */
+    function addTo2DGraph(cy, added, aroundId) {
+        if (!cy || (!added.nodes.length && !added.edges.length)) return;
+        var around = cy.getElementById(aroundId);
+        var p = around.length ? around.position() : { x: 0, y: 0 };
+        var els = toElements(added.nodes, added.edges);
+        els.forEach(function(el, i) {
+            if (el.group === 'nodes') {
+                var a = (2 * Math.PI * i) / Math.max(1, added.nodes.length);
+                el.position = { x: p.x + 60 * Math.cos(a), y: p.y + 60 * Math.sin(a) };
+            }
+        });
+        cy.add(els);
+        cy.layout({ name: 'cose', animate: false, randomize: false, fit: true, padding: 24,
+            nodeRepulsion: function(){ return 5000; }, idealEdgeLength: 80 }).run();
+    }
+
     /**
      * Initialize a 2D Cytoscape graph in the given container
      */
@@ -141,36 +237,7 @@
         var fontSize = options.fontSize || '9px';
         var maxLabelLen = options.maxLabelLen || 25;
 
-        var elements = [];
-
-        graphData.nodes.forEach(function(node) {
-            elements.push({
-                data: {
-                    id: node.id,
-                    label: node.label ? node.label.substring(0, maxLabelLen) : 'Unknown',
-                    type: node.type,
-                    color: getColor(node),
-                    shape: getShape(node),
-                    central: node.central || false,
-                    context: node.context || false,
-                    atomId: node.atomId || null,
-                    atomUrl: node.atomUrl || null,
-                    node: node
-                }
-            });
-        });
-
-        (graphData.edges || []).forEach(function(edge, idx) {
-            elements.push({
-                data: {
-                    id: 'e' + idx,
-                    source: edge.source,
-                    target: edge.target,
-                    label: edge.context ? '' : (edge.label || ''),
-                    context: edge.context || false
-                }
-            });
-        });
+        var elements = toElements(graphData.nodes, graphData.edges || [], maxLabelLen);
 
         try {
             var cy = cytoscape({
@@ -262,10 +329,13 @@
             cy.on('tap', 'node', function(evt) {
                 var nodeData = evt.target.data();
                 if (typeof options.onNodeSelect === 'function') {
-                    options.onNodeSelect(nodeData.node);
+                    options.onNodeSelect(nodeData.node, evt.renderedPosition);
                 } else if (nodeUrl(nodeData.node)) {
                     window.open(nodeUrl(nodeData.node), '_blank');
                 }
+            });
+            cy.on('tap', function(evt) {
+                if (evt.target === cy && typeof options.onBackgroundTap === 'function') options.onBackgroundTap();
             });
 
             return cy;
@@ -308,8 +378,13 @@
                     return sprite;
                 })
                 .nodeThreeObjectExtend(false)
-                .onNodeClick(function(n) {
-                    if (typeof options.onNodeSelect === 'function') options.onNodeSelect(n.node);
+                .onNodeClick(function(n, ev) {
+                    if (typeof options.onNodeSelect === 'function') {
+                        options.onNodeSelect(n.node, ev ? { x: ev.offsetX, y: ev.offsetY } : null);
+                    }
+                })
+                .onBackgroundClick(function() {
+                    if (typeof options.onBackgroundTap === 'function') options.onBackgroundTap();
                 })
                 .linkLabel('label')
                 // Context links faint and still; 3D lines cannot be dashed.
@@ -332,6 +407,10 @@
         getColor: getColor,
         nodeUrl: nodeUrl,
         getShape: getShape,
+        entityId: entityId,
+        canExpand: canExpand,
+        mergeGraph: mergeGraph,
+        addTo2DGraph: addTo2DGraph,
         shapeSvg: shapeSvg,
         legendEntries: legendEntries,
         init2DGraph: init2DGraph,

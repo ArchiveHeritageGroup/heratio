@@ -76,7 +76,11 @@ These context lines are for exploring only. They are not RiC relations and do no
 
 ### Interacting with the Graph
 
-- **Click** a node to show the **Node Details** panel below the graph: the node's name, its entity type and its RiC identifier. When the node has a page in Heratio, **Open page** opens it in a new tab.
+- **Click** a node to open its menu, next to the node:
+  - **Details** shows the **Node Details** panel below the graph: the node's name, its entity type and its RiC identifier.
+  - **Open page** opens the node's page in Heratio in a new tab (shown when it has one).
+  - **Expand** adds that node's own links to the graph you are looking at, keeping everything already on screen. Expand a place to see the other records about it, then expand one of those records, and so on, to follow a path across collections. Expand is offered for records, people, organisations, places and subjects. When everything it links to is already shown, the menu says "Nothing more to add from here".
+  - Press **Escape** or click an empty part of the graph to close the menu. Loading another record or the overview starts a fresh graph.
 - **Zoom in**, **Zoom out** and **Fit to screen** buttons sit at the top right of the Graph View. Fit to screen brings the whole graph back into view. In the 3D view only Fit to screen is shown; the mouse wheel still zooms.
 - **Drag** nodes to rearrange
 - **Scroll** to zoom in/out

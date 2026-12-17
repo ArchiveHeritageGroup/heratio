@@ -77,6 +77,17 @@
 
         {{-- Legend --}}
         <div class="ric-legend" style="display:none;" id="ric-explorer-legend"></div>
+
+        {{-- Node menu: opens at a clicked node (heratio#1806) --}}
+        <div id="ric-node-menu" class="card shadow-sm" role="menu" style="display:none; position:absolute; z-index:20; min-width:12rem; max-width:18rem;">
+          <div class="card-header py-1 px-2 small fw-semibold text-truncate" id="ric-node-menu-title"></div>
+          <div class="list-group list-group-flush small">
+            <button type="button" class="list-group-item list-group-item-action py-1" role="menuitem" id="ric-node-menu-details"><i class="fas fa-info-circle me-2" aria-hidden="true"></i>{{ __('Details') }}</button>
+            <a class="list-group-item list-group-item-action py-1" role="menuitem" id="ric-node-menu-open" target="_blank" rel="noopener"><i class="fas fa-external-link-alt me-2" aria-hidden="true"></i>{{ __('Open page') }}</a>
+            <button type="button" class="list-group-item list-group-item-action py-1" role="menuitem" id="ric-node-menu-expand"><i class="fas fa-expand-arrows-alt me-2" aria-hidden="true"></i>{{ __('Expand') }}</button>
+          </div>
+          <div class="px-2 py-1 small text-muted" id="ric-node-menu-status" aria-live="polite" style="display:none;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -278,6 +289,7 @@
   }
 
   function hideGraphContainers() {
+    closeNodeMenu();
     document.getElementById('ric-explorer-graph-2d').style.display = 'none';
     document.getElementById('ric-explorer-graph-3d').style.display = 'none';
   }
@@ -292,7 +304,7 @@
       setTimeout(function() {
         if (cy2d) { cy2d.destroy(); cy2d = null; }
         container2d.innerHTML = '';
-        cy2d = window.RicExplorer.init2DGraph(container2d, graphData, { nodeSize: 25, fontSize: '9px', onNodeSelect: showNodeInfo });
+        cy2d = window.RicExplorer.init2DGraph(container2d, graphData, { nodeSize: 25, fontSize: '9px', onNodeSelect: openNodeMenu, onBackgroundTap: closeNodeMenu });
       }, 100);
     } else {
       container2d.style.display = 'none';
@@ -303,7 +315,7 @@
           graph3d = null;
         }
         container3d.innerHTML = '';
-        graph3d = window.RicExplorer.init3DGraph(container3d, graphData, { onNodeSelect: showNodeInfo });
+        graph3d = window.RicExplorer.init3DGraph(container3d, graphData, { onNodeSelect: openNodeMenu, onBackgroundTap: closeNodeMenu });
       }, 100);
     }
   }
@@ -429,6 +441,69 @@
   document.getElementById('ric-zoom-out').addEventListener('click', function() { zoomBy(0.8); });
   document.getElementById('ric-zoom-fit').addEventListener('click', fitGraph);
 
+  // Node menu: Details, Open page and Expand, at the clicked node.
+  var menuNode = null;
+  function openNodeMenu(node, pos) {
+    if (!node) return;
+    menuNode = node;
+    var menu = document.getElementById('ric-node-menu');
+    var wrap = menu.parentElement;
+    document.getElementById('ric-node-menu-title').textContent = node.label || '';
+    var url = window.RicExplorer.nodeUrl(node);
+    var open = document.getElementById('ric-node-menu-open');
+    open.style.display = url ? '' : 'none';
+    if (url) open.href = url;
+    document.getElementById('ric-node-menu-expand').style.display = window.RicExplorer.canExpand(node) ? '' : 'none';
+    var status = document.getElementById('ric-node-menu-status');
+    status.style.display = 'none';
+    status.textContent = '';
+    menu.style.display = 'block';
+    // Next to the node, kept inside the canvas.
+    var x = pos ? pos.x + 12 : 12, y = pos ? pos.y + 12 : 12;
+    menu.style.left = Math.max(4, Math.min(x, wrap.clientWidth - menu.offsetWidth - 4)) + 'px';
+    menu.style.top = Math.max(4, Math.min(y, wrap.clientHeight - menu.offsetHeight - 4)) + 'px';
+    document.getElementById('ric-node-menu-details').focus();
+  }
+  function closeNodeMenu() {
+    document.getElementById('ric-node-menu').style.display = 'none';
+    menuNode = null;
+  }
+
+  // Expand: fetch the node's own graph and add what is new around it.
+  function expandNode(node) {
+    var id = window.RicExplorer.entityId(node);
+    var status = document.getElementById('ric-node-menu-status');
+    status.style.display = 'block';
+    status.textContent = @json(__('Loading...'));
+    fetch('{{ route("ric.data") }}?id=' + encodeURIComponent(id) + '&_=' + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var added = window.RicExplorer.mergeGraph(graphData, data && data.graphData);
+        if (!added.nodes.length && !added.edges.length) {
+          status.textContent = @json(__('Nothing more to add from here.'));
+          return;
+        }
+        closeNodeMenu();
+        document.getElementById('ric-node-count').textContent = graphData.nodes.length + ' nodes';
+        renderLegend();
+        renderContextList();
+        if (currentView === '2d' && cy2d) {
+          window.RicExplorer.addTo2DGraph(cy2d, added, node.id);
+        } else {
+          showGraph();
+        }
+      })
+      .catch(function() { status.textContent = @json(__('Could not load the links for this node.')); });
+  }
+
+  document.getElementById('ric-node-menu-details').addEventListener('click', function() {
+    var n = menuNode; closeNodeMenu(); showNodeInfo(n);
+  });
+  document.getElementById('ric-node-menu-open').addEventListener('click', function() { closeNodeMenu(); });
+  document.getElementById('ric-node-menu-expand').addEventListener('click', function() {
+    if (menuNode) expandNode(menuNode);
+  });
+
   // Node Details panel, filled when a node is clicked in the 2D or 3D view.
   function showNodeInfo(node) {
     if (!node) return;
@@ -472,7 +547,7 @@
   });
 
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') closeFullscreen();
+    if (e.key === 'Escape') { closeNodeMenu(); closeFullscreen(); }
   });
 
   // Enter key on autocomplete input

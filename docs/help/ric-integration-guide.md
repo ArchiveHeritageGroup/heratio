@@ -188,7 +188,7 @@ Each entity type is drawn in its own shape and colour (see the RiC user guide fo
 |-----|--------|
 | Scroll | Zoom in/out |
 | Drag | Pan view |
-| Click node | Show the Node Details panel (type, identifier, Open page link) |
+| Click node | Open the node menu: Details, Open page, Expand (add the node's own links to the graph) |
 | Escape | Exit fullscreen |
 
 ---
