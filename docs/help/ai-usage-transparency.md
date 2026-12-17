@@ -14,6 +14,8 @@ It exists for honesty and accountability: AI here is an assistant that proposes 
 - **Inferences over time** - inferences logged per month over the trailing year, drawn as simple bars.
 - **Estimated energy** - the estimated energy of AI calls over the trailing year in kWh, in total and per service and model. It is the logged time of each call multiplied by the watts figure set on the AI cost dashboard (default 350 W). It is an estimate, not a measurement: the time includes network and queue time, and the figure covers the graphics card only. See "Estimated energy" in the AI quotas and cost help page.
 
+- **Kept out of AI processing** - how many records or collections, and how many repositories, carry the "No AI processing" flag, with a link to the list. It shows even before any AI has run. A flag on a collection or repository also covers every record below it, so more records are kept out than are counted.
+
 ## How to use it
 
 Use it to answer "how much has AI touched our catalogue, and have we reviewed it?" A low human-oversight share is a prompt to review more of the AI-assisted metadata. The over-time bars show when AI assistance happened. The type and model breakdowns show which tools and models did the work.

@@ -76,6 +76,9 @@
     @endif
     <li><a class="dropdown-item" href="{{ route('admin.ai-services.cost') }}"><i class="fas fa-coins me-2"></i>{{ __('AI usage and cost') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('admin.ai-services.quotas') }}"><i class="fas fa-gauge me-2"></i>{{ __('AI quotas') }}</a></li>
+    @if(Route::has('ai-optout.index'))
+    <li><a class="dropdown-item" href="{{ route('ai-optout.index') }}"><i class="fas fa-ban me-2"></i>{{ __('No AI processing') }}</a></li>
+    @endif
     @endif
 
     {{-- Research --}}

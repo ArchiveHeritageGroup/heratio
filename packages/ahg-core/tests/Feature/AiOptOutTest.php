@@ -160,4 +160,51 @@ class AiOptOutTest extends TestCase
         $this->actingAs($admin)->post(route('ai-optout.store'), ['target' => 'no-such-record-xyz'])
             ->assertSessionHasErrors('target');
     }
+
+    public function test_a_bulk_ai_run_skips_a_flagged_record_and_keeps_the_rest(): void
+    {
+        $repo = $this->obj('QubitRepository');
+        DB::table('actor')->insert(['id' => $repo, 'source_culture' => 'en']);
+        DB::table('repository')->insert(['id' => $repo, 'source_culture' => 'en']);
+        [$flagged] = $this->record(null, $repo);
+        [$open] = $this->record(null, $repo);
+        AiOptOutService::save($flagged, true, null, null);
+
+        Artisan::call('ahg:ai-suggest-description', ['--repository' => $repo, '--dry-run' => true, '--limit' => 0]);
+        $out = Artisan::output();
+
+        $this->assertStringContainsString("object {$open}:", $out);
+        $this->assertStringNotContainsString("object {$flagged}:", $out);
+    }
+
+    public function test_a_record_without_tree_positions_is_checked_without_error(): void
+    {
+        $id = $this->obj('QubitInformationObject');
+        DB::table('information_object')->insert(['id' => $id, 'parent_id' => 1, 'source_culture' => 'en']);
+        AiOptOutService::save($id, true, null, null);
+
+        $this->assertTrue(AiOptOutService::isExcluded($id));
+    }
+
+    public function test_the_ai_usage_report_counts_flagged_records_and_repositories(): void
+    {
+        if (! \Illuminate\Support\Facades\Route::has('reports.ai-usage')) {
+            $this->markTestSkipped('AI usage report route not registered');
+        }
+        DB::table(AiOptOutService::TABLE)->delete();
+        $repo = $this->obj('QubitRepository');
+        DB::table('actor')->insert(['id' => $repo, 'source_culture' => 'en']);
+        DB::table('repository')->insert(['id' => $repo, 'source_culture' => 'en']);
+        [$a] = $this->record();
+        [$b] = $this->record();
+        foreach ([$repo, $a, $b] as $id) {
+            AiOptOutService::save($id, true, null, null);
+        }
+        $admin = \AhgCore\Models\User::findOrFail($this->mintApiAdmin()->id);
+
+        $this->actingAs($admin)->get(route('reports.ai-usage'))->assertOk()
+            ->assertSee('Kept out of AI processing')
+            ->assertSeeInOrder(['2', 'records or collections flagged', '1', 'repositories flagged'], false);
+        $this->actingAs($admin)->get('/')->assertOk()->assertSee(route('ai-optout.index'), false);
+    }
 }

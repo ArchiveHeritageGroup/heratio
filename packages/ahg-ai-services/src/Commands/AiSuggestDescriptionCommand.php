@@ -91,6 +91,10 @@ class AiSuggestDescriptionCommand extends Command
         $failed = 0;
 
         foreach ($rows as $i => $row) {
+            // "No AI processing" flag on the record, its collection or repository (heratio#1803).
+            if (\AhgCore\Services\AiOptOutService::isExcluded((int) $row->id)) {
+                continue;
+            }
             if ($dryRun) {
                 $this->line("  object {$row->id}: would generate suggestion");
                 $done++;

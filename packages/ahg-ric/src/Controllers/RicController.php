@@ -260,6 +260,12 @@ class RicController extends RicControllerBase
             abort_unless(ctype_digit((string) $recordId), 404);
             RicDisclosure::guard((int) $recordId);
             $graphData = $this->buildGraphData($recordId, $baseUri, $instanceId);
+            // Other records sharing this one's creator, place, holder or year,
+            // for the explorer only (not the RiC export).
+            $graphData = (new \AhgRic\Services\ExplorerContextService(app()->getLocale()))->addContext(
+                $graphData, (int) $recordId,
+                fn (string $type, int $id) => $this->buildRecordUri($type, $id, $baseUri, $instanceId)
+            );
         }
 
         return response()->json([

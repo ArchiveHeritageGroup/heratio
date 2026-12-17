@@ -78,7 +78,7 @@ class AiUsageController extends Controller
 
     public function index(): View
     {
-        return view('ahg-reports::ai-usage.index', $this->buildReport());
+        return view('ahg-reports::ai-usage.index', $this->buildReport() + ['optout' => $this->optOutCounts()]);
     }
 
     /**
@@ -138,6 +138,30 @@ class AiUsageController extends Controller
             // Absent column, missing table, locked table, driver error - none of
             // these should ever break the report. Degrade to empty state.
             return $empty;
+        }
+    }
+
+    /**
+     * How many records and repositories carry the "No AI processing" flag
+     * (heratio#1803). Shown whether or not any AI has run, so a reader of the
+     * report can see what was kept out of it. Null when the table is absent.
+     *
+     * @return array{records:int,repositories:int}|null
+     */
+    private function optOutCounts(): ?array
+    {
+        try {
+            if (! Schema::hasTable('ahg_ai_optout')) {
+                return null;
+            }
+            $rows = DB::table('ahg_ai_optout as f')
+                ->leftJoin('object as o', 'o.id', '=', 'f.object_id')
+                ->selectRaw("SUM(o.class_name = 'QubitRepository') as repos, SUM(o.class_name IS NULL OR o.class_name <> 'QubitRepository') as recs")
+                ->first();
+
+            return ['records' => (int) ($rows->recs ?? 0), 'repositories' => (int) ($rows->repos ?? 0)];
+        } catch (\Throwable $e) {
+            return null;
         }
     }
 

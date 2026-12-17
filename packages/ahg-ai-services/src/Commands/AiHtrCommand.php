@@ -97,6 +97,10 @@ class AiHtrCommand extends Command
         $errors   = 0;
 
         foreach ($rows as $row) {
+            // "No AI processing" flag on the record, its collection or repository (heratio#1803).
+            if (\AhgCore\Services\AiOptOutService::isExcluded((int) $row->id)) {
+                continue;
+            }
             $path = $this->resolveFilePath((int) $row->id);
             if ($path === null) {
                 $noFile++;

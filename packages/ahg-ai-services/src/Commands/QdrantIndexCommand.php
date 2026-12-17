@@ -177,8 +177,9 @@ class QdrantIndexCommand extends Command
             foreach ($rows as $row) {
                 $bar->setMessage('id=' . $row->id);
 
-                // Unpublished, embargoed, classified or ICIP/ODRL-restricted.
-                if (! isset($allowed[(int) $row->id])) {
+                // Unpublished, embargoed, classified or ICIP/ODRL-restricted,
+                // or flagged "No AI processing" (heratio#1803).
+                if (! isset($allowed[(int) $row->id]) || \AhgCore\Services\AiOptOutService::isExcluded((int) $row->id)) {
                     $withheld++;
                     $bar->advance();
                     continue;

@@ -66,6 +66,10 @@ class AiProcessPendingCommand extends Command
         $empty  = 0;
 
         foreach ($rows as $row) {
+            // "No AI processing" flag on the record, its collection or repository (heratio#1803).
+            if (\AhgCore\Services\AiOptOutService::isExcluded((int) $row->object_id)) {
+                continue;
+            }
             $text = DB::table('information_object_i18n')
                 ->where('id', $row->object_id)
                 ->where('culture', $culture)

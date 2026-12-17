@@ -244,4 +244,20 @@
 </p>
 
 @endif
+
+{{-- Kept out of AI processing (#1803) --}}
+@if(! empty($optout))
+<div class="card mt-4">
+  <div class="card-header"><h3 class="h6 mb-0">{{ __('Kept out of AI processing') }}</h3></div>
+  <div class="card-body">
+    <p class="mb-1"><span class="h5">{{ number_format($optout['records']) }}</span> {{ __('records or collections flagged "No AI processing"') }}</p>
+    <p class="mb-2"><span class="h5">{{ number_format($optout['repositories']) }}</span> {{ __('repositories flagged "No AI processing"') }}</p>
+    <p class="text-muted small mb-0">{{ __('A flag on a collection or repository also covers every record below it, so more records are kept out than are counted here.') }}
+      @if(Route::has('ai-optout.index'))
+        <a href="{{ route('ai-optout.index') }}">{{ __('See the flagged records') }}</a>
+      @endif
+    </p>
+  </div>
+</div>
+@endif
 @endsection

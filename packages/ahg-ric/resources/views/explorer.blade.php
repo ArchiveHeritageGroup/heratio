@@ -52,7 +52,14 @@
   <div class="card mb-3 ric-explorer-page">
     <div class="card-header d-flex justify-content-between align-items-center" style="background:var(--ahg-primary);color:#fff">
       <span><i class="fas fa-project-diagram me-1"></i> {{ __('Graph View') }}</span>
-      <span id="ric-node-count" class="badge bg-light text-dark">{{ __('0 nodes') }}</span>
+      <span class="d-flex align-items-center gap-2">
+        <span class="btn-group btn-group-sm" role="group" aria-label="{{ __('Graph view controls') }}">
+          <button type="button" class="btn btn-light ric-zoom-btn" id="ric-zoom-in" aria-label="{{ __('Zoom in') }}" title="{{ __('Zoom in') }}"><i class="fas fa-search-plus" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-light ric-zoom-btn" id="ric-zoom-out" aria-label="{{ __('Zoom out') }}" title="{{ __('Zoom out') }}"><i class="fas fa-search-minus" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-light" id="ric-zoom-fit" aria-label="{{ __('Fit to screen') }}" title="{{ __('Fit to screen') }}"><i class="fas fa-compress-arrows-alt" aria-hidden="true"></i></button>
+        </span>
+        <span id="ric-node-count" class="badge bg-light text-dark">{{ __('0 nodes') }}</span>
+      </span>
     </div>
     <div class="card-body p-0">
       <div class="ric-graph-main" style="position:relative; height:500px; background:#1a1a2e;">
@@ -71,6 +78,17 @@
         {{-- Legend --}}
         <div class="ric-legend" style="display:none;" id="ric-explorer-legend"></div>
       </div>
+    </div>
+  </div>
+
+  {{-- Records sharing the record's context (heratio#1806) --}}
+  <div id="ric-context-list" class="card mb-3" style="display:none;">
+    <div class="card-header" style="background:var(--ahg-primary);color:#fff">
+      <i class="fas fa-link me-1" aria-hidden="true"></i> {{ __('Records sharing this context') }}
+    </div>
+    <div class="card-body">
+      <p class="small text-muted mb-2">{{ __('Other records with the same creator, place, holder or year. They are joined by dashed lines in the graph.') }}</p>
+      <div id="ric-context-items" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(16rem, 1fr)); gap:.75rem;"></div>
     </div>
   </div>
 
@@ -244,6 +262,7 @@
           graphData = data.graphData;
           document.getElementById('ric-node-count').textContent = graphData.nodes.length + ' nodes';
           renderLegend();
+          renderContextList();
           document.getElementById('ric-node-info').style.display = 'none';
           showGraph();
         } else {
@@ -295,6 +314,7 @@
     document.querySelectorAll('.ric-view-btn').forEach(function(btn) {
       btn.classList.toggle('active', btn.dataset.view === view);
     });
+    syncZoomButtons();
     if (graphData) showGraph();
   }
 
@@ -352,14 +372,62 @@
     }, 100);
   }
 
-  // Legend: only the entity types in this graph, in the colours drawn.
+  // Legend: only the entity types in this graph, in the shapes and colours
+  // drawn, plus the dashed line when records sharing context are shown.
   function renderLegend() {
     var legend = document.getElementById('ric-explorer-legend');
-    legend.innerHTML = window.RicExplorer.legendEntries(graphData).map(function(e) {
-      return '<div class="ric-legend-item"><span class="ric-legend-color" style="background:' + e.color + ';"></span> ' + escapeHtml(e.type) + '</div>';
+    var html = window.RicExplorer.legendEntries(graphData).map(function(e) {
+      return '<div class="ric-legend-item">' + window.RicExplorer.shapeSvg(e.shape, e.color) + ' ' + escapeHtml(e.type) + '</div>';
     }).join('');
+    if ((graphData.edges || []).some(function(e) { return e.context; })) {
+      html += '<div class="ric-legend-item"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><line x1="1" y1="8" x2="15" y2="8" stroke="#9ca3af" stroke-width="2" stroke-dasharray="3,2"/></svg> ' + escapeHtml(@json(__('Related through context'))) + '</div>';
+    }
+    legend.innerHTML = html;
     legend.style.display = 'block';
   }
+
+  // Side list of the records reached through shared context, with the node
+  // each one shares and its thumbnail when the record has an image.
+  function renderContextList() {
+    var box = document.getElementById('ric-context-list');
+    var items = document.getElementById('ric-context-items');
+    var byId = {};
+    (graphData.nodes || []).forEach(function(n) { byId[n.id] = n; });
+    var shares = {};
+    (graphData.edges || []).forEach(function(e) {
+      if (!e.context || !byId[e.target]) return;
+      (shares[e.source] = shares[e.source] || []).push(byId[e.target].label);
+    });
+    var rows = (graphData.nodes || []).filter(function(n) { return n.context; });
+    if (!rows.length) { box.style.display = 'none'; items.innerHTML = ''; return; }
+    items.innerHTML = rows.map(function(n) {
+      var url = window.RicExplorer.nodeUrl(n);
+      var img = n.thumbnail
+        ? '<img src="' + escapeHtml(n.thumbnail) + '" alt="" width="56" height="56" loading="lazy" style="object-fit:cover;border-radius:4px;flex:none">'
+        : '<span class="d-inline-flex align-items-center justify-content-center bg-light text-muted" style="width:56px;height:56px;border-radius:4px;flex:none"><i class="fas fa-file-alt" aria-hidden="true"></i></span>';
+      var title = url ? '<a href="' + escapeHtml(url) + '">' + escapeHtml(n.label) + '</a>' : escapeHtml(n.label);
+      return '<div class="d-flex gap-2 align-items-start">' + img + '<div class="small"><div class="fw-semibold">' + title + '</div>'
+        + '<div class="text-muted">' + escapeHtml(@json(__('Shares:'))) + ' ' + escapeHtml((shares[n.id] || []).join(', ')) + '</div></div></div>';
+    }).join('');
+    box.style.display = 'block';
+  }
+
+  // Zoom and fit. In 3D only fit applies; the mouse wheel still zooms.
+  function zoomBy(factor) {
+    if (currentView !== '2d' || !cy2d) return;
+    var c = document.getElementById('ric-explorer-graph-2d');
+    cy2d.zoom({ level: cy2d.zoom() * factor, renderedPosition: { x: c.clientWidth / 2, y: c.clientHeight / 2 } });
+  }
+  function fitGraph() {
+    if (currentView === '2d' && cy2d) { cy2d.resize(); cy2d.fit(undefined, 24); }
+    else if (graph3d && graph3d.zoomToFit) { graph3d.zoomToFit(400, 20); }
+  }
+  function syncZoomButtons() {
+    document.querySelectorAll('.ric-zoom-btn').forEach(function(b) { b.style.display = currentView === '2d' ? '' : 'none'; });
+  }
+  document.getElementById('ric-zoom-in').addEventListener('click', function() { zoomBy(1.25); });
+  document.getElementById('ric-zoom-out').addEventListener('click', function() { zoomBy(0.8); });
+  document.getElementById('ric-zoom-fit').addEventListener('click', fitGraph);
 
   // Node Details panel, filled when a node is clicked in the 2D or 3D view.
   function showNodeInfo(node) {

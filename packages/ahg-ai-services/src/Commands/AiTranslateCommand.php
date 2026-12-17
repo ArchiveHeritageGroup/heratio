@@ -87,6 +87,10 @@ class AiTranslateCommand extends Command
         $errors  = 0;
 
         foreach ($rows as $row) {
+            // "No AI processing" flag on the record, its collection or repository (heratio#1803).
+            if (\AhgCore\Services\AiOptOutService::isExcluded((int) $row->id)) {
+                continue;
+            }
             $existing = DB::table('information_object_i18n')
                 ->where('id', $row->id)->where('culture', $to)->first();
 

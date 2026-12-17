@@ -105,6 +105,11 @@ class AiNerExtractCommand extends Command
         $bar->start();
 
         foreach ($rows as $row) {
+            // "No AI processing" flag on the record, its collection or repository (heratio#1803).
+            if (\AhgCore\Services\AiOptOutService::isExcluded((int) $row->id)) {
+                $bar->advance();
+                continue;
+            }
             $text = trim(strip_tags((string) $row->scope_and_content));
             if ($text === '') {
                 $bar->advance();

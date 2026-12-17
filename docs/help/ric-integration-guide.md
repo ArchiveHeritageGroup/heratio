@@ -180,7 +180,7 @@ Extents are published as `rico:Extent` nodes carrying the text (`rico:textualVal
 
 ### Graph Colors
 
-Each entity type is drawn in its own colour. The legend on the graph lists the types in the graph being shown, in the colours used, so every node has a key.
+Each entity type is drawn in its own shape and colour (see the RiC user guide for the table). The legend on the graph lists the types in the graph being shown, in the shapes and colours used, so every node has a key. Dashed grey lines join records that share the record's creator, place, holder or year; they appear only in the explorer, not in the RiC export.
 
 ### Keyboard Shortcuts (Graph)
 

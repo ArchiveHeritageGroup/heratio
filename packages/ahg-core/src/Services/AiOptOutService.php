@@ -45,6 +45,9 @@ class AiOptOutService
 
     private static ?bool $hasTable = null;
 
+    /** Whether any flag exists at all, so a bulk run with none pays one query. */
+    private static ?bool $anyFlag = null;
+
     public static function available(): bool
     {
         return self::$hasTable ??= Schema::hasTable(self::TABLE);
@@ -62,6 +65,9 @@ class AiOptOutService
     public static function reason(int $objectId): ?string
     {
         if ($objectId <= 0 || ! self::available()) {
+            return null;
+        }
+        if (! (self::$anyFlag ??= DB::table(self::TABLE)->exists())) {
             return null;
         }
         if (array_key_exists($objectId, self::$memo)) {
@@ -122,6 +128,7 @@ class AiOptOutService
             return;
         }
         self::$memo = [];
+        self::$anyFlag = null;
         if (! $excluded) {
             DB::table(self::TABLE)->where('object_id', $objectId)->delete();
 
@@ -145,5 +152,6 @@ class AiOptOutService
     {
         self::$memo = [];
         self::$hasTable = null;
+        self::$anyFlag = null;
     }
 }

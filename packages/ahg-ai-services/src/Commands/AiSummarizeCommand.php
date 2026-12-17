@@ -96,6 +96,11 @@ class AiSummarizeCommand extends Command
         $errors  = 0;
 
         foreach ($rows as $row) {
+            // "No AI processing" flag on the record, its collection or repository (heratio#1803).
+            if (\AhgCore\Services\AiOptOutService::isExcluded((int) $row->id)) {
+                $skipped++;
+                continue;
+            }
             $src = trim(strip_tags((string) $row->source_text));
             if ($src === '') {
                 $skipped++;

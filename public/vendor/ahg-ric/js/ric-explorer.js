@@ -74,6 +74,41 @@
         return COLORS[localName(typeOrNode)] || COLORS.default;
     }
 
+    // Shape per entity type, as OpenRiC draws them, so the graph reads
+    // without colour too (heratio#1806).
+    var SHAPES = {
+        RecordSet: 'round-rectangle', Record: 'round-rectangle', RecordPart: 'round-rectangle',
+        Instantiation: 'round-rectangle', FindingAid: 'round-rectangle',
+        Person: 'hexagon', Family: 'hexagon',
+        CorporateBody: 'ellipse',
+        Place: 'pentagon',
+        Date: 'diamond', DateRange: 'diamond',
+        Activity: 'triangle', Production: 'triangle', Accumulation: 'triangle', Custody: 'triangle',
+        Transfer: 'triangle', Publication: 'triangle', Reproduction: 'triangle',
+        Rule: 'barrel', Mechanism: 'barrel', Function: 'barrel', Mandate: 'barrel',
+        Concept: 'tag', Thing: 'tag', DocumentaryFormType: 'tag', CarrierType: 'tag', ContentType: 'tag',
+        default: 'ellipse'
+    };
+
+    function getShape(node) {
+        return SHAPES[getEffectiveType(node)] || SHAPES.default;
+    }
+
+    // A small SVG of a node shape, for the legend.
+    function shapeSvg(shape, color) {
+        var p = {
+            hexagon: '<polygon points="4,1 12,1 15,8 12,15 4,15 1,8"/>',
+            pentagon: '<polygon points="8,1 15,6 12,15 4,15 1,6"/>',
+            diamond: '<polygon points="8,1 15,8 8,15 1,8"/>',
+            triangle: '<polygon points="8,1 15,15 1,15"/>',
+            tag: '<polygon points="1,3 11,3 15,8 11,13 1,13"/>',
+            barrel: '<rect x="1" y="2" width="14" height="12" rx="5" ry="3"/>',
+            'round-rectangle': '<rect x="1" y="2" width="14" height="12" rx="3"/>',
+            ellipse: '<circle cx="8" cy="8" r="7"/>'
+        }[shape] || '<circle cx="8" cy="8" r="7"/>';
+        return '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="fill:' + color + ';vertical-align:-2px">' + p + '</svg>';
+    }
+
     // The page for a node: the address the graph gives, else its slug.
     function nodeUrl(node) {
         if (!node) return null;
@@ -90,7 +125,7 @@
             var t = getEffectiveType(n);
             if (seen[t]) return;
             seen[t] = true;
-            out.push({ type: t === 'default' ? 'Other' : t, color: getColor(n) });
+            out.push({ type: t === 'default' ? 'Other' : t, color: getColor(n), shape: getShape(n) });
         });
         return out;
     }
@@ -115,7 +150,9 @@
                     label: node.label ? node.label.substring(0, maxLabelLen) : 'Unknown',
                     type: node.type,
                     color: getColor(node),
+                    shape: getShape(node),
                     central: node.central || false,
+                    context: node.context || false,
                     atomId: node.atomId || null,
                     atomUrl: node.atomUrl || null,
                     node: node
@@ -129,7 +166,8 @@
                     id: 'e' + idx,
                     source: edge.source,
                     target: edge.target,
-                    label: edge.label || ''
+                    label: edge.context ? '' : (edge.label || ''),
+                    context: edge.context || false
                 }
             });
         });
@@ -143,6 +181,7 @@
                         selector: 'node',
                         style: {
                             'background-color': 'data(color)',
+                            'shape': 'data(shape)',
                             'label': 'data(label)',
                             'color': '#fff',
                             'font-size': fontSize,
@@ -173,13 +212,36 @@
                             'target-arrow-shape': 'triangle',
                             'curve-style': 'bezier',
                             'label': 'data(label)',
-                            'font-size': '7px',
-                            'color': '#888',
-                            'text-rotation': 'autorotate'
+                            'font-size': '9px',
+                            'color': '#ddd',
+                            'text-rotation': 'autorotate',
+                            // Readable on the dark canvas (as OpenRiC does it).
+                            'text-background-color': '#1a1a2e',
+                            'text-background-opacity': 0.7,
+                            'text-background-padding': '1px'
+                        }
+                    },
+                    {
+                        // Records sharing the record's context: dashed, no arrow.
+                        selector: 'edge[?context]',
+                        style: {
+                            'line-style': 'dashed',
+                            'line-color': '#9ca3af',
+                            'line-opacity': 0.75,
+                            'target-arrow-shape': 'none'
                         }
                     }
                 ],
-                layout: {
+                // With a record at the centre: rings, the record in the middle,
+                // what it links to around it, records sharing context outside.
+                layout: graphData.nodes.some(function(n) { return n.central; }) ? {
+                    name: 'concentric',
+                    animate: false,
+                    concentric: function(n) { return n.data('central') ? 3 : (n.data('context') ? 1 : 2); },
+                    levelWidth: function() { return 1; },
+                    minNodeSpacing: 18,
+                    padding: options.padding || 20
+                } : {
                     name: 'cose',
                     animate: false,
                     nodeRepulsion: function(){ return options.nodeRepulsion || 5000; },
@@ -191,11 +253,9 @@
                 boxSelectionEnabled: false
             });
 
-            // Center on the main node
-            var centralNode = cy.nodes('[?central]');
-            if (centralNode.length) {
-                cy.center(centralNode);
-            }
+            // The container may only just have been shown: size, then fit.
+            cy.resize();
+            cy.fit(undefined, 24);
 
             // A page that shows node details passes onNodeSelect; otherwise a
             // node with a page opens it in a new tab.
@@ -226,7 +286,7 @@
             return { id: n.id, name: n.label || 'Unknown', color: getColor(n), val: 1, node: n };
         });
         var links = (graphData.edges || []).map(function(e) {
-            return { source: e.source, target: e.target };
+            return { source: e.source, target: e.target, label: e.context ? '' : (e.label || ''), context: !!e.context };
         });
 
         try {
@@ -251,7 +311,10 @@
                 .onNodeClick(function(n) {
                     if (typeof options.onNodeSelect === 'function') options.onNodeSelect(n.node);
                 })
-                .linkDirectionalParticles(1)
+                .linkLabel('label')
+                // Context links faint and still; 3D lines cannot be dashed.
+                .linkColor(function(l) { return l.context ? 'rgba(156,163,175,0.35)' : 'rgba(255,255,255,0.45)'; })
+                .linkDirectionalParticles(function(l) { return l.context ? 0 : 1; })
                 .backgroundColor('#1a1a2e')
                 .width(w)
                 .height(h);
@@ -268,6 +331,8 @@
         getEffectiveType: getEffectiveType,
         getColor: getColor,
         nodeUrl: nodeUrl,
+        getShape: getShape,
+        shapeSvg: shapeSvg,
         legendEntries: legendEntries,
         init2DGraph: init2DGraph,
         init3DGraph: init3DGraph
