@@ -398,7 +398,9 @@ jobs:
           echo "TEST_ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build and start the stack
-        run: docker compose -f docker/docker-compose.yml --env-file docker/.env.docker up -d --build
+        # env -u: the workflow-level DB_* values (root/root, for the Laravel job)
+        # would override docker/.env.docker, and MySQL refuses MYSQL_USER=root.
+        run: env -u DB_DATABASE -u DB_USERNAME -u DB_PASSWORD docker compose -f docker/docker-compose.yml --env-file docker/.env.docker up -d --build
 
       - name: Wait for the first-boot install
         run: |
@@ -447,8 +449,8 @@ jobs:
       - name: Stack logs on failure
         if: failure()
         run: |
-          docker compose -f docker/docker-compose.yml --env-file docker/.env.docker ps
-          docker compose -f docker/docker-compose.yml --env-file docker/.env.docker logs --tail 200 heratio mysql opensearch
+          env -u DB_DATABASE -u DB_USERNAME -u DB_PASSWORD docker compose -f docker/docker-compose.yml --env-file docker/.env.docker ps
+          env -u DB_DATABASE -u DB_USERNAME -u DB_PASSWORD docker compose -f docker/docker-compose.yml --env-file docker/.env.docker logs --tail 200 heratio mysql opensearch
 
       - name: Upload CRUD test results
         if: always()
@@ -462,7 +464,7 @@ jobs:
 
       - name: Remove the stack
         if: always()
-        run: docker compose -f docker/docker-compose.yml --env-file docker/.env.docker down -v
+        run: env -u DB_DATABASE -u DB_USERNAME -u DB_PASSWORD docker compose -f docker/docker-compose.yml --env-file docker/.env.docker down -v
 
   # ===========================================================================
   # GENERATE PARITY REPORT
