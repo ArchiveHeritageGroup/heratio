@@ -38,6 +38,6 @@ This page says, principle by principle, what Heratio does today, what it leaves 
 
 | Principle | Gap | Issue |
 | --- | --- | --- |
-| 3 Transparency | AI-derived catalogue fields are not marked on public record pages | - |
+| 3 Transparency | AI-derived catalogue fields are not marked on public record pages | heratio#1805 |
 | 4 Equity of access | No per-record or per-collection AI opt-out | heratio#1803 |
 | 9 Environmental impact | No energy estimate per AI call | heratio#1804 |

@@ -448,7 +448,7 @@ jobs:
         if: failure()
         run: |
           docker compose -f docker/docker-compose.yml --env-file docker/.env.docker ps
-          docker compose -f docker/docker-compose.yml --env-file docker/.env.docker logs --tail 200 heratio
+          docker compose -f docker/docker-compose.yml --env-file docker/.env.docker logs --tail 200 heratio mysql opensearch
 
       - name: Upload CRUD test results
         if: always()
