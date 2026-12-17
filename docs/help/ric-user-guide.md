@@ -49,20 +49,14 @@ Click **View Graph** to see relationships visually:
 
 ### What the Colours Mean
 
-| Colour | Entity Type |
-|--------|-------------|
-| 🔵 Blue | Records (fonds, series, files) |
-| 🟢 Green | People and organisations |
-| 🟡 Yellow | Places |
-| 🟣 Purple | Events and activities |
-| 🟠 Orange | Concepts and subjects |
+Each entity type has its own colour. The legend in the bottom-left corner of the graph lists every type that appears in the graph you are looking at, in the colour it is drawn, so every node on screen has a key. For example: RecordSet, Record, Person, CorporateBody, Place, Activity, Thing, Rule and Instantiation.
 
 ### Interacting with the Graph
 
-- **Click** a node to see its details
+- **Click** a node to show the **Node Details** panel below the graph: the node's name, its entity type and its RiC identifier. When the node has a page in Heratio, **Open page** opens it in a new tab.
 - **Drag** nodes to rearrange
 - **Scroll** to zoom in/out
-- **Double-click** to focus on a node
+- In **fullscreen**, clicking a node that has a page opens that page in a new tab.
 
 ---
 
@@ -79,7 +73,7 @@ For complex relationships, try the 3D view:
 | Rotate | Click and drag |
 | Zoom | Scroll wheel |
 | Pan | Right-click and drag |
-| Select | Click on node |
+| Select | Click on node (shows the Node Details panel) |
 | Reset | Press R or click Reset |
 
 ---

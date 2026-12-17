@@ -175,19 +175,12 @@ Extents are published as `rico:Extent` nodes carrying the text (`rico:textualVal
 | Feature | URL |
 |---------|-----|
 | RiC Panel | Sidebar on any record view |
-| Full Explorer | `/ric-dashboard/` |
+| Full Explorer | `/admin/ric/explorer` |
 | Admin Dashboard | `/admin/ric` |
 
 ### Graph Colors
 
-| Color | Entity Type |
-|-------|-------------|
-| 🔵 Cyan | Records (Fonds, Series, Files, Items) |
-| 🟡 Yellow | Corporate Bodies |
-| 🔴 Red | People and Families |
-| 🟣 Purple | Activities and Events |
-| 🟠 Orange | Places |
-| ⚫ Gray | Digital Objects (Instantiations) |
+Each entity type is drawn in its own colour. The legend on the graph lists the types in the graph being shown, in the colours used, so every node has a key.
 
 ### Keyboard Shortcuts (Graph)
 
@@ -195,8 +188,7 @@ Extents are published as `rico:Extent` nodes carrying the text (`rico:textualVal
 |-----|--------|
 | Scroll | Zoom in/out |
 | Drag | Pan view |
-| Click node | View details |
-| Double-click | Navigate to record |
+| Click node | Show the Node Details panel (type, identifier, Open page link) |
 | Escape | Exit fullscreen |
 
 ---

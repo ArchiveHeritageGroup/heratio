@@ -74,6 +74,27 @@
         return COLORS[localName(typeOrNode)] || COLORS.default;
     }
 
+    // The page for a node: the address the graph gives, else its slug.
+    function nodeUrl(node) {
+        if (!node) return null;
+        if (node.atomUrl) return node.atomUrl;
+        return node.slug ? '/' + encodeURIComponent(node.slug) : null;
+    }
+
+    // One legend entry per entity type in this graph, in the colour the graph
+    // draws it, so every node on screen has a key.
+    function legendEntries(graphData) {
+        var seen = {};
+        var out = [];
+        ((graphData && graphData.nodes) || []).forEach(function(n) {
+            var t = getEffectiveType(n);
+            if (seen[t]) return;
+            seen[t] = true;
+            out.push({ type: t === 'default' ? 'Other' : t, color: getColor(n) });
+        });
+        return out;
+    }
+
     /**
      * Initialize a 2D Cytoscape graph in the given container
      */
@@ -96,7 +117,8 @@
                     color: getColor(node),
                     central: node.central || false,
                     atomId: node.atomId || null,
-                    atomUrl: node.atomUrl || null
+                    atomUrl: node.atomUrl || null,
+                    node: node
                 }
             });
         });
@@ -175,11 +197,14 @@
                 cy.center(centralNode);
             }
 
-            // Click handler for nodes with atomUrl
+            // A page that shows node details passes onNodeSelect; otherwise a
+            // node with a page opens it in a new tab.
             cy.on('tap', 'node', function(evt) {
                 var nodeData = evt.target.data();
-                if (nodeData.atomUrl) {
-                    window.open(nodeData.atomUrl, '_blank');
+                if (typeof options.onNodeSelect === 'function') {
+                    options.onNodeSelect(nodeData.node);
+                } else if (nodeUrl(nodeData.node)) {
+                    window.open(nodeUrl(nodeData.node), '_blank');
                 }
             });
 
@@ -193,11 +218,12 @@
     /**
      * Initialize a 3D Force Graph in the given container
      */
-    function init3DGraph(container, graphData) {
+    function init3DGraph(container, graphData, options) {
+        options = options || {};
         if (!graphData || !graphData.nodes || typeof ForceGraph3D === 'undefined') return null;
 
         var nodes = graphData.nodes.map(function(n) {
-            return { id: n.id, name: n.label || 'Unknown', color: getColor(n), val: 1 };
+            return { id: n.id, name: n.label || 'Unknown', color: getColor(n), val: 1, node: n };
         });
         var links = (graphData.edges || []).map(function(e) {
             return { source: e.source, target: e.target };
@@ -222,6 +248,9 @@
                     return sprite;
                 })
                 .nodeThreeObjectExtend(false)
+                .onNodeClick(function(n) {
+                    if (typeof options.onNodeSelect === 'function') options.onNodeSelect(n.node);
+                })
                 .linkDirectionalParticles(1)
                 .backgroundColor('#1a1a2e')
                 .width(w)
@@ -238,6 +267,8 @@
         localName: localName,
         getEffectiveType: getEffectiveType,
         getColor: getColor,
+        nodeUrl: nodeUrl,
+        legendEntries: legendEntries,
         init2DGraph: init2DGraph,
         init3DGraph: init3DGraph
     };

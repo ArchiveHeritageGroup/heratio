@@ -69,15 +69,7 @@
         <div id="ric-explorer-graph-3d" style="position:absolute; top:0; left:0; width:100%; height:100%; display:none;"></div>
 
         {{-- Legend --}}
-        <div class="ric-legend" style="display:none;" id="ric-explorer-legend">
-          <div class="ric-legend-item"><span class="ric-legend-color" style="background:#4ecdc4;"></span> {{ __('RecordSet') }}</div>
-          <div class="ric-legend-item"><span class="ric-legend-color" style="background:#45b7d1;"></span> {{ __('Record') }}</div>
-          <div class="ric-legend-item"><span class="ric-legend-color" style="background:#dc3545;"></span> {{ __('Person') }}</div>
-          <div class="ric-legend-item"><span class="ric-legend-color" style="background:#ffc107;"></span> {{ __('CorporateBody') }}</div>
-          <div class="ric-legend-item"><span class="ric-legend-color" style="background:#6f42c1;"></span> {{ __('Activity/Event') }}</div>
-          <div class="ric-legend-item"><span class="ric-legend-color" style="background:#fd7e14;"></span> {{ __('Place') }}</div>
-          <div class="ric-legend-item"><span class="ric-legend-color" style="background:#20c997;"></span> {{ __('Concept/Term') }}</div>
-        </div>
+        <div class="ric-legend" style="display:none;" id="ric-explorer-legend"></div>
       </div>
     </div>
   </div>
@@ -251,7 +243,8 @@
         if (data.success && data.graphData && data.graphData.nodes && data.graphData.nodes.length > 0) {
           graphData = data.graphData;
           document.getElementById('ric-node-count').textContent = graphData.nodes.length + ' nodes';
-          document.getElementById('ric-explorer-legend').style.display = 'block';
+          renderLegend();
+          document.getElementById('ric-node-info').style.display = 'none';
           showGraph();
         } else {
           document.getElementById('ric-explorer-placeholder').innerHTML = '<div class="text-center text-warning"><i class="fas fa-info-circle fa-2x mb-2"></i><p>No graph data found for this record</p></div>';
@@ -280,7 +273,7 @@
       setTimeout(function() {
         if (cy2d) { cy2d.destroy(); cy2d = null; }
         container2d.innerHTML = '';
-        cy2d = window.RicExplorer.init2DGraph(container2d, graphData, { nodeSize: 25, fontSize: '9px' });
+        cy2d = window.RicExplorer.init2DGraph(container2d, graphData, { nodeSize: 25, fontSize: '9px', onNodeSelect: showNodeInfo });
       }, 100);
     } else {
       container2d.style.display = 'none';
@@ -291,7 +284,7 @@
           graph3d = null;
         }
         container3d.innerHTML = '';
-        graph3d = window.RicExplorer.init3DGraph(container3d, graphData);
+        graph3d = window.RicExplorer.init3DGraph(container3d, graphData, { onNodeSelect: showNodeInfo });
       }, 100);
     }
   }
@@ -357,6 +350,34 @@
         fsGraph = window.RicExplorer.init3DGraph(container, graphData);
       }
     }, 100);
+  }
+
+  // Legend: only the entity types in this graph, in the colours drawn.
+  function renderLegend() {
+    var legend = document.getElementById('ric-explorer-legend');
+    legend.innerHTML = window.RicExplorer.legendEntries(graphData).map(function(e) {
+      return '<div class="ric-legend-item"><span class="ric-legend-color" style="background:' + e.color + ';"></span> ' + escapeHtml(e.type) + '</div>';
+    }).join('');
+    legend.style.display = 'block';
+  }
+
+  // Node Details panel, filled when a node is clicked in the 2D or 3D view.
+  function showNodeInfo(node) {
+    if (!node) return;
+    var url = window.RicExplorer.nodeUrl(node);
+    var type = window.RicExplorer.getEffectiveType(node);
+    document.getElementById('ric-node-info-title').textContent = node.label || @json(__('Node Details'));
+    var html = '<dl class="row mb-0">'
+      + '<dt class="col-sm-3">' + escapeHtml(@json(__('Type'))) + '</dt><dd class="col-sm-9">' + escapeHtml(type === 'default' ? @json(__('Other')) : type) + '</dd>'
+      + '<dt class="col-sm-3">' + escapeHtml(@json(__('Identifier'))) + '</dt><dd class="col-sm-9 text-break"><code>' + escapeHtml(node.id) + '</code></dd>'
+      + '</dl>';
+    if (url) {
+      html += '<a class="btn btn-sm atom-btn-secondary mt-2" href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><i class="fas fa-external-link-alt me-1"></i>' + escapeHtml(@json(__('Open page'))) + '</a>';
+    }
+    document.getElementById('ric-node-info-body').innerHTML = html;
+    var panel = document.getElementById('ric-node-info');
+    panel.style.display = 'block';
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function escapeHtml(text) {
