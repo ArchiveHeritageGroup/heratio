@@ -193,7 +193,7 @@
 <script src="{{ asset('vendor/three/r128/three.min.js') }}"></script>
 <script src="{{ asset('vendor/ahg-theme-b5/js/three-spritetext.min.js') }}"></script>
 <script src="{{ asset('vendor/ahg-theme-b5/js/3d-force-graph.min.js') }}"></script>
-<script src="/vendor/ahg-ric/js/ric-explorer.js"></script>
+<script src="/vendor/ahg-ric/js/ric-explorer.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-explorer.js')) }}"></script>
 <script>
 (function() {
   'use strict';

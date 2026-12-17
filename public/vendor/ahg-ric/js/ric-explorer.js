@@ -348,12 +348,27 @@
     /**
      * Initialize a 3D Force Graph in the given container
      */
+    // A solid per 2D shape, so 3D reads the same way (heratio#1806).
+    function shapeGeometry(shape, r) {
+        switch (shape) {
+            case 'round-rectangle': return new THREE.BoxGeometry(r * 1.5, r * 1.5, r * 1.5);
+            case 'hexagon':         return new THREE.CylinderGeometry(r, r, r * 1.2, 6);
+            case 'pentagon':        return new THREE.CylinderGeometry(r, r, r * 1.2, 5);
+            case 'diamond':         return new THREE.OctahedronGeometry(r * 1.1);
+            case 'triangle':        return new THREE.ConeGeometry(r, r * 1.8, 3);
+            case 'barrel':          return new THREE.CylinderGeometry(r * 0.8, r * 0.8, r * 1.6, 16);
+            case 'tag':             return new THREE.DodecahedronGeometry(r);
+            default:                return new THREE.SphereGeometry(r, 16, 12);
+        }
+    }
+
     function init3DGraph(container, graphData, options) {
         options = options || {};
         if (!graphData || !graphData.nodes || typeof ForceGraph3D === 'undefined') return null;
 
         var nodes = graphData.nodes.map(function(n) {
-            return { id: n.id, name: n.label || 'Unknown', color: getColor(n), val: 1, node: n };
+            return { id: n.id, name: n.label || 'Unknown', color: getColor(n), shape: getShape(n),
+                     central: !!n.central, val: n.central ? 3 : 1, node: n };
         });
         var links = (graphData.edges || []).map(function(e) {
             return { source: e.source, target: e.target, label: e.context ? '' : (e.label || ''), context: !!e.context };
@@ -362,22 +377,26 @@
         try {
             var w = container.clientWidth || 400;
             var h = container.clientHeight || 350;
-
-            return ForceGraph3D()(container)
+            var g = ForceGraph3D({ controlType: 'orbit' })(container)
                 .graphData({ nodes: nodes, links: links })
-                .nodeColor('color')
-                .nodeVal('val')
                 .nodeLabel('name')
                 .nodeThreeObject(function(node) {
-                    var sprite = new SpriteText(node.name.length > 15 ? node.name.substring(0,15) + '...' : node.name);
-                    sprite.color = '#ffffff';
-                    sprite.textHeight = 3;
-                    sprite.backgroundColor = node.color;
-                    sprite.padding = 0.5;
-                    sprite.borderRadius = 1;
-                    return sprite;
+                    var group = new THREE.Group();
+                    var r = node.central ? 7 : 4;
+                    var mesh = new THREE.Mesh(shapeGeometry(node.shape, r),
+                        new THREE.MeshLambertMaterial({ color: node.color }));
+                    group.add(mesh);
+                    if (node.central) {
+                        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),
+                            new THREE.LineBasicMaterial({ color: 0xffffff })));
+                    }
+                    var label = new SpriteText(node.name.length > 22 ? node.name.substring(0, 22) + '...' : node.name);
+                    label.color = '#ffffff';
+                    label.textHeight = node.central ? 3.4 : 2.6;
+                    label.position.y = -(r + 4);
+                    group.add(label);
+                    return group;
                 })
-                .nodeThreeObjectExtend(false)
                 .onNodeClick(function(n, ev) {
                     if (typeof options.onNodeSelect === 'function') {
                         options.onNodeSelect(n.node, ev ? { x: ev.offsetX, y: ev.offsetY } : null);
@@ -387,12 +406,60 @@
                     if (typeof options.onBackgroundTap === 'function') options.onBackgroundTap();
                 })
                 .linkLabel('label')
-                // Context links faint and still; 3D lines cannot be dashed.
-                .linkColor(function(l) { return l.context ? 'rgba(156,163,175,0.35)' : 'rgba(255,255,255,0.45)'; })
+                .linkColor(function(l) { return l.context ? '#9ca3af' : '#cbd5e1'; })
+                .linkOpacity(0.6)
+                .linkDirectionalArrowLength(function(l) { return l.context ? 0 : 3; })
+                .linkDirectionalArrowRelPos(0.9)
                 .linkDirectionalParticles(function(l) { return l.context ? 0 : 1; })
+                // Context links dashed, as in 2D.
+                .linkThreeObject(function(l) {
+                    if (!l.context) return null;
+                    var line = new THREE.Line(new THREE.BufferGeometry(),
+                        new THREE.LineDashedMaterial({ color: 0x9ca3af, dashSize: 3, gapSize: 2, transparent: true, opacity: 0.8 }));
+                    return line;
+                })
+                .linkPositionUpdate(function(obj, pos, l) {
+                    if (!l.context) return false;
+                    obj.geometry.setFromPoints([
+                        new THREE.Vector3(pos.start.x, pos.start.y, pos.start.z),
+                        new THREE.Vector3(pos.end.x, pos.end.y, pos.end.z)
+                    ]);
+                    obj.computeLineDistances();
+                    return true;
+                })
                 .backgroundColor('#1a1a2e')
                 .width(w)
-                .height(h);
+                .height(h)
+                // Settle the layout before the first frame, so the camera fits the real shape.
+                .warmupTicks(150)
+                .cooldownTime(3000);
+
+            // More room between nodes than the library default.
+            g.d3Force('charge').strength(-70);
+            g.d3Force('link').distance(function(l) { return l.context ? 40 : 30; });
+            // The default lights wash the colours out; keep them matching the legend.
+            (g.lights() || []).forEach(function(l) { l.intensity *= l.isAmbientLight ? 0.55 : 0.9; });
+
+            // Seen head-on the depth disappears, so view it from an angle,
+            // fitted, and turn it slowly until the user takes over.
+            // (onEngineStop does not fire reliably here, hence the timer.)
+            var controls = g.controls();
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 1.2;
+            controls.addEventListener('start', function() { controls.autoRotate = false; });
+            setTimeout(function() {
+                var ns = g.graphData().nodes;
+                if (!ns.length) return;
+                var c = { x: 0, y: 0, z: 0 };
+                ns.forEach(function(n) { c.x += n.x / ns.length; c.y += n.y / ns.length; c.z += n.z / ns.length; });
+                // Fill the frame; outer nodes may come a little nearer the lens.
+                var r = Math.max.apply(null, ns.map(function(n) { return Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z); })) + 10;
+                var d = 1.6 * r;
+                var k = 1 / Math.hypot(0.55, 0.35, 0.75);
+                g.cameraPosition({ x: c.x + d * 0.55 * k, y: c.y + d * 0.35 * k, z: c.z + d * 0.75 * k }, c, 800);
+            }, 300);
+
+            return g;
         } catch(e) {
             console.error('3D graph init error:', e);
             return null;
