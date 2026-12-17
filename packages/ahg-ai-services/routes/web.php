@@ -251,6 +251,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
     Route::get('/services/quotas',                  [PhaseOneController::class, 'quotas'])->name('admin.ai-services.quotas');
     Route::post('/services/quotas/save',            [PhaseOneController::class, 'quotasSave'])->name('admin.ai-services.quotas.save');
     Route::get('/services/cost',                    [PhaseOneController::class, 'costs'])->name('admin.ai-services.cost');
+    Route::post('/services/cost/energy',            [PhaseOneController::class, 'energySave'])->name('admin.ai-services.cost.energy');
     Route::get('/services/translation-memory',      [PhaseOneController::class, 'translationMemory'])->name('admin.ai-services.tm');
     Route::post('/services/translation-memory/delete', [PhaseOneController::class, 'translationMemoryDelete'])->name('admin.ai-services.tm.delete');
     Route::get('/services/ner-entities',            [PhaseOneController::class, 'nerCustom'])->name('admin.ai-services.ner-entities');

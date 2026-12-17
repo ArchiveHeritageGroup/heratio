@@ -519,3 +519,12 @@ Route::middleware(['auth', 'acl:translate'])->prefix('admin/translation-review')
     Route::get('/step', [\AhgCore\Controllers\UiStringReviewController::class, 'step'])->name('step');
     Route::post('/decide', [\AhgCore\Controllers\UiStringReviewController::class, 'decide'])->name('decide');
 });
+
+// heratio#1803 - records and repositories whose AI processing is switched off
+// (AI4LAM principle 4). acl:update at the route; the controller checks the
+// editor may update the record itself.
+Route::middleware(['auth', 'acl:update'])->prefix('admin/ai-optout')->name('ai-optout.')->group(function () {
+    Route::get('/', [\AhgCore\Controllers\AiOptOutController::class, 'index'])->name('index');
+    Route::post('/', [\AhgCore\Controllers\AiOptOutController::class, 'store'])->name('store');
+    Route::post('/{id}/remove', [\AhgCore\Controllers\AiOptOutController::class, 'destroy'])->whereNumber('id')->name('destroy');
+});

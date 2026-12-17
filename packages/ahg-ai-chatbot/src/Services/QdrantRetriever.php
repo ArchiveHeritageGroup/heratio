@@ -151,7 +151,10 @@ class QdrantRetriever
                 app(\AhgCore\Services\DisclosureGate::class)->filterIds($ids)
             ));
 
-            return array_values(array_filter($records, fn ($r) => isset($r['id']) && isset($allowed[(int) $r['id']])));
+            // heratio#1803: a record whose AI processing is switched off is never
+            // handed to the chatbot's model, even if it is still in the index.
+            return array_values(array_filter($records, fn ($r) => isset($r['id']) && isset($allowed[(int) $r['id']])
+                && ! \AhgCore\Services\AiOptOutService::isExcluded((int) $r['id'])));
         } catch (\Throwable $e) {
             Log::warning('[chatbot] disclosure check failed, returning no records: ' . $e->getMessage());
 

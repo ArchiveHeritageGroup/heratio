@@ -116,6 +116,10 @@ class AltTextSuggestionService
         if ($digitalObjectId <= 0) {
             return $fail(__('No image was selected.'));
         }
+        // heratio#1803: no AI description of a record whose AI processing is switched off.
+        if (AiOptOutService::isExcluded($digitalObjectId)) {
+            return $fail(__(AiOptOutService::MESSAGE));
+        }
 
         try {
             // Only ever describe a real, published image surrogate the curator could

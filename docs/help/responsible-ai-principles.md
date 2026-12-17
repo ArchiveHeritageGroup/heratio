@@ -12,7 +12,7 @@ This page says, principle by principle, what Heratio does today, what it leaves 
 
 **3. Transparency.** The usage report shows a "reviewed share": the proportion of AI results a person has reviewed or corrected. Machine translations of records are labelled as machine-generated for the public and are never written back into the record. Answers from the chatbot are labelled as AI-generated guidance. *Gap:* a catalogue field that was filled from an AI suggestion and then accepted is not yet marked as AI-derived on the public record page; the provenance is visible to staff only.
 
-**4. Equity of access.** Heratio translates records into many languages for reading, and its HTR and speech-to-text make handwritten and recorded material searchable. *Gap:* there is not yet a way to exclude a record or collection from AI processing, which the statement asks for so that communities can refuse AI use of material depicting them. This is filed as heratio#1803.
+**4. Equity of access.** Heratio translates records into many languages for reading, and its HTR and speech-to-text make handwritten and recorded material searchable. A record, a collection or a whole repository can be marked *No AI processing* (Admin - No AI processing, `/admin/ai-optout`), so that a community or depositor can refuse AI use of their material. A flagged record and everything below it is then never sent to a model: the AI tools refuse it, queued ingest steps skip it, it is not machine-translated, faces are not detected, images are not indexed, and the chatbot does not quote it. See *Switching AI off for a record or collection* in the AI Tools guide.
 
 ## Agency
 
@@ -26,7 +26,7 @@ This page says, principle by principle, what Heratio does today, what it leaves 
 
 ## Sustainability
 
-**9. Environmental impact.** You can run small, local models for tasks such as entity recognition and HTR instead of large hosted ones. *Gap:* Heratio records cost and tokens per AI call but not energy. Estimating energy per inference is filed as heratio#1804.
+**9. Environmental impact.** You can run small, local models for tasks such as entity recognition and HTR instead of large hosted ones. The AI cost dashboard and the AI usage transparency report show an estimated energy figure per service and per model: the logged time of each call multiplied by a watts figure the administrator sets (default 350 W). It is an estimate, not a measurement, and the help pages state its limits (heratio#1804).
 
 **10. Knowledge and labour.** AI in Heratio proposes; a person accepts, edits or rejects. Nothing AI-generated becomes part of a record without a staff action, and the review queue keeps that work visible.
 
@@ -39,5 +39,5 @@ This page says, principle by principle, what Heratio does today, what it leaves 
 | Principle | Gap | Issue |
 | --- | --- | --- |
 | 3 Transparency | AI-derived catalogue fields are not marked on public record pages | heratio#1805 |
-| 4 Equity of access | No per-record or per-collection AI opt-out | heratio#1803 |
-| 9 Environmental impact | No energy estimate per AI call | heratio#1804 |
+| 4 Equity of access | The opt-out is set on its own admin page, not yet on the record and repository edit forms; bulk AI commands run over many records still need their own per-record check | heratio#1803 |
+| 9 Environmental impact | Energy is estimated from call time and one site-wide watts figure, not measured per GPU node | heratio#1804 |

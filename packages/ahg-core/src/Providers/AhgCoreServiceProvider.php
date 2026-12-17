@@ -118,6 +118,44 @@ class AhgCoreServiceProvider extends ServiceProvider
             if (\AhgCore\Http\Middleware\WithheldRecordGuard::appliesTo($e->route)) {
                 $e->route->middleware(\AhgCore\Http\Middleware\WithheldRecordGuard::class);
             }
+            // heratio#1803: the per-record AI tools refuse records whose AI processing is off.
+            if (\AhgCore\Http\Middleware\AiOptOutGuard::appliesTo($e->route)) {
+                $e->route->middleware(\AhgCore\Http\Middleware\AiOptOutGuard::class);
+            }
+        });
+
+        // heratio#1803: queued AI work (ingest AI steps, page classification) on a
+        // record whose AI processing is off is dropped before it runs. The worker
+        // checks isDeleted() after this event and then skips the job.
+        \Illuminate\Support\Facades\Queue::before(function (\Illuminate\Queue\Events\JobProcessing $e) {
+            $name = (string) ($e->job->payload()['displayName'] ?? '');
+            if (! str_starts_with($name, 'AhgAiServices\\Jobs\\')) {
+                return;
+            }
+            try {
+                $job = unserialize($e->job->payload()['data']['command'] ?? '');
+            } catch (\Throwable) {
+                return;
+            }
+            $ioId = (int) (is_object($job) && property_exists($job, 'ioId') ? $job->ioId : 0);
+            if ($ioId > 0 && \AhgCore\Services\AiOptOutService::isExcluded($ioId)) {
+                \Illuminate\Support\Facades\Log::info('[ai-optout] queued AI job skipped', ['job' => $name, 'io_id' => $ioId]);
+                $e->job->delete();
+            }
+        });
+
+        // heratio#1803: an AI command run for one named record refuses a record whose AI processing is off.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Console\Events\CommandStarting::class, function ($e) {
+            if (! preg_match('/^ahg:(ai-|ocr:page|faces-scan)/', (string) $e->command)) {
+                return;
+            }
+            foreach (['--object', '--do', '--io'] as $opt) {
+                foreach ((array) $e->input->getParameterOption($opt, [], true) as $v) {
+                    if (ctype_digit((string) $v) && \AhgCore\Services\AiOptOutService::isExcluded((int) $v)) {
+                        throw new \RuntimeException('Record '.$v.': '.\AhgCore\Services\AiOptOutService::message((int) $v));
+                    }
+                }
+            }
         });
 
         // Afrikaans relative times: the date library's own Afrikaans says

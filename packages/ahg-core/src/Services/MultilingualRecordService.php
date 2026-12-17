@@ -237,6 +237,13 @@ class MultilingualRecordService
             return $base;
         }
 
+        // heratio#1803: no machine translation of a record whose AI processing is switched off.
+        if (AiOptOutService::isExcluded($objectId)) {
+            $base['notice'] = AiOptOutService::MESSAGE;
+
+            return $base;
+        }
+
         $fields = $this->fields($objectId);
         if (empty($fields)) {
             return $base;

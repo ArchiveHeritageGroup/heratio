@@ -21,6 +21,7 @@
 namespace AhgCore\Support;
 
 use AhgCore\Services\AclService;
+use AhgCore\Services\AiOptOutService;
 use AhgCore\Services\AhgSettingsService;
 use AhgCore\Services\DisclosureGate;
 use AhgCore\Services\MasterAccess;
@@ -40,6 +41,7 @@ class ProcessState
     {
         AclService::forgetUser();
         TermProtocolGate::forgetMemo();
+        AiOptOutService::flush();
         TenantScope::flush();
         MasterAccess::forget(); // and UserType
         SettingHelper::flush();

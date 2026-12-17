@@ -204,6 +204,12 @@ class ImageEmbeddingService
 
             return $this->record($do, self::STATUS_SKIPPED, 'community protocol');
         }
+        // heratio#1803: records whose AI processing is switched off stay out too.
+        if (\AhgCore\Services\AiOptOutService::isExcluded($ioId)) {
+            $this->deletePoints([$digitalObjectId]);
+
+            return $this->record($do, self::STATUS_SKIPPED, 'AI processing switched off');
+        }
 
         $bytes = $this->readImage($do);
         if ($bytes === null) {

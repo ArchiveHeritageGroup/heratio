@@ -943,4 +943,13 @@ INSERT IGNORE INTO `email_setting` (`setting_key`, `setting_value`, `setting_typ
 ('email_peer_review_request_subject', 'Peer Review Request: {report_title}', 'text', 'templates', 'Subject for peer review request email'),
 ('email_peer_review_request_body', 'Dear {name},\n\n{requester_name} has requested your peer review of the report \"{report_title}\".\n\nPlease review the report at:\n{review_url}\n\nBest regards,\nThe Archive Team', 'textarea', 'templates', 'Body for peer review request email. Placeholders: {name}, {requester_name}, {report_title}, {review_url}');
 
+-- "No AI processing" flag on a record or repository (heratio#1803)
+CREATE TABLE IF NOT EXISTS `ahg_ai_optout` (
+    `object_id` INT NOT NULL PRIMARY KEY,
+    `reason` VARCHAR(1000) DEFAULT NULL,
+    `set_by` INT DEFAULT NULL,
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

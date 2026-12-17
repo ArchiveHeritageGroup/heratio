@@ -114,6 +114,10 @@ class FaceDetectionService
         if (! $do || empty($do->path) || empty($do->name)) {
             return 0;
         }
+        // heratio#1803: no face detection on a record whose AI processing is switched off.
+        if (AiOptOutService::isExcluded($digitalObjectId)) {
+            return 0;
+        }
 
         $localPath = $this->resolveOnDiskPath($do->path, $do->name);
         if (! is_file($localPath) || ! is_readable($localPath)) {

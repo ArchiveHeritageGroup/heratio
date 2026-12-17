@@ -12,6 +12,7 @@ It exists for honesty and accountability: AI here is an assistant that proposes 
 - **By model** - which models produced the inferences, each with a count, share, and bar.
 - **Human oversight** - how many inferences carry a recorded human review or correction, shown as a count and a "reviewed share" percentage. This is the accountability headline: it measures how much AI output a person has checked, not how accurate the AI was.
 - **Inferences over time** - inferences logged per month over the trailing year, drawn as simple bars.
+- **Estimated energy** - the estimated energy of AI calls over the trailing year in kWh, in total and per service and model. It is the logged time of each call multiplied by the watts figure set on the AI cost dashboard (default 350 W). It is an estimate, not a measurement: the time includes network and queue time, and the figure covers the graphics card only. See "Estimated energy" in the AI quotas and cost help page.
 
 ## How to use it
 
@@ -19,7 +20,7 @@ Use it to answer "how much has AI touched our catalogue, and have we reviewed it
 
 ## Notes
 
-- The report is read-only and never edits a record or calls any AI service.
+- The report is read-only and never edits a record or calls any AI service. The energy figures come from the AI cost ledger, not from the inference log.
 - It is built from cheap aggregate counts, so it is safe to open on a large log.
 - It is jurisdiction-neutral and makes no country-specific assumptions.
 - With no AI activity recorded yet, it shows a calm "No AI activity recorded" state rather than an error.

@@ -99,6 +99,7 @@ class AiUsageController extends Controller
             'by_model'        => [],
             'trend'           => [],
             'trend_max'       => 0,
+            'energy'          => null,
         ];
 
         try {
@@ -131,6 +132,7 @@ class AiUsageController extends Controller
                 'by_model'        => $byModel,
                 'trend'           => $trend,
                 'trend_max'       => empty($trend) ? 0 : max(array_column($trend, 'count')),
+                'energy'          => $this->energyEstimate(),
             ];
         } catch (\Throwable $e) {
             // Absent column, missing table, locked table, driver error - none of
@@ -281,6 +283,44 @@ class AiUsageController extends Controller
         }
 
         return $trend;
+    }
+
+    /**
+     * Estimated energy over the trend window (#1804, AI4LAM principle 9), from
+     * the AI cost ledger: logged call time x the operator-set watts figure.
+     * Null when the AI services package or its ledger is absent.
+     *
+     * @return array{watts:float,total_wh:float,calls:int,by_service:array<string,float>,by_model:list<array<string,mixed>>}|null
+     */
+    private function energyEstimate(): ?array
+    {
+        $cls = \AhgAiServices\Services\CostService::class;
+        if (! class_exists($cls) || ! Schema::hasTable('ahg_ai_call_cost')) {
+            return null;
+        }
+        try {
+            $cost  = app($cls);
+            $since = now()->startOfMonth()->subMonths(self::TREND_MONTHS - 1)->format('Y-m-d 00:00:00');
+            $total = $cost->totals(null, null, $since);
+            $byService = DB::table('ahg_ai_call_cost')
+                ->where('called_at', '>=', $since)
+                ->selectRaw('service, COALESCE(SUM(duration_ms),0) AS ms')
+                ->groupBy('service')
+                ->pluck('ms', 'service')
+                ->map(fn ($ms) => $cls::energyWh((int) $ms, $cost->energyWatts()))
+                ->sortDesc()
+                ->all();
+
+            return [
+                'watts'      => $cost->energyWatts(),
+                'total_wh'   => $total['energy_wh'],
+                'calls'      => $total['calls'],
+                'by_service' => $byService,
+                'by_model'   => $cost->byModel(null, $since),
+            ];
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** Percentage of $part over $whole, one decimal, guards divide-by-zero. */

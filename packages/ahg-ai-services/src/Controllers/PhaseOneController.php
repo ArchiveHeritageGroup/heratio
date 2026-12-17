@@ -98,7 +98,34 @@ final class PhaseOneController extends Controller
             'overall'         => $overall,
             'recent'          => $recent,
             'pricing'         => $pricing,
+            'byModel'         => $this->costService->byModel($tenantId, $since),
+            'energyWatts'     => $this->costService->energyWatts(),
         ]);
+    }
+
+    /**
+     * POST /admin/ai/services/cost/energy - set the watts figure behind the
+     * energy estimate (#1804). Stored in ahg_settings, group ai_services.
+     */
+    public function energySave(Request $request)
+    {
+        $data = $request->validate([
+            'watts' => 'required|numeric|gt:0|max:' . (int) CostService::MAX_ENERGY_WATTS,
+        ]);
+
+        DB::table('ahg_settings')->updateOrInsert(
+            ['setting_key' => CostService::ENERGY_WATTS_KEY],
+            [
+                'setting_value' => (string) (float) $data['watts'],
+                'setting_type'  => 'float',
+                'setting_group' => 'ai_services',
+                'description'   => 'Watts assumed per AI call for the energy estimate on the AI cost dashboard and AI usage report (#1804)',
+                'updated_by'    => auth()->id(),
+                'updated_at'    => now(),
+            ],
+        );
+
+        return redirect()->route('admin.ai-services.cost')->with('status', __('Energy estimate figure saved.'));
     }
 
     /**

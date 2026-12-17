@@ -27,6 +27,18 @@ Powerful AI-powered tools for archival records: Named Entity Recognition (NER), 
 
 ---
 
+## Switching AI off for a record or collection
+
+Some material should never be used with AI - for example where a community has asked that images or records depicting them are not processed, or where a depositor agreement says so. Open **Admin - No AI processing** (`/admin/ai-optout`), enter the record's or repository's address, slug or id, give a reason, and choose **Switch AI off**.
+
+- A flag on a record covers that record and every record below it. A flag on a repository covers every record it holds.
+- While it is set, the AI tools on the record (entity extraction, HTR, summary, translation, description suggestions, document fields and page classification) refuse with the message "AI processing is switched off for this record or its collection", followed by the reason.
+- Queued ingest AI steps for the record are skipped, it is not machine-translated for readers, faces are not detected in its images, its images are taken out of the image search index, and the chatbot does not use it as a source.
+- Running an AI command for one named record (`--object`) stops with the same message.
+- To undo it, choose **Allow AI again** next to the entry. A record stays covered while a parent record or its repository is still flagged.
+
+Editors need update rights on the record or repository to add or remove a flag.
+
 ## Named Entity Recognition (NER)
 
 ### What is NER?

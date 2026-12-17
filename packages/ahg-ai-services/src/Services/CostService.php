@@ -12,6 +12,15 @@
  * Cross-links to the inference-receipt chain via the same X-Request-Id
  * header used by AhgAiCompliance\Services\InferenceLogger.
  *
+ * Energy (#1804, AI4LAM principle 9): an ESTIMATE in watt-hours, worked out
+ * at report time as logged duration x an operator-set watts figure
+ * (ahg_settings.ai_energy_watts, default 350 W = the board power of an
+ * RTX 3090, the strongest GPU node). It is never measured: duration is the
+ * wall-clock time of the call (network and queue included) and the watts
+ * figure is a ceiling for the GPU alone, not the host or cooling.
+ * ponytail: one site-wide figure; per-node figures need the gateway to
+ * report which node served each call.
+ *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
  * Email: johan@plainsailingisystems.co.za
@@ -35,6 +44,10 @@ use Throwable;
 
 final class CostService
 {
+    public const ENERGY_WATTS_KEY = 'ai_energy_watts';
+    public const DEFAULT_ENERGY_WATTS = 350.0;
+    public const MAX_ENERGY_WATTS = 5000.0;
+
     public function __construct(private QuotaService $quotaService)
     {
     }
@@ -77,13 +90,14 @@ final class CostService
     /**
      * Sum cost over a window. Used by the admin dashboard.
      *
-     * @return array{total_usd:float,calls:int,tokens_in:int,tokens_out:int}
+     * @return array{total_usd:float,calls:int,tokens_in:int,tokens_out:int,duration_ms:int,timed_calls:int,energy_wh:float}
      */
     public function totals(?int $tenantId = null, ?string $service = null, ?string $since = null): array
     {
+        $empty = ['total_usd' => 0.0, 'calls' => 0, 'tokens_in' => 0, 'tokens_out' => 0, 'duration_ms' => 0, 'timed_calls' => 0, 'energy_wh' => 0.0];
         try {
             if (!Schema::hasTable('ahg_ai_call_cost')) {
-                return ['total_usd' => 0.0, 'calls' => 0, 'tokens_in' => 0, 'tokens_out' => 0];
+                return $empty;
             }
             $q = DB::table('ahg_ai_call_cost');
             if ($tenantId !== null) { $q->where('tenant_id', $tenantId); }
@@ -93,17 +107,76 @@ final class CostService
                 COALESCE(SUM(cost_usd),0) AS total_usd,
                 COUNT(*) AS calls,
                 COALESCE(SUM(tokens_in),0) AS tokens_in,
-                COALESCE(SUM(tokens_out),0) AS tokens_out
+                COALESCE(SUM(tokens_out),0) AS tokens_out,
+                COALESCE(SUM(duration_ms),0) AS duration_ms,
+                COUNT(duration_ms) AS timed_calls
             ')->first();
+            $ms = (int) ($row->duration_ms ?? 0);
             return [
-                'total_usd' => (float) ($row->total_usd ?? 0),
-                'calls'     => (int) ($row->calls ?? 0),
-                'tokens_in' => (int) ($row->tokens_in ?? 0),
-                'tokens_out'=> (int) ($row->tokens_out ?? 0),
+                'total_usd'   => (float) ($row->total_usd ?? 0),
+                'calls'       => (int) ($row->calls ?? 0),
+                'tokens_in'   => (int) ($row->tokens_in ?? 0),
+                'tokens_out'  => (int) ($row->tokens_out ?? 0),
+                'duration_ms' => $ms,
+                'timed_calls' => (int) ($row->timed_calls ?? 0),
+                'energy_wh'   => self::energyWh($ms, $this->energyWatts()),
             ];
         } catch (Throwable) {
-            return ['total_usd' => 0.0, 'calls' => 0, 'tokens_in' => 0, 'tokens_out' => 0];
+            return $empty;
         }
+    }
+
+    /**
+     * Calls, duration, cost and estimated energy per model over a window,
+     * most energy first. Used by the cost dashboard.
+     *
+     * @return list<array{model_id:string,calls:int,duration_ms:int,total_usd:float,energy_wh:float}>
+     */
+    public function byModel(?int $tenantId = null, ?string $since = null): array
+    {
+        try {
+            if (!Schema::hasTable('ahg_ai_call_cost')) {
+                return [];
+            }
+            $watts = $this->energyWatts();
+            return DB::table('ahg_ai_call_cost')
+                ->when($tenantId !== null, fn ($q) => $q->where('tenant_id', $tenantId))
+                ->when($since !== null, fn ($q) => $q->where('called_at', '>=', $since))
+                ->selectRaw('model_id, COUNT(*) AS calls, COALESCE(SUM(duration_ms),0) AS duration_ms, COALESCE(SUM(cost_usd),0) AS total_usd')
+                ->groupBy('model_id')
+                ->orderByDesc('duration_ms')
+                ->get()
+                ->map(fn ($r) => [
+                    'model_id'    => (string) $r->model_id,
+                    'calls'       => (int) $r->calls,
+                    'duration_ms' => (int) $r->duration_ms,
+                    'total_usd'   => (float) $r->total_usd,
+                    'energy_wh'   => self::energyWh((int) $r->duration_ms, $watts),
+                ])
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /** The operator-set watts figure, or the default when unset or out of range. */
+    public function energyWatts(): float
+    {
+        try {
+            $v = DB::table('ahg_settings')->where('setting_key', self::ENERGY_WATTS_KEY)->value('setting_value');
+            if (is_numeric($v) && (float) $v > 0 && (float) $v <= self::MAX_ENERGY_WATTS) {
+                return (float) $v;
+            }
+        } catch (Throwable) {
+            // fall through to the default
+        }
+        return self::DEFAULT_ENERGY_WATTS;
+    }
+
+    /** Estimated watt-hours for a duration at a power draw: ms / 3,600,000 x W. */
+    public static function energyWh(int $durationMs, float $watts): float
+    {
+        return round(max(0, $durationMs) / 3_600_000 * max(0.0, $watts), 4);
     }
 
     /**

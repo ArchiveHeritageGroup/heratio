@@ -205,6 +205,40 @@
 </div>
 @endif
 
+{{-- Estimated energy (#1804): logged call time x an operator-set watts figure --}}
+@if(! empty($energy) && $energy['calls'] > 0)
+<div class="card mt-4">
+  <div class="card-header"><h3 class="h6 mb-0">{{ __('Estimated energy') }}</h3></div>
+  <div class="card-body">
+    <p class="mb-2"><span class="h5">{{ number_format($energy['total_wh'] / 1000, 3) }} kWh</span>
+      <span class="text-muted small">{{ __('over :calls AI calls in the last 12 months', ['calls' => number_format($energy['calls'])]) }}</span></p>
+    <p class="text-muted small">{{ __('An estimate, not a measurement: the logged time of each AI call multiplied by :watts W, the figure an administrator sets on the AI cost dashboard. The time includes network and queue time, and the figure covers the graphics card only.', ['watts' => number_format($energy['watts'])]) }}</p>
+    <div class="row">
+      <div class="col-md-6">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{{ __('Service') }}</th><th class="text-end">{{ __('kWh (estimate)') }}</th></tr></thead>
+          <tbody>
+          @foreach($energy['by_service'] as $svc => $wh)
+            <tr><td><code>{{ $svc }}</code></td><td class="text-end">{{ number_format($wh / 1000, 3) }}</td></tr>
+          @endforeach
+          </tbody>
+        </table>
+      </div>
+      <div class="col-md-6">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{{ __('Model') }}</th><th class="text-end">{{ __('kWh (estimate)') }}</th></tr></thead>
+          <tbody>
+          @foreach($energy['by_model'] as $m)
+            <tr><td class="font-monospace small">{{ $m['model_id'] }}</td><td class="text-end">{{ number_format($m['energy_wh'] / 1000, 3) }}</td></tr>
+          @endforeach
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+@endif
+
 <p class="text-muted small mb-0 mt-4">
   {{ __('This report is read-only. It aggregates the AI inference log and the human review log only; it makes no AI calls and changes no data. AI assists with metadata as a proposal; a person remains accountable for what is published. Counts reflect data currently in the system and are not tied to any one country\'s rules.') }}
 </p>
