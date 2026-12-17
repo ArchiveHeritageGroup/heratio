@@ -70,9 +70,12 @@ test.describe('CRUD Records', () => {
     test('create form has required fields', async ({ page }) => {
       await page.goto(`${HERATIO_URL}/records/add`);
       
-      // Check for common required fields
-      const titleInput = page.locator('input[name*="title"], #title, input[name*="name"]').first();
-      await expect(titleInput).toBeVisible({ timeout: 5000 });
+      // The title sits in a section that opens collapsed, so check that the
+      // field is on the form and required rather than that it is visible.
+      // (A loose selector used to match a hidden feedback input first.)
+      const titleInput = page.locator('#title');
+      await expect(titleInput).toHaveCount(1, { timeout: 5000 });
+      await expect(titleInput).toHaveAttribute('required', /.*/);
       
       // Check for level of description
       const lodSelect = page.locator('select[name*="level"], #levelOfDescription, select[name*="lod"]').first();
@@ -130,12 +133,13 @@ test.describe('CRUD Records', () => {
       // Wait for validation
       await page.waitForTimeout(500);
       
-      // Check for validation errors
-      const validationErrors = page.locator('.invalid-feedback, .error, .alert-danger, [role="alert"]');
-      const errorCount = await validationErrors.count();
-      
-      // Should have some validation errors
-      expect(errorCount).toBeGreaterThan(0);
+      // The browser's own validation stops the empty form: the page stays on
+      // the add form and the required title is reported invalid. Server-side
+      // messages would only appear if the browser let the form through.
+      expect(new URL(page.url()).pathname).toMatch(/\/(records|informationobject)\/add$/);
+      const titleInvalid = await page.locator('#title').evaluate((el) => !(el as HTMLInputElement).checkValidity());
+      const serverErrors = await page.locator('.invalid-feedback:visible, .alert-danger:visible').count();
+      expect(titleInvalid || serverErrors > 0).toBeTruthy();
     });
   });
 
