@@ -34,7 +34,10 @@ test.describe('CRUD Records', () => {
     await page.goto(`${HERATIO_URL}/login`);
     await page.fill('input[name="email"]', credentials.roles.admin.email);
     await page.fill('input[name="password"]', credentials.roles.admin.password);
-    await page.click('button[type="submit"]');
+    // The login page also carries the header search form; its submit button
+    // comes first, so a bare button[type="submit"] went to /glam/browse and the
+    // check below took that for a successful login (17 Dec 2026).
+    await page.locator('form:has(input[name="password"]) button[type="submit"]').first().click();
     // Heratio redirects to '/' on successful login (not '/dashboard'). Treat
     // "navigated away from /login" as success. If we're still on the login page
     // after ~8s, the admin account isn't available on this target (e.g. no

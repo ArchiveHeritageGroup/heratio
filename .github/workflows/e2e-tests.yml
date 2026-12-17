@@ -390,11 +390,11 @@ jobs:
             echo "DB_USERNAME=heratio"
             echo "DB_PASSWORD=$(gen)"
             echo "DB_ROOT_PASSWORD=$(gen)"
-            echo "ADMIN_EMAIL=admin@heratio.test"
+            echo "ADMIN_EMAIL=admin@test.ahg.co.za"
             echo "ADMIN_PASSWORD=$ADMIN_PASSWORD"
           } > docker/.env.docker
           echo "::add-mask::$ADMIN_PASSWORD"
-          echo "TEST_ADMIN_EMAIL=admin@heratio.test" >> "$GITHUB_ENV"
+          echo "TEST_ADMIN_EMAIL=admin@test.ahg.co.za" >> "$GITHUB_ENV"
           echo "TEST_ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build and start the stack
@@ -438,6 +438,10 @@ jobs:
           HERATIO_URL: http://localhost:8088
         run: |
           set -o pipefail
+          # The spec signs in as the admin in tests/e2e/fixtures/role-credentials.json
+          # (admin@test.ahg.co.za, password from E2E_ADMIN_PASSWORD): use this stack's.
+          E2E_ADMIN_PASSWORD=$(grep '^ADMIN_PASSWORD=' docker/.env.docker | cut -d= -f2-)
+          export E2E_ADMIN_PASSWORD
           npx playwright test tests/e2e/03-workflows/crud-records.spec.ts --project=chromium --reporter=list 2>&1 | tee crud.log
           # The spec skips itself when the admin login fails; on a stack this job
           # built, that is a failure, not a pass.
