@@ -137,7 +137,9 @@ class RiCExtractor:
             self.connection.close()
             
     def mint_uri(self, entity_type: str, entity_id) -> str:
-        return f"{self.base_uri}/{self.instance_id}/{entity_type.lower()}/{entity_id}"
+        # Same shape as the Heratio API and resolver: {RIC_BASE_URI}/{type}/{id}.
+        # The instance segment was dropped on 17 Dec 2026; those IRIs did not resolve.
+        return f"{self.base_uri}/{entity_type.lower()}/{entity_id}"
     
     def list_fonds(self) -> List[Dict]:
         query = """
@@ -1642,7 +1644,7 @@ class RiCExtractor:
             '@graph': graph,
             '_metadata': {
                 'extracted': datetime.utcnow().isoformat() + 'Z',
-                'source': f'AtoM instance: {self.instance_id}',
+                'source': f'Heratio instance: {self.instance_id}',
                 'extractor_version': '5.0',
                 'records_count': len(self.records),
                 'agents_count': len(self.agents),
@@ -1682,8 +1684,8 @@ def main():
         'database': os.environ.get('ATOM_DB_NAME', 'archive'),
     }
     
-    base_uri = os.environ.get('RIC_BASE_URI', 'https://archives.theahg.co.za/ric')
-    instance_id = os.environ.get('ATOM_INSTANCE_ID', 'atom-psis')
+    base_uri = os.environ.get('RIC_BASE_URI', 'http://localhost/ric')
+    instance_id = os.environ.get('ATOM_INSTANCE_ID', 'heratio')
     
     extractor = RiCExtractor(db_config, base_uri, instance_id)
     

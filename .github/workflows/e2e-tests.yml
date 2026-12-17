@@ -50,7 +50,7 @@ jobs:
     
     services:
       mysql:
-        image: mysql:8.0
+        image: public.ecr.aws/docker/library/mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: heratio_test
@@ -330,20 +330,6 @@ jobs:
           E2E_READ_ONLY: '1' # audit H-29: read-only suite against the public site
         run: npx playwright test tests/e2e/03-workflows/browse-search.spec.ts --reporter=list
 
-      - name: Run CRUD Tests
-        # Audit H-29: CRUD creates, edits and deletes records, so it never runs
-        # against the public site. It needs a disposable instance in the
-        # E2E_DISPOSABLE_URL repository variable; without one the step is
-        # skipped (with a warning below) so the accessibility scans still run.
-        if: vars.E2E_DISPOSABLE_URL != ''
-        env:
-          HERATIO_URL: ${{ vars.E2E_DISPOSABLE_URL }}
-        run: npx playwright test tests/e2e/03-workflows/crud-records.spec.ts --reporter=list
-
-      - name: CRUD Tests not run
-        if: vars.E2E_DISPOSABLE_URL == ''
-        run: echo "::warning::CRUD tests not run - set the E2E_DISPOSABLE_URL repository variable to a disposable Heratio instance."
-
       # heratio#1532: WCAG 2.2 AA axe scans of the main public pages. Fails on a
       # regression against tests/e2e/05-ui-components/a11y-baseline.json.
       - name: Run Accessibility Scans
@@ -362,6 +348,121 @@ jobs:
             test-results/
             tests/e2e/artifacts/
           retention-days: 7
+
+  # ===========================================================================
+  # E2E CRUD TESTS (disposable Docker stack inside the job)
+  # ===========================================================================
+  # Audit H-29: CRUD creates, edits and deletes records, so it never runs
+  # against a public site. The job starts the repo's own Docker test stack
+  # (docker/docker-compose.yml: app, MySQL, OpenSearch) on the runner, runs the
+  # CRUD specs against http://localhost:8088, and throws the stack away.
+  e2e-crud:
+    name: E2E CRUD Tests (disposable stack)
+    runs-on: ubuntu-24.04
+    needs: playwright-setup
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Pull service images from the public mirror
+        # Same official images as docker-compose.yml names, without Docker Hub
+        # (its anonymous pulls were refused on 16 Dec 2026).
+        run: |
+          docker pull public.ecr.aws/docker/library/mysql:8.0
+          docker tag public.ecr.aws/docker/library/mysql:8.0 mysql:8.0
+          docker pull public.ecr.aws/opensearchproject/opensearch:3.4.0
+          docker tag public.ecr.aws/opensearchproject/opensearch:3.4.0 opensearchproject/opensearch:3.4.0
+          sudo sysctl -w vm.max_map_count=262144
+
+      - name: Write throwaway stack settings
+        run: |
+          gen() { openssl rand -hex 16; }
+          ADMIN_PASSWORD="E2e-$(gen)!"
+          {
+            echo "HERATIO_PORT=8088"
+            echo "APP_ENV=local"
+            echo "APP_DEBUG=true"
+            echo "APP_URL=http://localhost:8088"
+            echo "DB_DATABASE=heratio"
+            echo "DB_USERNAME=heratio"
+            echo "DB_PASSWORD=$(gen)"
+            echo "DB_ROOT_PASSWORD=$(gen)"
+            echo "ADMIN_EMAIL=admin@heratio.test"
+            echo "ADMIN_PASSWORD=$ADMIN_PASSWORD"
+          } > docker/.env.docker
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "TEST_ADMIN_EMAIL=admin@heratio.test" >> "$GITHUB_ENV"
+          echo "TEST_ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build and start the stack
+        run: docker compose -f docker/docker-compose.yml --env-file docker/.env.docker up -d --build
+
+      - name: Wait for the first-boot install
+        run: |
+          for i in $(seq 1 120); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8088/login || true)
+            [ "$code" = 200 ] && { echo "login page 200 after $((i * 10)) s"; exit 0; }
+            sleep 10
+          done
+          echo "::error::the stack did not answer within 20 minutes"
+          exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore Playwright cache
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-cache
+          path: ~/.cache/ms-playwright
+
+      - name: Restore exec bits on Playwright cache
+        run: chmod -R +x ~/.cache/ms-playwright 2>/dev/null || true
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run CRUD Tests
+        env:
+          HERATIO_URL: http://localhost:8088
+        run: |
+          set -o pipefail
+          npx playwright test tests/e2e/03-workflows/crud-records.spec.ts --project=chromium --reporter=list 2>&1 | tee crud.log
+          # The spec skips itself when the admin login fails; on a stack this job
+          # built, that is a failure, not a pass.
+          if grep -q 'Admin login unavailable' crud.log; then
+            echo "::error::admin login failed on the disposable stack"
+            exit 1
+          fi
+
+      - name: Stack logs on failure
+        if: failure()
+        run: |
+          docker compose -f docker/docker-compose.yml --env-file docker/.env.docker ps
+          docker compose -f docker/docker-compose.yml --env-file docker/.env.docker logs --tail 200 heratio
+
+      - name: Upload CRUD test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crud-test-results
+          path: |
+            test-results/
+            crud.log
+          retention-days: 7
+
+      - name: Remove the stack
+        if: always()
+        run: docker compose -f docker/docker-compose.yml --env-file docker/.env.docker down -v
 
   # ===========================================================================
   # GENERATE PARITY REPORT
@@ -415,7 +516,7 @@ jobs:
   notify-failure:
     name: Notify on Failure
     runs-on: ubuntu-latest
-    needs: [laravel-tests, e2e-discovery, e2e-workflows]
+    needs: [laravel-tests, e2e-discovery, e2e-workflows, e2e-crud]
     if: failure() && github.event_name != 'pull_request'
     
     steps:

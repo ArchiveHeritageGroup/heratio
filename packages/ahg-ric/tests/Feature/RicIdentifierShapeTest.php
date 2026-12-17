@@ -64,4 +64,59 @@ class RicIdentifierShapeTest extends TestCase
             ->assertStatus(303)
             ->assertRedirect('/api/ric/v1/graph?uri='.rawurlencode("https://ric.example.test/ric/term/{$id}"));
     }
+
+    private function record(): array
+    {
+        $id = DB::table('object')->insertGetId(['class_name' => 'QubitInformationObject', 'created_at' => now(), 'updated_at' => now()]);
+        $slug = 'ric-resolver-record-'.$id;
+        DB::table('slug')->insert(['object_id' => $id, 'slug' => $slug]);
+
+        return [$id, $slug];
+    }
+
+    /** A date identifier opens the record the date belongs to, and its graph for linked-data clients. */
+    public function test_a_date_identifier_opens_its_record_and_its_graph(): void
+    {
+        config(['ric.base_uri' => 'https://ric.example.test/ric']);
+        [$recordId, $slug] = $this->record();
+        $eventId = DB::table('object')->insertGetId(['class_name' => 'QubitEvent', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('event')->insert(['id' => $eventId, 'object_id' => $recordId, 'type_id' => 111, 'source_culture' => 'en']);
+
+        $this->get("/ric/date/{$eventId}")->assertStatus(303)->assertRedirect('/'.$slug);
+        $this->get("/ric/date/{$eventId}", ['Accept' => 'application/ld+json'])
+            ->assertStatus(303)
+            ->assertRedirect('/api/ric/v1/graph?uri='.rawurlencode("https://ric.example.test/ric/date/{$eventId}"));
+    }
+
+    /** A finding aid identifier opens the record it describes. */
+    public function test_a_finding_aid_identifier_opens_the_record_it_describes(): void
+    {
+        [$recordId, $slug] = $this->record();
+        $faId = DB::table('finding_aid')->insertGetId(['information_object_id' => $recordId, 'name' => 'Test finding aid', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->get("/ric/findingaid/{$faId}")->assertStatus(303)->assertRedirect('/'.$slug);
+        $this->get("/ric/findingaid/{$faId}", ['Accept' => 'application/ld+json'])
+            ->assertStatus(303)->assertRedirect('/api/ric/v1/records/'.$slug);
+        $this->get('/ric/findingaid/999999999')->assertNotFound();
+    }
+
+    /**
+     * The triple-store lookup falls back to the identifier the sync mints
+     * ({RIC_BASE_URI}/{type}/{id}); until 17 Dec 2026 it built
+     * .../atom-psis/entity/{id}, which the sync never wrote.
+     */
+    public function test_the_triple_store_lookup_uses_the_identifier_the_sync_mints(): void
+    {
+        config(['ric.base_uri' => 'https://ric.example.test/ric']);
+        [$recordId] = $this->record();
+        DB::table('information_object')->insert(['id' => $recordId, 'source_culture' => 'en']);
+        $actorId = DB::table('object')->insertGetId(['class_name' => 'QubitActor', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('actor')->insert(['id' => $actorId, 'source_culture' => 'en']);
+
+        $svc = app(\AhgRic\Services\RelationshipService::class);
+        $resolve = new \ReflectionMethod($svc, 'resolveEntityUri');
+        $this->assertSame("https://ric.example.test/ric/record/{$recordId}", $resolve->invoke($svc, $recordId));
+        $this->assertSame("https://ric.example.test/ric/person/{$actorId}", $resolve->invoke($svc, $actorId));
+        $this->assertNull($resolve->invoke($svc, 999999999));
+    }
 }

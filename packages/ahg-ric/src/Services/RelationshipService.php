@@ -39,7 +39,6 @@ class RelationshipService
     protected string $fusekiUsername;
     protected string $fusekiPassword;
     protected string $baseUri;
-    protected string $instanceId;
 
     public function __construct()
     {
@@ -62,8 +61,9 @@ class RelationshipService
         $this->fusekiEndpoint = TripleStore::queryUrl($config['fuseki_endpoint'] ?? \AhgRic\Support\FusekiEndpoint::storeBase());
         $this->fusekiUsername = $config['fuseki_username'] ?? config('ric.fuseki.user', '');
         $this->fusekiPassword = SecretCrypto::reveal($config['fuseki_password'] ?? config('ric.fuseki.password', '')); // #1395(D) decrypt-at-rest
-        $this->baseUri = $config['ric_base_uri'] ?? config('ric.base_uri');
-        $this->instanceId = $config['ric_instance_id'] ?? 'atom-psis';
+        // The same base as the API, resolver and sync (config/ric.php). The old
+        // ric_base_uri / ric_instance_id settings are no longer read (17 Dec 2026).
+        $this->baseUri = rtrim((string) config('ric.base_uri'), '/');
     }
 
     /**
@@ -508,8 +508,37 @@ SPARQL;
             }
         }
 
-        // Build URI from convention
-        return $this->baseUri . '/' . $this->instanceId . '/entity/' . $entityId;
+        // Build the URI the sync mints (ric_extractor_v5.py mint_uri): records
+        // typed by level of description, agents by entity type.
+        $io = DB::table('information_object as io')
+            ->leftJoin('term_i18n as t', function ($j) {
+                $j->on('t.id', '=', 'io.level_of_description_id')->where('t.culture', '=', 'en');
+            })
+            ->where('io.id', $entityId)->first(['io.id', 't.name']);
+        if ($io) {
+            $type = match (strtolower((string) ($io->name ?: 'item'))) {
+                'item' => 'record',
+                'part' => 'recordpart',
+                default => 'recordset',
+            };
+            return $this->baseUri . '/' . $type . '/' . $entityId;
+        }
+        $actor = DB::table('actor as a')
+            ->leftJoin('term_i18n as t', function ($j) {
+                $j->on('t.id', '=', 'a.entity_type_id')->where('t.culture', '=', 'en');
+            })
+            ->where('a.id', $entityId)->first(['a.id', 't.name']);
+        if ($actor) {
+            $type = match (strtolower((string) ($actor->name ?: 'person'))) {
+                'corporate body' => 'corporatebody',
+                'person' => 'person',
+                'family' => 'family',
+                default => 'agent',
+            };
+            return $this->baseUri . '/' . $type . '/' . $entityId;
+        }
+
+        return null;
     }
 
     protected function resolveEntityName(int $entityId): string

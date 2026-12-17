@@ -198,7 +198,7 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
         || str_contains($accept, 'turtle');
 
     $apiMap = [
-        'record' => 'records', 'recordset' => 'records', 'informationobject' => 'records',
+        'record' => 'records', 'recordset' => 'records', 'recordpart' => 'records', 'informationobject' => 'records',
         'agent' => 'agents', 'actor' => 'agents', 'person' => 'agents',
         'corporatebody' => 'agents', 'family' => 'agents',
         'repository' => 'repositories',
@@ -208,23 +208,35 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
         'rule' => 'rules',
         'instantiation' => 'instantiations',
         'term' => 'terms',
+        'date' => 'dates',
+        'findingaid' => 'records',
     ];
-    $apiType = $apiMap[strtolower($type)] ?? null;
+    $type = strtolower($type);
+    $apiType = $apiMap[$type] ?? null;
     if (!$apiType) {
         abort(404);
     }
 
-    // Terms have no RiC API endpoint: machine clients get the term's graph,
-    // browsers the term page.
-    if ($apiType === 'terms') {
+    // Terms and dates have no RiC API endpoint: machine clients get their graph,
+    // browsers the term page or the page of the record the date belongs to.
+    if ($apiType === 'terms' || $apiType === 'dates') {
         abort_unless(ctype_digit($key), 404);
         if ($wantsLd) {
-            $uri = rtrim((string) config('ric.base_uri'), '/') . '/term/' . $key;
+            $uri = rtrim((string) config('ric.base_uri'), '/') . '/' . $type . '/' . $key;
             return redirect('/api/ric/v1/graph?uri=' . rawurlencode($uri), 303, ['Vary' => 'Accept']);
         }
-        $slug = \DB::table('slug')->where('object_id', (int) $key)->value('slug');
+        $objectId = $apiType === 'dates'
+            ? \DB::table('event')->where('id', (int) $key)->value('object_id')
+            : (int) $key;
+        $slug = $objectId ? \DB::table('slug')->where('object_id', $objectId)->value('slug') : null;
         abort_unless($slug, 404);
-        return redirect('/term/' . $slug, 303, ['Vary' => 'Accept']);
+        return redirect(($apiType === 'terms' ? '/term/' : '/') . $slug, 303, ['Vary' => 'Accept']);
+    }
+
+    // A finding aid opens as the record it describes.
+    if ($type === 'findingaid') {
+        abort_unless(ctype_digit($key), 404);
+        $key = (string) (\DB::table('finding_aid')->where('id', (int) $key)->value('information_object_id') ?? abort(404));
     }
 
     $slugTypes = ['records', 'agents', 'repositories'];
@@ -256,6 +268,6 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
     }
     return redirect('/admin/ric/entities/' . $apiType . '/' . $key, 303, $headers);
 })->where('instance', '[a-z0-9_-]+')
-  ->where('type', 'record|recordset|informationobject|agent|actor|person|corporatebody|family|repository|function|place|activity|rule|instantiation|term')
+  ->where('type', 'record|recordset|recordpart|informationobject|agent|actor|person|corporatebody|family|repository|function|place|activity|rule|instantiation|term|date|findingaid')
   ->where('key', '[A-Za-z0-9_-]+')
   ->name('openric.id-resolver');
