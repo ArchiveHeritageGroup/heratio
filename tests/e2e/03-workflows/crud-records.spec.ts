@@ -108,7 +108,9 @@ test.describe('CRUD Records', () => {
 
       // A saved record opens its own page, which shows the title.
       expect(new URL(page.url()).pathname).not.toMatch(/\/add$/);
-      await expect(page.getByText(title).first()).toBeVisible({ timeout: 10000 });
+      // (The page heading is "<identifier> - <title>"; a hidden copy elsewhere
+      // on the page comes first in getByText, so look at the heading itself.)
+      await expect(page.locator('h1').filter({ hasText: title }).first()).toBeVisible({ timeout: 10000 });
     });
 
     test('shows validation errors for missing required fields', async ({ page }) => {
