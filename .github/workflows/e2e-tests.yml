@@ -436,6 +436,8 @@ jobs:
       - name: Run CRUD Tests
         env:
           HERATIO_URL: http://localhost:8088
+          # A failed admin login fails the spec here instead of skipping it.
+          E2E_REQUIRE_LOGIN: '1'
         run: |
           set -o pipefail
           # The spec signs in as the admin in tests/e2e/fixtures/role-credentials.json
@@ -443,12 +445,6 @@ jobs:
           E2E_ADMIN_PASSWORD=$(grep '^ADMIN_PASSWORD=' docker/.env.docker | cut -d= -f2-)
           export E2E_ADMIN_PASSWORD
           npx playwright test tests/e2e/03-workflows/crud-records.spec.ts --project=chromium --reporter=list 2>&1 | tee crud.log
-          # The spec skips itself when the admin login fails; on a stack this job
-          # built, that is a failure, not a pass.
-          if grep -q 'Admin login unavailable' crud.log; then
-            echo "::error::admin login failed on the disposable stack"
-            exit 1
-          fi
 
       - name: Stack logs on failure
         if: failure()

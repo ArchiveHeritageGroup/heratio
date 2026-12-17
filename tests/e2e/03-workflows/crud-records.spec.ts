@@ -22,31 +22,50 @@ const credentials = loadRoleCredentials();
 
 const HERATIO_URL = process.env.HERATIO_URL || 'https://heratio.theahg.co.za';
 
-test.describe('CRUD Records', () => {
-  
-  test.beforeEach(async ({ page }) => {
-    // Destructive CRUD (create/update/delete) must NEVER run against live
-    // production. Only run when a dedicated non-prod target is configured via
-    // HERATIO_URL; otherwise skip so we never mutate the live/demo box.
-    test.skip(/heratio\.theahg\.co\.za/i.test(HERATIO_URL), 'Skipping destructive CRUD spec against the live production target — point HERATIO_URL at a dedicated test instance to run it.');
+// Sign in once per worker and reuse the session. Signing in before every test
+// ran into the login rate limit after five tests on the CI stack, and tests
+// 6-10 then skipped as "login unavailable" (17 Dec 2026).
+const AUTH_STATE = path.resolve('test-results', 'crud-admin-state.json');
+let loginError: string | null = null;
 
-    // Login before each test
-    await page.goto(`${HERATIO_URL}/login`);
-    await page.fill('input[name="email"]', credentials.roles.admin.email);
-    await page.fill('input[name="password"]', credentials.roles.admin.password);
-    // The login page also carries the header search form; its submit button
-    // comes first, so a bare button[type="submit"] went to /glam/browse and the
-    // check below took that for a successful login (17 Dec 2026).
-    await page.locator('form:has(input[name="password"]) button[type="submit"]').first().click();
-    // Heratio redirects to '/' on successful login (not '/dashboard'). Treat
-    // "navigated away from /login" as success. If we're still on the login page
-    // after ~8s, the admin account isn't available on this target (e.g. no
-    // seeded admin on the live URL) — skip rather than hang for 18s of retries.
+test.describe('CRUD Records', () => {
+  // Destructive CRUD (create/update/delete) must NEVER run against live
+  // production. Only run when a dedicated non-prod target is configured via
+  // HERATIO_URL; otherwise skip so we never mutate the live/demo box.
+  test.skip(/heratio\.theahg\.co\.za/i.test(HERATIO_URL), 'Skipping destructive CRUD spec against the live production target — point HERATIO_URL at a dedicated test instance to run it.');
+
+  test.beforeAll(async ({ browser }) => {
+    fs.mkdirSync(path.dirname(AUTH_STATE), { recursive: true });
+    const context = await browser.newContext();
+    const page = await context.newPage();
     try {
+      await page.goto(`${HERATIO_URL}/login`);
+      await page.fill('input[name="email"]', credentials.roles.admin.email);
+      await page.fill('input[name="password"]', credentials.roles.admin.password);
+      // The login page also carries the header search form; its submit button
+      // comes first, so a bare button[type="submit"] went to /glam/browse and the
+      // check below took that for a successful login (17 Dec 2026).
+      await page.locator('form:has(input[name="password"]) button[type="submit"]').first().click();
+      // Heratio redirects to '/' on successful login (not '/dashboard'). Treat
+      // "navigated away from /login" as success.
       await page.waitForURL(u => !u.pathname.replace(/\/+$/, '').endsWith('/login'), { timeout: 8000 });
-    } catch {
-      test.skip(true, `Admin login unavailable on ${HERATIO_URL} for ${credentials.roles.admin.email}; skipping authenticated CRUD specs.`);
+      await context.storageState({ path: AUTH_STATE });
+    } catch (e) {
+      loginError = `Admin login unavailable on ${HERATIO_URL} for ${credentials.roles.admin.email} (${(e as Error).message.split('\n')[0]})`;
     }
+    await context.close();
+  });
+
+  test.use({ storageState: async ({}, use) => { await use(fs.existsSync(AUTH_STATE) && !loginError ? AUTH_STATE : undefined); } });
+
+  test.beforeEach(async () => {
+    if (!loginError) return;
+    // On a stack the CI job built itself, a failed login is a failure, not a
+    // reason to skip; elsewhere (no seeded admin) skip as before.
+    if (process.env.E2E_REQUIRE_LOGIN === '1') {
+      throw new Error(loginError);
+    }
+    test.skip(true, `${loginError}; skipping authenticated CRUD specs.`);
   });
 
   // ==========================================================================
