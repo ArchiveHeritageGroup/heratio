@@ -207,10 +207,24 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
         'activity' => 'activities',
         'rule' => 'rules',
         'instantiation' => 'instantiations',
+        'term' => 'terms',
     ];
     $apiType = $apiMap[strtolower($type)] ?? null;
     if (!$apiType) {
         abort(404);
+    }
+
+    // Terms have no RiC API endpoint: machine clients get the term's graph,
+    // browsers the term page.
+    if ($apiType === 'terms') {
+        abort_unless(ctype_digit($key), 404);
+        if ($wantsLd) {
+            $uri = rtrim((string) config('ric.base_uri'), '/') . '/term/' . $key;
+            return redirect('/api/ric/v1/graph?uri=' . rawurlencode($uri), 303, ['Vary' => 'Accept']);
+        }
+        $slug = \DB::table('slug')->where('object_id', (int) $key)->value('slug');
+        abort_unless($slug, 404);
+        return redirect('/term/' . $slug, 303, ['Vary' => 'Accept']);
     }
 
     $slugTypes = ['records', 'agents', 'repositories'];
@@ -242,6 +256,6 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
     }
     return redirect('/admin/ric/entities/' . $apiType . '/' . $key, 303, $headers);
 })->where('instance', '[a-z0-9_-]+')
-  ->where('type', 'record|recordset|informationobject|agent|actor|person|corporatebody|family|repository|function|place|activity|rule|instantiation')
+  ->where('type', 'record|recordset|informationobject|agent|actor|person|corporatebody|family|repository|function|place|activity|rule|instantiation|term')
   ->where('key', '[A-Za-z0-9_-]+')
   ->name('openric.id-resolver');

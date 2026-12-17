@@ -92,7 +92,9 @@ abstract class RicControllerBase extends Controller
      */
     protected function buildRecordUri(string $type, $id, string $baseUri, string $instanceId): string
     {
-        return $baseUri . '/' . $instanceId . '/' . $type . '/' . $id;
+        // No instance segment when none is given: {base}/{type}/{id} is the shape
+        // the identifier resolver answers and the RiC API publishes.
+        return rtrim($baseUri, '/') . '/' . ($instanceId !== '' ? $instanceId . '/' : '') . $type . '/' . $id;
     }
 
     /**
@@ -105,15 +107,16 @@ abstract class RicControllerBase extends Controller
         return app(RicController::class)->buildGraphFromDatabase($recordId, $baseUri, $instanceId);
     }
 
-    /** [base URI, instance id] for the URIs this install gives its own records. */
+    /**
+     * [base URI, instance id] for the URIs this install gives its own records:
+     * the site's one RiC base (RIC_BASE_URI) and no instance segment, so every
+     * identifier is {base}/{type}/{id} and opens through the resolver. The old
+     * ric_base_uri / ric_instance_id rows in ahg_settings held another
+     * product's host and instance name and are no longer read.
+     */
     protected function ricUriBase(): array
     {
-        $config = $this->getFusekiConfig();
-
-        return [
-            $config['ric_base_uri'] ?? config('ric.base_uri'),
-            $config['ric_instance_id'] ?? config('services.ric.instance_id', 'atom-psis'),
-        ];
+        return [rtrim((string) config('ric.base_uri'), '/'), ''];
     }
 
     /**

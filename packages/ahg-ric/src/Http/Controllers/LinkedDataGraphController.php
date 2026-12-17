@@ -121,8 +121,9 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
         $entityType  = $parts[count($parts) - 2];
 
         $ricController = new \AhgRic\Controllers\RicController();
-        $instanceId = \AhgCore\Services\SettingHelper::get('ahg_ric_instance_id', 'heratio');
-        $baseUri = config('ric.base_uri');
+        // {base}/{type}/{id}, the same identifiers as the RiC API and resolver.
+        $instanceId = '';
+        $baseUri = rtrim((string) config('ric.base_uri'), '/');
 
         // Dispatch by entity type from the URI.
         $graph = null;
@@ -265,7 +266,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->first();
         if (!$actor) return ['nodes' => [], 'edges' => []];
 
-        $rootUri = $baseUri . '/' . $instanceId . '/person/' . $actorId;
+        $rootUri = $baseUri . '/person/' . $actorId;
         $nodes = [['id' => $rootUri, 'label' => $actor->name ?: 'Agent ' . $actorId, 'type' => 'Person']];
         $edges = [];
         $seen = [$rootUri => true];
@@ -280,7 +281,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->get();
         foreach ($events as $ev) {
             if (!$ev->object_id) continue;
-            $recUri = $baseUri . '/' . $instanceId . '/recordset/' . $ev->object_id;
+            $recUri = $baseUri . '/recordset/' . $ev->object_id;
             if (!isset($seen[$recUri])) {
                 $seen[$recUri] = true;
                 $nodes[] = ['id' => $recUri, 'label' => $ev->title ?: 'Record ' . $ev->object_id, 'type' => 'RecordSet'];
@@ -310,7 +311,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->limit(15)
             ->get();
         foreach ($rels as $rel) {
-            $recUri = $baseUri . '/' . $instanceId . '/recordset/' . $rel->object_id;
+            $recUri = $baseUri . '/recordset/' . $rel->object_id;
             if (!isset($seen[$recUri])) {
                 $seen[$recUri] = true;
                 $nodes[] = ['id' => $recUri, 'label' => $rel->title ?: 'Record ' . $rel->object_id, 'type' => 'RecordSet'];
@@ -335,7 +336,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->first();
         if (!$repo) return ['nodes' => [], 'edges' => []];
 
-        $rootUri = $baseUri . '/' . $instanceId . '/corporatebody/' . $repoId;
+        $rootUri = $baseUri . '/corporatebody/' . $repoId;
         $nodes = [['id' => $rootUri, 'label' => $repo->name ?: 'Repository ' . $repoId, 'type' => 'CorporateBody']];
         $edges = [];
         $seen = [$rootUri => true];
@@ -347,7 +348,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->limit(25)
             ->get();
         foreach ($holdings as $h) {
-            $recUri = $baseUri . '/' . $instanceId . '/recordset/' . $h->id;
+            $recUri = $baseUri . '/recordset/' . $h->id;
             if (!isset($seen[$recUri])) {
                 $seen[$recUri] = true;
                 $nodes[] = ['id' => $recUri, 'label' => $h->title ?: 'Record ' . $h->id, 'type' => 'RecordSet'];
@@ -371,7 +372,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->first();
         if (!$place) return ['nodes' => [], 'edges' => []];
 
-        $rootUri = $baseUri . '/' . $instanceId . '/place/' . $placeId;
+        $rootUri = $baseUri . '/place/' . $placeId;
         $nodes = [['id' => $rootUri, 'label' => $place->name ?: 'Place ' . $placeId, 'type' => 'Place']];
         $edges = [];
         $seen = [$rootUri => true];
@@ -383,7 +384,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                 ->where('p.id', $place->parent_id)
                 ->select('p.id', I18nFallback::col('i18n', 'name', 'name'))->first();
             if ($parent) {
-                $parentUri = $baseUri . '/' . $instanceId . '/place/' . $parent->id;
+                $parentUri = $baseUri . '/place/' . $parent->id;
                 $nodes[] = ['id' => $parentUri, 'label' => $parent->name ?: 'Place ' . $parent->id, 'type' => 'Place'];
                 $seen[$parentUri] = true;
                 $edges[] = ['source' => $rootUri, 'target' => $parentUri, 'predicate' => 'rico:isOrWasPartOf', 'label' => 'part of'];
@@ -398,7 +399,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->limit(15)
             ->get();
         foreach ($children as $c) {
-            $cUri = $baseUri . '/' . $instanceId . '/place/' . $c->id;
+            $cUri = $baseUri . '/place/' . $c->id;
             if (isset($seen[$cUri])) continue;
             $seen[$cUri] = true;
             $nodes[] = ['id' => $cUri, 'label' => $c->name ?: 'Place ' . $c->id, 'type' => 'Place'];
@@ -413,7 +414,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->limit(15)
             ->get();
         foreach ($activities as $a) {
-            $aUri = $baseUri . '/' . $instanceId . '/activity/' . $a->id;
+            $aUri = $baseUri . '/activity/' . $a->id;
             if (isset($seen[$aUri])) continue;
             $seen[$aUri] = true;
             $nodes[] = ['id' => $aUri, 'label' => $a->name ?: ucfirst($a->type_id ?? 'Activity'), 'type' => 'Activity'];
@@ -437,7 +438,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             'accumulation', 'collection' => 'Accumulation',
             default => 'Activity',
         };
-        $rootUri = $baseUri . '/' . $instanceId . '/activity/' . $activityId;
+        $rootUri = $baseUri . '/activity/' . $activityId;
         $nodes = [['id' => $rootUri, 'label' => $act->name ?: ucfirst($act->type_id ?? 'Activity'), 'type' => $shortType]];
         $edges = [];
         $seen = [$rootUri => true];
@@ -449,7 +450,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                 ->where('p.id', $act->place_id)
                 ->select('p.id', I18nFallback::col('i18n', 'name', 'name'))->first();
             if ($place) {
-                $pUri = $baseUri . '/' . $instanceId . '/place/' . $place->id;
+                $pUri = $baseUri . '/place/' . $place->id;
                 $nodes[] = ['id' => $pUri, 'label' => $place->name ?: 'Place ' . $place->id, 'type' => 'Place'];
                 $seen[$pUri] = true;
                 $edges[] = ['source' => $rootUri, 'target' => $pUri, 'predicate' => 'rico:hasOrHadLocation', 'label' => 'at'];
@@ -468,7 +469,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->select('r.id', I18nFallback::col('i18n', 'title', 'title'))->first();
         if (!$rule) return ['nodes' => [], 'edges' => []];
 
-        $rootUri = $baseUri . '/' . $instanceId . '/rule/' . $ruleId;
+        $rootUri = $baseUri . '/rule/' . $ruleId;
         return [
             'nodes' => [['id' => $rootUri, 'label' => $rule->title ?: 'Rule ' . $ruleId, 'type' => 'Rule']],
             'edges' => [],
@@ -486,7 +487,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->first();
         if (!$inst) return ['nodes' => [], 'edges' => []];
 
-        $rootUri = $baseUri . '/' . $instanceId . '/instantiation/' . $instId;
+        $rootUri = $baseUri . '/instantiation/' . $instId;
         $nodes = [[
             'id' => $rootUri,
             'label' => $inst->title ?: ($inst->mime_type ? 'Instantiation (' . $inst->mime_type . ')' : 'Instantiation ' . $instId),
@@ -494,7 +495,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
         ]];
         $edges = [];
         if ($inst->record_id) {
-            $recUri = $baseUri . '/' . $instanceId . '/recordset/' . $inst->record_id;
+            $recUri = $baseUri . '/recordset/' . $inst->record_id;
             $nodes[] = [
                 'id' => $recUri,
                 'label' => $inst->record_title ?: 'Record ' . $inst->record_id,
@@ -525,7 +526,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->first();
         if (!$term) return ['nodes' => [], 'edges' => []];
 
-        $rootUri = $baseUri . '/' . $instanceId . '/term/' . $termId;
+        $rootUri = $baseUri . '/term/' . $termId;
         $nodes = [[
             'id' => $rootUri,
             'label' => $term->name ?: 'Term ' . $termId,
@@ -543,7 +544,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                 ->select('term.id', 'term_i18n.name')
                 ->first();
             if ($parent) {
-                $parentUri = $baseUri . '/' . $instanceId . '/term/' . $parent->id;
+                $parentUri = $baseUri . '/term/' . $parent->id;
                 $nodes[] = [
                     'id' => $parentUri,
                     'label' => $parent->name ?: 'Term ' . $parent->id,
@@ -568,7 +569,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ->get();
 
         foreach ($records as $r) {
-            $recUri = $baseUri . '/' . $instanceId . '/recordset/' . $r->id;
+            $recUri = $baseUri . '/recordset/' . $r->id;
             $nodes[] = [
                 'id' => $recUri,
                 'label' => $r->title ?: 'Record ' . $r->id,
@@ -609,7 +610,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
         $typeLabel = $event->type_name ?: 'Date';
         $fullLabel = $typeLabel . ($dateLabel ? ": {$dateLabel}" : '');
 
-        $rootUri = $baseUri . '/' . $instanceId . '/date/' . $event->id;
+        $rootUri = $baseUri . '/date/' . $event->id;
         $nodes = [[
             'id' => $rootUri,
             'label' => $fullLabel,
@@ -639,7 +640,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                 ->select('io.id', 'i18n.title')
                 ->first();
             if ($io) {
-                $ioUri = $baseUri . '/' . $instanceId . '/recordset/' . $io->id;
+                $ioUri = $baseUri . '/recordset/' . $io->id;
                 $nodes[] = [
                     'id' => $ioUri,
                     'label' => $io->title ?: 'Record ' . $io->id,
@@ -662,7 +663,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                 ->select('a.id', 'ai.authorized_form_of_name as name')
                 ->first();
             if ($actor) {
-                $actorUri = $baseUri . '/' . $instanceId . '/actor/' . $actor->id;
+                $actorUri = $baseUri . '/actor/' . $actor->id;
                 $nodes[] = [
                     'id' => $actorUri,
                     'label' => $actor->name ?: 'Actor ' . $actor->id,
