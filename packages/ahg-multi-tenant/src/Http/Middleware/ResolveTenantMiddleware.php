@@ -26,6 +26,7 @@ namespace AhgMultiTenant\Http\Middleware;
 
 use AhgCore\Services\AhgSettingsService;
 use AhgMultiTenant\Services\TenantService;
+use AhgMultiTenant\Services\UnknownHostGuard;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -39,6 +40,12 @@ class ResolveTenantMiddleware
         }
 
         $service = new TenantService;
+
+        // A host that names no tenant gets the 404 page (see UnknownHostGuard
+        // for when this is enforced and which hosts always pass).
+        if ($blocked = (new UnknownHostGuard)->check($request->getHost(), $service)) {
+            return $blocked;
+        }
 
         $tenant = $service->getTenantByDomain($request->getHost());
 

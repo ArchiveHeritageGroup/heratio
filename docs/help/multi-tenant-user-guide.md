@@ -131,20 +131,40 @@ Allow tenants to use their own institutional domains:
 
 ### Unknown Domain Handling
 
-When a request comes from an unrecognized domain:
+When multi-tenancy is on, a web address that names no tenant gets an error page
+with status 404, instead of quietly showing the default tenant:
 
-**For Unknown Subdomains:**
-- TENANT NOT FOUND
-- The tenant "unknown-tenant" does not
-- exist or may have been removed.
-- [Go to Main Site]  [Go Back]
+- **Tenant Not Found** - a subdomain of the base domain that no tenant uses, for
+  example `nosuch.archives.example.org`. The page shows the subdomain.
+- **Domain Not Configured** - any other domain that no tenant uses. The page
+  shows the domain and the steps an administrator takes to set it up.
 
-**For Unknown Custom Domains:**
-- DOMAIN NOT CONFIGURED
-- This domain is not configured for
-- any tenant in our system.
-- Contact administrator for setup.
-- [Go to Main Site]  [Go Back]
+Both pages have **Go to Main Site** (the address in `APP_URL`) and **Go Back**
+buttons.
+
+This is only enforced once at least one active tenant has a domain or subdomain.
+Turning multi-tenancy on with no tenant addresses set up changes nothing.
+
+These addresses always pass and are never shown an error page:
+
+- the main site: the base domain and the address in `APP_URL`, each with and
+  without `www.`
+- `localhost` and any IP address, such as a LAN address
+- the domains listed in the `multi_tenant_excluded_domains` setting
+  (comma-separated), and their subdomains
+
+| Setting | Meaning |
+|---|---|
+| `multi_tenant_base_domain` | The domain tenant subdomains sit under. Without it, the domain of `APP_URL` is used |
+| `multi_tenant_excluded_domains` | Comma-separated domains that never get an error page, such as a staging or mirror address |
+| `multi_tenant_unknown_action` | `error` (the default) shows the pages above; `redirect` sends the visitor elsewhere |
+| `multi_tenant_unknown_redirect` | The full `https://` address to send them to when the action is `redirect` |
+
+: Unknown domain settings
+
+Before giving tenants their own addresses, add any other address the site is
+reached by (a second hostname, a staging name) to
+`multi_tenant_excluded_domains`, or visitors on it will see the error page.
 
 ---
 

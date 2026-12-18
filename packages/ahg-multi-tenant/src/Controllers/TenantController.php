@@ -105,14 +105,14 @@ class TenantController extends Controller
         return redirect()->route('tenant.index')->with('notice', __('Tenant deleted'));
     }
 
-    public function unknownDomain()
+    public function unknownDomain(Request $request)
     {
-        return view('ahg-multi-tenant::unknown-domain');
+        return response()->view('ahg-multi-tenant::unknown-domain', ['domainName' => $request->getHost(), 'mainSiteUrl' => (new \AhgMultiTenant\Services\UnknownHostGuard)->mainSiteUrl()], 404);
     }
 
-    public function unknownTenant()
+    public function unknownTenant(Request $request)
     {
-        return view('ahg-multi-tenant::unknown-tenant');
+        return response()->view('ahg-multi-tenant::unknown-tenant', ['tenantCode' => explode('.', $request->getHost())[0], 'mainSiteUrl' => (new \AhgMultiTenant\Services\UnknownHostGuard)->mainSiteUrl()], 404);
     }
 
     /**
