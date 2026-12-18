@@ -594,11 +594,6 @@ class WorkflowController extends Controller
         return view('ahg-workflow::add-step', ['record' => (object) []]);
     }
 
-    public function editStepForm(Request $request, int $id)
-    {
-        return view('ahg-workflow::edit-step', ['record' => (object) ['id' => $id]]);
-    }
-
     public function bulkPreview(Request $request)
     {
         // Pending/in-progress tasks selectable for a bulk operation.

@@ -32,6 +32,4 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/donor/agreement/{id}', [DonorController::class, 'agreementView'])->name('donor.agreement.view')->whereNumber('id');
     Route::get('/donor/agreement/autocomplete-accessions', [DonorController::class, 'agreementAutocompleteAccessions'])->name('donor.agreement.autocomplete-accessions');
     Route::get('/donor/agreement/autocomplete-records', [DonorController::class, 'agreementAutocompleteRecords'])->name('donor.agreement.autocomplete-records');
-    Route::get('/donor/index', [DonorController::class, 'donorIndex'])->name('donor.index');
-    Route::get('/donor/view/{slug}', [DonorController::class, 'donorView'])->name('donor.view');
 });

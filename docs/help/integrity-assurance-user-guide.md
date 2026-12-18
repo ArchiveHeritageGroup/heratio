@@ -68,6 +68,8 @@ The dashboard provides an at-a-glance view of your collection's integrity health
 - **Never Verified** (backlog): Master objects that have never been verified
 - **Throughput (7d)**: Verification speed in objects/hour and GB/hour
 
+**Quick actions:** buttons under the cards open every integrity screen: Schedules, Ledger, Dead Letters, Policies, Holds, Alerts, Export, Report, Runs, Disposition queue, Destruction certificates, Retention events, Declarations and Vital records.
+
 **Storage Growth KPI:**
 - Total storage scanned over the last 30 days (in GB)
 - Average GB/day scan rate

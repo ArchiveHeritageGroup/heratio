@@ -572,7 +572,7 @@ class SpectrumSeedWorkflowConfigs extends Command
                     '/{slug}#rightsArea',
                     '/{slug}#conditionsOfAccessAndUseArea',
                     '/dam/{slug}/edit',
-                    '/dam/{slug}/edit-iptc',
+                    '/dam/{slug}/edit',
                     '/dam/{slug}',
                 ]
             ),

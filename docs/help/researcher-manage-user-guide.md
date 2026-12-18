@@ -60,7 +60,7 @@ Every signed-in user has a personal researcher dashboard. Regular users see only
 3. Open a submission to review its items and files.
 4. Work it through the two-step workflow: **Content Review** first, then **Publication Approval**. Approve, return for revision, or reject at each step.
 5. When a submission is approved, **publish** it. Publishing creates permanent archival descriptions, digital objects, and authority records, then marks the submission as published. This step is shown with a warning because it creates permanent records.
-6. Manage researcher records under `/researcher/browse` (browse), `/researcher/add`, and `/researcher/{id}/edit`. Deleting a researcher record is restricted to administrators.
+6. Researcher records themselves (registration, approval and details) are managed in the research portal, not here.
 
 ---
 

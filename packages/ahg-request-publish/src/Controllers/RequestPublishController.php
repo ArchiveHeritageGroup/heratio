@@ -304,9 +304,4 @@ class RequestPublishController extends Controller
     {
         return view('ahg-request-publish::submit');
     }
-
-    public function editRequest(Request $request, int $id)
-    {
-        return view('ahg-request-publish::edit-request', ['record' => (object) ['id' => $id]]);
-    }
 }

@@ -109,6 +109,12 @@
     <a href="{{ url('/integrity/alerts') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-bell me-1"></i>{{ __('Alerts') }}</a>
     <a href="{{ url('/integrity/export') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-download me-1"></i>{{ __('Export') }}</a>
     <a href="{{ url('/integrity/report') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-chart-bar me-1"></i>{{ __('Report') }}</a>
+    <a href="{{ route('integrity.runs') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-history me-1"></i>{{ __('Runs') }}</a>
+    <a href="{{ route('integrity.disposition') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-trash-alt me-1"></i>{{ __('Disposition queue') }}</a>
+    <a href="{{ route('integrity.certificates') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-certificate me-1"></i>{{ __('Destruction certificates') }}</a>
+    <a href="{{ route('integrity.retention-events') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-calendar-check me-1"></i>{{ __('Retention events') }}</a>
+    <a href="{{ route('integrity.declarations') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-file-signature me-1"></i>{{ __('Declarations') }}</a>
+    <a href="{{ route('integrity.vital-records') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-heartbeat me-1"></i>{{ __('Vital records') }}</a>
   </div>
 
   {{-- Recent Verification Runs --}}

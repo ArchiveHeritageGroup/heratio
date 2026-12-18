@@ -88,8 +88,22 @@ class OrphanRouteFixesTest extends TestCase
             'admin.ai.condition.clients', 'admin.ai.condition.history', 'iiif.validation-dashboard',
             'iiif.media-settings.queue', 'job.queue-batches', 'job.queue-browse', 'job.report',
             'museum.authority-link', 'museum.authority-link-store', 'museum.authority-unlink',
-            'actor.split', 'actor.api.split.execute'] as $name) {
+            'actor.split', 'actor.api.split.execute',
+            'dam.edit-iptc', 'dam.index', 'dedupe.config', 'dedupe.dashboard', 'dedupe.function-browse',
+            'dedupe.functions', 'dedupe.identifiers', 'dedupe.occupations', 'dedupe.workqueue',
+            'donor.index', 'donor.view', 'researcher.browse', 'researcher.add', 'researcher.edit',
+            'researcher.view', 'researcher.delete', 'request-publish.edit-request',
+            'workflow.admin.step.edit-form'] as $name) {
             $this->assertFalse(\Illuminate\Support\Facades\Route::has($name), $name);
+        }
+    }
+
+    public function test_integrity_dashboard_links_every_integrity_screen(): void
+    {
+        $html = $this->get(route('integrity.index'))->assertOk()->getContent();
+        foreach (['runs', 'disposition', 'certificates', 'retention-events', 'declarations', 'vital-records'] as $screen) {
+            $this->assertStringContainsString('href="'.route('integrity.'.$screen).'"', $html, $screen);
+            $this->get(route('integrity.'.$screen))->assertOk();
         }
     }
 }

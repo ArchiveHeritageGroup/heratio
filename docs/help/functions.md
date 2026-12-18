@@ -699,7 +699,7 @@ Complete listing of the user-facing functionality across the Heratio platform an
 - Create, bulk-create, edit, update and delete assets (ACL-gated)
 - View an asset's digital objects, related items, external links and version links
 ### IPTC and Metadata
-- Edit embedded IPTC metadata on an asset (get/post edit-iptc)
+- Edit embedded IPTC metadata on an asset (on the asset's edit form)
 - Manage format holdings, external links and version links per asset
 - Take an audit snapshot of asset metadata
 ### Dashboards and Reports

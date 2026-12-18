@@ -23,8 +23,6 @@ Route::get('/dam/{slug}', [DamController::class, 'show'])->name('dam.show')
 
 Route::middleware('auth')->group(function () {
     Route::get('/dam/bulk-create', [DamController::class, 'bulkCreate'])->name('dam.bulk-create')->middleware('acl:create');
-    Route::match(['get','post'], '/dam/{slug}/edit-iptc', [DamController::class, 'editIptc'])->name('dam.edit-iptc')->middleware('acl:update');
-    Route::get('/dam/index', [DamController::class, 'damIndex'])->name('dam.index');
     Route::get('/dam/reports', [DamController::class, 'reportIndex'])->name('dam.reports');
     Route::get('/dam/reports/assets', [DamController::class, 'reportAssets'])->name('dam.reports.assets');
     Route::get('/dam/reports/iptc', [DamController::class, 'reportIptc'])->name('dam.reports.iptc');

@@ -68,7 +68,6 @@ Route::middleware('admin')->group(function () {
     Route::match(['get', 'post'], '/workflow/admin/gates/edit/{id?}', [WorkflowController::class, 'gateRuleEdit'])->name('workflow.gates.edit');
     Route::post('/workflow/admin/gates/{id}/delete', [WorkflowController::class, 'deleteGateRule'])->name('workflow.gates.delete');
     Route::match(['get', 'post'], '/workflow/admin/{workflowId}/step/add-form', [WorkflowController::class, 'addStepForm'])->name('workflow.admin.step.add-form');
-    Route::match(['get', 'post'], '/workflow/admin/step/{id}/edit-form', [WorkflowController::class, 'editStepForm'])->name('workflow.admin.step.edit-form');
     Route::get('/workflow/bulk-preview', [WorkflowController::class, 'bulkPreview'])->name('workflow.bulk-preview');
     // Bulk operations (#1134, PSIS parity): JSON { task_ids: [...], ... }.
     Route::post('/workflow/bulk/transition', [WorkflowController::class, 'bulkTransition'])->name('workflow.bulk.transition');

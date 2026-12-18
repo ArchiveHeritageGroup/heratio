@@ -638,14 +638,4 @@ class DonorController extends Controller
             ->view('ahg-donor-manage::autocomplete-list', ['donors' => $donors])
             ->header('Content-Type', 'text/html; charset=utf-8');
     }
-
-    public function donorIndex(Request $request)
-    {
-        return view('ahg-donor-manage::donor-index', ['rows' => collect()]);
-    }
-
-    public function donorView(string $slug)
-    {
-        return view('ahg-donor-manage::donor-view', ['record' => (object) ['slug' => $slug]]);
-    }
 }

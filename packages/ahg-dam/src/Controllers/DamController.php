@@ -552,10 +552,6 @@ class DamController extends Controller
 
     public function bulkCreate(Request $request) { return view('ahg-dam::bulk-create'); }
 
-    public function editIptc(Request $request, string $slug) { return view('ahg-dam::edit-iptc', ['record' => (object)['slug'=>$slug]]); }
-
-    public function damIndex(Request $request) { return view('ahg-dam::dam-index', ['rows' => collect()]); }
-
     public function reportIndex()
     {
         $stats = ['total' => 0, 'totalSize' => 0, 'withMetadata' => 0, 'withIptc' => 0, 'withGps' => 0, 'recentUploads' => 0, 'byMimeType' => collect()];

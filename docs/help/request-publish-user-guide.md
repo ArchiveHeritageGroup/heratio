@@ -178,7 +178,6 @@ numeric.
 | GET | `/admin/request-publish/{id}/edit` | `RequestPublishController@edit` | Admin |
 | POST | `/admin/request-publish/{id}/update` | `RequestPublishController@update` | Admin |
 | POST | `/admin/request-publish/{id}/delete` | `RequestPublishController@destroy` | Admin |
-| GET/POST | `/admin/request-publish/{id}/edit-request` | `RequestPublishController@editRequest` | Admin |
 | POST | `/request-publish/submit/{slug}` | `RequestPublishController@submit` | Authenticated |
 
 ---
