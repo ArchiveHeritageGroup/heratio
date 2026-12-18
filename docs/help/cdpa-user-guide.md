@@ -108,7 +108,7 @@ The dashboard counts DPIAs that are not yet completed and surfaces those due for
 3. Open a breach at `/admin/cdpa/breaches/view` to track the regulator notification (with date and reference), the data-subject notification, root cause, remediation, and prevention measures.
 4. Setting the status to closed without a closed date stamps it automatically.
 
-The regulator notification window defaults to 72 hours and is configurable.
+The regulator notification window defaults to 72 hours and is set under **Configuration** (Breach Notification, in hours). Until the regulator is marked as notified, the breach page counts down the hours left from the discovery date and shows an overdue warning once the window has passed.
 
 ### 8. Review reports
 

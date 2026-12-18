@@ -459,7 +459,9 @@ class CdpaController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return view('cdpa::request-view', compact('dsr', 'auditTrail'));
+        return view('cdpa::request-view', compact('dsr', 'auditTrail') + [
+            'statusOptions' => \AhgCore\Support\DropdownOptions::resolve('dsar_status', []),
+        ]);
     }
 
     // ─── DPIA ─────────────────────────────────────────────────────────
@@ -574,7 +576,11 @@ class CdpaController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return view('cdpa::dpia-view', compact('dpia', 'auditTrail'));
+        return view('cdpa::dpia-view', compact('dpia', 'auditTrail') + [
+            'statusOptions' => \AhgCore\Support\DropdownOptions::resolve('dpia_status', []),
+            'riskOptions' => \AhgCore\Support\DropdownOptions::resolve('risk_level', []),
+            'residualRiskOptions' => \AhgCore\Support\DropdownOptions::resolve('residual_risk_level', []),
+        ]);
     }
 
     // ─── breaches ─────────────────────────────────────────────────────
@@ -693,7 +699,11 @@ class CdpaController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return view('cdpa::breach-view', compact('breach', 'auditTrail'));
+        $notificationHours = (int) (Schema::hasTable('cdpa_config') ? DB::table('cdpa_config')->where('setting_key', 'breach_notification_hours')->value('setting_value') : null) ?: 72;
+
+        return view('cdpa::breach-view', compact('breach', 'auditTrail', 'notificationHours') + [
+            'statusOptions' => \AhgCore\Support\DropdownOptions::resolve('breach_status', []),
+        ]);
     }
 
     // ─── controller / processor licenses ──────────────────────────────
