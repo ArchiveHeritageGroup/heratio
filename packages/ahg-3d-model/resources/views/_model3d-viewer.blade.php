@@ -36,7 +36,21 @@
   @if($models->count() === 1)
     @php $model = $models->first(); @endphp
     @php
-      $isSplat = in_array(strtolower($model->format ?? ''), ['splat', 'ply', 'splats']);
+      $modelFormat = strtolower($model->format ?? '');
+      $isSplat = in_array($modelFormat, ['splat', 'splats', 'ksplat', 'ply'], true);
+      // A .ply is a splat only when its header carries splat properties and no
+      // faces (as GaussianSplatService::isGaussianPly); a mesh .ply belongs to
+      // the ordinary model viewer. An unreadable file keeps the splat viewer.
+      if ($modelFormat === 'ply') {
+          foreach ([config('heratio.uploads_path'), rtrim((string) config('heratio.storage_path'), '/').'/uploads'] as $base) {
+              $abs = rtrim((string) $base, '/').'/'.ltrim((string) ($model->file_path ?? ''), '/');
+              if ($base && is_file($abs)) {
+                  $head = @file_get_contents($abs, false, null, 0, 4096) ?: '';
+                  $isSplat = (str_contains($head, 'f_dc_0') || (str_contains($head, 'scale_0') && str_contains($head, 'rot_0'))) && ! preg_match('/element\s+face/i', $head);
+                  break;
+              }
+          }
+      }
       $hasAnimations = ((int) ($model->animation_count ?? 0)) > 0;
     @endphp
 

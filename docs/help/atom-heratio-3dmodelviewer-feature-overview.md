@@ -48,7 +48,7 @@ The Heratio 3D Model Viewer provides GLAM and DAM institutions with comprehensiv
 
 ### Gaussian Splat Support
 - Neural radiance field (NeRF) captured models
-- `.splat` and `.ksplat` format viewing
+- `.splat`, `.ksplat` and Gaussian-splat `.ply` viewing (a `.ply` with mesh faces opens in the standard 3D viewer instead)
 - Dedicated GaussianSplats3D viewer integration
 
 ### Multi-Angle Gallery
@@ -74,7 +74,7 @@ The Heratio 3D Model Viewer provides GLAM and DAM institutions with comprehensiv
 | Wavefront OBJ | `.obj` | Limited | Three.js |
 | Stereolithography | `.stl` | Limited | Three.js |
 | Polygon File | `.ply` | No | Three.js |
-| Gaussian Splat | `.splat`, `.ksplat` | No | GaussianSplats3D |
+| Gaussian Splat | `.splat`, `.ksplat`, splat `.ply` | No | GaussianSplats3D |
 
 GLB is the recommended format for web viewing - it provides a single file with embedded textures and optimal loading performance.
 
