@@ -103,4 +103,38 @@ class SemanticSearchPagesTest extends TestCase
             ->assertSee('Test Formats Category')->assertSee('Glass plate negatives')->assertSee('fa-camera')
             ->assertDontSee('No records found.');
     }
+
+    public function test_template_editor_creates_and_updates_templates(): void
+    {
+        $this->get(route('semantic-search.admin.templates'))->assertOk()
+            ->assertSee(route('semantic-search.admin.template.edit'), false);
+
+        $form = ['name' => 'Glass plate negatives XQ', 'category' => 'By Format XQ', 'entity_type' => 'informationobject', 'search_params' => '{"sq0":"glass plate"}', 'icon' => 'fa-camera', 'color' => 'info', 'sort_order' => 3, 'is_active' => 1, 'is_featured' => 1];
+        $this->post(route('semantic-search.admin.template.edit'), $form)->assertRedirect(route('semantic-search.admin.templates'));
+        $row = DB::table('search_template')->where('name', 'Glass plate negatives XQ')->first();
+        $this->assertNotNull($row);
+        $this->assertSame('glass-plate-negatives-xq', $row->slug);
+        $this->assertSame(1, (int) $row->is_featured);
+        $this->assertSame(0, (int) $row->show_on_homepage);
+
+        // The same name again gets a numbered slug.
+        $this->post(route('semantic-search.admin.template.edit'), $form)->assertRedirect();
+        $this->assertTrue(DB::table('search_template')->where('slug', 'glass-plate-negatives-xq-2')->exists());
+
+        // The list links to the editor, which shows the saved values.
+        $this->get(route('semantic-search.admin.templates'))->assertSee(route('semantic-search.admin.template.edit', $row->id), false);
+        $this->get(route('semantic-search.admin.template.edit', $row->id))->assertOk()->assertSee('Glass plate negatives XQ');
+
+        // Update, clearing a tick box.
+        $this->post(route('semantic-search.admin.template.edit', $row->id), ['name' => 'Glass negatives XQ', 'slug' => 'glass-plate-negatives-xq', 'search_params' => '{"sq0":"glass"}', 'is_active' => 1])->assertRedirect();
+        $row = DB::table('search_template')->where('id', $row->id)->first();
+        $this->assertSame('Glass negatives XQ', $row->name);
+        $this->assertSame(0, (int) $row->is_featured);
+
+        // Invalid input is refused with messages.
+        $this->post(route('semantic-search.admin.template.edit', $row->id), ['name' => '', 'search_params' => 'not json', 'slug' => 'glass-plate-negatives-xq-2'])
+            ->assertSessionHasErrors(['name', 'search_params', 'slug']);
+
+        $this->get(route('semantic-search.admin.template.edit', 999999999))->assertNotFound();
+    }
 }

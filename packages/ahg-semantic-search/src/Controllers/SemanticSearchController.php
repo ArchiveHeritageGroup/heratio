@@ -194,14 +194,27 @@ class SemanticSearchController extends Controller
         $template = $id ? $this->service->getTemplate($id) : null;
         $isNew = ! $template;
 
-        if ($request->isMethod('post')) {
-            $data = $request->only(['name', 'slug', 'description', 'template_type', 'config', 'is_active']);
+        if ($id && $isNew) {
+            abort(404);
+        }
 
-            if ($id) {
-                $this->service->updateTemplate($id, $data);
-            } else {
-                $id = $this->service->createTemplate($data);
+        if ($request->isMethod('post')) {
+            $data = $request->validate([
+                'name' => 'required|string|max:255',
+                'slug' => 'nullable|alpha_dash|max:100|unique:search_template,slug'.($id ? ','.$id : ''),
+                'description' => 'nullable|string|max:5000',
+                'category' => 'nullable|string|max:100',
+                'entity_type' => 'nullable|string|max:50',
+                'search_params' => 'required|json',
+                'icon' => 'nullable|string|max:50',
+                'color' => 'nullable|string|max:20',
+                'sort_order' => 'nullable|integer|min:0',
+            ]);
+            foreach (['is_active', 'is_featured', 'show_on_homepage'] as $flag) {
+                $data[$flag] = $request->boolean($flag) ? 1 : 0;
             }
+
+            $this->service->saveTemplate($id, $data, (int) auth()->id());
 
             return redirect()->route('semantic-search.admin.templates')->with('notice', __('Template saved'));
         }

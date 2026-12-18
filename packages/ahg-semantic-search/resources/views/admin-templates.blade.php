@@ -15,7 +15,10 @@
 @section('title', __('Search Templates'))
 
 @section('content')
-<h1>{{ __('Search Templates') }}</h1>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="mb-0">{{ __('Search Templates') }}</h1>
+  <a href="{{ route('semantic-search.admin.template.edit') }}" class="btn btn-primary"><i class="fa fa-plus me-1"></i>{{ __('New Template') }}</a>
+</div>
 
 @forelse($templatesByCategory as $category => $templates)
 <h5>{{ $category }}</h5>
@@ -27,6 +30,7 @@
         <th>{{ __('Entity') }}</th>
         <th>{{ __('Featured') }}</th>
         <th>{{ __('Active') }}</th>
+        <th><span class="visually-hidden">{{ __('Actions') }}</span></th>
       </tr>
     </thead>
     <tbody>
@@ -39,6 +43,9 @@
         <td>{{ $t->entity_type }}</td>
         <td>{{ $t->is_featured ? __('Yes') : '-' }}</td>
         <td>{{ $t->is_active ? __('Yes') : __('No') }}</td>
+        <td class="text-end">
+          <a href="{{ route('semantic-search.admin.template.edit', $t->id) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}: {{ $t->name }}"><i class="fa fa-edit"></i></a>
+        </td>
       </tr>
       @endforeach
     </tbody>

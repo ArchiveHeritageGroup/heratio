@@ -221,7 +221,7 @@ The **Sync Logs** page lists the last 50 runs, newest first. Each row shows when
 
 - **Search Logs** (administrators, from the dashboard) shows the most popular searches with how often each was run, and the most recent semantic searches with the original query, the expanded query, the number of results and the time taken. It covers every user's searches but does not name the user.
 - **Search History** (any signed-in user, at `/semantic-search/history`) lists your own last 50 searches, newest first, with the number of results. Click one to run it again in the browse page. Other users' searches are never shown.
-- **Search Templates** (administrators) lists the saved search templates grouped by category, with the type of record each searches, and whether it is featured and active.
+- **Search Templates** (administrators) lists the saved search templates grouped by category, with the type of record each searches, and whether it is featured and active. **New Template** adds one and the edit button next to each changes it: name, slug (made from the name when left blank), description, category, record type, the search parameters as JSON, icon, colour, sort order, and whether it is active, featured or shown on the home page. The name and valid JSON parameters are required, and a slug can be used only once.
 
 ---
 

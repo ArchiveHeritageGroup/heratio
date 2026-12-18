@@ -32,6 +32,13 @@
 
 <form method="post" class="needs-validation" novalidate>
   @csrf
+  @if($errors->any())
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        @foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach
+      </ul>
+    </div>
+  @endif
   <div class="row">
     <div class="col-md-8">
       <div class="card mb-4">
@@ -41,30 +48,30 @@
             <div class="col-md-8">
               <label class="form-label">{{ __('Name *') }}</label>
               <input type="text" name="name" class="form-control" required
-                     value="{{ $template->name ?? '' }}">
+                     value="{{ old('name', $template->name ?? '') }}">
             </div>
             <div class="col-md-4">
               <label class="form-label">{{ __('Slug') }}</label>
               <input type="text" name="slug" class="form-control"
-                     value="{{ $template->slug ?? '' }}"
+                     value="{{ old('slug', $template->slug ?? '') }}"
                      placeholder="{{ __('auto-generated') }}">
             </div>
             <div class="col-12">
               <label class="form-label">{{ __('Description') }}</label>
-              <textarea name="description" class="form-control" rows="2">{{ $template->description ?? '' }}</textarea>
+              <textarea name="description" class="form-control" rows="2">{{ old('description', $template->description ?? '') }}</textarea>
             </div>
             <div class="col-md-6">
               <label class="form-label">{{ __('Category') }}</label>
               <input type="text" name="category" class="form-control"
-                     value="{{ $template->category ?? '' }}"
+                     value="{{ old('category', $template->category ?? '') }}"
                      placeholder="{{ __('e.g., Quick Searches, By Format') }}">
             </div>
             <div class="col-md-6">
               <label class="form-label">{{ __('Entity Type') }}</label>
               <select name="entity_type" class="form-select">
-                <option value="informationobject" {{ ($template->entity_type ?? '') === 'informationobject' ? 'selected' : '' }}>{{ __('Information Objects') }}</option>
-                <option value="actor" {{ ($template->entity_type ?? '') === 'actor' ? 'selected' : '' }}>{{ __('Authority Records') }}</option>
-                <option value="repository" {{ ($template->entity_type ?? '') === 'repository' ? 'selected' : '' }}>{{ __('Repositories') }}</option>
+                <option value="informationobject" {{ old('entity_type', $template->entity_type ?? '') === 'informationobject' ? 'selected' : '' }}>{{ __('Information Objects') }}</option>
+                <option value="actor" {{ old('entity_type', $template->entity_type ?? '') === 'actor' ? 'selected' : '' }}>{{ __('Authority Records') }}</option>
+                <option value="repository" {{ old('entity_type', $template->entity_type ?? '') === 'repository' ? 'selected' : '' }}>{{ __('Repositories') }}</option>
               </select>
             </div>
           </div>
@@ -75,7 +82,7 @@
         <div class="card-header"><h5 class="mb-0">{{ __('Search Parameters') }}</h5></div>
         <div class="card-body">
           <label class="form-label">{{ __('JSON Parameters') }}</label>
-          <textarea name="search_params" class="form-control font-monospace" rows="6" required>{{ $template->search_params ?? '{}' }}</textarea>
+          <textarea name="search_params" class="form-control font-monospace" rows="6" required>{{ old('search_params', $template->search_params ?? '{}') }}</textarea>
           <div class="form-text">
             {{ __('Example:') }} <code>{"sq0":"photographs","sf0":"title","onlyMedia":"1"}</code>
           </div>
@@ -90,9 +97,9 @@
           <div class="mb-3">
             <label class="form-label">{{ __('Icon') }}</label>
             <div class="input-group">
-              <span class="input-group-text"><i class="fa {{ $template->icon ?? 'fa-search' }}"></i></span>
+              <span class="input-group-text"><i class="fa {{ old('icon', $template->icon ?? 'fa-search') }}"></i></span>
               <input type="text" name="icon" class="form-control"
-                     value="{{ $template->icon ?? 'fa-search' }}">
+                     value="{{ old('icon', $template->icon ?? 'fa-search') }}">
             </div>
             <div class="form-text">{{ __('FontAwesome class') }}</div>
           </div>
@@ -100,7 +107,7 @@
             <label class="form-label">{{ __('Color') }}</label>
             <select name="color" class="form-select">
               @foreach(['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'] as $color)
-              <option value="{{ $color }}" {{ ($template->color ?? 'primary') === $color ? 'selected' : '' }}>
+              <option value="{{ $color }}" {{ old('color', $template->color ?? 'primary') === $color ? 'selected' : '' }}>
                 {{ ucfirst($color) }}
               </option>
               @endforeach

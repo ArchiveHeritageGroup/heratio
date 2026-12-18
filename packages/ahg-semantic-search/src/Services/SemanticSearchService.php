@@ -271,26 +271,34 @@ class SemanticSearchService
 
     public function getTemplate(int $id): ?object
     {
-        return DB::table('ahg_search_template')->where('id', $id)->first();
+        return DB::table('search_template')->where('id', $id)->first();
     }
 
-    public function createTemplate(array $data): int
+    /**
+     * Creates ($id null) or updates a search template from validated form data.
+     * A blank slug is made from the name, numbered when already taken.
+     */
+    public function saveTemplate(?int $id, array $data, int $userId): int
     {
-        $data['created_at'] = now();
+        $slug = trim((string) ($data['slug'] ?? ''));
+        if ($slug === '') {
+            $stem = \Illuminate\Support\Str::slug($data['name']) ?: 'template';
+            $slug = $stem;
+            for ($n = 2; DB::table('search_template')->where('slug', $slug)->when($id, fn ($q) => $q->where('id', '!=', $id))->exists(); $n++) {
+                $slug = $stem.'-'.$n;
+            }
+        }
+        $data['slug'] = $slug;
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['updated_at'] = now();
 
-        return DB::table('ahg_search_template')->insertGetId($data);
-    }
+        if ($id) {
+            DB::table('search_template')->where('id', $id)->update($data);
 
-    public function updateTemplate(int $id, array $data): void
-    {
-        $data['updated_at'] = now();
-        DB::table('ahg_search_template')->where('id', $id)->update($data);
-    }
+            return $id;
+        }
 
-    public function deleteTemplate(int $id): void
-    {
-        DB::table('ahg_search_template')->where('id', $id)->delete();
+        return DB::table('search_template')->insertGetId($data + ['created_by' => $userId ?: null, 'created_at' => now()]);
     }
 
     // Saved Searches (canonical AtoM table `saved_search`)
