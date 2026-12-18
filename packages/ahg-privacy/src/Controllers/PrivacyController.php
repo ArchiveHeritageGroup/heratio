@@ -165,6 +165,7 @@ class PrivacyController extends Controller
         $notificationCount = 0;
         if (Schema::hasTable('privacy_notification')) {
             $notificationCount = DB::table('privacy_notification')
+                ->where('user_id', auth()->id())
                 ->where('is_read', 0)
                 ->count();
         }
@@ -271,9 +272,10 @@ class PrivacyController extends Controller
         return view('privacy::dsar-status', compact('dsar', 'myDsars'));
     }
 
-    public function index()
+    /** The old privacy home; the dashboard replaced it, so links and bookmarks land there. */
+    public function index(Request $request)
     {
-        return view('privacy::index');
+        return redirect()->route('ahgprivacy.dashboard', $request->query());
     }
 
     public function breachAdd()
@@ -626,11 +628,6 @@ class PrivacyController extends Controller
             'jurisdictions' => $this->loadJurisdictions(),
             'consentMethods' => $this->consentMethods(),
         ]);
-    }
-
-    public function consentList()
-    {
-        return view('privacy::consent-list');
     }
 
     public function consentView(Request $request)
@@ -1121,26 +1118,6 @@ class PrivacyController extends Controller
         ]);
     }
 
-    public function jurisdictionInfo()
-    {
-        return view('privacy::jurisdiction-info');
-    }
-
-    public function jurisdictionList()
-    {
-        return view('privacy::jurisdiction-list');
-    }
-
-    public function jurisdictions()
-    {
-        return view('privacy::jurisdictions');
-    }
-
-    public function notifications()
-    {
-        return view('privacy::notifications');
-    }
-
     public function officerAdd()
     {
         return view('privacy::officer-add', [
@@ -1269,7 +1246,12 @@ class PrivacyController extends Controller
         $entities = collect();
         try {
             if (Schema::hasTable('ahg_ner_entity')) {
-                $entities = DB::table('ahg_ner_entity')->orderByDesc('id')->limit(200)->get();
+                $culture = app()->getLocale();
+                $entities = DB::table('ahg_ner_entity as e')
+                    ->leftJoin('slug as s', 's.object_id', '=', 'e.object_id')
+                    ->leftJoin('information_object_i18n as t', fn ($j) => $j->on('t.id', '=', 'e.object_id')->where('t.culture', '=', $culture))
+                    ->select('e.*', 's.slug as object_slug', 't.title as object_title')
+                    ->orderByDesc('e.id')->limit(200)->get();
             }
         } catch (\Throwable $e) {
             $entities = collect();
@@ -1513,7 +1495,6 @@ class PrivacyController extends Controller
         ];
     }
 
-
     public function piiScan()
     {
         // PII dashboard statistics derived from the NER corpus (guarded; zeros
@@ -1550,11 +1531,6 @@ class PrivacyController extends Controller
     {
         return redirect()->route('ahgprivacy.pii-scan')
             ->with('success', __('PII scan request received. Results appear here as the scan pipeline processes descriptions.'));
-    }
-
-    public function report()
-    {
-        return view('privacy::report');
     }
 
     public function ropaAdd()
@@ -1678,9 +1654,14 @@ class PrivacyController extends Controller
         ]);
     }
 
-    public function visualRedactionEditor()
+    /** The redaction editor lives on the record (io.privacy.redaction); this opens it for an object id. */
+    public function visualRedactionEditor(Request $request)
     {
-        return view('privacy::visual-redaction-editor');
+        $slug = DB::table('slug')->where('object_id', (int) $request->query('id'))->value('slug');
+
+        return $slug
+            ? redirect()->route('io.privacy.redaction', ['slug' => $slug])
+            : redirect()->route('ahgprivacy.pii-review')->with('error', __('Record not found.'));
     }
 
     // =====================================================================

@@ -85,10 +85,10 @@ $typeBadges = [
                                 <code>{{ $entity->entity_value }}</code>
                             </td>
                             <td>
-                                <a href="/index.php/{{ $entity->object_slug ?? '' }}" target="_blank">
+                                @if(!empty($entity->object_slug))<a href="{{ url('/'.$entity->object_slug) }}" target="_blank">@endif
                                     {{ substr($entity->object_title ?? 'Untitled', 0, 50) }}
                                     @if(strlen($entity->object_title ?? '') > 50)...@endif
-                                </a>
+                                @if(!empty($entity->object_slug))</a>@endif
                             </td>
                             <td class="text-center">
                                 {{-- #1480: confidence is legitimately NULL when the

@@ -94,7 +94,7 @@ Route::prefix('admin/privacy')->middleware(['dp.enabled', 'auth', 'admin'])->gro
     Route::match(['get', 'post'], '/config', [PrivacyController::class, 'config'])->name('ahgprivacy.config');
     Route::get('/consent-add', [PrivacyController::class, 'consentAdd'])->name('ahgprivacy.consent-add');
     Route::get('/consent-edit', [PrivacyController::class, 'consentEdit'])->name('ahgprivacy.consent-edit');
-    Route::get('/consent-list', [PrivacyController::class, 'consentList'])->name('ahgprivacy.consent-list');
+    Route::get('/consent-list', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'consentList'])->name('ahgprivacy.consent-list');
     Route::get('/consent-view', [PrivacyController::class, 'consentView'])->name('ahgprivacy.consent-view');
     Route::get('/dsar-add', [PrivacyController::class, 'dsarAdd'])->name('ahgprivacy.dsar-add');
     Route::post('/dsar-add', [PrivacyController::class, 'dsarAddStore'])->name('ahgprivacy.dsar-add.store');
@@ -103,10 +103,12 @@ Route::prefix('admin/privacy')->middleware(['dp.enabled', 'auth', 'admin'])->gro
     Route::get('/dsar-view', [PrivacyController::class, 'dsarView'])->name('ahgprivacy.dsar-view');
     Route::get('/jurisdiction-add', [PrivacyController::class, 'jurisdictionAdd'])->name('ahgprivacy.jurisdiction-add');
     Route::get('/jurisdiction-edit', [PrivacyController::class, 'jurisdictionEdit'])->name('ahgprivacy.jurisdiction-edit');
-    Route::get('/jurisdiction-info', [PrivacyController::class, 'jurisdictionInfo'])->name('ahgprivacy.jurisdiction-info');
-    Route::get('/jurisdiction-list', [PrivacyController::class, 'jurisdictionList'])->name('ahgprivacy.jurisdiction-list');
-    Route::get('/jurisdictions', [PrivacyController::class, 'jurisdictions'])->name('ahgprivacy.jurisdictions');
-    Route::get('/notifications', [PrivacyController::class, 'notifications'])->name('ahgprivacy.notifications');
+    Route::get('/jurisdiction-info', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'jurisdictionInfo'])->name('ahgprivacy.jurisdiction-info');
+    Route::get('/jurisdiction-list', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'jurisdictionList'])->name('ahgprivacy.jurisdiction-list');
+    Route::get('/jurisdictions', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'jurisdictions'])->name('ahgprivacy.jurisdictions');
+    Route::get('/notifications', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'notifications'])->name('ahgprivacy.notifications');
+    Route::post('/notifications/read-all', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'notificationsReadAll'])->name('ahgprivacy.notifications-read-all');
+    Route::post('/notifications/{id}/read', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'notificationRead'])->name('ahgprivacy.notification-read')->whereNumber('id');
     Route::get('/officer-add', [PrivacyController::class, 'officerAdd'])->name('ahgprivacy.officer-add');
     Route::get('/officer-edit', [PrivacyController::class, 'officerEdit'])->name('ahgprivacy.officer-edit');
     Route::get('/officer-list', [PrivacyController::class, 'officerList'])->name('ahgprivacy.officer-list');
@@ -119,7 +121,7 @@ Route::prefix('admin/privacy')->middleware(['dp.enabled', 'auth', 'admin'])->gro
     Route::post('/pii-scan-run', [PrivacyController::class, 'piiScanRun'])->name('ahgprivacy.pii-scan-run');
     Route::post('/pii-entity-action', [PrivacyController::class, 'piiEntityAction'])->name('ahgprivacy.pii-entity-action');
     Route::post('/file-screening', [PrivacyController::class, 'fileScreening'])->name('ahgprivacy.file-screening');
-    Route::get('/report', [PrivacyController::class, 'report'])->name('ahgprivacy.report');
+    Route::get('/report', [\AhgPrivacy\Controllers\PrivacyRegisterController::class, 'report'])->name('ahgprivacy.report');
     Route::get('/ropa-add', [PrivacyController::class, 'ropaAdd'])->name('ahgprivacy.ropa-add');
     Route::get('/ropa-edit', [PrivacyController::class, 'ropaEdit'])->name('ahgprivacy.ropa-edit');
     Route::get('/ropa-list', [PrivacyController::class, 'ropaList'])->name('ahgprivacy.ropa-list');

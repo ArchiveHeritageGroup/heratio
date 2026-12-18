@@ -3,8 +3,8 @@
 packages/ahg-3d-model/src/Controllers/Model3dController.php	1278	204
 packages/ahg-accession-manage/src/Controllers/AccessionController.php	1398	230
 packages/ahg-accession-manage/src/Services/AccessionService.php	1014	145
-packages/ahg-acl/src/Controllers/AclController.php	1246	157
-packages/ahg-actor-manage/src/Controllers/ActorController.php	1897	227
+packages/ahg-acl/src/Controllers/AclController.php	1218	153
+packages/ahg-actor-manage/src/Controllers/ActorController.php	1878	225
 packages/ahg-actor-manage/src/Services/ActorService.php	1616	265
 packages/ahg-ai-chatbot/src/Services/ChatbotService.php	896	165
 packages/ahg-ai-services/src/Controllers/HtrController.php	2577	564
@@ -62,14 +62,14 @@ packages/ahg-library/src/Services/LibrarySerialService.php	1078	187
 packages/ahg-library/src/Services/LibraryService.php	1116	195
 packages/ahg-marketplace/src/Controllers/MarketplaceSellerController.php	1286	231
 packages/ahg-metadata-extraction/src/Services/MetadataExtractionService.php	1678	375
-packages/ahg-museum/src/Controllers/MuseumController.php	1014	166
+packages/ahg-museum/src/Controllers/MuseumController.php	996	162
 packages/ahg-museum/src/Services/MuseumService.php	1149	153
 packages/ahg-naz/src/Controllers/NazController.php	1250	145
 packages/ahg-oai/src/Controllers/OaiPmhController.php	1577	251
 packages/ahg-portable-export/src/Console/Commands/BundleWorkerCommand.php	1363	161
 packages/ahg-portable-export/src/Services/PortableReleaseService.php	917	229
 packages/ahg-preservation/src/Services/PreservationService.php	1224	165
-packages/ahg-privacy/src/Controllers/PrivacyController.php	1935	291
+packages/ahg-privacy/src/Controllers/PrivacyController.php	1915	287
 packages/ahg-privacy/src/Services/PiiScanService.php	1337	156
 packages/ahg-repository-manage/src/Services/RepositoryService.php	1098	202
 packages/ahg-research/src/Services/AiDisclosureService.php	929	176
