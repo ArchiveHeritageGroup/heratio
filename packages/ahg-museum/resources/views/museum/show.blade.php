@@ -457,8 +457,8 @@
 
   {{-- TTS content area: everything below this is read aloud when TTS toggles on --}}
   @once
-  <link rel="stylesheet" href="/vendor/ahg-core/css/tts.css">
-  <script src="/vendor/ahg-core/js/tts.js" defer></script>
+  <link rel="stylesheet" href="/vendor/ahg-core/css/tts.css?v={{ @filemtime(public_path('vendor/ahg-core/css/tts.css')) }}">
+  <script src="/vendor/ahg-core/js/tts.js?v={{ @filemtime(public_path('vendor/ahg-core/js/tts.js')) }}" defer></script>
   @endonce
   <div id="tts-content-area" data-tts-content>
 

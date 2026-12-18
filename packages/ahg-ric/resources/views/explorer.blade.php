@@ -4,7 +4,7 @@
 @section('body-class', 'admin ric')
 
 @push('css')
-<link rel="stylesheet" href="/vendor/ahg-ric/css/ric-explorer.css">
+<link rel="stylesheet" href="/vendor/ahg-ric/css/ric-explorer.css?v={{ @filemtime(public_path('vendor/ahg-ric/css/ric-explorer.css')) }}">
 @endpush
 
 @section('content')

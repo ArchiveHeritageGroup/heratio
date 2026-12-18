@@ -290,5 +290,5 @@
 @endsection
 
 @push('js')
-<script src="/vendor/ahg-research/js/orcid-fetch.js" nonce="{{ $cspNonce ?? '' }}" defer></script>
+<script src="/vendor/ahg-research/js/orcid-fetch.js?v={{ @filemtime(public_path('vendor/ahg-research/js/orcid-fetch.js')) }}" nonce="{{ $cspNonce ?? '' }}" defer></script>
 @endpush

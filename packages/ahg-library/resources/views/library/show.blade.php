@@ -303,8 +303,8 @@
     @endif
   @else
 
-<link rel="stylesheet" href="/vendor/ahg-core/css/tts.css">
-<script src="/vendor/ahg-core/js/tts.js"></script>
+<link rel="stylesheet" href="/vendor/ahg-core/css/tts.css?v={{ @filemtime(public_path('vendor/ahg-core/css/tts.css')) }}">
+<script src="/vendor/ahg-core/js/tts.js?v={{ @filemtime(public_path('vendor/ahg-core/js/tts.js')) }}"></script>
 
 <div id="tts-content-area" data-tts-content>
 
@@ -372,7 +372,7 @@
         </div>
         <script src="{{ asset('vendor/openseadragon/6.0.2/openseadragon.min.js') }}"></script>
         <script src="{{ asset('vendor/openseadragon/6.0.2/openseadragon-filtering.js') }}"></script>
-        <script src="{{ asset('vendor/ahg-theme-b5/js/ahg-iiif-viewer.js') }}"></script>
+        <script src="{{ asset('vendor/ahg-theme-b5/js/ahg-iiif-viewer.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/ahg-iiif-viewer.js')) }}"></script>
         <script>document.addEventListener('DOMContentLoaded', function() { initIiifViewer('{{ $viewerId }}', '{{ url($imgSrc) }}', '{{ addslashes($item->title) }}'); });</script>
       @elseif($masterMediaType === 'video')
         {{-- #106 Phase 2+4: shared Heratio video player component (top-of-page preview). --}}
@@ -1264,7 +1264,7 @@
 
           <script src="{{ asset('vendor/openseadragon/6.0.2/openseadragon.min.js') }}"></script>
         <script src="{{ asset('vendor/openseadragon/6.0.2/openseadragon-filtering.js') }}"></script>
-          <script src="{{ asset('vendor/ahg-theme-b5/js/ahg-iiif-viewer.js') }}"></script>
+          <script src="{{ asset('vendor/ahg-theme-b5/js/ahg-iiif-viewer.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/ahg-iiif-viewer.js')) }}"></script>
           <script>
           document.addEventListener('DOMContentLoaded', function() {
             initIiifViewer('{{ $viewerId }}', '{{ url($imgSrc) }}', '{{ addslashes($item->title) }}');

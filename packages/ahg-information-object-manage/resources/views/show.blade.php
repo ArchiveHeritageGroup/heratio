@@ -1465,7 +1465,7 @@
   @endphp
   @include('ahg-information-object-manage::_actions-bar')
   @endauth
-  <script src="{{ asset('vendor/ahg-theme-b5/js/ahg-transcription.js') }}"></script>
+  <script src="{{ asset('vendor/ahg-theme-b5/js/ahg-transcription.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/ahg-transcription.js')) }}"></script>
 
   {{-- Translate Modal --}}
   @auth

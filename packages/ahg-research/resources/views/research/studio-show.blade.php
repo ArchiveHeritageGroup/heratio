@@ -84,6 +84,6 @@
         }
     }
 </script>
-<script src="{{ asset('vendor/ahg-research/citation-popover.js') }}"></script>
+<script src="{{ asset('vendor/ahg-research/citation-popover.js') }}?v={{ @filemtime(public_path('vendor/ahg-research/citation-popover.js')) }}"></script>
 @endpush
 @endsection

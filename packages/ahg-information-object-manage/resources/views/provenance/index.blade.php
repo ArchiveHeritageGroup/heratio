@@ -632,7 +632,7 @@
      than relying on the layout because this view's d3 code runs inside
      @section('content'), which renders before the layout's own d3 tag. --}}
 <script src="{{ asset('vendor/d3/7/d3.min.js') }}"></script>
-<script src="{{ asset('vendor/ahg-theme-b5/js/provenance-timeline.js') }}"></script>
+<script src="{{ asset('vendor/ahg-theme-b5/js/provenance-timeline.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/provenance-timeline.js')) }}"></script>
 
 <script>
 @php $defaultTimeline = ['nodes' => [], 'links' => [], 'events' => [], 'dateRange' => ['min' => 1900, 'max' => 2026]]; @endphp

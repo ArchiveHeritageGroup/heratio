@@ -33,7 +33,7 @@
 </div>
 
 {{-- Load GaussianSplats3D library --}}
-<script src="/vendor/ahg-3d-model/gaussian-splats-3d.umd.js"></script>
+<script src="/vendor/ahg-3d-model/gaussian-splats-3d.umd.js?v={{ @filemtime(public_path('vendor/ahg-3d-model/gaussian-splats-3d.umd.js')) }}"></script>
 
 <script>
 (function() {

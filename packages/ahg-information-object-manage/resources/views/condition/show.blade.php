@@ -319,12 +319,12 @@
 </div>
 
 {{-- CSS --}}
-<link rel="stylesheet" href="{{ asset('vendor/ahg-theme-b5/css/condition-annotator.css') }}">
-<link rel="stylesheet" href="{{ asset('vendor/ahg-theme-b5/css/condition-photos.css') }}">
+<link rel="stylesheet" href="{{ asset('vendor/ahg-theme-b5/css/condition-annotator.css') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/css/condition-annotator.css')) }}">
+<link rel="stylesheet" href="{{ asset('vendor/ahg-theme-b5/css/condition-photos.css') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/css/condition-photos.css')) }}">
 
 {{-- JS: Fabric.js + AtoM ConditionAnnotator + condition-photos --}}
 <script src="{{ asset('js/vendor/fabric.min.js') }}"></script>
-<script src="{{ asset('vendor/ahg-theme-b5/js/condition-annotator.js') }}"></script>
+<script src="{{ asset('vendor/ahg-theme-b5/js/condition-annotator.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/condition-annotator.js')) }}"></script>
 
 <script>
 window.AHG_CONDITION = window.AHG_CONDITION || {};

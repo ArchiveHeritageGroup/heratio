@@ -115,9 +115,9 @@
   </div>
 </div>
 
-<link rel="stylesheet" href="{{ asset('vendor/ahg-theme-b5/css/condition-annotator.css') }}">
+<link rel="stylesheet" href="{{ asset('vendor/ahg-theme-b5/css/condition-annotator.css') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/css/condition-annotator.css')) }}">
 <script src="{{ asset('js/vendor/fabric.min.js') }}"></script>
-<script src="{{ asset('vendor/ahg-theme-b5/js/condition-annotator.js') }}"></script>
+<script src="{{ asset('vendor/ahg-theme-b5/js/condition-annotator.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/condition-annotator.js')) }}"></script>
 @if($imageUrl)
 <script>
 document.addEventListener('DOMContentLoaded', function () {

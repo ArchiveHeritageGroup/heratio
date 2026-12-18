@@ -21,7 +21,7 @@
     ])->values()->toArray();
   @endphp
 
-  <link rel="stylesheet" href="{{ asset('vendor/ahg-workflow/drawflow.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('vendor/ahg-workflow/drawflow.min.css') }}?v={{ @filemtime(public_path('vendor/ahg-workflow/drawflow.min.css')) }}">
   <style nonce="{{ $cspNonce }}">
     #wf-designer-canvas { position: relative; width: 100%; height: 600px; background: #fafbfc; border: 1px solid #dee2e6; border-radius: 6px; }
     .drawflow .drawflow-node { background: #ffffff; border: 2px solid #0d6efd; border-radius: 10px; min-width: 180px; padding: 8px 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
@@ -71,6 +71,6 @@
     'edges' => $edgesArr,
   ])</script>
 
-  <script src="{{ asset('vendor/ahg-workflow/drawflow.min.js') }}" nonce="{{ $cspNonce }}"></script>
-  <script src="{{ asset('vendor/ahg-workflow/workflow-designer.js') }}" nonce="{{ $cspNonce }}"></script>
+  <script src="{{ asset('vendor/ahg-workflow/drawflow.min.js') }}?v={{ @filemtime(public_path('vendor/ahg-workflow/drawflow.min.js')) }}" nonce="{{ $cspNonce }}"></script>
+  <script src="{{ asset('vendor/ahg-workflow/workflow-designer.js') }}?v={{ @filemtime(public_path('vendor/ahg-workflow/workflow-designer.js')) }}" nonce="{{ $cspNonce }}"></script>
 @endsection
