@@ -130,7 +130,6 @@ Browse, the reports and the data-quality dashboard read what you enter on the fo
 - Heritage accounting: `/museum/{slug}/grap-dashboard` opens the heritage accounting dashboard, where that module is installed
 - Multi-file upload: `/museum/{slug}/multi-upload`
 - Object comparison: `/museum/{slug}/object-comparison`
-- Authority linking: `/museum/authority/{slug}/link` (with link and unlink actions)
 
 ### CIDOC-CRM export
 

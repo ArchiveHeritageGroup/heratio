@@ -74,4 +74,22 @@ class OrphanRouteFixesTest extends TestCase
             ->assertDontSee('?rename=1', false);
         $this->get(route('actor.rename', $slug))->assertOk();
     }
+
+    public function test_ai_services_page_links_face_detection_status(): void
+    {
+        $this->get(route('admin.ai.index'))->assertOk()->assertSee('href="'.route('admin.ai-services.face-detect').'"', false);
+        $this->get(route('admin.ai-services.face-detect'))->assertOk();
+    }
+
+    /** Screens retired by the orphaned-routes audit: they showed only empty tables or zeros. */
+    public function test_retired_empty_screens_are_gone(): void
+    {
+        foreach (['acl.security-audit-object-access', 'acl.compartment-access', 'acl.security-compliance',
+            'admin.ai.condition.clients', 'admin.ai.condition.history', 'iiif.validation-dashboard',
+            'iiif.media-settings.queue', 'job.queue-batches', 'job.queue-browse', 'job.report',
+            'museum.authority-link', 'museum.authority-link-store', 'museum.authority-unlink',
+            'actor.split', 'actor.api.split.execute'] as $name) {
+            $this->assertFalse(\Illuminate\Support\Facades\Route::has($name), $name);
+        }
+    }
 }

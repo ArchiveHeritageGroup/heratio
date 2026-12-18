@@ -13,6 +13,9 @@
       <a href="{{ route('accession.browse') }}" class="btn btn-sm atom-btn-white">{{ __('Browse :value1s', ['value1' => mb_strtolower(config('app.ui_label_accession', 'Accession'))]) }}</a>
       <a href="{{ route('accession.create') }}" class="btn btn-sm atom-btn-white">{{ __('Add new') }}</a>
       <a href="{{ route('accession.valuation-report') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-coins me-1"></i>{{ __('Valuation report') }}</a>
+      <a href="{{ route('accession.appraisal-templates') }}" class="btn btn-sm atom-btn-white">{{ __('Appraisal templates') }}</a>
+      <a href="{{ route('accession.intake-config') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-cog me-1"></i>{{ __('Intake settings') }}</a>
+      <a href="{{ route('accession.numbering') }}" class="btn btn-sm atom-btn-white">{{ __('Numbering') }}</a>
     </div>
   </div>
 @endsection

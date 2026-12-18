@@ -105,7 +105,7 @@ The Quick Test is non-destructive - nothing is saved to a record.
 - **Cost** (`/admin/ai/services/cost`) - per-call cost ledger and totals by service over a chosen window, with an editable per-model pricing table.
 - **Translation memory** (`/admin/ai/services/translation-memory`) - browse, search, and delete previously translated segments; reused translations save a round-trip to the service.
 - **Custom NER entities** (`/admin/ai/services/ner-entities`) - maintain a local gazetteer of high-value labels (with aliases and definitions) that are matched before the ML model runs, so important local names are never missed.
-- **Face detection** (`/admin/ai/services/face-detect`) - status and driver health (disabled by default).
+- **Face detection** (`/admin/ai/services/face-detect`, the **Face detection status** button on the AI Services page) - status and driver health (disabled by default).
 
 ## Configuration
 

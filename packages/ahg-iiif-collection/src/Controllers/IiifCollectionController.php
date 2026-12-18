@@ -394,22 +394,6 @@ class IiifCollectionController extends Controller
         return redirect()->route('iiif.settings')->with('success', __('Carousel settings saved.'));
     }
 
-    /** IIIF Validation Dashboard. */
-    public function validationDashboard()
-    {
-        $stats = ['total' => 0, 'passed' => 0, 'failed' => 0, 'warning' => 0];
-        $recentFailures = collect();
-        return view('ahg-iiif-collection::iiif.validation-dashboard', compact('stats', 'recentFailures'));
-    }
-
-    /** Media processing queue. */
-    public function mediaQueue()
-    {
-        $stats = ['pending' => 0, 'processing' => 0, 'completed' => 0, 'failed' => 0];
-        $jobs = collect();
-        return view('ahg-iiif-collection::mediaSettings.queue', compact('stats', 'jobs'));
-    }
-
     /** Media processing test form. */
     public function mediaTest() { return view('ahg-iiif-collection::mediaSettings.test'); }
     public function mediaTestRun(Request $request) { return view('ahg-iiif-collection::mediaSettings.test', ['result' => ['status' => 'success', 'message' => 'Test completed']]); }

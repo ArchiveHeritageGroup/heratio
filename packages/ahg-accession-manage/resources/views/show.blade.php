@@ -600,6 +600,13 @@
             </li>
             <li><a href="{{ route('accession.rights', $accession->id) }}" class="dropdown-item">{{ __('Create new rights') }}</a></li>
             <li><a href="{{ route('physicalobject.link-to', $accession->slug) }}" class="dropdown-item">{{ __('Link physical storage') }}</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><h6 class="dropdown-header">{{ __('Intake') }}</h6></li>
+            <li><a href="{{ route('accession.checklist', $accession->id) }}" class="dropdown-item">{{ __('Checklist') }}</a></li>
+            <li><a href="{{ route('accession.appraisal', $accession->id) }}" class="dropdown-item">{{ __('Appraisal') }}</a></li>
+            <li><a href="{{ route('accession.valuation', $accession->id) }}" class="dropdown-item">{{ __('Valuation') }}</a></li>
+            <li><a href="{{ route('accession.attachments', $accession->id) }}" class="dropdown-item">{{ __('Attachments') }}</a></li>
+            <li><a href="{{ route('accession.timeline', $accession->id) }}" class="dropdown-item">{{ __('Timeline') }}</a></li>
           </ul>
         </div>
       </li>

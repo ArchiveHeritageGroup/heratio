@@ -84,7 +84,7 @@ Each row shows the job name, a colour-coded status badge (green Completed, red E
 
 ### Additional queue views
 
-The package also registers queue-oriented screens at `/admin/jobs/queue-browse`, `/admin/jobs/queue-batches`, `/admin/jobs/queue/{id}`, and `/admin/jobs/report`. In the current build these render their layouts but are not yet populated with live queue data, so they will show empty tables or zero counts. The active monitoring surface is the main job list described above.
+The package also registers a queue detail screen at `/admin/jobs/queue/{id}`, which shows the same job as its main job page. The main job list described above is where jobs are monitored.
 
 ---
 

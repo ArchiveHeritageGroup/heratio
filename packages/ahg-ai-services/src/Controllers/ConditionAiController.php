@@ -248,8 +248,6 @@ class ConditionAiController extends AiControllerBase
         return view('ahg-ai-services::condition-bulk');
     }
 
-    public function conditionClients(Request $request) { return view('ahg-ai-services::condition-clients', ['rows' => collect()]); }
-
     public function conditionDashboard()
     {
         // Aggregate stats
@@ -327,8 +325,6 @@ class ConditionAiController extends AiControllerBase
             'stats', 'recentAssessments', 'monthlyTrend', 'topDamages', 'sourceBreakdown'
         ));
     }
-
-    public function conditionHistory(Request $request) { return view('ahg-ai-services::condition-history', ['rows' => collect()]); }
 
     public function conditionManualAssess(Request $request) { return view('ahg-ai-services::condition-manual-assess', ['record' => (object)[]]); }
 

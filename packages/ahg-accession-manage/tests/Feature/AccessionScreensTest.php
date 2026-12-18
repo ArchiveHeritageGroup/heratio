@@ -93,6 +93,20 @@ class AccessionScreensTest extends TestCase
         return $o?->getAttribute('value');
     }
 
+    public function test_record_page_and_dashboard_link_the_intake_screens(): void
+    {
+        [$id, $slug] = $this->accession();
+        $show = $this->page(route('accession.show', $slug));
+        foreach (['checklist', 'appraisal', 'valuation', 'attachments', 'timeline'] as $screen) {
+            $this->assertStringContainsString('href="'.route('accession.'.$screen, $id).'"', $show, $screen.' is linked from the record');
+        }
+        $dashboard = $this->page(route('accession.dashboard'));
+        foreach (['appraisal-templates', 'intake-config', 'numbering'] as $screen) {
+            $this->assertStringContainsString('href="'.route('accession.'.$screen).'"', $dashboard, $screen.' is linked from the dashboard');
+            $this->page(route('accession.'.$screen));
+        }
+    }
+
     public function test_intake_configuration_saves_shows_prefills_and_clears(): void
     {
         [$status, $priority] = [$this->term(65, 'In-Progress'), $this->term(64, 'Low')];

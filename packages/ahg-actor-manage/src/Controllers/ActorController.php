@@ -1221,18 +1221,6 @@ class ActorController extends Controller
         ]);
     }
 
-    public function split(int $id)
-    {
-        $actor = $this->getActorById($id);
-        if (! $actor) {
-            abort(404);
-        }
-
-        return view('ahg-actor-manage::authority.split', [
-            'actor' => $actor,
-        ]);
-    }
-
     public function apiMergePreview(Request $request)
     {
         $mergeService = new AuthorityMergeService;
@@ -1269,27 +1257,6 @@ class ActorController extends Controller
         );
 
         return response()->json(['success' => true, 'merge_id' => $mergeId]);
-    }
-
-    public function apiSplitExecute(Request $request)
-    {
-        $mergeService = new AuthorityMergeService;
-
-        $sourceId = (int) $request->input('source_id');
-        $fieldsToMove = $request->input('fields_to_move', []);
-        $relationsToMove = $request->input('relations_to_move', []);
-        $notes = $request->input('notes', '');
-        $userId = (int) auth()->id();
-
-        $splitId = $mergeService->createSplitRequest(
-            $sourceId,
-            is_array($fieldsToMove) ? $fieldsToMove : [],
-            is_array($relationsToMove) ? $relationsToMove : [],
-            $userId,
-            $notes
-        );
-
-        return response()->json(['success' => true, 'split_id' => $splitId]);
     }
 
     // =========================================================================

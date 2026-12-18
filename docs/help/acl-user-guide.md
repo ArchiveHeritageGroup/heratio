@@ -142,7 +142,7 @@ Two matrix pages give a quick, grid-based way to manage common permissions acros
 2. Filter by action, object (entity) type, username, and a from/to date range. Choose how many rows per page (25, 50, 100 or 250).
 3. To export, set the format to CSV or JSON; the export returns all rows matching the current filters (up to a safety cap) as a downloadable file.
 
-There is also a separate **Security audit** area (`/admin/acl/security-audit`) with an index, a dashboard summarising events over a chosen period (for example the last 30 days), and an object-access view.
+There is also a separate **Security audit** area (`/admin/acl/security-audit`) with an index and a dashboard summarising events over a chosen period (for example the last 30 days). To see who has opened a particular classified record, use the object access audit under **Security clearance** (`/admin/security-clearance/audit/object-access`).
 
 ### Configure watermarking
 

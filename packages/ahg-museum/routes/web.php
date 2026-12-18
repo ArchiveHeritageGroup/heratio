@@ -36,7 +36,4 @@ Route::middleware('auth')->group(function () {
     Route::get('/museum/quality-dashboard/missing/{field}', [MuseumController::class, 'missingField'])->name('museum.missing-field');
     Route::get('/museum/cidoc-export', [MuseumController::class, 'cidocExport'])->name('museum.cidoc-export');
     Route::post('/museum/cidoc-export', [MuseumController::class, 'cidocExportDownload'])->name('museum.cidoc-export-download')->middleware('acl:create');
-    Route::get('/museum/authority/{slug}/link', [MuseumController::class, 'authorityLink'])->name('museum.authority-link');
-    Route::post('/museum/authority/{slug}/link', [MuseumController::class, 'authorityLinkStore'])->name('museum.authority-link-store')->middleware('acl:create');
-    Route::post('/museum/authority/{slug}/unlink', [MuseumController::class, 'authorityUnlink'])->name('museum.authority-unlink')->middleware('acl:delete');
 });

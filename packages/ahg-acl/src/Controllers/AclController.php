@@ -915,19 +915,6 @@ class AclController extends Controller
         return view('ahg-acl::security-audit.dashboard', compact('stats', 'period'));
     }
 
-    public function securityAuditObjectAccess(Request $request)
-    {
-        $objectId = (int) $request->input('object_id');
-        $period = $request->input('period', '30 days');
-        $object = DB::table('information_object_i18n')->where('id', $objectId)->where('culture', 'en')->first() ?? (object) ['id' => $objectId, 'title' => 'Unknown'];
-        $accessLogs = collect();
-        $securityLogs = collect();
-        $dailyAccess = collect();
-        $totalAccess = 0;
-
-        return view('ahg-acl::security-audit.object-access', compact('object', 'period', 'accessLogs', 'securityLogs', 'dailyAccess', 'totalAccess'));
-    }
-
     // ── Security Clearance Management ───────────────────────────────
 
     public function securityDashboard()
@@ -955,13 +942,6 @@ class AclController extends Controller
         $compartments = Schema::hasTable('security_compartment') ? DB::table('security_compartment')->get() : collect();
 
         return view('ahg-acl::security.compartments', compact('compartments'));
-    }
-
-    public function compartmentAccess()
-    {
-        $grants = collect();
-
-        return view('ahg-acl::security.compartment-access', compact('grants'));
     }
 
     public function classify(int $id)
@@ -1008,14 +988,6 @@ class AclController extends Controller
         $breakdown = collect();
 
         return view('ahg-acl::security.report', compact('stats', 'breakdown'));
-    }
-
-    public function securityCompliance()
-    {
-        $compliance = ['score' => 0, 'issues' => 0, 'overdue_reviews' => 0, 'expired_clearances' => 0];
-        $issues = collect();
-
-        return view('ahg-acl::security.security-compliance', compact('compliance', 'issues'));
     }
 
     public function watermarkSettings()

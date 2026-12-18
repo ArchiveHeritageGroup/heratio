@@ -143,9 +143,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
     Route::get('/condition/assess', [ConditionAiController::class, 'conditionAssess'])->name('admin.ai.condition.assess');
     Route::get('/condition/browse', [ConditionAiController::class, 'conditionBrowse'])->name('admin.ai.condition.browse');
     Route::match(['get','post'], '/condition/bulk', [ConditionAiController::class, 'conditionBulk'])->name('admin.ai.condition.bulk');
-    Route::get('/condition/clients', [ConditionAiController::class, 'conditionClients'])->name('admin.ai.condition.clients');
     Route::get('/condition/dashboard', [ConditionAiController::class, 'conditionDashboard'])->name('admin.ai.condition.dashboard');
-    Route::get('/condition/history', [ConditionAiController::class, 'conditionHistory'])->name('admin.ai.condition.history');
     Route::match(['get','post'], '/condition/manual', [ConditionAiController::class, 'conditionManualAssess'])->name('admin.ai.condition.manual');
     Route::match(['get','post'], '/condition/training', [ConditionAiController::class, 'conditionTraining'])->name('admin.ai.condition.training');
     // Condition assess AJAX API (consumed by condition-assess.blade.php)

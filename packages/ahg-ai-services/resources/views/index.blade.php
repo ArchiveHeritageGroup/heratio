@@ -6,9 +6,14 @@
 @section('content')
   <div class="d-flex justify-content-between align-items-center mb-2">
     <h1 class="mb-0"><i class="fas fa-brain"></i> {{ __('AI Services') }}</h1>
-    <a href="{{ route('admin.ai.config') }}" class="btn atom-btn-white">
-      <i class="fas fa-cog"></i> {{ __('Configuration') }}
-    </a>
+    <div class="d-flex gap-2">
+      <a href="{{ route('admin.ai-services.face-detect') }}" class="btn atom-btn-white">
+        <i class="fas fa-user-circle"></i> {{ __('Face detection status') }}
+      </a>
+      <a href="{{ route('admin.ai.config') }}" class="btn atom-btn-white">
+        <i class="fas fa-cog"></i> {{ __('Configuration') }}
+      </a>
+    </div>
   </div>
   <p class="text-muted mb-4">{{ __('LLM integration, NER, summarization, translation, and spellcheck services') }}</p>
 

@@ -60,13 +60,11 @@ Route::middleware('admin')->group(function () {
     // Security audit routes
     Route::get('/admin/acl/security-audit', [AclController::class, 'securityAuditIndex'])->name('acl.security-audit');
     Route::get('/admin/acl/security-audit/dashboard', [AclController::class, 'securityAuditDashboard'])->name('acl.security-audit-dashboard');
-    Route::get('/admin/acl/security-audit/object-access', [AclController::class, 'securityAuditObjectAccess'])->name('acl.security-audit-object-access');
 
     // Security clearance management routes
     Route::get('/admin/acl/security-dashboard', [AclController::class, 'securityDashboard'])->name('acl.security-dashboard');
     Route::get('/admin/acl/security-index', [AclController::class, 'securityIndex'])->name('acl.security-index');
     Route::get('/admin/acl/compartments', [AclController::class, 'compartments'])->name('acl.compartments');
-    Route::get('/admin/acl/compartment-access', [AclController::class, 'compartmentAccess'])->name('acl.compartment-access');
     Route::get('/admin/acl/classify/{id}', [AclController::class, 'classify'])->name('acl.classify')->where('id', '[0-9]+');
     Route::post('/admin/acl/classify', [AclController::class, 'classifyStore'])->name('acl.classify-store');
     // A management LIST of due and scheduled declassifications, not a
@@ -75,7 +73,6 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/acl/declassification', [AclController::class, 'declassification'])->name('acl.declassification');
     Route::post('/admin/acl/declassify', [AclController::class, 'declassifyStore'])->name('acl.declassify-store');
     Route::get('/admin/acl/security-report', [AclController::class, 'securityReport'])->name('acl.security-report');
-    Route::get('/admin/acl/security-compliance', [AclController::class, 'securityCompliance'])->name('acl.security-compliance');
     Route::get('/admin/acl/watermark-settings', [AclController::class, 'watermarkSettings'])->name('acl.watermark-settings');
     Route::post('/admin/acl/watermark-settings', [AclController::class, 'watermarkSettingsStore'])->name('acl.watermark-settings-store');
     Route::get('/admin/acl/trace-watermark', [AclController::class, 'traceWatermark'])->name('acl.trace-watermark');

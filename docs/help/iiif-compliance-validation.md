@@ -61,8 +61,6 @@ This feature is part of the Heratio framework v2.8.2 by The Archive and Heritage
 ### Access Points
 | URL | Purpose |
 |-----|---------|
-| `/admin/iiif-validation` | IIIF validation dashboard |
-| `/admin/iiif-validation/run/:id` | Run validation for specific object (AJAX) |
 | `/iiif/manifest/:slug` | Default manifest endpoint (v3 since M2, ?format=2 for v2.1 fallback) |
 | `/iiif/compare` | Side-by-side comparison viewer (Mirador mosaic) |
 

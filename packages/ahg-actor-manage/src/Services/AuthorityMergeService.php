@@ -195,31 +195,6 @@ class AuthorityMergeService
         return true;
     }
 
-    /**
-     * Create a split request.
-     */
-    public function createSplitRequest(
-        int $sourceActorId,
-        array $fieldsToMove,
-        array $relationsToMove,
-        int $userId,
-        ?string $notes = null
-    ): int {
-        return (int) DB::table('ahg_actor_merge')->insertGetId([
-            'merge_type' => 'split',
-            'primary_actor_id' => $sourceActorId,
-            'secondary_actor_ids' => json_encode([]),
-            'field_choices' => json_encode([
-                'fields_to_move' => $fieldsToMove,
-                'relations_to_move' => $relationsToMove,
-            ]),
-            'status' => 'pending',
-            'notes' => $notes,
-            'performed_by' => $userId,
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
-    }
-
     protected function applyFieldChoices(int $primaryId, int $secondaryId, array $choices): void
     {
         $updates = [];

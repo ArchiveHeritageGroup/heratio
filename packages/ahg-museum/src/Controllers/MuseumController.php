@@ -993,22 +993,4 @@ class MuseumController extends Controller
         }
         return $head . $inner . "</rdf:RDF>\n";
     }
-
-    public function authorityLink(string $slug)
-    {
-        $actor = DB::table('actor')->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'actor.id', app()->getLocale(), required: true))->join('slug', 'actor.id', '=', 'slug.object_id')->where('slug.slug', $slug)->select('actor.*', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'authorized_form_of_name'), 'slug.slug')->first();
-        $linkedAuthorities = [];
-        $sources = [];
-        return view('ahg-museum::authority.link', compact('actor', 'linkedAuthorities', 'sources'));
-    }
-
-    public function authorityLinkStore(Request $request, string $slug)
-    {
-        return redirect()->route('museum.authority-link', $slug)->with('success', __('Authority linked.'));
-    }
-
-    public function authorityUnlink(Request $request, string $slug)
-    {
-        return redirect()->route('museum.authority-link', $slug)->with('success', __('Authority unlinked.'));
-    }
 }

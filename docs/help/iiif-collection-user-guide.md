@@ -79,8 +79,7 @@ When viewing in Mirador, you can save your current arrangement of windows. Manag
 Administrator pages live under `/admin` and `/iiif`:
 
 - **Carousel and viewer settings** at `/admin/ahgSettings/carousel` control the viewer type, height, zoom and fullscreen controls, background, and the homepage featured-collection carousel.
-- **Validation dashboard** at `/admin/iiif-validation` reports IIIF specification compliance.
-- **Media queue and test** at `/admin/iiif-media/queue` and `/admin/iiif-media/test` show the media processing queue and let you test image-server connectivity.
+- **Media test** at `/admin/iiif-media/test` lets you test image-server connectivity.
 - **3D reports** at `/admin/iiif-3d-reports` cover 3D digital objects, hotspots, models, thumbnails, and settings.
 
 Other configuration notes:

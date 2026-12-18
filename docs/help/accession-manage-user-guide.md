@@ -85,15 +85,17 @@ Staff workflow tools:
 |------|-----|---------|
 | Dashboard | `/accession/dashboard` | Totals by status and priority, recent activity |
 | Intake queue | `/accession/intake-queue` | Accessions not yet marked complete |
-| Queue | `/accession/queue` | The full intake workflow queue |
 | Valuation report | `/accession/valuation-report` | Accessions with valuation and appraisal data |
+| Appraisal templates | `/accession/appraisal-templates` | The templates appraisals can be scored against |
+| Intake settings | `/accession/intake-config` | Default processing status and priority for new accessions |
+| Numbering | `/accession/numbering` | The mask new accession numbers are made from |
 | CSV export | `/accession/export-csv` | Download the accessions list |
 
 ---
 
 ## Appraisal, valuation, containers, rights
 
-For any accession you can open dedicated screens:
+For any accession you can open dedicated screens. Checklist, Appraisal, Valuation, Attachments and Timeline are under **More > Intake** at the foot of the accession page; Rights is under **More > Create new rights**. The dashboard's buttons open the appraisal templates, intake settings and numbering.
 
 - **Appraisal** (`/accession/{id}/appraisal`) - record significance (low to exceptional) and a recommendation (accept, reject, partial, defer), optionally scored against an appraisal template.
 - **Valuation** (`/accession/{id}/valuation`) - record monetary, insurance, or replacement value.
