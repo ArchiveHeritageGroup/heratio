@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use AhgCore\Support\StatusRow;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -10,7 +9,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 /**
  * Import Job - processes XML (EAD) and CSV file imports for information objects.
@@ -67,9 +65,6 @@ class ImportJob implements ShouldQueue
     protected ?\App\Services\Import\DescriptionImporter $descriptionImporter = null;
 
     protected int $importedCount = 0;
-
-    /** Cached ISAD(G) display-standard term id (-1 = not yet resolved). */
-    protected ?int $isadStandardIdCache = -1;
 
     /** Cached actor entity-type map: lower(name) => term id. */
     protected ?array $entityTypeCache = null;
@@ -250,9 +245,9 @@ class ImportJob implements ShouldQueue
     /** An EAC-CPF authority record (heratio#1807). */
     protected function importEacCpf(\SimpleXMLElement $xml, string $culture): void
     {
-        $imports = new \App\Services\Import\EntityImports($culture);
+        $imports = new \App\Services\Import\EacCpfImport($culture);
         try {
-            if (DB::transaction(fn () => $imports->eacCpf($xml, $this->updateType))) {
+            if (DB::transaction(fn () => $imports->import($xml, $this->updateType))) {
                 $this->importedCount++;
             }
         } catch (\Throwable $e) {
@@ -463,370 +458,6 @@ class ImportJob implements ShouldQueue
 
             return;
         }
-
-        // Map CSV column names to database fields
-        $columnMap = [
-            'legacyid' => '_legacy_id',
-            'parentid' => '_parent_legacy_id',
-            'identifier' => 'identifier',
-            'title' => 'title',
-            'levelofdescription' => '_level_name',
-            'extentandmedium' => 'extent_and_medium',
-            'repository' => '_repository_name',
-            'archivalhistory' => 'archival_history',
-            'acquisition' => 'acquisition',
-            'scopeandcontent' => 'scope_and_content',
-            'appraisal' => 'appraisal',
-            'accruals' => 'accruals',
-            'arrangement' => 'arrangement',
-            'accessconditions' => 'access_conditions',
-            'reproductionconditions' => 'reproduction_conditions',
-            'physicalcharacteristics' => 'physical_characteristics',
-            'findingaids' => 'finding_aids',
-            'locationoforiginals' => 'location_of_originals',
-            'locationofcopies' => 'location_of_copies',
-            'relatedunitsofdescription' => 'related_units_of_description',
-            'rules' => 'rules',
-            'sources' => 'sources',
-            'revisionhistory' => 'revision_history',
-            // AtoM-official ISAD column is `institutionIdentifier`; the older
-            // `institutionResponsibleIdentifier` is kept as a legacy alias.
-            'institutionidentifier' => 'institution_responsible_identifier',
-            'institutionresponsibleidentifier' => 'institution_responsible_identifier',
-            'alternatetitle' => 'alternate_title',
-            'edition' => 'edition',
-            'eventdates' => '_event_dates',
-            // was 'eventstarddates' (typo) - AtoM column is `eventStartDates`.
-            'eventstartdates' => '_event_start_dates',
-            'eventenddates' => '_event_end_dates',
-            'culture' => '_culture',
-            'qubitparentslug' => '_parent_slug',
-        ];
-
-        $rowNum = 1;
-        $legacyIdMap = []; // legacy_id -> new object_id
-
-        while (($row = fgetcsv($handle)) !== false) {
-            $rowNum++;
-
-            if (count($row) !== count($headers)) {
-                $this->logError("Row {$rowNum}: column count mismatch (expected ".count($headers).', got '.count($row).'). Skipping.');
-
-                continue;
-            }
-
-            try {
-                $data = array_combine($headers, $row);
-                $mapped = [];
-
-                foreach ($columnMap as $csvCol => $dbField) {
-                    if (isset($data[$csvCol])) {
-                        $mapped[$dbField] = trim($data[$csvCol]);
-                    }
-                }
-
-                $rowCulture = ! empty($mapped['_culture']) ? $mapped['_culture'] : $culture;
-                $legacyId = $mapped['_legacy_id'] ?? null;
-                $parentLegacyId = $mapped['_parent_legacy_id'] ?? null;
-
-                // Determine parent
-                $rowParentId = $parentId;
-                if (! empty($mapped['_parent_slug'])) {
-                    $slugRow = DB::table('slug')->where('slug', $mapped['_parent_slug'])->first();
-                    if ($slugRow) {
-                        $rowParentId = $slugRow->object_id;
-                    }
-                } elseif ($parentLegacyId && isset($legacyIdMap[$parentLegacyId])) {
-                    $rowParentId = $legacyIdMap[$parentLegacyId];
-                }
-
-                // Resolve level of description
-                $levelId = null;
-                if (! empty($mapped['_level_name'])) {
-                    $levelId = $this->resolveLevelId($mapped['_level_name'], $rowCulture);
-                }
-
-                // Handle update types
-                // heratio#1535: replace = overwrite in place, see importEadNode().
-                if (in_array($this->updateType, ['match-and-update', 'delete-and-replace'], true) && ! empty($mapped['identifier'])) {
-                    $existingId = $this->findByIdentifier($mapped['identifier']);
-                    if ($existingId) {
-                        $this->updateExisting($existingId, array_merge(
-                            array_filter($mapped, fn ($k) => ! str_starts_with($k, '_'), ARRAY_FILTER_USE_KEY),
-                            ['level_of_description_id' => $levelId]
-                        ), $rowCulture, $this->updateType === 'delete-and-replace');
-                        if ($legacyId) {
-                            $legacyIdMap[$legacyId] = $existingId;
-                        }
-
-                        continue;
-                    }
-                }
-
-                // Create new record
-                $newId = $this->createRecord([
-                    'parent_id' => $rowParentId,
-                    'identifier' => $mapped['identifier'] ?? null,
-                    'level_of_description_id' => $levelId,
-                    'title' => $mapped['title'] ?? 'Untitled',
-                    'extent_and_medium' => $mapped['extent_and_medium'] ?? null,
-                    'scope_and_content' => $mapped['scope_and_content'] ?? null,
-                    'arrangement' => $mapped['arrangement'] ?? null,
-                    'archival_history' => $mapped['archival_history'] ?? null,
-                    'acquisition' => $mapped['acquisition'] ?? null,
-                    'appraisal' => $mapped['appraisal'] ?? null,
-                    'accruals' => $mapped['accruals'] ?? null,
-                    'access_conditions' => $mapped['access_conditions'] ?? null,
-                    'reproduction_conditions' => $mapped['reproduction_conditions'] ?? null,
-                    'physical_characteristics' => $mapped['physical_characteristics'] ?? null,
-                    'finding_aids' => $mapped['finding_aids'] ?? null,
-                    'location_of_originals' => $mapped['location_of_originals'] ?? null,
-                    'location_of_copies' => $mapped['location_of_copies'] ?? null,
-                    'related_units_of_description' => $mapped['related_units_of_description'] ?? null,
-                    'rules' => $mapped['rules'] ?? null,
-                    'sources' => $mapped['sources'] ?? null,
-                    'revision_history' => $mapped['revision_history'] ?? null,
-                    'institution_responsible_identifier' => $mapped['institution_responsible_identifier'] ?? null,
-                    'alternate_title' => $mapped['alternate_title'] ?? null,
-                    'edition' => $mapped['edition'] ?? null,
-                ], $rowCulture);
-
-                if ($newId && $legacyId) {
-                    $legacyIdMap[$legacyId] = $newId;
-                }
-
-            } catch (\Throwable $e) {
-                $this->logError("Row {$rowNum}: {$e->getMessage()}");
-            }
-        }
-
-        fclose($handle);
-    }
-
-    // ─── Record CRUD helpers ─────────────────────────────────────────
-
-    protected function createRecord(array $data, string $culture, ?string $startDate = null, ?string $endDate = null, ?string $dateDisplay = null): ?int
-    {
-        try {
-            $newId = DB::transaction(function () use ($data, $culture, $startDate, $endDate, $dateDisplay) {
-                $parentId = $data['parent_id'] ?? 1;
-
-                // Get parent's rgt for nested set positioning, under the
-                // shared nested-set lock (audit H-12)
-                $parent = \AhgCore\Support\NestedSetLock::forParent('information_object', (int) $parentId);
-
-                if (! $parent) {
-                    $this->logError("Parent ID {$parentId} not found.");
-
-                    return null;
-                }
-
-                $newLft = $parent->rgt;
-                $newRgt = $parent->rgt + 1;
-
-                // Shift nested set values
-                DB::table('information_object')
-                    ->where('rgt', '>=', $parent->rgt)
-                    ->increment('rgt', 2);
-
-                DB::table('information_object')
-                    ->where('lft', '>', $parent->rgt)
-                    ->increment('lft', 2);
-
-                // Create object record
-                $objectId = DB::table('object')->insertGetId([
-                    'class_name' => 'QubitInformationObject',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                // Create information_object record
-                DB::table('information_object')->insert([
-                    'id' => $objectId,
-                    'identifier' => $data['identifier'] ?? null,
-                    'level_of_description_id' => $data['level_of_description_id'] ?? null,
-                    'collection_type_id' => null,
-                    'repository_id' => null,
-                    'parent_id' => $parentId,
-                    'description_status_id' => null,
-                    'description_detail_id' => null,
-                    'description_identifier' => null,
-                    'source_standard' => null,
-                    // Archival descriptions default to ISAD(G) (resolved at
-                    // runtime - the term id is auto-increment and differs per
-                    // install, so it can't be hardcoded).
-                    'display_standard_id' => $this->isadStandardId(),
-                    'lft' => $newLft,
-                    'rgt' => $newRgt,
-                    'source_culture' => $culture,
-                ]);
-
-                // #1333 dual-write: maintain the closure tree alongside lft/rgt
-                // (transactional with the insert). No-op until the closure tables
-                // exist; lft/rgt remain authoritative until reads are swapped.
-                app(\AhgCore\Services\ClosureMaintenanceService::class)
-                    ->addNode('information_object', (int) $objectId, (int) $parentId);
-
-                // Separate i18n fields from structural fields
-                $i18nFields = [
-                    'title', 'alternate_title', 'edition', 'extent_and_medium',
-                    'archival_history', 'acquisition', 'scope_and_content',
-                    'appraisal', 'accruals', 'arrangement', 'access_conditions',
-                    'reproduction_conditions', 'physical_characteristics',
-                    'finding_aids', 'location_of_originals', 'location_of_copies',
-                    'related_units_of_description', 'institution_responsible_identifier',
-                    'rules', 'sources', 'revision_history',
-                ];
-
-                $i18nData = ['id' => $objectId, 'culture' => $culture];
-                foreach ($i18nFields as $field) {
-                    $i18nData[$field] = $data[$field] ?? null;
-                }
-
-                DB::table('information_object_i18n')->insert($i18nData);
-
-                // Generate slug
-                $baseSlug = Str::slug($data['title'] ?? 'untitled');
-                if (empty($baseSlug)) {
-                    $baseSlug = 'untitled';
-                }
-                $slug = $baseSlug;
-                $counter = 1;
-                while (DB::table('slug')->where('slug', $slug)->exists()) {
-                    $slug = $baseSlug.'-'.$counter;
-                    $counter++;
-                }
-
-                DB::table('slug')->insert([
-                    'object_id' => $objectId,
-                    'slug' => $slug,
-                ]);
-
-                // Create default publication status (Draft = 159)
-                StatusRow::set($objectId, 158, 159, ['serial_number' => 0]);
-
-                // Create event for dates if provided
-                if ($startDate || $endDate || $dateDisplay) {
-                    $eventObjectId = DB::table('object')->insertGetId([
-                        'class_name' => 'QubitEvent',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-
-                    DB::table('event')->insert([
-                        'id' => $eventObjectId,
-                        'type_id' => 111, // Creation
-                        'object_id' => $objectId,
-                        'start_date' => $startDate,
-                        'end_date' => $endDate,
-                        'source_culture' => $culture,
-                    ]);
-
-                    DB::table('event_i18n')->insert([
-                        'id' => $eventObjectId,
-                        'culture' => $culture,
-                        'date' => $dateDisplay,
-                    ]);
-                }
-
-                $this->importedCount++;
-
-                return $objectId;
-            });
-
-            // Classify the new record into a GLAM sector (writes its
-            // display_object_config row). The sector-filtered browse
-            // (default_sector) left-joins that table and filters on
-            // doc.object_type, so a record with no row is invisible under
-            // any sector view. Archival descriptions imported here are
-            // ISAD(G) records -> the 'archive' sector. We set it directly
-            // rather than via DisplayTypeDetector because that detector's
-            // display-standard map is keyed on stale term ids and would
-            // misfile some rows as 'universal' (which no single-sector
-            // browse shows).
-            if ($newId) {
-                try {
-                    $this->classifyAsArchive($newId);
-                } catch (\Throwable $e) {
-                    $this->logError('Sector classification failed for #'.$newId.' (imported but may not appear under a sector-filtered browse): '.$e->getMessage());
-                }
-            }
-
-            return $newId;
-        } catch (\Throwable $e) {
-            $this->logError("Create record failed: {$e->getMessage()}");
-
-            return null;
-        }
-    }
-
-    /**
-     * @param  bool  $overwriteBlanks  replace mode: a mapped field that is blank
-     *                                 in the import clears the stored value
-     */
-    protected function updateExisting(int $id, array $data, string $culture, bool $overwriteBlanks = false): int
-    {
-        try {
-            // Update information_object structural fields
-            $structuralFields = ['identifier', 'level_of_description_id', 'repository_id',
-                'description_status_id', 'description_detail_id'];
-            $ioUpdate = [];
-            foreach ($structuralFields as $field) {
-                if (array_key_exists($field, $data) && $data[$field] !== null) {
-                    $ioUpdate[$field] = $data[$field];
-                }
-            }
-            if (! empty($ioUpdate)) {
-                DB::table('information_object')->where('id', $id)->update($ioUpdate);
-            }
-
-            // Update i18n fields
-            $i18nFields = [
-                'title', 'alternate_title', 'edition', 'extent_and_medium',
-                'archival_history', 'acquisition', 'scope_and_content',
-                'appraisal', 'accruals', 'arrangement', 'access_conditions',
-                'reproduction_conditions', 'physical_characteristics',
-                'finding_aids', 'location_of_originals', 'location_of_copies',
-                'related_units_of_description', 'institution_responsible_identifier',
-                'rules', 'sources', 'revision_history',
-            ];
-
-            $i18nUpdate = [];
-            foreach ($i18nFields as $field) {
-                if (array_key_exists($field, $data) && ($overwriteBlanks || ($data[$field] !== null && $data[$field] !== ''))) {
-                    $i18nUpdate[$field] = $data[$field] === '' ? null : $data[$field];
-                }
-            }
-
-            if (! empty($i18nUpdate)) {
-                $exists = DB::table('information_object_i18n')
-                    ->where('id', $id)
-                    ->where('culture', $culture)
-                    ->exists();
-
-                if ($exists) {
-                    DB::table('information_object_i18n')
-                        ->where('id', $id)
-                        ->where('culture', $culture)
-                        ->update($i18nUpdate);
-                } else {
-                    DB::table('information_object_i18n')->insert(
-                        array_merge($i18nUpdate, ['id' => $id, 'culture' => $culture])
-                    );
-                }
-            }
-
-            // Touch the object
-            DB::table('object')->where('id', $id)->update(['updated_at' => now()]);
-
-            $this->importedCount++;
-            $this->log("Updated existing record ID {$id}.");
-
-        } catch (\Throwable $e) {
-            $this->logError("Update record {$id} failed: {$e->getMessage()}");
-        }
-
-        return $id;
     }
 
     protected function resolveParentId(): int
@@ -839,34 +470,6 @@ class ImportJob implements ShouldQueue
         }
 
         return 1; // Root information object
-    }
-
-    protected function resolveLevelId(string $levelName, string $culture): ?int
-    {
-        $map = [
-            'fonds' => 'Fonds', 'subfonds' => 'Sub-fonds', 'collection' => 'Collection',
-            'series' => 'Series', 'subseries' => 'Sub-series', 'file' => 'File',
-            'item' => 'Item', 'otherlevel' => null,
-        ];
-
-        $normalized = $map[strtolower($levelName)] ?? $levelName;
-        if (! $normalized) {
-            return null;
-        }
-
-        return DB::table('term')
-            ->join('term_i18n', 'term.id', '=', 'term_i18n.id')
-            ->where('term.taxonomy_id', 34) // Levels of description
-            ->where('term_i18n.culture', $culture)
-            ->where('term_i18n.name', $normalized)
-            ->value('term.id');
-    }
-
-    protected function findByIdentifier(string $identifier): ?int
-    {
-        return DB::table('information_object')
-            ->where('identifier', $identifier)
-            ->value('id');
     }
 
     // ─── Job record management ───────────────────────────────────────
@@ -969,41 +572,6 @@ class ImportJob implements ShouldQueue
         } catch (\Throwable $e) {
             $this->logError('Elasticsearch reindex after import failed (records imported but not yet searchable - run `php artisan ahg:es-reindex`): '.$e->getMessage());
         }
-    }
-
-    /**
-     * Resolve the ISAD(G) display-standard term id for this install. The
-     * term lives in taxonomy 70 but its id is auto-increment (differs per
-     * install), so we look it up by name and cache it.
-     */
-    protected function isadStandardId(): ?int
-    {
-        if ($this->isadStandardIdCache === -1) {
-            $this->isadStandardIdCache = DB::table('term as t')
-                ->join('term_i18n as ti', 'ti.id', '=', 't.id')
-                ->where('t.taxonomy_id', 70)
-                ->where('ti.name', 'like', 'ISAD(G)%')
-                ->value('t.id');
-        }
-
-        return $this->isadStandardIdCache;
-    }
-
-    /**
-     * Write (or update) the display_object_config row that classifies an
-     * information object into the 'archive' GLAM sector. Mirrors
-     * DisplayTypeDetector::saveType so the sector-filtered browse sees it.
-     */
-    protected function classifyAsArchive(int $objectId): void
-    {
-        DB::table('display_object_config')->updateOrInsert(
-            ['object_id' => $objectId],
-            [
-                'object_type' => 'archive',
-                'updated_at' => date('Y-m-d H:i:s'),
-                'created_at' => DB::raw('COALESCE(created_at, NOW())'),
-            ]
-        );
     }
 
     /**

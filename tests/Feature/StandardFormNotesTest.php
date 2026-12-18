@@ -17,11 +17,11 @@ use Tests\TestCase;
 class StandardFormNotesTest extends TestCase
 {
     use DatabaseTransactions;
+    use \Tests\Concerns\SignsInAsAdmin;
 
     public function test_dacs_and_rad_forms_list_each_note_type_in_its_own_place(): void
     {
-        $admin = DB::table('acl_user_group')->where('group_id', 100)->value('user_id');
-        $this->actingAs(\AhgCore\Models\User::query()->findOrFail($admin));
+        $this->signInAsAdmin();
 
         $io = (new \App\Services\Import\DescriptionImporter('en', 'import-as-new'))->importRow(['title' => 'Notes form test', 'identifier' => 'NFT-'.bin2hex(random_bytes(3))]);
         $slug = DB::table('slug')->where('object_id', $io)->value('slug');

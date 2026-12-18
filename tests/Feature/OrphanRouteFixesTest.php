@@ -18,12 +18,12 @@ use Tests\TestCase;
 class OrphanRouteFixesTest extends TestCase
 {
     use DatabaseTransactions;
+    use \Tests\Concerns\SignsInAsAdmin;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $admin = DB::table('acl_user_group')->where('group_id', 100)->value('user_id');
-        $this->actingAs(\AhgCore\Models\User::query()->findOrFail($admin));
+        $this->signInAsAdmin();
     }
 
     public function test_custom_fields_move_up_and_down_within_their_entity_type(): void

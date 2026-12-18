@@ -1,6 +1,5 @@
 # tools/complexity.php baseline (audit H-26): hotspot files and the size they may not grow past.
 # path<TAB>lines<TAB>ccn. Lower entries with --tighten; never raise one without review.
-app/Jobs/ImportJob.php	1050	186
 packages/ahg-3d-model/src/Controllers/Model3dController.php	1278	204
 packages/ahg-accession-manage/src/Controllers/AccessionController.php	1398	230
 packages/ahg-accession-manage/src/Services/AccessionService.php	1014	145
@@ -72,7 +71,7 @@ packages/ahg-portable-export/src/Services/PortableReleaseService.php	917	229
 packages/ahg-preservation/src/Services/PreservationService.php	1224	165
 packages/ahg-privacy/src/Controllers/PrivacyController.php	1935	291
 packages/ahg-privacy/src/Services/PiiScanService.php	1337	156
-packages/ahg-repository-manage/src/Services/RepositoryService.php	1143	207
+packages/ahg-repository-manage/src/Services/RepositoryService.php	1098	202
 packages/ahg-research/src/Services/AiDisclosureService.php	929	176
 packages/ahg-research/src/Services/BibliographyService.php	1122	237
 packages/ahg-research/src/Services/ContradictionEngineService.php	831	158
@@ -98,7 +97,7 @@ packages/ahg-semantic-search/src/Services/ScholarshipService.php	966	173
 packages/ahg-settings/src/Controllers/SettingsController.php	1535	212
 packages/ahg-settings/src/Controllers/SystemSettingsController.php	1035	186
 packages/ahg-spectrum/src/Controllers/SpectrumController.php	2365	365
-packages/ahg-term-taxonomy/src/Controllers/TermSkosController.php	876	178
+packages/ahg-term-taxonomy/src/Controllers/TermSkosController.php	806	162
 packages/ahg-translation/src/Controllers/TranslationController.php	1531	219
 packages/ahg-vendor/src/Controllers/VendorController.php	1393	147
 packages/ahg-workflow/src/Services/WorkflowService.php	1203	206
