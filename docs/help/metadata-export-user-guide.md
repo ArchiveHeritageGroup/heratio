@@ -49,6 +49,18 @@ The GLAM Metadata Export plugin allows you to export your archival descriptions 
 4. Configure export options
 5. Click **Export** or **Download**
 
+### Preview one record (Quick Export)
+
+The **Quick Export** box on the Metadata Export page (**Admin > Metadata Export**) shows one record in a chosen format before you download it.
+
+1. Pick the format and type the slug of the record, then click the button.
+2. The preview page shows the title, identifier and level of the record next to the exported document.
+3. Click **Download** to save the same document as a file.
+
+Formats with a single-record preview: Dublin Core Qualified, MODS, RAD, DACS, EAD 2002, PREMIS and CIDOC-CRM (Turtle) for archival descriptions; EAC-CPF 2.0 for authority records; EAG 3.0 for archival institutions; EAC-F for functions. Type the slug of the right kind of record: an EAG preview needs the slug of an archival institution, not of a description. The other formats on the page tell you that a single-record preview is not available; use the command line for those.
+
+The EAC-CPF 2.0, EAC-F and EAG 3.0 links on the reports dashboard open the same preview page and ask for the slug first.
+
 ### Bulk export of repositories and functions (EAG and EAC-F)
 
 On the Metadata Export page (**Admin > Metadata Export**), the **Bulk** button next to EAG 3.0 or EAC-F opens the bulk export page. Administrators only.

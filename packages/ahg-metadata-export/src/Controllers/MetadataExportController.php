@@ -47,23 +47,7 @@ class MetadataExportController extends Controller
      */
     public function index()
     {
-        $formats = [
-            'dc' => ['name' => 'Dublin Core (RDF/XML)', 'icon' => 'bi-file-earmark-code'],
-            'dcterms' => ['name' => 'Dublin Core Qualified (dcterms)', 'icon' => 'bi-file-earmark-code'],
-            'mods' => ['name' => 'MODS (XML)', 'icon' => 'bi-file-earmark-code'],
-            'rad' => ['name' => 'RAD (Canadian) XML', 'icon' => 'bi-file-earmark-code'],
-            'dacs' => ['name' => 'DACS (US) XML', 'icon' => 'bi-file-earmark-code'],
-            'ead' => ['name' => 'EAD 2002 (XML)', 'icon' => 'bi-file-earmark-code'],
-            'eac' => ['name' => 'EAC-CPF (XML)', 'icon' => 'bi-file-earmark-code'],
-            'eac2' => ['name' => 'EAC-CPF 2.0 (XML)', 'icon' => 'bi-file-earmark-code'],
-            'eac-f' => ['name' => 'EAC-F Functions (XML)', 'icon' => 'bi-file-earmark-code'],
-            'eag' => ['name' => 'EAG 3.0 (XML)', 'icon' => 'bi-file-earmark-code'],
-            'json-ld' => ['name' => 'JSON-LD', 'icon' => 'bi-braces'],
-            'turtle' => ['name' => 'Turtle (TTL)', 'icon' => 'bi-file-earmark-text'],
-            'ntriples' => ['name' => 'N-Triples', 'icon' => 'bi-file-earmark-text'],
-            'cidoc-crm' => ['name' => 'CIDOC-CRM (Turtle / RDF/XML)', 'icon' => 'bi-diagram-3'],
-            'premis' => ['name' => 'PREMIS 3.0 (Preservation XML)', 'icon' => 'bi-shield-check'],
-        ];
+        $formats = $this->formatList();
 
         $repositories = DB::table('repository')
             ->join('actor_i18n', function ($join) {
@@ -80,13 +64,65 @@ class MetadataExportController extends Controller
     /**
      * Preview a single record in the selected metadata format.
      */
-    public function preview(Request $request)
+    public function preview(Request $request, \AhgMetadataExport\Services\ExportPreview $exports)
     {
-        $slug = $request->query('slug', '');
-        $format = $request->query('format', 'dc');
+        $slug = trim((string) $request->query('slug', ''));
+        $format = (string) $request->query('format', '');
+        $culture = app()->getLocale() ?: 'en';
+        $supported = $exports->supports($format);
+        $kind = $exports->kind($format);
+        $resource = ($supported && $slug !== '') ? $exports->resolve($format, $slug, $culture) : null;
+        // The Quick Export tick box sends nothing when it is cleared.
+        $includeChildren = $request->boolean('include_children');
+        $preview = null;
+        $error = null;
 
-        return view('ahg-metadata-export::preview', compact('slug', 'format'));
+        if ($resource) {
+            try {
+                $preview = $exports->build($format, (int) $resource->id, $culture, $includeChildren);
+            } catch (\Throwable $e) {
+                report($e);
+                $error = __('The record could not be exported in this format.');
+            }
+            if ($preview !== null && $request->boolean('download')) {
+                return new Response($preview, 200, [
+                    'Content-Type' => $exports->mimeType($format).'; charset=UTF-8',
+                    'Content-Disposition' => 'attachment; filename="'.sprintf('heratio-%s-%d.%s', $format, $resource->id, $exports->extension($format)).'"',
+                ]);
+            }
+        } elseif ($supported && $slug !== '') {
+            $error = __('Nothing with that slug can be exported in this format.');
+        }
+
+        $formats = $this->formatList();
+        $formatName = $formats[$format]['name'] ?? $format;
+        $mimeType = $exports->mimeType($format);
+
+        return view('ahg-metadata-export::preview', compact('slug', 'format', 'formats', 'includeChildren', 'formatName', 'supported', 'kind', 'resource', 'preview', 'error', 'mimeType'));
     }
+
+    /** Export formats offered on the export page, keyed by format code. */
+    private function formatList(): array
+    {
+        return [
+            'dc' => ['name' => 'Dublin Core (RDF/XML)', 'icon' => 'bi-file-earmark-code'],
+            'dcterms' => ['name' => 'Dublin Core Qualified (dcterms)', 'icon' => 'bi-file-earmark-code'],
+            'mods' => ['name' => 'MODS (XML)', 'icon' => 'bi-file-earmark-code'],
+            'rad' => ['name' => 'RAD (Canadian) XML', 'icon' => 'bi-file-earmark-code'],
+            'dacs' => ['name' => 'DACS (US) XML', 'icon' => 'bi-file-earmark-code'],
+            'ead' => ['name' => 'EAD 2002 (XML)', 'icon' => 'bi-file-earmark-code'],
+            'eac' => ['name' => 'EAC-CPF (XML)', 'icon' => 'bi-file-earmark-code'],
+            'eac2' => ['name' => 'EAC-CPF 2.0 (XML)', 'icon' => 'bi-file-earmark-code'],
+            'eac-f' => ['name' => 'EAC-F Functions (XML)', 'icon' => 'bi-file-earmark-code'],
+            'eag' => ['name' => 'EAG 3.0 (XML)', 'icon' => 'bi-file-earmark-code'],
+            'json-ld' => ['name' => 'JSON-LD', 'icon' => 'bi-braces'],
+            'turtle' => ['name' => 'Turtle (TTL)', 'icon' => 'bi-file-earmark-text'],
+            'ntriples' => ['name' => 'N-Triples', 'icon' => 'bi-file-earmark-text'],
+            'cidoc-crm' => ['name' => 'CIDOC-CRM (Turtle / RDF/XML)', 'icon' => 'bi-diagram-3'],
+            'premis' => ['name' => 'PREMIS 3.0 (Preservation XML)', 'icon' => 'bi-shield-check'],
+        ];
+    }
+
 
     /**
      * Bulk export page.

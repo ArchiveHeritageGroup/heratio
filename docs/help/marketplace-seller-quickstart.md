@@ -73,13 +73,13 @@ Group related listings with **Collections** (`/marketplace/seller/collections`).
 - A themed sale (e.g. "1965 Ephemera").
 - Cross-sell between related items.
 
-Collections appear on the seller profile and at `/marketplace/collection?id=…`.
+Collections appear on the seller profile and at `/marketplace/collection?slug=…` (the Featured page links by `?id=…`, which also works). The page shows the cover image, type, description, item count and each active listing with its price and any curator note. A collection you mark private opens only for you.
 
 ---
 
 ## 6. Respond to offers
 
-Offers from buyers land at **`/marketplace/seller/offers`**.
+Offers from buyers land at **`/marketplace/seller/offers`**. The tabs filter the list to **All**, **Pending** or **Countered** offers; each row shows the date, listing, buyer, amount and status, with a **Respond** button on pending and countered offers.
 
 Click into one → you can **accept**, **counter** with a price + message, or **decline**. Buyers see your response in their *My Offers* page. If you accept, the buyer is prompted to pay; the listing is held for them while the offer is live.
 
@@ -91,11 +91,11 @@ Endpoint: `POST /marketplace/seller/offer-respond`.
 
 | Page | What you'll see |
 | --- | --- |
-| **`/marketplace/seller/transactions`** | Every transaction across all your listings |
+| **`/marketplace/seller/transactions`** | *My Sales*: every transaction across your listings - date, number, item, buyer, sale price, commission, your amount, payment and shipping status |
 | **`/marketplace/seller/transaction-detail?id=…`** | Per-transaction view with buyer info, payment status, payout status, dispatch tracking |
-| **`/marketplace/seller/payouts`** | Lifetime payouts with batch references |
-| **`/marketplace/seller/analytics`** | Listing views, conversion, top buyers |
-| **`/marketplace/seller/reviews`** | Buyer reviews with your reply option |
+| **`/marketplace/seller/payouts`** | Your pending payout balance, then every payout with its number, amount, method, status, reference and processed date |
+| **`/marketplace/seller/analytics`** | Total revenue, this month, average sale and commission paid; monthly revenue for the last 12 months; top selling items; most viewed listings; sales by sector; total views and favourites |
+| **`/marketplace/seller/reviews`** | Your average rating and star distribution, then each buyer review with a link to its transaction |
 
 After dispatching, mark the transaction as **shipped** (sets the `dispatched_at` timestamp and notifies the buyer).
 

@@ -111,7 +111,8 @@ trait ManagesTransactions
     {
         $query = DB::table($this->transactionTable . ' as t')
             ->join($this->listingTable . ' as l', 't.listing_id', '=', 'l.id')
-            ->select('t.*', 'l.title', 'l.slug', 'l.featured_image_path')
+            ->leftJoin('user as u', 't.buyer_id', '=', 'u.id')
+            ->select('t.*', 'l.title', 'l.slug', 'l.featured_image_path', 'u.username as buyer_name')
             ->where('t.seller_id', $sellerId);
 
         $total = $query->count();

@@ -87,7 +87,9 @@ class FormsController extends Controller
         $type = $request->get('type');
         $templates = $this->service->getTemplates($type);
 
-        return view('ahg-forms::templates', compact('templates', 'type'));
+        $types = $this->service->getTemplateTypes();
+
+        return view('ahg-forms::templates', compact('templates', 'type', 'types'));
     }
 
     public function templateCreate(Request $request)

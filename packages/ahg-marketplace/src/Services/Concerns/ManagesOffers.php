@@ -138,7 +138,8 @@ trait ManagesOffers
     {
         $query = DB::table($this->offerTable . ' as o')
             ->join($this->listingTable . ' as l', 'o.listing_id', '=', 'l.id')
-            ->select('o.*', 'l.title', 'l.slug', 'l.featured_image_path', 'l.price as listing_price', 'l.seller_id')
+            ->leftJoin('user as u', 'o.buyer_id', '=', 'u.id')
+            ->select('o.*', 'l.title', 'l.slug', 'l.featured_image_path', 'l.price as listing_price', 'l.seller_id', 'u.username as buyer_name', 'u.email as buyer_email')
             ->where('l.seller_id', $sellerId);
 
         if ($status) {

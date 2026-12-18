@@ -11,6 +11,10 @@ class AhgMarketplaceServiceProvider extends ServiceProvider
     {
         $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'marketplace');
+        \Illuminate\Support\Facades\View::composer(
+            array_keys(\AhgMarketplace\Services\MarketplaceLabels::VIEWS),
+            \AhgMarketplace\Services\MarketplaceLabels::class
+        );
 
         if ($this->app->runningInConsole()) {
             $this->commands([

@@ -55,17 +55,19 @@ The dashboard shows key statistics and quick links:
 
 Go to **Admin** > **Form Templates** > **Templates**
 
-You will see a list of all templates:
-| Name | Type | Fields | Status | Actions |
-|---|---|---|---|---|
-| ISAD-G | information_ | 8 | Active | Edit |
-| Minimal | object |  |  | Settings |
-|  |  |  |  | Clone |
-|  |  |  |  | Export |
-| Dublin | information_ | 15 | Active | Edit |
-| Core | object |  |  | Settings |
-|  |  |  |  | Clone |
-|  |  |  |  | Export |
+You will see a list of all templates, with a filter for the form type at the top. Each row shows:
+
+| Column | What it shows |
+|---|---|
+| Name | The template name, its description, and **System** or **Default** badges |
+| Type | The kind of record the form is for, such as Information object or Accession |
+| Fields | How many fields the template has |
+| Status | **Active** or **Inactive** |
+| Actions | **Edit Fields** (opens the form builder), **Preview** and **Export** |
+
+The type filter lists the types your templates use. Choosing one shows only those templates.
+
+Cloning and deleting a template are not on this page yet. To start from an existing template, export it, then import the file on the command line with `php artisan ahg:forms-import --file=<file> --rename` (see the command line section below).
 
 ### Creating a New Template
 
@@ -219,7 +221,7 @@ Pre-built templates ready to use.
 2. Browse available templates
 3. Click **Install** on desired template
 4. Template is added to your system
-5. Optionally clone and customize
+5. Optionally customise it in the form builder
 
 ---
 

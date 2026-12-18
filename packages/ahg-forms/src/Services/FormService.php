@@ -31,13 +31,22 @@ class FormService
 {
     public function getTemplates(?string $type = null): \Illuminate\Support\Collection
     {
-        $query = DB::table('ahg_form_template')->orderBy('name');
+        $query = DB::table('ahg_form_template as t')
+            ->select('t.*')
+            ->selectSub(DB::table('ahg_form_field as f')->selectRaw('COUNT(*)')->whereColumn('f.template_id', 't.id'), 'field_count')
+            ->orderBy('t.name');
 
         if ($type) {
-            $query->where('form_type', $type);
+            $query->where('t.form_type', $type);
         }
 
         return $query->get();
+    }
+
+    /** The form types that saved templates use, for the templates list filter. */
+    public function getTemplateTypes(): array
+    {
+        return DB::table('ahg_form_template')->distinct()->orderBy('form_type')->pluck('form_type')->all();
     }
 
     public function getTemplate(int $id): ?object

@@ -1240,6 +1240,7 @@ class MarketplaceSellerController extends MarketplaceControllerBase
 
         return view('marketplace::seller-analytics', [
             'seller' => $seller,
+            'listingTotals' => $this->service->getSellerListingTotals($seller->id),
             'monthlyRevenue' => $monthlyRevenue,
             'revenueStats' => $revenueStats,
             'topListings' => $topListings,
@@ -1253,12 +1254,15 @@ class MarketplaceSellerController extends MarketplaceControllerBase
         $userId = $this->requireAuth($request);
         $seller = $this->requireSeller($userId);
 
-        $payoutsResult = $this->service->getSellerPayouts($seller->id);
+        $page = max(1, (int) $request->input('page', 1));
+        $payoutsResult = $this->service->getSellerPayouts($seller->id, 20, ($page - 1) * 20);
         $pendingAmount = $this->service->getSellerPendingPayoutAmount($seller->id);
 
         return view('marketplace::seller-payouts', [
             'seller' => $seller,
             'payouts' => $payoutsResult['items'],
+            'total' => $payoutsResult['total'],
+            'page' => $page,
             'pendingAmount' => $pendingAmount,
         ]);
     }

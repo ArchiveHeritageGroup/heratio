@@ -35,7 +35,7 @@ class SemanticSearchService
         return [
             'total_terms' => DB::table('ahg_thesaurus_term')->count(),
             'active_terms' => DB::table('ahg_thesaurus_term')->where('is_active', 1)->count(),
-            'search_logs' => DB::table('saved_search_log')->count(),
+            'search_logs' => DB::table('ahg_semantic_search_log')->count(),
             'sync_logs' => DB::table('ahg_thesaurus_sync_log')->count(),
         ];
     }
@@ -104,6 +104,23 @@ class SemanticSearchService
     public function getTerm(int $id): ?object
     {
         return DB::table('ahg_thesaurus_term')->where('id', $id)->first();
+    }
+
+    public function getTermSynonyms(int $termId): \Illuminate\Support\Collection
+    {
+        return DB::table('ahg_thesaurus_synonym')->where('term_id', $termId)
+            ->orderByDesc('weight')->orderBy('synonym_text')->get();
+    }
+
+    // Model and date only - the vector itself is never needed on a page.
+    public function getTermEmbedding(int $termId): ?object
+    {
+        if (! Schema::hasTable('ahg_thesaurus_embedding')) {
+            return null;
+        }
+
+        return DB::table('ahg_thesaurus_embedding')->where('term_id', $termId)
+            ->first(['model', 'embedding_dimension', 'created_at']);
     }
 
     public function createTerm(array $data): int
@@ -197,44 +214,59 @@ class SemanticSearchService
         ];
     }
 
+    // Clears only the given user's own search history; without a user it
+    // clears nothing (it used to clear every user's rows, and the wrong table).
     public function clearSearchHistory(?int $userId = null): int
     {
-        $query = DB::table('saved_search_log');
-        if ($userId !== null) {
-            $query->where('user_id', $userId);
+        if (! $userId) {
+            return 0;
         }
 
-        return $query->delete();
+        return DB::table('search_history')->where('user_id', $userId)->delete();
     }
 
-    // Search Logs (canonical AtoM table `saved_search_log`, uses `executed_at` not `created_at`)
+    // Search Logs - the semantic query log `ahg_semantic_search_log` (original and
+    // expanded query, result count, time). `saved_search_log` is the saved-search
+    // notification run log and holds no query text.
     public function getSearchLogs(array $filters = []): \Illuminate\Support\Collection
     {
-        $query = DB::table('saved_search_log');
+        $query = DB::table('ahg_semantic_search_log');
 
         if (! empty($filters['start_date'])) {
-            $query->where('executed_at', '>=', $filters['start_date']);
+            $query->where('created_at', '>=', $filters['start_date']);
         }
         if (! empty($filters['end_date'])) {
-            $query->where('executed_at', '<=', $filters['end_date'].' 23:59:59');
+            $query->where('created_at', '<=', $filters['end_date'].' 23:59:59');
         }
 
-        return $query->orderByDesc('executed_at')->limit(500)->get();
+        return $query->orderByDesc('created_at')->orderByDesc('id')->limit(500)->get();
+    }
+
+    // Most frequent original queries in the semantic query log.
+    public function getPopularSearches(int $limit = 20): \Illuminate\Support\Collection
+    {
+        return DB::table('ahg_semantic_search_log')
+            ->selectRaw('original_query, COUNT(*) as count')
+            ->groupBy('original_query')
+            ->orderByDesc('count')
+            ->limit($limit)
+            ->get();
     }
 
     // Sync Logs
     public function getSyncLogs(): \Illuminate\Support\Collection
     {
         return DB::table('ahg_thesaurus_sync_log')
-            ->orderByDesc('created_at')
-            ->limit(100)
+            ->orderByDesc('started_at')
+            ->orderByDesc('id')
+            ->limit(50)
             ->get();
     }
 
-    // Templates
+    // Templates - the search templates offered on the search pages (`search_template`).
     public function getTemplates(): \Illuminate\Support\Collection
     {
-        return DB::table('ahg_search_template')->orderBy('name')->get();
+        return DB::table('search_template')->orderBy('category')->orderBy('sort_order')->orderBy('name')->get();
     }
 
     public function getTemplate(int $id): ?object
@@ -389,14 +421,15 @@ class SemanticSearchService
     }
 
     // History
+    // The signed-in user's own searches only (`search_history`); without a user
+    // it returns nothing rather than every user's searches.
     public function getSearchHistory(?int $userId = null): \Illuminate\Support\Collection
     {
-        $query = DB::table('saved_search_log');
-
-        if ($userId) {
-            $query->where('user_id', $userId);
+        if (! $userId) {
+            return collect();
         }
 
-        return $query->orderByDesc('executed_at')->limit(100)->get();
+        return DB::table('search_history')->where('user_id', $userId)
+            ->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get();
     }
 }

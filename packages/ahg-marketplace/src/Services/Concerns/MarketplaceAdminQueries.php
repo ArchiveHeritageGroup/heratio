@@ -538,6 +538,19 @@ trait MarketplaceAdminQueries
     }
 
     /**
+     * Total listing views and favourites across one seller's listings.
+     *
+     * @return object with total_views, total_favourites
+     */
+    public function getSellerListingTotals(int $sellerId): object
+    {
+        return DB::table($this->listingTable)
+            ->where('seller_id', $sellerId)
+            ->selectRaw('COALESCE(SUM(view_count), 0) as total_views, COALESCE(SUM(favourite_count), 0) as total_favourites')
+            ->first();
+    }
+
+    /**
      * Top listings by view_count for a specific seller.
      *
      * @return \Illuminate\Support\Collection

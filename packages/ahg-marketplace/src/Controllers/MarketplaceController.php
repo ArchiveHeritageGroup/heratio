@@ -279,24 +279,27 @@ class MarketplaceController extends MarketplaceControllerBase
 
     public function collection(Request $request)
     {
-        $slug = $request->input('slug');
-        if (empty($slug)) {
+        // Seller pages link by slug, the featured page by id.
+        $slug = (string) $request->input('slug', '');
+        $id = (int) $request->input('id', 0);
+        if ($slug === '' && $id < 1) {
             return redirect()->route('ahgmarketplace.browse');
         }
 
-        $data = $this->service->getCollection($slug);
+        $data = $slug !== '' ? $this->service->getCollectionBySlug($slug) : $this->service->getCollection($id);
         if (!$data) {
             abort(404);
         }
 
-        // Only show public collections to visitors unless owner
+        // Only show public collections to visitors unless owner. Collections made
+        // from the seller area carry no created_by, so the owning seller counts too.
         if (!$data['collection']->is_public) {
             $allowed = false;
             if (Auth::check()) {
                 $createdBy = $data['collection']->created_by ?? null;
-                if ($createdBy && $createdBy == Auth::id()) {
-                    $allowed = true;
-                }
+                $ownSeller = $this->service->getSellerByUserId((int) Auth::id());
+                $allowed = ($createdBy && $createdBy == Auth::id())
+                    || ($ownSeller && (int) $ownSeller->id === (int) ($data['collection']->seller_id ?? 0));
             }
             if (!$allowed) {
                 abort(404);

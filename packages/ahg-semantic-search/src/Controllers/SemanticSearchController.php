@@ -25,6 +25,7 @@
 
 namespace AhgSemanticSearch\Controllers;
 
+use AhgCore\Support\DropdownOptions;
 use AhgSemanticSearch\Services\SemanticSearchService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -148,7 +149,12 @@ class SemanticSearchController extends Controller
         $term = $this->service->getTerm($id);
         abort_unless($term, 404, 'Term not found');
 
-        return view('ahg-semantic-search::term-view', compact('term'));
+        $synonyms = $this->service->getTermSynonyms($id);
+        $embedding = $this->service->getTermEmbedding($id);
+        $relationshipLabels = DropdownOptions::resolve('semantic_term_relationship', []);
+        $domainLabels = DropdownOptions::resolve('semantic_term_domain', []);
+
+        return view('ahg-semantic-search::term-view', compact('term', 'synonyms', 'embedding', 'relationshipLabels', 'domainLabels'));
     }
 
     // Search Logs
@@ -159,7 +165,9 @@ class SemanticSearchController extends Controller
             'end_date' => $request->get('end'),
         ]);
 
-        return view('ahg-semantic-search::search-logs', compact('logs'));
+        $popularSearches = $this->service->getPopularSearches();
+
+        return view('ahg-semantic-search::search-logs', compact('logs', 'popularSearches'));
     }
 
     // Sync Logs
@@ -167,15 +175,18 @@ class SemanticSearchController extends Controller
     {
         $logs = $this->service->getSyncLogs();
 
-        return view('ahg-semantic-search::sync-logs', compact('logs'));
+        $typeLabels = DropdownOptions::resolve('sync_type', []);
+
+        return view('ahg-semantic-search::sync-logs', compact('logs', 'typeLabels'));
     }
 
     // Search Templates
     public function adminTemplates()
     {
-        $templates = $this->service->getTemplates();
+        $templatesByCategory = $this->service->getTemplates()
+            ->groupBy(fn ($t) => $t->category ?: __('Uncategorized'));
 
-        return view('ahg-semantic-search::admin-templates', compact('templates'));
+        return view('ahg-semantic-search::admin-templates', compact('templatesByCategory'));
     }
 
     public function adminTemplateEdit(Request $request, ?int $id = null)
