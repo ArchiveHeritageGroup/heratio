@@ -57,7 +57,7 @@ class DacsManageController extends Controller
             return $this->saveEditForm($request, $io, $slug, 'ahgdacsmanage.edit', __('Description saved (DACS).'));
         }
 
-        // Notes - DACS note types: publication notes (220), archivist notes (174), general notes (125)
+        // Notes area: publication (120) and archivist (124) notes; the rest, bar language notes (174), as general
         $notes = $this->notesOf($io->id, $culture);
 
         return view('dacs-manage::edit', array_merge(
@@ -65,9 +65,9 @@ class DacsManageController extends Controller
                 'io' => $io,
                 'events' => $this->eventsWithActors($io->id, $culture),
                 'creators' => $this->creatorsOf($io->id, $culture),
-                'notes' => $notes->whereNotIn('type_id', [220, 174])->values(),
-                'publicationNotes' => $notes->where('type_id', 220)->values(),
-                'archivistNotes' => $notes->where('type_id', 174)->values(),
+                'notes' => $notes->whereNotIn('type_id', [\AhgCore\Constants\TermId::NOTE_PUBLICATION, \AhgCore\Constants\TermId::NOTE_ARCHIVIST, \AhgCore\Constants\TermId::NOTE_LANGUAGE])->values(),
+                'publicationNotes' => $notes->where('type_id', \AhgCore\Constants\TermId::NOTE_PUBLICATION)->values(),
+                'archivistNotes' => $notes->where('type_id', \AhgCore\Constants\TermId::NOTE_ARCHIVIST)->values(),
                 'subjects' => $this->termAccessPoints($io->id, 35, $culture),
                 'places' => $this->termAccessPoints($io->id, 42, $culture),
                 'genres' => $this->termAccessPoints($io->id, 78, $culture),

@@ -296,9 +296,9 @@ class StandardsManageCharacterisationTest extends TestCase
         $this->event('evCreation', $main, 111, $a1, '1890-01-01', 'c1890');
         $this->event('evPublication', $main, 114, $a1, '1920-01-01', '1920');
         $this->event('evCustody', $main, 113, null, null, 'custody');
-        // 220 (publication note) is not a term on every install; the note FK
-        // refuses it there, so only the types the schema has are seeded.
-        foreach ([220 => 'Publication note', 174 => 'Archivist note', 125 => 'General note'] as $type => $text) {
+        // Publication 120, archivist 124, language 174 and general 125 notes.
+        // Only the types the schema has are seeded (the note FK refuses others).
+        foreach ([120 => 'Publication note', 124 => 'Archivist note', 174 => 'Language note', 125 => 'General note'] as $type => $text) {
             if (! DB::table('term')->where('id', $type)->exists()) {
                 continue;
             }

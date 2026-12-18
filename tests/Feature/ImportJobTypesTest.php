@@ -197,4 +197,62 @@ XML;
         })->handle();
         Storage::disk('local')->delete($path);
     }
+
+    public function test_search_update_covers_only_what_the_import_changed(): void
+    {
+        $calls = [];
+        \Illuminate\Support\Facades\Artisan::partialMock()->shouldReceive('call')->andReturnUsing(function ($command, $args = []) use (&$calls) {
+            $calls[] = [$command, $args];
+
+            return 0;
+        });
+        $path = 'imports/test_'.bin2hex(random_bytes(4));
+        Storage::disk('local')->put($path, "identifier,title\nIDX-".bin2hex(random_bytes(3)).",Indexed alone\n");
+        (new ImportJob($path, 'csv', 'informationObject', 'import-as-new'))->handle();
+        Storage::disk('local')->delete($path);
+
+        $this->assertCount(1, $calls);
+        [$command, $args] = $calls[0];
+        $this->assertSame('ahg:search-update', $command, 'a small import must not rebuild the whole index');
+        $this->assertSame('informationobject', $args['--type']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', $args['--since']);
+    }
+
+    public function test_digital_objects_named_in_a_file_are_attached_or_refused(): void
+    {
+        $src = storage_path('app/test-import-src-'.bin2hex(random_bytes(3)));
+        mkdir($src, 0775, true);
+        file_put_contents($src.'/letter.txt', 'scanned letter');
+        $uploads = $src.'-uploads';
+        config(['heratio.ingest.source_dirs' => [$src], 'heratio.uploads_path' => $uploads]);
+        $id = fn () => 'DO-'.bin2hex(random_bytes(3));
+        [$a, $b, $c, $d] = [$id(), $id(), $id(), $id()];
+
+        $log = $this->runImport("identifier,title,digitalObjectURI,digitalObjectPath\n"
+            ."{$a},Linked,https://example.org/scan.jpg,\n"
+            ."{$b},From folder,,{$src}/letter.txt\n"
+            ."{$c},Outside,,/etc/hostname\n", 'csv', 'informationObject');
+        $do = fn ($ident) => DB::table('digital_object')->join('information_object', 'information_object.id', '=', 'digital_object.object_id')
+            ->where('information_object.identifier', $ident)->first(['digital_object.id', 'digital_object.path', 'digital_object.name']);
+
+        $this->assertSame('https://example.org/scan.jpg', $do($a)?->path);
+        $stored = $do($b);
+        $this->assertNotNull($stored, $log);
+        $this->assertSame('master_letter.txt', $stored->name);
+        $this->assertFileExists($src.'/letter.txt', 'the original stays where it was');
+        $this->assertNull($do($c), 'a file outside the allowed folders is not attached');
+        $this->assertStringContainsString('hostname was not found in a folder this import may read', $log);
+        $this->assertSame(3, DB::table('information_object')->whereIn('identifier', [$a, $b, $c])->count(), 'every record is created');
+
+        $ead = '<ead><archdesc level="fonds"><did><unittitle>Dao fonds</unittitle><unitid>'.$d.'</unitid>'
+            .'<dao xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://example.org/fonds.pdf"/></did></archdesc></ead>';
+        $this->runImport($ead, 'xml', 'ead');
+        $this->assertSame('https://example.org/fonds.pdf', $do($d)?->path);
+
+        $this->assertFileExists($uploads.'/r/'.DB::table('information_object')->where('identifier', $b)->value('id').'/master_letter.txt');
+
+        // The database rolls back; the test folders are removed here.
+        \Illuminate\Support\Facades\File::deleteDirectory($src);
+        \Illuminate\Support\Facades\File::deleteDirectory($uploads);
+    }
 }

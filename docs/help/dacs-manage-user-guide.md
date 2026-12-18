@@ -36,7 +36,7 @@ Every field on the form maps to a real DACS element. The areas follow the famili
   - Genre access points (taxonomy 78)
   - Name access points (actor relations, relation type 161)
 - Related material descriptions (relation type 173), shown as links to the related records.
-- Notes split by DACS note type: publication notes (type 220), archivist notes (type 174), and general notes (everything else).
+- Notes split by type: publication notes (type 120), archivist notes (type 124), and general notes (every other type except language notes). Before 18 December 2026 publication and archivist notes were looked up under the wrong types, so they showed under general notes and language notes showed as archivist notes.
 - Publication status (Draft / Published) written to the `status` table (status type 158).
 - Parent record shown as a link when the description sits below a collection root.
 - Dropdown values for levels, repositories, description statuses, levels of detail, and display standards are loaded live from the database, never hardcoded.

@@ -39,7 +39,8 @@ class Taxonomy extends Model
         return $this->getTranslated('name', $culture);
     }
 
-    // Taxonomy ID constants
+    // Taxonomy ID constants (ids of the taxonomy table; corrected 18 Dec 2026,
+    // six pointed at the wrong taxonomy)
     const SUBJECT_ID = 35;
 
     const PLACE_ID = 42;
@@ -48,7 +49,7 @@ class Taxonomy extends Model
 
     const ACTOR_ENTITY_TYPE_ID = 32;
 
-    const NOTE_TYPE_ID = 44;
+    const NOTE_TYPE_ID = 37;
 
     const MEDIA_TYPE_ID = 46;
 
@@ -56,13 +57,13 @@ class Taxonomy extends Model
 
     const EVENT_TYPE_ID = 40;
 
-    const DESCRIPTION_STATUS_ID = 55;
+    const DESCRIPTION_STATUS_ID = 33;
 
-    const DESCRIPTION_DETAIL_LEVEL_ID = 56;
+    const DESCRIPTION_DETAIL_LEVEL_ID = 31;
 
-    const RELATION_TYPE_ID = 53;
+    const RELATION_TYPE_ID = 49;
 
-    const COLLECTION_TYPE_ID = 62;
+    const COLLECTION_TYPE_ID = 45;
 
-    const ROOT_ID = 35;
+    const ROOT_ID = 30;
 }

@@ -35,6 +35,12 @@ class ImportJob implements ShouldQueue
 
     public int $tries = 1;
 
+    /** Above this many changed records the whole index is rebuilt instead. */
+    protected const FULL_REINDEX_FROM = 5000;
+
+    /** When handle() began, for the search update of what this import changed. */
+    protected string $startedAt = '';
+
     public bool $failOnTimeout = true;
 
     // Job status IDs (term_i18n)
@@ -86,6 +92,8 @@ class ImportJob implements ShouldQueue
     public function handle(): void
     {
         $this->createJobRecord();
+        // One second early, so a record written in the same second still counts.
+        $this->startedAt = now()->subSecond()->format('Y-m-d H:i:s');
         $this->log("Starting {$this->importType} import: {$this->objectType} (update: {$this->updateType})");
 
         try {
@@ -177,7 +185,7 @@ class ImportJob implements ShouldQueue
     {
         $canonical = array_combine(array_map('strtolower', \App\Services\Import\DescriptionImporter::COLUMNS), \App\Services\Import\DescriptionImporter::COLUMNS);
         $headers = array_map(fn ($h) => $canonical[strtolower(trim((string) $h))] ?? trim((string) $h), $headers);
-        $importer = new \App\Services\Import\DescriptionImporter($culture, $this->updateType, $parentId);
+        $importer = (new \App\Services\Import\DescriptionImporter($culture, $this->updateType, $parentId))->setUser($this->options['userId'] ?? null);
         $line = 1;
         while (($row = fgetcsv($handle)) !== false) {
             $line++;
@@ -350,7 +358,7 @@ class ImportJob implements ShouldQueue
     /** A description row through the shared importer; counts it and logs its errors. */
     protected function importDescriptionRow(array $row, int $parentId, string $culture): ?int
     {
-        $this->descriptionImporter ??= new \App\Services\Import\DescriptionImporter($culture, $this->updateType);
+        $this->descriptionImporter ??= (new \App\Services\Import\DescriptionImporter($culture, $this->updateType))->setUser($this->options['userId'] ?? null);
         $importer = $this->descriptionImporter->setParent($parentId);
         $before = count($importer->errors());
         try {
@@ -943,6 +951,19 @@ class ImportJob implements ShouldQueue
             return;
         }
         try {
+            // Index only the records this import changed (object.updated_at
+            // since the job began). A full rebuild of a large catalogue for a
+            // small file took far longer than the import itself.
+            // ponytail: one record at a time through ahg:search-update; past
+            // FULL_REINDEX_FROM changed records a full bulk rebuild is faster.
+            $table = ['informationobject' => 'information_object', 'actor' => 'actor', 'repository' => 'repository', 'term' => 'term'][$index];
+            $changed = DB::table($table)->join('object', 'object.id', '=', $table.'.id')->where('object.updated_at', '>=', $this->startedAt)->count();
+            if ($changed <= self::FULL_REINDEX_FROM) {
+                \Illuminate\Support\Facades\Artisan::call('ahg:search-update', ['--since' => $this->startedAt, '--type' => $index]);
+                $this->log("Search index updated for {$changed} {$index} record(s) - imported records are now searchable.");
+
+                return;
+            }
             \Illuminate\Support\Facades\Artisan::call('ahg:es-reindex', ['--index' => $index]);
             $this->log("Elasticsearch reindex ({$index}) complete - imported records are now searchable.");
         } catch (\Throwable $e) {

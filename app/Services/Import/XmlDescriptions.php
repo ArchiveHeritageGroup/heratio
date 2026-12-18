@@ -47,6 +47,33 @@ class XmlDescriptions
         'may' => 'ms', 'alb' => 'sq', 'tib' => 'bo'];
 
     /** One EAD <archdesc> or <c>/<c01>.. component (children are not included). */
+    /** A web address is linked; anything else is taken as a file path on the server. */
+    private static function digitalObject(string $ref): array
+    {
+        $ref = trim($ref);
+        if ($ref === '') {
+            return [];
+        }
+
+        return preg_match('#^(https?|ftp)://#i', $ref) ? ['digitalObjectURI' => $ref] : ['digitalObjectPath' => $ref];
+    }
+
+    /** href of the component's <dao> (or first <daoloc>), plain or xlink. */
+    private static function daoHref(\SimpleXMLElement $node): string
+    {
+        foreach ([$node->did->dao, $node->dao, $node->did->daogrp->daoloc, $node->daogrp->daoloc] as $dao) {
+            if ($dao === null || ! $dao->getName()) {
+                continue;
+            }
+            $href = (string) ($dao['href'] ?? '') ?: (string) ($dao->attributes('http://www.w3.org/1999/xlink')->href ?? '');
+            if ($href !== '') {
+                return $href;
+            }
+        }
+
+        return '';
+    }
+
     public static function eadComponent(\SimpleXMLElement $node): array
     {
         $did = $node->did;
@@ -57,7 +84,7 @@ class XmlDescriptions
             'levelOfDescription' => $level === 'otherlevel' ? (string) ($node['otherlevel'] ?? '') : $level,
             'extentAndMedium' => self::text($did->physdesc->extent) ?: self::text($did->physdesc),
             'repository' => self::text($did->repository->corpname) ?: self::text($did->repository->name) ?: self::text($did->repository),
-        ];
+        ] + self::digitalObject(self::daoHref($node));
         foreach (self::EAD_TEXT as $el => $col) {
             $row[$col] = self::paragraphs($node->{$el});
         }
@@ -169,7 +196,7 @@ class XmlDescriptions
         }
         $locations = iterator_to_array($m->location->physicalLocation ?? [], false);
 
-        return array_filter([
+        return array_filter(self::digitalObject(self::text($m->location->url)) + [
             'title' => self::text($m->titleInfo->title),
             'identifier' => self::text($m->identifier),
             'scopeAndContent' => self::text($m->abstract),

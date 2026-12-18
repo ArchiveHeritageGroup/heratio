@@ -36,7 +36,10 @@ namespace App\Services\Import;
 
 use AhgAccessionManage\Services\AccessionRelatedDataService;
 use AhgInformationObjectManage\Services\ArchivesCsvImporter;
+use AhgCore\Services\DigitalObjectService;
+use AhgIngest\Services\IngestPaths;
 use AhgIngest\Services\IngestRowExtras;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 class DescriptionImporter extends ArchivesCsvImporter
@@ -76,6 +79,16 @@ class DescriptionImporter extends ArchivesCsvImporter
         // import-as-new matches nothing; the other two match on identifier.
         $this->setMatchField($updateType === 'import-as-new' ? '_never' : 'identifier');
         $this->setUpdateMode($updateType === 'delete-and-replace' ? 'replace' : 'update');
+    }
+
+    /** Who started the import: decides which folders a file path may come from. */
+    private ?int $userId = null;
+
+    public function setUser(?int $userId): self
+    {
+        $this->userId = $userId;
+
+        return $this;
     }
 
     /** Parent for the next rows that name none. */
@@ -233,6 +246,49 @@ class DescriptionImporter extends ArchivesCsvImporter
             foreach ($this->physicalObjects($data) as $box) {
                 IngestRowExtras::container($objectId, $box, $this->culture);
             }
+        }
+        $this->attachDigitalObject($objectId, $data);
+    }
+
+    /**
+     * digitalObjectPath (a file on the server) or digitalObjectURI (a web
+     * address) becomes the record's digital object, unless it already has one.
+     * A path is held to the folders the ingest wizard may read for this user
+     * (IngestPaths), and the file is copied so the original stays in place.
+     * A URI is linked, not downloaded, so the server fetches nothing.
+     */
+    private function attachDigitalObject(int $objectId, array $data): void
+    {
+        $path = trim((string) ($data['digitalObjectPath'] ?? ''));
+        $uri = trim((string) ($data['digitalObjectURI'] ?? ''));
+        if (($path === '' && $uri === '') || DB::table('digital_object')->where('object_id', $objectId)->exists()) {
+            return;
+        }
+        try {
+            if ($path === '') {
+                DigitalObjectService::linkExternalUrl($objectId, $uri);
+
+                return;
+            }
+            [$real, $problem] = IngestPaths::file($path, (object) ['id' => 0, 'user_id' => $this->userId]);
+            if ($real === null) {
+                $this->errors[] = $problem.' '.__('The record was created without it.');
+
+                return;
+            }
+            $tmp = storage_path('app/import-files/'.bin2hex(random_bytes(8)));
+            if (! @mkdir($tmp, 0775, true) || ! @copy($real, $tmp.'/'.basename($real))) {
+                throw new \RuntimeException(__('The file :name could not be copied.', ['name' => basename($real)]));
+            }
+            try {
+                DigitalObjectService::upload($objectId, new UploadedFile($tmp.'/'.basename($real), basename($real), null, null, true));
+            } finally {
+                @unlink($tmp.'/'.basename($real));
+                @rmdir($tmp);
+            }
+        } catch (\Throwable $e) {
+            // The record stays; only the file is left out, and the log says why.
+            $this->errors[] = basename($path ?: $uri).': '.$e->getMessage();
         }
     }
 

@@ -92,7 +92,7 @@ class ImportController extends Controller
 
         // Queue the import job
         $slug = $request->input('slug');
-        ImportJob::dispatch($path, $type, $objectType, $updateType, $slug);
+        ImportJob::dispatch($path, $type, $objectType, $updateType, $slug, ['userId' => (int) auth()->id()]);
 
         return redirect()
             ->route($slug ? 'informationobject.show' : 'informationobject.browse', $slug ? ['slug' => $slug] : [])

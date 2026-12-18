@@ -92,9 +92,9 @@ class RadManageController extends Controller
             [
                 'io' => $io,
                 'events' => $this->eventsWithActors($io->id, $culture),
-                'notes' => $notes->whereNotIn('type_id', [220, 174])->values(),
-                'publicationNotes' => $notes->where('type_id', 220)->values(),
-                'archivistNotes' => $notes->where('type_id', 174)->values(),
+                'notes' => $notes->whereNotIn('type_id', [\AhgCore\Constants\TermId::NOTE_PUBLICATION, \AhgCore\Constants\TermId::NOTE_ARCHIVIST, \AhgCore\Constants\TermId::NOTE_LANGUAGE])->values(),
+                'publicationNotes' => $notes->where('type_id', \AhgCore\Constants\TermId::NOTE_PUBLICATION)->values(),
+                'archivistNotes' => $notes->where('type_id', \AhgCore\Constants\TermId::NOTE_ARCHIVIST)->values(),
                 'subjects' => $this->termAccessPoints($io->id, 35, $culture),
                 'places' => $this->termAccessPoints($io->id, 42, $culture),
                 'genres' => $this->termAccessPoints($io->id, 78, $culture),

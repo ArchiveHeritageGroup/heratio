@@ -132,6 +132,16 @@
         ],
         "notes": [
             {
+                "id": "@note120",
+                "type_id": 120,
+                "content": "Publication note"
+            },
+            {
+                "id": "@note124",
+                "type_id": 124,
+                "content": "Archivist note"
+            },
+            {
                 "id": "@note125",
                 "type_id": 125,
                 "content": "General note"

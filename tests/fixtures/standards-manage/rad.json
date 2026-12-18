@@ -16,8 +16,8 @@
         ],
         "archivistNotes": [
             {
-                "id": "@note174",
-                "type_id": 174,
+                "id": "@note124",
+                "type_id": 124,
                 "content": "Archivist note"
             }
         ],
@@ -137,7 +137,13 @@
                 "name": "Term place1"
             }
         ],
-        "publicationNotes": [],
+        "publicationNotes": [
+            {
+                "id": "@note120",
+                "type_id": 120,
+                "content": "Publication note"
+            }
+        ],
         "publicationStatusId": 160,
         "radProperties": {
             "editionStatementOfResponsibility": null,

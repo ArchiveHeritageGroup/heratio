@@ -130,6 +130,8 @@ class EntityImports
         if ($i18n) {
             DB::table('relation_i18n')->updateOrInsert(['id' => $id, 'culture' => $this->culture], $i18n);
         }
+        // Mark both records changed so the import's search update picks them up.
+        DB::table('object')->whereIn('id', [$subject, $object])->update(['updated_at' => now()]);
 
         return true;
     }
@@ -158,6 +160,8 @@ class EntityImports
             'source_culture' => $this->culture]);
         DB::table('event_i18n')->insert(['id' => $id, 'culture' => $this->culture,
             'date' => trim((string) ($row['eventdate'] ?? '')) ?: null, 'description' => trim((string) ($row['eventdescription'] ?? '')) ?: null]);
+        // The description changed, so the import's search update reindexes it.
+        DB::table('object')->where('id', $objectId)->update(['updated_at' => now()]);
 
         return true;
     }
