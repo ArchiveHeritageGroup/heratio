@@ -82,6 +82,25 @@ The plugin also supplements ISAD(G) with optional sidebar panels (visible when t
 2. Upload your CSV (see the AtoM Reference template - `legacyId`, `parentId`, `title`, `levelOfDescription`, `repository`, `dates`, `scopeAndContent`, etc.).
 3. **Map** columns to fields, **preview** the first 50 rows, **commit**. Background job runs the import; progress at `/admin/jobs`.
 
+The classic import screens (**Import > CSV** and **Import > XML**) take the standard example import files' columns and the usual XML formats. Each file runs as one background job; its log under **Admin > Jobs** names any row that was skipped and why.
+
+| Type | What it reads |
+| --- | --- |
+| Archival description (CSV) | Every column of the standard description CSV: the descriptive fields, `repository` (found by name or created), `eventActors` with `eventTypes`, `eventDates`, `eventStartDates`, `eventEndDates` and `eventActorHistories`, subject, place, genre and name access points, the four note columns, languages and scripts, publication and description status, level of detail, alternative identifiers and physical storage. `parentId` (a `legacyId` in the same or an earlier file) or `qubitParentSlug` sets the parent. A date part of `00` means unknown, so `2016-00-00` covers the whole of 2016. |
+| Authority record (CSV) | The ISAAR fields, status and level of detail, parallel, standardized and other forms of name, occupations with their notes, and subject and place access points. |
+| Authority record relationship (CSV) | `subjectAuthorizedFormOfName`, `relationType`, `objectAuthorizedFormOfName`, `description`, `date`, `startDate`, `endDate`. Both authority records must exist and the type must be one of the authority relation types. |
+| Event (CSV) | `legacyId` of a description imported earlier, `eventActorName` (found or created), `eventType` (an unknown type is added), dates and description. |
+| Repository (CSV) | The ISDIAH fields, contact details (a country name becomes its country code), names, repository types, thematic areas and geographic subregions. |
+| Accession (CSV) | The accession fields, its donor with contact details, creators and their dates, alternative identifiers, boxes and accession events. |
+| Terms (CSV) | See the Term Taxonomy guide. |
+| EAD 2002 (XML) | The whole finding aid, components `<c>` or `<c01>` to `<c12>` at any depth, with creators from `<origination>` and their `<bioghist>`, dates, repository, `<controlaccess>` access points, languages, notes and containers. |
+| EAC-CPF (XML) | An authority record: names, entity type, dates of existence, history and the other description elements, control information, and relations to other authority records (found by name or created). |
+| MODS and Dublin Core (XML) | A description each: title, identifier, abstract or description, creators (and DC publisher and contributor), date, subjects, places, extent or format, rights, language and repository. |
+
+: What each classic import type reads
+
+The XML type is recognised from the file itself, so an EAC-CPF file picked as EAD is still read as EAC-CPF. Choose **Update matches** or **Replace matches** to match descriptions on their identifier, authority and repository records on their name, and accessions on their number. Digital object paths and URLs in a file are not fetched by these screens. Before 18 December 2026 most of these columns, and the accession, repository, event, relationship, EAC-CPF, MODS and Dublin Core types, were not imported at all, or were written as archival descriptions.
+
 ### Attach a digital object
 
 Method A - at IO creation: include `digitalObjectURI` in the CSV manifest.

@@ -68,9 +68,35 @@ The plugin's own seed file (`packages/ahg-term-taxonomy/database/install.sql`) c
 
 ### Bulk import a taxonomy from SKOS
 
-1. `/term/import/skos` (admin only).
-2. Upload an RDF/XML (`.rdf`) file; Turtle is not read by the importer. Each `skos:Concept` becomes a term: the first `skos:prefLabel` is its preferred label, every `skos:altLabel` becomes a use-for label, and `skos:broader` places it under its parent in the term tree, whatever order the concepts appear in the file. A concept whose label already exists in the taxonomy is skipped, so importing the same file twice adds nothing.
-3. Preview first 50 mappings; commit. Background job runs the load.
+There are two ways in, and both use the same importer:
+
+- `/term/import/skos` (admin only) loads the file straight away and opens the taxonomy when it is done.
+- **Import > SKOS** (`/sfSkosPlugin/import`) takes a file or a URL and runs the load in the background; follow it under **Admin > Jobs**.
+
+1. Choose the taxonomy and upload an RDF/XML (`.rdf` or `.xml`) file, or give its URL. Turtle is not read.
+2. Each `skos:Concept` becomes a term:
+   - the `skos:prefLabel` in your interface language is the preferred label (else one with no language, else the first);
+   - every `skos:altLabel` becomes a use-for label;
+   - `skos:notation` becomes the term's code;
+   - `skos:scopeNote` becomes its scope note;
+   - `skos:broader`, or `skos:narrower` on the parent, places it in the term tree, whatever order the concepts appear in the file.
+3. A concept whose label already exists in the taxonomy is skipped, so importing the same file twice adds nothing.
+
+### Bulk import terms from CSV
+
+**Import > CSV** (`/informationobject/import/csv`), type **Terms**, loads terms from a CSV file with these columns:
+
+| Column | Meaning |
+| --- | --- |
+| `taxonomy` | The taxonomy's name (for example `Subjects`) or its id. Required. |
+| `name` | The term's preferred label. Required. |
+| `parent` | The broader term's name: one in the same file or one already in the taxonomy. Leave blank for a top-level term. |
+| `code` | Optional code. |
+| `scopeNote` | Optional scope note. |
+
+: Columns of a Terms CSV
+
+Rows may come in any order; a child listed before its parent still lands under it. A name already in the taxonomy is skipped. A row with an unknown taxonomy is reported in the job's log and the rest still load.
 
 ### De-duplicate terms
 

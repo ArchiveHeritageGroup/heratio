@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<eac-cpf xmlns="urn:isbn:1-931666-33-4" xmlns:xlink="http://www.w3.org/1999/xlink" xml:lang="en">
+  <control>
+    <recordId>E2E-EAC-1</recordId>
+    <maintenanceStatus>revised</maintenanceStatus>
+    <publicationStatus>approved</publicationStatus>
+    <maintenanceAgency><agencyName>E2E Agency</agencyName></maintenanceAgency>
+    <languageDeclaration><language languageCode="eng">English</language><script scriptCode="Latn">Latin</script></languageDeclaration>
+    <conventionDeclaration><citation>E2E rules</citation></conventionDeclaration>
+    <maintenanceHistory>
+      <maintenanceEvent><eventType>created</eventType><eventDateTime standardDateTime="2020-01-01">2020-01-01</eventDateTime><agentType>human</agentType><agent>tester</agent></maintenanceEvent>
+    </maintenanceHistory>
+    <sources><source><sourceEntry>E2E sources</sourceEntry></source></sources>
+  </control>
+  <cpfDescription>
+    <identity>
+      <entityId>E2E-CORP-ID</entityId>
+      <entityType>corporateBody</entityType>
+      <nameEntry><part>E2E EAC Corporation</part><authorizedForm>ISAAR(CPF)</authorizedForm></nameEntry>
+      <nameEntry><part>E2E EAC other name</part><alternativeForm>ISAAR(CPF)</alternativeForm></nameEntry>
+      <nameEntry localType="standardized"><part>E2E EAC standardized</part></nameEntry>
+    </identity>
+    <description>
+      <existDates><dateRange><fromDate standardDate="1901">1901</fromDate><toDate standardDate="1970">1970</toDate></dateRange></existDates>
+      <place><placeEntry>E2E EAC place</placeEntry></place>
+      <legalStatus><term>E2E legal status</term></legalStatus>
+      <function><term>E2E function</term></function>
+      <mandate><term>E2E mandate</term></mandate>
+      <structureOrGenealogy><p>E2E structure</p></structureOrGenealogy>
+      <generalContext><p>E2E general context</p></generalContext>
+      <biogHist><p>E2E EAC history</p></biogHist>
+    </description>
+    <relations>
+      <cpfRelation cpfRelationType="associative"><relationEntry>E2E EAC related person</relationEntry><dateRange><fromDate standardDate="1950">1950</fromDate><toDate standardDate="1960">1960</toDate></dateRange><descriptiveNote><p>E2E relation note</p></descriptiveNote></cpfRelation>
+    </relations>
+  </cpfDescription>
+</eac-cpf>

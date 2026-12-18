@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mods xmlns="http://www.loc.gov/mods/v3" version="3.5">
+  <titleInfo><title>E2E MODS item</title></titleInfo>
+  <name><namePart>E2E MODS Creator</namePart><role><roleTerm type="text">creator</roleTerm></role></name>
+  <typeOfResource>text</typeOfResource>
+  <originInfo><dateCreated>1975</dateCreated></originInfo>
+  <language><languageTerm type="code" authority="iso639-2b">eng</languageTerm></language>
+  <physicalDescription><extent>1 volume</extent></physicalDescription>
+  <abstract>E2E MODS abstract</abstract>
+  <subject><topic>E2E MODS subject</topic></subject>
+  <identifier>E2E-MODS-1</identifier>
+  <location><physicalLocation>Shelf 1</physicalLocation><physicalLocation>E2E MODS Repository</physicalLocation></location>
+  <accessCondition>E2E MODS access</accessCondition>
+</mods>

@@ -70,7 +70,7 @@ Authority data accumulates duplicates over time - typo variants, naming conventi
 
 ### Bulk import from CSV
 
-For migrations, you can ingest authority records from CSV via the **AtoM Authority Records** template at `/researcher/import/csv` or `/informationobject/import/csv` (the wizard auto-detects the entity type from the column set).
+For migrations, load authority records with **Import > CSV** (`/informationobject/import/csv`), type **Authority record**, then their links with type **Authority record relationship**; or load an EAC-CPF file with **Import > XML**. The archival description guide lists what each type reads.
 
 ---
 

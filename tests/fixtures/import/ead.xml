@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ead xmlns="urn:isbn:1-931666-22-9" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <eadheader langencoding="iso639-2b" countryencoding="iso3166-1" dateencoding="iso8601" repositoryencoding="iso15511" scriptencoding="iso15924" relatedencoding="DC">
+    <eadid identifier="E2E-EAD">E2E-EAD</eadid>
+    <filedesc><titlestmt><titleproper>E2E EAD fonds</titleproper></titlestmt></filedesc>
+  </eadheader>
+  <archdesc level="fonds" relatedencoding="ISAD(G)v2">
+    <did>
+      <unittitle encodinganalog="3.1.2">E2E EAD fonds</unittitle>
+      <unitid encodinganalog="3.1.1">E2E-EAD-1</unitid>
+      <unitdate normal="1950/1960" encodinganalog="3.1.3">1950-1960</unitdate>
+      <physdesc encodinganalog="3.1.5"><extent>2 boxes</extent></physdesc>
+      <repository><corpname>E2E EAD Repository</corpname></repository>
+      <origination encodinganalog="3.2.1"><persname>E2E EAD Creator</persname></origination>
+      <langmaterial encodinganalog="3.4.3"><language langcode="eng">English</language></langmaterial>
+    </did>
+    <bioghist encodinganalog="3.2.2"><p>E2E creator history</p></bioghist>
+    <scopecontent encodinganalog="3.3.1"><p>E2E EAD scope</p></scopecontent>
+    <custodhist encodinganalog="3.2.3"><p>E2E EAD custodial history</p></custodhist>
+    <acqinfo encodinganalog="3.2.4"><p>E2E EAD acquisition</p></acqinfo>
+    <appraisal encodinganalog="3.3.2"><p>E2E EAD appraisal</p></appraisal>
+    <accruals encodinganalog="3.3.3"><p>E2E EAD accruals</p></accruals>
+    <arrangement encodinganalog="3.3.4"><p>E2E EAD arrangement</p></arrangement>
+    <accessrestrict encodinganalog="3.4.1"><p>E2E EAD access</p></accessrestrict>
+    <userestrict encodinganalog="3.4.2"><p>E2E EAD reproduction</p></userestrict>
+    <phystech encodinganalog="3.4.4"><p>E2E EAD physical</p></phystech>
+    <otherfindaid encodinganalog="3.4.5"><p>E2E EAD finding aids</p></otherfindaid>
+    <originalsloc encodinganalog="3.5.1"><p>E2E EAD originals</p></originalsloc>
+    <altformavail encodinganalog="3.5.2"><p>E2E EAD copies</p></altformavail>
+    <relatedmaterial encodinganalog="3.5.3"><p>E2E EAD related</p></relatedmaterial>
+    <odd type="generalNote"><p>E2E EAD general note</p></odd>
+    <controlaccess>
+      <subject>E2E EAD subject</subject>
+      <geogname>E2E EAD place</geogname>
+      <genreform>E2E EAD genre</genreform>
+      <persname role="subject">E2E EAD name access</persname>
+    </controlaccess>
+    <dsc type="combined">
+      <c01 level="series">
+        <did><unittitle>E2E EAD series</unittitle><unitid>E2E-EAD-1-1</unitid><unitdate normal="1950/1955">1950-1955</unitdate></did>
+        <scopecontent><p>E2E EAD series scope</p></scopecontent>
+        <c02 level="file">
+          <did><unittitle>E2E EAD file</unittitle><unitid>E2E-EAD-1-1-1</unitid></did>
+        </c02>
+      </c01>
+    </dsc>
+  </archdesc>
+</ead>

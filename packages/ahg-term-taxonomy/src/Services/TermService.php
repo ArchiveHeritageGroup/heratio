@@ -174,7 +174,7 @@ class TermService
     /**
      * Scope note type_id in AtoM (term_id 122 = "Scope note" in note.type_id).
      */
-    private const SCOPE_NOTE_TYPE_ID = 122;
+    public const SCOPE_NOTE_TYPE_ID = 122;
 
     /**
      * Get a term by its slug, joining term + term_i18n + object + slug.

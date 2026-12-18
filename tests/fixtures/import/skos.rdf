@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:skos="http://www.w3.org/2004/02/skos/core#">
+  <skos:Concept rdf:about="http://example.test/e2e/child"><skos:prefLabel xml:lang="en">E2E SKOS child</skos:prefLabel><skos:broader rdf:resource="http://example.test/e2e/top"/></skos:Concept>
+  <skos:Concept rdf:about="http://example.test/e2e/top"><skos:prefLabel xml:lang="en">E2E SKOS top</skos:prefLabel><skos:altLabel xml:lang="en">E2E SKOS alt</skos:altLabel><skos:notation>E2E-1</skos:notation><skos:scopeNote xml:lang="en">E2E SKOS scope</skos:scopeNote></skos:Concept>
+</rdf:RDF>

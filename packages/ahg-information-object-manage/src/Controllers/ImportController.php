@@ -76,7 +76,8 @@ class ImportController extends Controller
         $request->validate([
             'file' => 'required|file|max:51200',
             'importType' => 'required|in:xml,csv',
-            'objectType' => 'required|string',
+            // Only types with an importer (heratio#1807).
+            'objectType' => 'required|in:'.($request->input('importType') === 'xml' ? 'ead,eac-cpf,mods,dc' : 'informationObject,accession,authorityRecord,authorityRecordRelationship,event,repository,term'),
             'updateType' => 'required|string',
         ]);
 
@@ -264,21 +265,32 @@ class ImportController extends Controller
             $path = $file->storeAs('imports/skos', $filename, 'local');
 
             // Queue import job
-            ImportJob::dispatch($path, 'skos', 'taxonomy', 'import-as-new', null, [
-                'taxonomyId' => $taxonomyId,
-                'location' => 'file://' . storage_path('app/' . $path),
-            ]);
+            ImportJob::dispatch($path, 'skos', 'taxonomy', 'import-as-new', null, ['taxonomyId' => (int) $taxonomyId]);
 
             return redirect()->route('sfSkosPlugin.import')
                 ->with('success', __('SKOS import initiated. The file will be processed in the background. Check the Jobs page to view the status of the import.'));
         }
 
         // URL-based import
+        // Fetched here, through the SSRF guard, and queued as a file: the job
+        // only reads files (heratio#1807).
         $url = $request->input('url');
-        ImportJob::dispatch(null, 'skos', 'taxonomy', 'import-as-new', null, [
-            'taxonomyId' => $taxonomyId,
-            'location' => $url,
-        ]);
+        $body = null;
+        if (\AhgCore\Support\UrlGuard::isAllowed($url)) {
+            try {
+                $resp = app(\AhgCore\Services\SsrfGuard::class)->get($url, [], fn ($r) => $r->timeout(30)->withHeaders(['Accept' => 'application/rdf+xml,text/xml,*/*']));
+                $body = $resp->successful() ? $resp->body() : null;
+            } catch (\Throwable $e) {
+                $body = null;
+            }
+        }
+        if ($body === null || $body === '') {
+            return redirect()->route('sfSkosPlugin.import')
+                ->withErrors(['url' => __('Could not fetch a SKOS file from that URL.')]);
+        }
+        $path = 'imports/skos/' . time() . '_url.rdf';
+        \Illuminate\Support\Facades\Storage::disk('local')->put($path, $body);
+        ImportJob::dispatch($path, 'skos', 'taxonomy', 'import-as-new', null, ['taxonomyId' => (int) $taxonomyId]);
 
         return redirect()->route('sfSkosPlugin.import')
             ->with('success', __('SKOS import initiated from URL. The file will be processed in the background. Check the Jobs page to view the status of the import.'));
@@ -355,6 +367,7 @@ class ImportController extends Controller
                 'reproductionServices', 'publicFacilities',
                 'descriptionStatus', 'culture',
             ],
+            'term' => ['taxonomy', 'name', 'parent', 'code', 'scopeNote'],
             default => [],
         };
     }
@@ -367,6 +380,7 @@ class ImportController extends Controller
         return match ($objectType) {
             'informationObject' => ['legacyId', 'parentId', 'identifier', 'title', 'levelOfDescription'],
             'accession' => ['accessionNumber', 'title', 'acquisitionDate'],
+            'term' => ['taxonomy', 'name'],
             'authorityRecord' => ['authorizedFormOfName', 'typeOfEntity'],
             'authorityRecordRelationship' => ['sourceAuthorizedFormOfName', 'targetAuthorizedFormOfName', 'category'],
             'event' => ['legacyId', 'eventActorName', 'eventType'],

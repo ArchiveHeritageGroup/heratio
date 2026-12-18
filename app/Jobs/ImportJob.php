@@ -58,6 +58,8 @@ class ImportJob implements ShouldQueue
 
     protected array $errors = [];
 
+    protected ?\App\Services\Import\DescriptionImporter $descriptionImporter = null;
+
     protected int $importedCount = 0;
 
     /** Cached ISAD(G) display-standard term id (-1 = not yet resolved). */
@@ -71,7 +73,8 @@ class ImportJob implements ShouldQueue
         string $importType,
         string $objectType,
         string $updateType,
-        ?string $parentSlug = null
+        ?string $parentSlug = null,
+        protected array $options = []
     ) {
         $this->filePath = $filePath;
         $this->importType = $importType;
@@ -107,6 +110,7 @@ class ImportJob implements ShouldQueue
 
             match ($this->importType) {
                 'xml' => $this->importXml($fullPath, $parentId),
+                'skos' => $this->importSkos($fullPath),
                 'csv' => $this->importCsv($fullPath, $parentId),
                 default => $this->logError("Unknown import type: {$this->importType}"),
             };
@@ -141,12 +145,141 @@ class ImportJob implements ShouldQueue
         }
     }
 
+    // ─── Terms (SKOS and CSV) ────────────────────────────────────────
+
+    /** SKOS RDF/XML into the taxonomy chosen on /import/skos (heratio#1807). */
+    protected function importSkos(string $path): void
+    {
+        $taxonomyId = (int) ($this->options['taxonomyId'] ?? 0);
+        if (! $taxonomyId) {
+            $this->logError('No taxonomy given for the SKOS import.');
+
+            return;
+        }
+        $count = app(\AhgTermTaxonomy\Services\TermImportService::class)
+            ->importSkos((string) file_get_contents($path), $taxonomyId, app()->getLocale());
+        if ($count === null) {
+            $this->logError('The file is not valid XML.');
+
+            return;
+        }
+        $this->importedCount += $count;
+    }
+
+    /**
+     * Archival descriptions through DescriptionImporter, which writes every
+     * column of the standard description CSV (heratio#1807). Before, this
+     * read only the descriptive text and dropped the repository, creators and
+     * dates, access points, notes, languages, statuses, alternative
+     * identifiers and storage.
+     */
+    protected function importDescriptionCsv($handle, array $headers, string $culture, int $parentId): void
+    {
+        $canonical = array_combine(array_map('strtolower', \App\Services\Import\DescriptionImporter::COLUMNS), \App\Services\Import\DescriptionImporter::COLUMNS);
+        $headers = array_map(fn ($h) => $canonical[strtolower(trim((string) $h))] ?? trim((string) $h), $headers);
+        $importer = new \App\Services\Import\DescriptionImporter($culture, $this->updateType, $parentId);
+        $line = 1;
+        while (($row = fgetcsv($handle)) !== false) {
+            $line++;
+            if ($row === [null]) {
+                continue;
+            }
+            if (count($row) !== count($headers)) {
+                $this->logError("Row {$line}: column count mismatch (expected ".count($headers).', got '.count($row).'). Skipping.');
+
+                continue;
+            }
+            $before = count($importer->errors());
+            try {
+                if ($importer->importRow(array_combine($headers, $row))) {
+                    $this->importedCount++;
+                }
+            } catch (\Throwable $e) {
+                $this->logError("Row {$line}: {$e->getMessage()}");
+            }
+            foreach (array_slice($importer->errors(), $before) as $e) {
+                $this->logError("Row {$line}: {$e}");
+            }
+        }
+    }
+
+    /** Relationship, event, repository or accession rows (headers lower-cased). */
+    protected function importEntityCsv($handle, array $headers, string $culture): void
+    {
+        $imports = new \App\Services\Import\EntityImports($culture);
+        $line = 1;
+        while (($row = fgetcsv($handle)) !== false) {
+            $line++;
+            if ($row === [null]) {
+                continue;
+            }
+            if (count($row) !== count($headers)) {
+                $this->logError("Row {$line}: column count mismatch (expected ".count($headers).', got '.count($row).'). Skipping.');
+
+                continue;
+            }
+            $data = array_combine($headers, $row);
+            $imports->warnings = [];
+            try {
+                $ok = DB::transaction(fn () => match ($this->objectType) {
+                    'authorityRecordRelationship' => $imports->relationship($data),
+                    'event' => $imports->event($data),
+                    'repository' => $imports->repository($data, $this->updateType),
+                    'accession' => $imports->accession($data, $this->updateType),
+                });
+                if ($ok) {
+                    $this->importedCount++;
+                }
+            } catch (\Throwable $e) {
+                $this->logError("Row {$line}: {$e->getMessage()}");
+            }
+            foreach ($imports->warnings as $w) {
+                $this->logError("Row {$line}: {$w}");
+            }
+        }
+    }
+
+    /** An EAC-CPF authority record (heratio#1807). */
+    protected function importEacCpf(\SimpleXMLElement $xml, string $culture): void
+    {
+        $imports = new \App\Services\Import\EntityImports($culture);
+        try {
+            if (DB::transaction(fn () => $imports->eacCpf($xml, $this->updateType))) {
+                $this->importedCount++;
+            }
+        } catch (\Throwable $e) {
+            $this->logError($e->getMessage());
+        }
+        foreach ($imports->warnings as $w) {
+            $this->logError($w);
+        }
+    }
+
+    /** CSV columns taxonomy, name, parent, code, scopeNote (heratio#1807). */
+    protected function importTermCsv($handle, array $headers, string $culture): void
+    {
+        $rows = [];
+        $line = 1;
+        while (($data = fgetcsv($handle)) !== false) {
+            $line++;
+            if ($data === [null]) {
+                continue;
+            }
+            $rows[$line] = array_combine($headers, array_pad(array_slice($data, 0, count($headers)), count($headers), ''));
+        }
+        [$count, $errors] = app(\AhgTermTaxonomy\Services\TermImportService::class)->importCsvRows($rows, null, $culture);
+        foreach ($errors as $e) {
+            $this->logError($e);
+        }
+        $this->importedCount += $count;
+    }
+
     // ─── XML (EAD) Import ────────────────────────────────────────────
 
     protected function importXml(string $path, int $parentId): void
     {
         libxml_use_internal_errors(true);
-        $xml = simplexml_load_file($path);
+        $xml = simplexml_load_file($path, \SimpleXMLElement::class, LIBXML_NONET);
 
         if ($xml === false) {
             $xmlErrors = libxml_get_errors();
@@ -158,20 +291,42 @@ class ImportJob implements ShouldQueue
             return;
         }
 
-        // Register EAD namespace (EAD 2002 may or may not have a namespace)
-        $namespaces = $xml->getNamespaces(true);
+        $culture = app()->getLocale();
 
-        // Find archdesc element
+        // The format is read from the file's root element, so a file is
+        // handled by what it is, whatever type was picked (heratio#1807).
+        $root = $xml->getName();
+        if ($root === 'eac-cpf') {
+            $this->importEacCpf($xml, $culture);
+
+            return;
+        }
+        if ($root === 'mods' || $root === 'modsCollection') {
+            foreach ($root === 'mods' ? [$xml] : $xml->mods as $m) {
+                $this->importDescriptionRow(\App\Services\Import\XmlDescriptions::mods($m), $parentId, $culture);
+            }
+
+            return;
+        }
+        if ($root !== 'ead') {
+            $records = \App\Services\Import\XmlDescriptions::dcRecords($xml);
+            if (! $records) {
+                $this->logError("Not an EAD, EAC-CPF, MODS or Dublin Core file (root element <{$root}>).");
+            }
+            foreach ($records as $r) {
+                $this->importDescriptionRow(\App\Services\Import\XmlDescriptions::dc($r), $parentId, $culture);
+            }
+
+            return;
+        }
+
         $archdesc = $xml->archdesc ?? null;
-        if (! $archdesc) {
+        if (! $archdesc || $archdesc->getName() === '') {
             $this->logError('No <archdesc> element found in EAD XML.');
 
             return;
         }
 
-        $culture = app()->getLocale();
-
-        // Import the top-level archival description
         $topId = $this->importEadComponent($archdesc, $parentId, $culture);
 
         if (! $topId) {
@@ -180,158 +335,63 @@ class ImportJob implements ShouldQueue
             return;
         }
 
-        // Import nested <dsc> components
         $dsc = $archdesc->dsc ?? null;
         if ($dsc) {
             $this->importEadChildren($dsc, $topId, $culture);
         }
     }
 
+    /** One EAD component as a description row (heratio#1807); returns its id. */
     protected function importEadComponent(\SimpleXMLElement $node, int $parentId, string $culture): ?int
     {
-        $did = $node->did ?? null;
+        return $this->importDescriptionRow(\App\Services\Import\XmlDescriptions::eadComponent($node), $parentId, $culture);
+    }
 
-        $title = $did ? (string) ($did->unittitle ?? '') : '';
-        $identifier = $did ? (string) ($did->unitid ?? '') : '';
-        $extentAndMedium = '';
-        if ($did && $did->physdesc) {
-            $extentAndMedium = (string) ($did->physdesc->extent ?? $did->physdesc ?? '');
+    /** A description row through the shared importer; counts it and logs its errors. */
+    protected function importDescriptionRow(array $row, int $parentId, string $culture): ?int
+    {
+        $this->descriptionImporter ??= new \App\Services\Import\DescriptionImporter($culture, $this->updateType);
+        $importer = $this->descriptionImporter->setParent($parentId);
+        $before = count($importer->errors());
+        try {
+            $id = $importer->importRow($row + ['title' => 'Untitled']);
+        } catch (\Throwable $e) {
+            $this->logError(($row['identifier'] ?? $row['title'] ?? 'record').": {$e->getMessage()}");
+
+            return null;
+        }
+        foreach (array_slice($importer->errors(), $before) as $e) {
+            $this->logError(($row['identifier'] ?? $row['title'] ?? 'record').": {$e}");
+        }
+        if ($id) {
+            $this->importedCount++;
         }
 
-        // Extract dates from unitdate
-        $startDate = null;
-        $endDate = null;
-        $dateDisplay = '';
-        if ($did && $did->unitdate) {
-            $dateDisplay = (string) $did->unitdate;
-            $normal = (string) ($did->unitdate['normal'] ?? '');
-            if ($normal) {
-                // "2003/2026" or "2003-05" are valid EAD normal dates but not
-                // MySQL dates: expand them (start of year, end of year) and
-                // drop anything unreadable; the display date keeps the text.
-                $parts = explode('/', $normal, 2);
-                $startDate = \AhgAccessionManage\Services\AccessionRelatedDataService::normaliseDate($parts[0], false);
-                $endDate = isset($parts[1]) ? \AhgAccessionManage\Services\AccessionRelatedDataService::normaliseDate($parts[1], true) : null;
-            }
-        }
-
-        // Level of description
-        $level = (string) ($node['level'] ?? 'otherlevel');
-        $levelId = $this->resolveLevelId($level, $culture);
-
-        // i18n fields from various EAD elements
-        $scopeAndContent = $this->extractText($node, 'scopecontent');
-        $arrangement = $this->extractText($node, 'arrangement');
-        $archivalHistory = $this->extractText($node, 'custodhist');
-        $acquisition = $this->extractText($node, 'acqinfo');
-        $appraisal = $this->extractText($node, 'appraisal');
-        $accruals = $this->extractText($node, 'accruals');
-        $accessConditions = $this->extractText($node, 'accessrestrict');
-        $reproductionConditions = $this->extractText($node, 'userestrict');
-        $physicalCharacteristics = $this->extractText($node, 'phystech');
-        $findingAids = $this->extractText($node, 'otherfindaid');
-        $locationOfOriginals = $this->extractText($node, 'originalsloc');
-        $locationOfCopies = $this->extractText($node, 'altformavail');
-        $relatedUnits = $this->extractText($node, 'relatedmaterial');
-
-        // heratio#1535: "replace" overwrites the matched record in place (blank
-        // values clear fields) and keeps its children; it no longer deletes and
-        // re-creates, which lost the record's id, links and subtree.
-        if (in_array($this->updateType, ['match-and-update', 'delete-and-replace'], true) && $identifier) {
-            $existingId = $this->findByIdentifier($identifier);
-            if ($existingId) {
-                return $this->updateExisting($existingId, [
-                    'title' => $title,
-                    'identifier' => $identifier,
-                    'level_of_description_id' => $levelId,
-                    'extent_and_medium' => $extentAndMedium,
-                    'scope_and_content' => $scopeAndContent,
-                    'arrangement' => $arrangement,
-                    'archival_history' => $archivalHistory,
-                    'acquisition' => $acquisition,
-                    'appraisal' => $appraisal,
-                    'accruals' => $accruals,
-                    'access_conditions' => $accessConditions,
-                    'reproduction_conditions' => $reproductionConditions,
-                    'physical_characteristics' => $physicalCharacteristics,
-                    'finding_aids' => $findingAids,
-                    'location_of_originals' => $locationOfOriginals,
-                    'location_of_copies' => $locationOfCopies,
-                    'related_units_of_description' => $relatedUnits,
-                ], $culture, $this->updateType === 'delete-and-replace');
-            }
-        }
-
-        return $this->createRecord([
-            'parent_id' => $parentId,
-            'identifier' => $identifier ?: null,
-            'level_of_description_id' => $levelId,
-            'title' => $title ?: 'Untitled',
-            'extent_and_medium' => $extentAndMedium,
-            'scope_and_content' => $scopeAndContent,
-            'arrangement' => $arrangement,
-            'archival_history' => $archivalHistory,
-            'acquisition' => $acquisition,
-            'appraisal' => $appraisal,
-            'accruals' => $accruals,
-            'access_conditions' => $accessConditions,
-            'reproduction_conditions' => $reproductionConditions,
-            'physical_characteristics' => $physicalCharacteristics,
-            'finding_aids' => $findingAids,
-            'location_of_originals' => $locationOfOriginals,
-            'location_of_copies' => $locationOfCopies,
-            'related_units_of_description' => $relatedUnits,
-        ], $culture, $startDate, $endDate, $dateDisplay);
+        return $id;
     }
 
     protected function importEadChildren(\SimpleXMLElement $dsc, int $parentId, string $culture): void
     {
-        foreach ($dsc->c as $component) {
-            $childId = $this->importEadComponent($component, $parentId, $culture);
-            if ($childId) {
-                // Recursively import nested <c> components
-                if (count($component->c) > 0) {
-                    // Build a temporary wrapper to iterate nested children
-                    foreach ($component->c as $subComponent) {
-                        $subId = $this->importEadComponent($subComponent, $childId, $culture);
-                        if ($subId && count($subComponent->c) > 0) {
-                            $this->importEadChildrenRecursive($subComponent, $subId, $culture);
-                        }
-                    }
-                }
-            }
-        }
+        $this->importEadChildrenRecursive($dsc, $parentId, $culture);
     }
 
+    /**
+     * Components may be unnumbered <c> or numbered <c01>..<c12>; only <c>
+     * was read before, so a finding aid in the usual numbered form lost
+     * everything below the top level.
+     */
     protected function importEadChildrenRecursive(\SimpleXMLElement $parent, int $parentId, string $culture): void
     {
-        foreach ($parent->c as $component) {
+        foreach ($parent->children() as $name => $component) {
+            if (! preg_match('/^c(0[1-9]|1[0-2])?$/', $name)) {
+                continue;
+            }
             $childId = $this->importEadComponent($component, $parentId, $culture);
-            if ($childId && count($component->c) > 0) {
+            if ($childId) {
                 $this->importEadChildrenRecursive($component, $childId, $culture);
             }
         }
     }
-
-    protected function extractText(\SimpleXMLElement $node, string $element): string
-    {
-        $el = $node->{$element} ?? null;
-        if (! $el) {
-            return '';
-        }
-        // Get text from <p> children or direct content
-        $texts = [];
-        foreach ($el->p as $p) {
-            $texts[] = trim((string) $p);
-        }
-        if (empty($texts)) {
-            $texts[] = trim((string) $el);
-        }
-
-        return implode("\n\n", array_filter($texts));
-    }
-
-    // ─── CSV Import ──────────────────────────────────────────────────
 
     protected function importCsv(string $path, int $parentId): void
     {
@@ -346,6 +406,12 @@ class ImportJob implements ShouldQueue
 
         // Read header row
         $headers = fgetcsv($handle);
+        if ($headers && $this->objectType === 'informationObject') {
+            $this->importDescriptionCsv($handle, $headers, $culture, $parentId);
+            fclose($handle);
+
+            return;
+        }
         if (! $headers) {
             $this->logError('CSV file is empty or has no header row.');
             fclose($handle);
@@ -355,6 +421,31 @@ class ImportJob implements ShouldQueue
 
         // Normalise headers: trim whitespace, lowercase
         $headers = array_map(fn ($h) => strtolower(trim($h)), $headers);
+
+        // Relationships, events, repositories and accessions: one row at a
+        // time through EntityImports (heratio#1807). These used to fall
+        // through to the description importer and were written as
+        // archival descriptions.
+        if (in_array($this->objectType, ['authorityRecordRelationship', 'event', 'repository', 'accession'], true)) {
+            $this->importEntityCsv($handle, $headers, $culture);
+            fclose($handle);
+
+            return;
+        }
+        if (! in_array($this->objectType, ['authorityRecord', 'term'], true)) {
+            $this->logError("CSV import of type '{$this->objectType}' is not available.");
+            fclose($handle);
+
+            return;
+        }
+
+        // Terms go into their taxonomy's tree (heratio#1807).
+        if ($this->objectType === 'term') {
+            $this->importTermCsv($handle, $headers, $culture);
+            fclose($handle);
+
+            return;
+        }
 
         // Authority records (actors) are a different entity with their own
         // tables and create path - hand off to the dedicated importer.
@@ -807,8 +898,17 @@ class ImportJob implements ShouldQueue
         $this->jobRecordId = $objectId;
         $objectLabel = [
             'informationObject' => 'archival descriptions',
+            'ead' => 'archival descriptions',
+            'mods' => 'archival descriptions',
+            'dc' => 'archival descriptions',
+            'eac-cpf' => 'authority records',
+            'accession' => 'accessions',
+            'repository' => 'repositories',
+            'event' => 'events',
+            'authorityRecordRelationship' => 'authority record relationships',
             'authorityRecord' => 'authority records',
             'taxonomy' => 'terms',
+            'term' => 'terms',
         ][$this->objectType] ?? $this->objectType;
 
         DB::table('job')->insert([
@@ -833,9 +933,10 @@ class ImportJob implements ShouldQueue
     protected function reindexImported(): void
     {
         $index = match ($this->objectType) {
-            'informationObject' => 'informationobject',
-            'authorityRecord' => 'actor',
-            'taxonomy' => 'term',
+            'informationObject', 'ead', 'mods', 'dc', 'event' => 'informationobject',
+            'authorityRecord', 'eac-cpf', 'authorityRecordRelationship' => 'actor',
+            'repository' => 'repository',
+            'taxonomy', 'term' => 'term',
             default => null,
         };
         if (! $index) {
@@ -986,7 +1087,8 @@ class ImportJob implements ShouldQueue
                         ? array_map(fn ($v) => $v === '' ? null : $v, $mapped)
                         : array_filter($mapped, fn ($v) => $v !== null && $v !== ''));
                 } else {
-                    $service->create($mapped);
+                    $newId = $service->create($mapped);
+                    (new \App\Services\Import\EntityImports($rowCulture))->authorityExtras($newId, $data);
                 }
                 $this->importedCount++;
             } catch (\Throwable $e) {

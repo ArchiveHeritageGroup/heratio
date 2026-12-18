@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <dc:title>E2E DC item</dc:title>
+  <dc:creator>E2E DC Creator</dc:creator>
+  <dc:subject>E2E DC subject</dc:subject>
+  <dc:description>E2E DC description</dc:description>
+  <dc:publisher>E2E DC Publisher</dc:publisher>
+  <dc:date>1980</dc:date>
+  <dc:type>Text</dc:type>
+  <dc:format>E2E DC format</dc:format>
+  <dc:identifier>E2E-DC-1</dc:identifier>
+  <dc:source>E2E DC source</dc:source>
+  <dc:language>en</dc:language>
+  <dc:coverage>E2E DC place</dc:coverage>
+  <dc:rights>E2E DC rights</dc:rights>
+</oai_dc:dc>

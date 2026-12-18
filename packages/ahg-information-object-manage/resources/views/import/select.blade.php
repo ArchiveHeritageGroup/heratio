@@ -50,6 +50,7 @@
                   <option value="authorityRecordRelationship">{{ __('Authority record relationship') }}</option>
                   <option value="event">{{ __('Event') }}</option>
                   <option value="repository">{{ __('Repository') }}</option>
+                  <option value="term">{{ __('Terms') }}</option>
                 </select>
               </div>
             @endif

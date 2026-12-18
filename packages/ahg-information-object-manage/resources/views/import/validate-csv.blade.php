@@ -37,6 +37,7 @@
                 <option value="authorityRecordRelationship" {{ (isset($objectType) && $objectType === 'authorityRecordRelationship') ? 'selected' : '' }}>{{ __('Authority record relationship') }}</option>
                 <option value="event" {{ (isset($objectType) && $objectType === 'event') ? 'selected' : '' }}>{{ __('Event') }}</option>
                 <option value="repository" {{ (isset($objectType) && $objectType === 'repository') ? 'selected' : '' }}>{{ __('Repository') }}</option>
+                <option value="term" {{ (isset($objectType) && $objectType === 'term') ? 'selected' : '' }}>{{ __('Terms') }}</option>
               </select>
             </div>
           </div>
