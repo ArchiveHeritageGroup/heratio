@@ -11,7 +11,7 @@
   @if($format !== '')<small class="text-muted">- {{ $formatName }}</small>@endif
 </h1>
 
-<nav aria-label="breadcrumb">
+<nav aria-label="{{ __('breadcrumb') }}">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ route('ahgmetadataexport.index') }}">{{ __('Metadata Export') }}</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ __('Preview') }}</li>
