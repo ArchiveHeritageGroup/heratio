@@ -345,11 +345,13 @@ class ActorService
      */
     public function getMaintenanceNotes(int $actorId): ?string
     {
-        // Maintenance note type_id = 174 (MAINTENANCE_NOTE_ID)
+        // Maintenance note is type 127. Heratio wrote 174 (the language note
+        // type) until v1.175.4, so those are read too, after any 127 one.
         return DB::table('note')
             ->tap(fn ($q) => I18nFallback::join($q, 'note_i18n', 'note.id', $this->culture, required: true))
             ->where('note.object_id', $actorId)
-            ->where('note.type_id', 174)
+            ->whereIn('note.type_id', [\AhgCore\Constants\TermId::NOTE_MAINTENANCE, 174])
+            ->orderByRaw('note.type_id = ? DESC', [\AhgCore\Constants\TermId::NOTE_MAINTENANCE])
             ->value(I18nFallback::col('note_i18n', 'content', 'content'));
     }
 
@@ -1197,16 +1199,17 @@ class ActorService
      */
     protected function saveMaintenanceNote(int $actorId, ?string $content): void
     {
-        // Delete existing maintenance note
+        // Delete the existing maintenance note, including one under the old
+        // type 174, so a save also corrects the type.
         $existingNoteId = DB::table('note')
             ->where('object_id', $actorId)
-            ->where('type_id', 174)
-            ->value('id');
+            ->whereIn('type_id', [\AhgCore\Constants\TermId::NOTE_MAINTENANCE, 174])
+            ->pluck('id')->all();
 
         if ($existingNoteId) {
-            DB::table('note_i18n')->where('id', $existingNoteId)->delete();
-            DB::table('note')->where('id', $existingNoteId)->delete();
-            DB::table('object')->where('id', $existingNoteId)->delete();
+            DB::table('note_i18n')->whereIn('id', $existingNoteId)->delete();
+            DB::table('note')->whereIn('id', $existingNoteId)->delete();
+            DB::table('object')->whereIn('id', $existingNoteId)->delete();
         }
 
         if (! empty($content)) {
@@ -1219,7 +1222,7 @@ class ActorService
 
             DB::table('note')->insert([
                 'object_id' => $actorId,
-                'type_id' => 174,
+                'type_id' => \AhgCore\Constants\TermId::NOTE_MAINTENANCE,
                 'id' => $noteObjectId,
                 'source_culture' => $this->culture,
                 'user_id' => auth()->id(),

@@ -315,14 +315,16 @@ class RepositoryService
     }
 
     /**
-     * Get maintenance notes (stored in note table, type_id=174).
+     * Get maintenance notes (note type 127). Heratio wrote them as 174, the
+     * language note type, until v1.175.4, so those are read too, after 127.
      */
     public function getMaintenanceNotes(int $repoId): ?string
     {
         return DB::table('note')
             ->tap(fn ($q) => I18nFallback::join($q, 'note_i18n', 'note.id', $this->culture, required: true))
             ->where('note.object_id', $repoId)
-            ->where('note.type_id', 174)
+            ->whereIn('note.type_id', [TermId::NOTE_MAINTENANCE, 174])
+            ->orderByRaw('note.type_id = ? DESC', [TermId::NOTE_MAINTENANCE])
             ->value(I18nFallback::col('note_i18n', 'content', 'content'));
     }
 
@@ -568,7 +570,7 @@ class RepositoryService
             // 8b. Type, thematic area and geographic subregion terms
             $this->namesAndTerms()->syncTermFields($id, $data);
 
-            // 9. Save maintenance notes (note table, type_id 174)
+            // 9. Save maintenance notes (note table, type 127)
             if (! empty($data['maintenance_notes'])) {
                 $this->saveMaintenanceNotes($id, $data['maintenance_notes']);
             }
@@ -707,7 +709,7 @@ class RepositoryService
             // 5b. Type, thematic area and geographic subregion terms
             $this->namesAndTerms()->syncTermFields($id, $data);
 
-            // 6. Sync maintenance notes (note table, type_id 174)
+            // 6. Sync maintenance notes (note table, type 127)
             if (array_key_exists('maintenance_notes', $data)) {
                 $this->syncMaintenanceNotes($id, $data['maintenance_notes']);
             }
@@ -914,7 +916,7 @@ class RepositoryService
     }
 
     /**
-     * Save maintenance notes (note table, type_id 174).
+     * Save maintenance notes (note table, type 127).
      */
     protected function saveMaintenanceNotes(int $objectId, string $content): void
     {
@@ -932,7 +934,7 @@ class RepositoryService
 
         DB::table('note')->insert([
             'object_id' => $objectId,
-            'type_id' => 174,
+            'type_id' => TermId::NOTE_MAINTENANCE,
             'scope' => null,
             'user_id' => null,
             'id' => $noteObjId,
@@ -954,8 +956,13 @@ class RepositoryService
     {
         $existing = DB::table('note')
             ->where('object_id', $objectId)
-            ->where('type_id', 174)
+            ->whereIn('type_id', [TermId::NOTE_MAINTENANCE, 174])
+            ->orderByRaw('type_id = ? DESC', [TermId::NOTE_MAINTENANCE])
             ->first();
+        // A note under the old type 174 moves to 127 when the record is saved.
+        if ($existing && (int) $existing->type_id !== TermId::NOTE_MAINTENANCE) {
+            DB::table('note')->where('id', $existing->id)->update(['type_id' => TermId::NOTE_MAINTENANCE]);
+        }
 
         if (empty(trim($content ?? ''))) {
             // Remove if cleared

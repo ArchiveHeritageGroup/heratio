@@ -324,9 +324,8 @@ class ImportEndToEndTest extends TestCase
         $this->check($a, 'parallel names', ['Example Parallel forms of name (ISAAR 5.1.3)', 'Example second parallel form'], $this->otherNames($p->id, TermId::OTHER_NAME_PARALLEL));
         $this->check($a, 'standardized names', ['Example Standardized forms of name according to other rules (ISAAR 5.1.4)', 'Example second standardized form'], $this->otherNames($p->id, TermId::OTHER_NAME_STANDARDIZED));
         $this->check($a, 'other names', ['Example Other forms of name (ISAAR 5.1.5)', 'Example second other form'], $this->otherNames($p->id, TermId::OTHER_NAME_OTHER_FORM));
-        // Heratio's actor screens keep the maintenance note under type 174
-        // (the language note type); checked where the record page reads it.
-        $this->check($a, 'maintenance notes', ['Example Maintenance notes (ISAAR 5.4.9)'], $this->notes($p->id, 174));
+        $this->check($a, 'maintenance notes', ['Example Maintenance notes (ISAAR 5.4.9)'], $this->notes($p->id, TermId::NOTE_MAINTENANCE));
+        $this->check($a, 'maintenance note read back', 'Example Maintenance notes (ISAAR 5.4.9)', (new \AhgActorManage\Services\ActorService('en'))->getMaintenanceNotes($p->id));
         $this->check($a, 'occupations', ['Occupation access point 1', 'Occupation access point 2'], $this->accessPoints($p->id, 80));
         $this->check($a, 'subjects', ['Subject access point 1', 'Subject access  point 2'], $this->accessPoints($p->id, 35));
         $this->check($a, 'places access', ['Place access point 1', 'Place access point 2'], $this->accessPoints($p->id, 42));
