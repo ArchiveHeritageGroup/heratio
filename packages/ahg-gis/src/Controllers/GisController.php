@@ -25,110 +25,85 @@
 
 namespace AhgGis\Controllers;
 
+use AhgGis\Services\SpatialSearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 
+/**
+ * JSON spatial search over every place Heratio keeps coordinates.
+ *
+ *   GET /admin/gis/bbox?lat_min=&lat_max=&lng_min=&lng_max=&sources=&limit=
+ *   GET /admin/gis/radius?lat=&lng=&radius=&sources=&limit=
+ *   GET /admin/gis/geojson?sources=&limit=
+ *
+ * sources is a comma-separated list of contact, record, research, nmmz and
+ * iptc; left out, every installed source is searched.
+ */
 class GisController extends Controller
 {
-    /**
-     * Bounding box spatial search.
-     */
-    public function bbox(Request $request)
+    public function __construct(private SpatialSearchService $spatial) {}
+
+    public function bbox(Request $request): JsonResponse
     {
-        $north = $request->query('north', 90);
-        $south = $request->query('south', -90);
-        $east = $request->query('east', 180);
-        $west = $request->query('west', -180);
+        $latMin = (float) $request->query('lat_min');
+        $latMax = (float) $request->query('lat_max');
+        $lngMin = (float) $request->query('lng_min');
+        $lngMax = (float) $request->query('lng_max');
 
-        // AtoM `information_object` has no lat/lon columns; Heratio stores
-        // geocoordinates in the `ahg_io_geolocation` extension table.
-        $results = DB::table('ahg_io_geolocation as g')
-            ->join('information_object as io', 'io.id', '=', 'g.information_object_id')
-            ->leftJoin('information_object_i18n', function ($join) {
-                $join->on('io.id', '=', 'information_object_i18n.id')
-                    ->where('information_object_i18n.culture', '=', 'en');
-            })
-            ->leftJoin('slug', function ($join) {
-                $join->on('io.id', '=', 'slug.object_id')
-                    ->where('slug.slug', '!=', '');
-            })
-            ->whereNotNull('g.latitude')
-            ->whereNotNull('g.longitude')
-            ->whereBetween('g.latitude', [$south, $north])
-            ->whereBetween('g.longitude', [$west, $east])
-            ->select(
-                'io.id',
-                'information_object_i18n.title',
-                'slug.slug',
-                'g.latitude',
-                'g.longitude'
-            )
-            ->limit(500)
-            ->get();
-
-        return view('ahg-gis::bbox', compact('results', 'north', 'south', 'east', 'west'));
-    }
-
-    /**
-     * Radius spatial search.
-     */
-    public function radius(Request $request)
-    {
-        $lat = $request->query('lat', 0);
-        $lng = $request->query('lng', 0);
-        $radiusKm = $request->query('radius', 10);
-
-        return view('ahg-gis::radius', compact('lat', 'lng', 'radiusKm'));
-    }
-
-    /**
-     * GeoJSON endpoint for map display.
-     */
-    public function geojson(Request $request)
-    {
-        $features = DB::table('ahg_io_geolocation as g')
-            ->join('information_object as io', 'io.id', '=', 'g.information_object_id')
-            ->leftJoin('information_object_i18n', function ($join) {
-                $join->on('io.id', '=', 'information_object_i18n.id')
-                    ->where('information_object_i18n.culture', '=', 'en');
-            })
-            ->leftJoin('slug', function ($join) {
-                $join->on('io.id', '=', 'slug.object_id')
-                    ->where('slug.slug', '!=', '');
-            })
-            ->whereNotNull('g.latitude')
-            ->whereNotNull('g.longitude')
-            ->select(
-                'io.id',
-                'information_object_i18n.title',
-                'slug.slug',
-                'g.latitude',
-                'g.longitude'
-            )
-            ->limit(1000)
-            ->get();
-
-        if ($request->wantsJson()) {
-            $geojson = [
-                'type' => 'FeatureCollection',
-                'features' => $features->map(fn ($f) => [
-                    'type' => 'Feature',
-                    'geometry' => [
-                        'type' => 'Point',
-                        'coordinates' => [(float) $f->longitude, (float) $f->latitude],
-                    ],
-                    'properties' => [
-                        'id' => $f->id,
-                        'title' => $f->title,
-                        'slug' => $f->slug,
-                    ],
-                ])->values()->all(),
-            ];
-
-            return response()->json($geojson);
+        if ($latMin == 0 && $latMax == 0) {
+            return response()->json(['error' => 'lat_min and lat_max are required'], 400);
         }
 
-        return view('ahg-gis::geojson', compact('features'));
+        $results = $this->spatial->boundingBox($latMin, $latMax, $lngMin, $lngMax, $this->sources($request), $this->limit($request, 200, 1000));
+
+        return response()->json([
+            'count' => count($results),
+            'bbox' => ['lat_min' => $latMin, 'lat_max' => $latMax, 'lng_min' => $lngMin, 'lng_max' => $lngMax],
+            'results' => $results,
+        ]);
+    }
+
+    public function radius(Request $request): JsonResponse
+    {
+        $lat = (float) $request->query('lat');
+        $lng = (float) $request->query('lng');
+        $radius = (float) $request->query('radius', 50);
+
+        if ($lat == 0 && $lng == 0) {
+            return response()->json(['error' => 'lat and lng are required'], 400);
+        }
+        if ($radius <= 0 || $radius > 20000) {
+            return response()->json(['error' => 'radius must be between 0 and 20000 km'], 400);
+        }
+
+        $results = $this->spatial->radius($lat, $lng, $radius, $this->sources($request), $this->limit($request, 200, 1000));
+
+        return response()->json([
+            'count' => count($results),
+            'centre' => ['lat' => $lat, 'lng' => $lng],
+            'radius_km' => $radius,
+            'results' => $results,
+        ]);
+    }
+
+    public function geojson(Request $request): JsonResponse
+    {
+        return response()->json(
+            $this->spatial->toGeoJSON($this->sources($request), $this->limit($request, 1000, 5000)),
+            200,
+            ['Content-Type' => 'application/geo+json'],
+            JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
+        );
+    }
+
+    private function sources(Request $request): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $request->query('sources', '')))));
+    }
+
+    private function limit(Request $request, int $default, int $max): int
+    {
+        return max(1, min((int) $request->query('limit', $default), $max));
     }
 }

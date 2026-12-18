@@ -12,7 +12,6 @@ class AhgGisServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__.'/../../routes/web.php');
-        $this->loadViewsFrom(__DIR__.'/../../resources/views', 'ahg-gis');
 
         // Replaces the DELIMITER //CREATE PROCEDURE
         // ahg_gis_add_index block + its 2 CALL sites that PDO couldn't parse

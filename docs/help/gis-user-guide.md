@@ -2,83 +2,83 @@
 
 # GIS Spatial Search - User Guide
 
-## Find Records by Where They Are on the Map
+## Find Places by Where They Are on the Map
 
-The GIS module adds geographic search to the catalogue. Where archival
-descriptions have been given coordinates, you can search them by drawing a
-geographic box, by setting a centre point and radius, or by pulling the whole set
-out as GeoJSON for use in a map.
-
-Coordinates are held in a dedicated geolocation table linked to each record, so
-spatial search works even though the base description record has no built-in
-location columns.
+The GIS module adds spatial search for administrators and for tools that read
+map data. It searches every place Heratio keeps coordinates, and answers in
+JSON, so the results can go straight into a map or another system.
 
 ---
 
 ## Overview
 
-The module provides three administrator screens:
+The module provides three JSON addresses, all under `/admin/gis`:
 
-- **Bounding box** - find geolocated records that fall inside a north / south /
-  east / west rectangle.
-- **Radius** - set a centre point and a distance in kilometres.
-- **GeoJSON** - export geolocated records as a GeoJSON FeatureCollection, or view
-  them, for plotting on a map.
+- **Bounding box** (`/admin/gis/bbox`) - places inside a latitude and longitude
+  rectangle, listed north to south.
+- **Radius** (`/admin/gis/radius`) - places within a distance in kilometres of a
+  centre point, nearest first, each with its distance.
+- **GeoJSON** (`/admin/gis/geojson`) - every place with coordinates as a GeoJSON
+  FeatureCollection of points.
 
-Each result carries the record's title, slug, latitude, and longitude, so it can
-be linked back to the full description.
+They search five sources of coordinates:
 
----
+| Source code | Where the coordinates come from |
+|---|---|
+| `contact` | Contact details of repositories and authority records |
+| `record` | The geolocation of an archival description |
+| `research` | Points on researchers' maps |
+| `nmmz` | NMMZ archaeological sites (when the NMMZ module is installed) |
+| `iptc` | GPS position in image metadata |
 
-## Key features
+: GIS coordinate sources
 
-- Bounding-box search across north, south, east, and west coordinates
-  (returns up to 500 records).
-- Radius search around a latitude / longitude centre point, with a configurable
-  distance in kilometres.
-- GeoJSON output as a standard FeatureCollection of Point features, with each
-  feature carrying the record id, title, and slug (returns up to 1,000 records).
-- Only records that have both a latitude and a longitude are included.
-- Admin-only; read-only against the catalogue.
+A source whose tables are not installed is skipped.
 
 ---
 
 ## How to use
 
-All three screens live under the **GIS** area and require an administrator login.
+All three addresses need an administrator login.
 
 ### Bounding-box search
 
-Go to **`/admin/gis/bbox`**. Supply the bounds as query parameters - `north`,
-`south`, `east`, and `west` - for example
-`/admin/gis/bbox?north=-25&south=-26&east=29&west=28`. The screen returns the
-geolocated records inside that rectangle, with their coordinates and a link back
-to each record.
+Give the rectangle as `lat_min`, `lat_max`, `lng_min` and `lng_max`, for example
+`/admin/gis/bbox?lat_min=-26&lat_max=-25&lng_min=28&lng_max=29`. Without
+`lat_min` and `lat_max` the answer is an error with status 400.
+
+The answer holds `count`, the `bbox` you asked for, and `results`. Each result
+has its `source`, `latitude`, `longitude` and `title`, and, where there is one,
+the `slug` of the record or authority record, its `object_id` or `actor_id`,
+and the city, country code or site type.
 
 ### Radius search
 
-Go to **`/admin/gis/radius`**. Provide a centre point and distance as `lat`,
-`lng`, and `radius` (kilometres), for example
-`/admin/gis/radius?lat=-25.7&lng=28.2&radius=10`. The default radius is 10 km.
+Give the centre as `lat` and `lng` and the distance in kilometres as `radius`
+(default 50, at most 20,000), for example
+`/admin/gis/radius?lat=-25.7&lng=28.2&radius=10`. Each result also carries
+`distance_km`.
 
-### GeoJSON export and map view
+### GeoJSON
 
-Go to **`/admin/gis/geojson`**. Requesting the page as JSON returns a GeoJSON
-FeatureCollection - each feature is a Point with `[longitude, latitude]`
-coordinates and properties for the record id, title, and slug. Requesting it as a
-normal page returns a view of the same features. This output drops straight into
-any tool that reads GeoJSON.
+`/admin/gis/geojson` returns a FeatureCollection. Each feature is a point with
+`[longitude, latitude]` coordinates and the properties `title`, `source`, and
+where there is one `slug`, `object_id` or `actor_id`. It drops straight into any
+tool that reads GeoJSON.
+
+### Choosing sources and result counts
+
+All three take `sources`, a comma-separated list of source codes, for example
+`sources=record,nmmz`. Left out, every installed source is searched. `limit`
+sets how many places come back: bounding box and radius default to 200 (at
+most 1,000), GeoJSON to 1,000 (at most 5,000).
 
 ---
 
 ## Configuration
 
-There are no module settings. To make a record searchable by location, it needs a
-latitude and a longitude recorded in its geolocation entry. Records without
-coordinates are simply skipped by every GIS screen.
-
-Result counts are capped for performance - bounding-box returns up to 500 records
-and GeoJSON returns up to 1,000.
+There are no module settings. A place is found only when it has both a latitude
+and a longitude.
 
 ---
 
