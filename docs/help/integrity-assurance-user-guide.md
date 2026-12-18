@@ -286,19 +286,13 @@ Access: **Admin > Integrity > Disposition**
 
 The disposition queue shows records that have passed their retention period and are candidates for review.
 
-### Status Flow
+Each row shows the record (linked to its page), the retention policy that made it eligible, when it became eligible, its status and who reviewed it.
 
-```
-eligible -> pending_review -> approved -> disposed
-                           -> rejected
-                           -> held (if legal hold placed)
-```
+### Status flow
 
-### Reviewing Records
+The scheduled retention run (`ahg:integrity-retention --process-queue`) moves an **eligible** record to **ready** when no active legal hold applies; a record under a hold stays where it is. A record that is **ready** (or **approved**) has a **Generate certificate** button, which opens the destruction certificate form for that record.
 
-- Click the checkmark to **approve** disposition
-- Click the X to **reject** disposition
-- Optionally add review notes
+Approving or rejecting a record one by one is not available on this page yet.
 
 **Important**: "Disposed" status only marks the record - it does NOT delete anything. Actual deletion (if required) is a separate manual process.
 

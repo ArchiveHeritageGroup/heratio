@@ -668,7 +668,7 @@
         <li><a class="btn atom-btn-outline-light" href="{{ route('actor.add') }}">{{ __('Add new') }}</a></li>
       @endif
       @if($canUpdate)
-        <li><a class="btn atom-btn-outline-light" href="{{ route('actor.edit', $actor->slug) }}?rename=1"><i class="fas fa-i-cursor me-1"></i>{{ __('Rename') }}</a></li>
+        <li><a class="btn atom-btn-outline-light" href="{{ route('actor.rename', $actor->slug) }}"><i class="fas fa-i-cursor me-1"></i>{{ __('Rename') }}</a></li>
         {{-- Guard on `digitalObjects['master']` - show() passes `digitalObjects`
              (plural); the old `$digitalObject` was never defined, so the item
              always rendered and always pointed at AtoM's /{slug}/linkDigitalObject,

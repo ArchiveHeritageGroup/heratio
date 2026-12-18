@@ -218,7 +218,17 @@ class IntegrityController extends Controller
 
     public function disposition()
     {
-        $dispositions = Schema::hasTable('integrity_disposition_queue') ? DB::table('integrity_disposition_queue')->orderBy('created_at', 'desc')->get() : collect();
+        // The record, its policy and its status (the page used to read columns
+        // the queue does not have, so every row was blank).
+        $dispositions = Schema::hasTable('integrity_disposition_queue')
+            ? DB::table('integrity_disposition_queue as q')
+                ->leftJoin('integrity_retention_policy as p', 'p.id', '=', 'q.policy_id')
+                ->leftJoin('slug', 'slug.object_id', '=', 'q.information_object_id')
+                ->tap(fn ($query) => I18nFallback::join($query, 'information_object_i18n', 'q.information_object_id', app()->getLocale()))
+                ->select('q.*', 'p.name as policy_name', 'slug.slug', I18nFallback::col('information_object_i18n', 'title', 'title'))
+                ->orderBy('q.created_at', 'desc')
+                ->get()
+            : collect();
 
         return view('ahg-integrity::integrity.disposition', compact('dispositions'));
     }

@@ -23,7 +23,7 @@ This eliminates the need for developer involvement when institutions require add
 ### Admin-Configurable Field Definitions
 - Define custom fields via a web-based admin interface at **Admin > Custom Fields**
 - No code changes, database migrations, or server restarts required
-- Fields can be created, edited, reordered, activated, or deactivated at any time
+- Fields can be created, edited, reordered, activated, or deactivated at any time. To reorder, use the up and down arrows in the Order column of **Admin > Custom Fields**; a field moves past its neighbour of the same entity type.
 
 ### Multiple Field Types
 | Type | Description |

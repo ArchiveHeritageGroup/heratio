@@ -30,7 +30,7 @@
                     <table class="table table-hover mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th style="width:40px;">{{ __('Order') }}</th>
+                                <th style="width:90px;">{{ __('Order') }}</th>
                                 <th>{{ __('Label') }}</th>
                                 <th>{{ __('Field key') }}</th>
                                 <th>{{ __('Entity Type') }}</th>
@@ -47,7 +47,17 @@
                         <tbody>
                             @foreach($definitions as $def)
                                 <tr>
-                                    <td>{{ $def->sort_order ?? 0 }}</td>
+                                    <td class="text-nowrap">
+                                        {{ $def->sort_order ?? 0 }}
+                                        @foreach(['up' => 'bi-arrow-up', 'down' => 'bi-arrow-down'] as $dir => $icon)
+                                            <form method="post" action="{{ route('customFields.reorder') }}" class="d-inline">
+                                                @csrf
+                                                <input type="hidden" name="id" value="{{ $def->id }}">
+                                                <input type="hidden" name="direction" value="{{ $dir }}">
+                                                <button type="submit" class="btn btn-link btn-sm p-0 ms-1" title="{{ $dir === 'up' ? __('Move up') : __('Move down') }}" aria-label="{{ $dir === 'up' ? __('Move up') : __('Move down') }}"><i class="bi {{ $icon }}"></i></button>
+                                            </form>
+                                        @endforeach
+                                    </td>
                                     <td><strong>{{ $def->field_label }}</strong></td>
                                     <td><code>{{ $def->field_key }}</code></td>
                                     <td>{{ __($entityTypes[\AhgCustomFields\Services\CustomFieldService::normaliseEntity((string) $def->entity_type)] ?? $def->entity_type) }}</td>

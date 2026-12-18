@@ -172,10 +172,31 @@ class CustomFieldAdminController extends Controller
      */
     public function reorder(Request $request)
     {
-        $order = $request->input('order', []);
+        // The list's up/down buttons: move one field past its neighbour of the
+        // same entity type, then number that type's fields 10, 20, 30...
+        if ($request->filled('direction')) {
+            $data = $request->validate(['id' => 'required|integer', 'direction' => 'required|in:up,down']);
+            $entity = fn ($d) => CustomFieldService::normaliseEntity((string) $d->entity_type);
+            $all = $this->service->getDefinitions()->values();
+            $moved = $all->firstWhere('id', (int) $data['id']);
+            if ($moved) {
+                $ids = $all->filter(fn ($d) => $entity($d) === $entity($moved))->pluck('id')->values()->all();
+                $i = array_search((int) $data['id'], $ids, true);
+                $j = $data['direction'] === 'up' ? $i - 1 : $i + 1;
+                if (isset($ids[$j])) {
+                    [$ids[$i], $ids[$j]] = [$ids[$j], $ids[$i]];
+                }
+                foreach ($ids as $n => $id) {
+                    $this->service->updateDefinition($id, ['sort_order' => ($n + 1) * 10]);
+                }
+            }
 
+            return redirect()->route('customFields.index');
+        }
+
+        $order = $request->validate(['order' => 'required|array', 'order.*.id' => 'required|integer', 'order.*.sort' => 'required|integer'])['order'];
         foreach ($order as $item) {
-            $this->service->updateDefinition((int) $item['id'], ['sort_order' => $item['sort']]);
+            $this->service->updateDefinition((int) $item['id'], ['sort_order' => (int) $item['sort']]);
         }
 
         return response()->json(['success' => true]);
