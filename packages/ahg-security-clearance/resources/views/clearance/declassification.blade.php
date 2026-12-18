@@ -40,42 +40,17 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label">{{ __('Effective Date') }}</label>
-          <div class="form-check mb-2">
-            <input type="radio" name="schedule_type" value="immediate" class="form-check-input" id="immediate" checked>
-            <label class="form-check-label" for="immediate">{{ __('Immediate') }}</label>
-          </div>
-          <div class="form-check mb-2">
-            <input type="radio" name="schedule_type" value="scheduled" class="form-check-input" id="scheduled">
-            <label class="form-check-label" for="scheduled">{{ __('Scheduled') }}</label>
-          </div>
-          <input type="date" name="scheduled_date" class="form-control mt-2" id="scheduledDate" disabled>
-        </div>
-
-        <div class="mb-3">
           <label class="form-label">{{ __('Reason for Declassification') }}</label>
-          <textarea name="reason" class="form-control" rows="3" required></textarea>
+          <textarea name="reason" class="form-control @error('reason') is-invalid @enderror" rows="3" required>{{ old('reason') }}</textarea>
+          @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
 
-        <div class="form-check mb-3">
-          <input type="checkbox" name="apply_to_children" value="1" class="form-check-input" id="applyChildren">
-          <label class="form-check-label" for="applyChildren">{{ __('Apply to all child records') }}</label>
-        </div>
       </div>
     </div>
 
     <button type="submit" class="btn btn-success"><i class="fas fa-unlock"></i> {{ __('Declassify') }}</button>
-    <a href="{{ route('security-clearance.dashboard') }}" class="btn btn-secondary">{{ __('Cancel') }}</a>
+    <a href="{{ route('acl.declassification') }}" class="btn btn-secondary">{{ __('Cancel') }}</a>
   </form>
 </div>
 
-@push('scripts')
-<script>
-document.querySelectorAll('input[name="schedule_type"]').forEach(radio => {
-  radio.addEventListener('change', function() {
-    document.getElementById('scheduledDate').disabled = this.value !== 'scheduled';
-  });
-});
-</script>
-@endpush
 @endsection

@@ -41,4 +41,21 @@ class FormTemplatesPageTest extends TestCase
             ->assertSee('<option value="accession" selected', false);
         $this->assertNotNull($record);
     }
+
+    public function test_dashboard_clone_and_delete_buttons_post_to_the_template_action(): void
+    {
+        $this->signInAsAdmin();
+        $id = DB::table('ahg_form_template')->insertGetId(['name' => 'Clone me ZQ', 'form_type' => 'accession', 'is_default' => 0, 'is_system' => 0, 'is_active' => 1]);
+
+        $this->get(route('forms.index'))->assertOk()->assertSee('Clone me ZQ')
+            ->assertSee('action="'.route('forms.post').'"', false)
+            ->assertSee('name="action" value="duplicate"', false)
+            ->assertSee('name="action" value="delete"', false);
+
+        $this->post(route('forms.post'), ['action' => 'duplicate', 'id' => $id])->assertRedirect();
+        $this->assertTrue(DB::table('ahg_form_template')->where('name', 'Clone me ZQ (Copy)')->exists());
+
+        $this->post(route('forms.post'), ['action' => 'delete', 'id' => $id])->assertRedirect(route('forms.index'));
+        $this->assertFalse(DB::table('ahg_form_template')->where('id', $id)->exists());
+    }
 }

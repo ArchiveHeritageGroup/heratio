@@ -11,7 +11,8 @@
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-<p class="mb-3"><a class="btn btn-sm btn-outline-secondary" href="{{ route('records.export', $ioId) }}"><i class="fas fa-file-export me-1" aria-hidden="true"></i>{{ __('Export record with metadata and audit history') }}</a></p>
+<p class="mb-3"><a class="btn btn-sm btn-outline-secondary" href="{{ route('records.export', $ioId) }}"><i class="fas fa-file-export me-1" aria-hidden="true"></i>{{ __('Export record with metadata and audit history') }}</a>
+  <a class="btn btn-sm btn-outline-danger ms-1" href="{{ route('records.disposal.initiate', $ioId) }}"><i class="fas fa-trash-alt me-1" aria-hidden="true"></i>{{ __('Initiate Disposal') }}</a></p>
 
 @if($assignment)
 <div class="card mb-4">

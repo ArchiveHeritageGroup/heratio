@@ -29,6 +29,7 @@ The aim is to help curators and researchers notice relationships across silos th
    - **Lower confidence** means the link is more speculative and deserves closer scrutiny.
 4. Click through to the underlying records to read them in full and judge the connection for yourself.
 5. Use a confirmed connection to inform cataloguing, research notes, or further searches.
+6. Administrators also see a **Discovered connections** link at the foot of a discovery. It opens the full connections report for that record, grouped by kind of link, with the cross-institution matches where federation is set up.
 
 ---
 

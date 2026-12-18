@@ -29,8 +29,11 @@
         </div>
     </div>
 
-    <form method="post" class="row g-4">
+    <form method="post" action="{{ route('ahgnaz.closure-store') }}" class="row g-4">
         @csrf
+        @if($errors->any())
+            <div class="col-12"><div class="alert alert-danger mb-0"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div></div>
+        @endif
         <div class="col-lg-8">
             <div class="card mb-4">
                 <div class="card-header"><h5 class="mb-0">{{ __('Record Information') }}</h5></div>
@@ -38,7 +41,7 @@
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label">{{ __('Information Object ID') }} <span class="text-danger">*</span></label>
-                            <input type="number" name="information_object_id" class="form-control" required>
+                            <input type="number" name="information_object_id" value="{{ old('information_object_id') }}" class="form-control" required>
                             <small class="text-muted">{{ __('Enter the archival description record ID') }}</small>
                         </div>
                     </div>
@@ -57,23 +60,23 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Closure Period (years)') }}</label>
-                            <input type="number" name="years" class="form-control" value="25" min="1">
+                            <input type="number" name="years" class="form-control" value="{{ old('years', '25') }}" min="1">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Start Date') }} <span class="text-danger">*</span></label>
-                            <input type="date" name="start_date" class="form-control" required>
+                            <input type="date" name="start_date" value="{{ old('start_date') }}" class="form-control" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Review Date') }}</label>
-                            <input type="date" name="review_date" class="form-control">
+                            <input type="date" name="review_date" value="{{ old('review_date') }}" class="form-control">
                         </div>
                         <div class="col-12">
                             <label class="form-label">{{ __('Closure Reason') }} <span class="text-danger">*</span></label>
-                            <textarea name="closure_reason" class="form-control" rows="3" required></textarea>
+                            <textarea name="closure_reason" class="form-control" rows="3" required>{{ old('closure_reason') }}</textarea>
                         </div>
                         <div class="col-12">
                             <label class="form-label">{{ __('Authority Reference') }}</label>
-                            <input type="text" name="authority_reference" class="form-control" placeholder="{{ __('Ministerial order or legal reference') }}">
+                            <input type="text" name="authority_reference" value="{{ old('authority_reference') }}" class="form-control" placeholder="{{ __('Ministerial order or legal reference') }}">
                         </div>
                     </div>
                 </div>

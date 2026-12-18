@@ -139,6 +139,26 @@
                     <p><strong>{{ __('Approval Date:') }}</strong> {{ $date($schedule->approval_date) }}</p>
                     <p><strong>{{ __('Effective Date:') }}</strong> {{ $date($schedule->effective_date) }}</p>
                     <p class="mb-0"><strong>{{ __('Review Date:') }}</strong> {{ $date($schedule->review_date) }}</p>
+                    @if ($schedule->status !== 'approved')
+                        <form method="post" action="{{ route('ahgnaz.schedule-approve', $schedule->id) }}" class="border-top mt-3 pt-3">
+                            @csrf
+                            @if ($errors->any())
+                                <div class="alert alert-danger py-2">@foreach ($errors->all() as $message)<div>{{ $message }}</div>@endforeach</div>
+                            @endif
+                            <div class="mb-2">
+                                <label for="approved_by" class="form-label">{{ __('Approved By') }} *</label>
+                                <input type="text" name="approved_by" id="approved_by" class="form-control" value="{{ old('approved_by') }}" required maxlength="255">
+                            </div>
+                            <div class="mb-3">
+                                <label for="effective_date" class="form-label">{{ __('Effective Date') }}</label>
+                                <input type="date" name="effective_date" id="effective_date" class="form-control" value="{{ old('effective_date') }}">
+                                <div class="form-text">{{ __('Leave empty to take effect today.') }}</div>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100" onclick="return confirm({{ json_encode(__('Approve this retention schedule?')) }})">
+                                <i class="fas fa-check me-1"></i>{{ __('Approve') }}
+                            </button>
+                        </form>
+                    @endif
                 </div>
             </div>
 

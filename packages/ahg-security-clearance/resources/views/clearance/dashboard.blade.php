@@ -214,6 +214,11 @@
             <i class="fas fa-chart-bar"></i> {{ __('Reports') }}
           </a>
         </div>
+        <div class="col-md-3">
+          <a href="{{ route('security-clearance.compliance') }}" class="btn btn-outline-warning btn-block mb-2 w-100">
+            <i class="fas fa-clipboard-check"></i> {{ __('Compliance') }}
+          </a>
+        </div>
       </div>
     </div>
   </div>

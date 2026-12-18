@@ -118,6 +118,8 @@ Two matrix pages give a quick, grid-based way to manage common permissions acros
 
 ### Manage security classifications and clearances
 
+On **Clearances**, the eye button on a user's row opens that user's clearance page with its change history. **Process** on Scheduled declassification opens the declassification form for the record.
+
 1. **Classification levels** (`/admin/acl/classifications`) lists the active classification levels and their attributes (code, level number, colour, and the justification, approval, two-factor and watermark flags).
 2. **Clearances** (`/admin/acl/clearances`) shows every user with their current clearance, if any, plus summary statistics (total users, users with a clearance, and how many hold a high-level clearance).
    - To set or change one user's clearance, choose a classification level for that user and save.
@@ -145,6 +147,8 @@ Two matrix pages give a quick, grid-based way to manage common permissions acros
 There is also a separate **Security audit** area (`/admin/acl/security-audit`) with an index and a dashboard summarising events over a chosen period (for example the last 30 days). To see who has opened a particular classified record, use the object access audit under **Security clearance** (`/admin/security-clearance/audit/object-access`).
 
 ### Configure watermarking
+
+**Trace Watermark** on the watermark settings page looks up a watermark code found on a copy and shows who downloaded it, which record, when and from which address.
 
 1. Go to **Watermark settings** (`/admin/acl/watermark-settings`).
 2. Set whether watermarking is enabled by default, the default watermark type, whether watermarks are applied on view and on download, whether security classification overrides the default, and the minimum image size to watermark.

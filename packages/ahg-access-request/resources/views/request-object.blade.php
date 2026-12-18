@@ -25,25 +25,18 @@
                     <h5 class="mb-0"><i class="fas fa-lock-open me-2"></i>{{ __('Request Access to Object') }}</h5>
                 </div>
                 <div class="card-body">
-                    <p class="text-muted">{{ __('You are requesting access to the record:') }} <strong>{{ $slug }}</strong></p>
+                    <p class="text-muted">{{ __('You are requesting access to the record:') }} <strong>{{ $objectTitle }}</strong></p>
 
-                    <form method="post" action="{{ route('accessRequest.store') }}">
+                    <form method="post" action="{{ route('accessRequest.storeObjectRequest') }}">
                         @csrf
-                        <input type="hidden" name="object_slug" value="{{ $slug }}">
+                        <input type="hidden" name="object_id" value="{{ $objectId }}">
 
                         <div class="mb-3">
                             <label for="reason" class="form-label">{{ __('Reason for Access') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
-                            <textarea class="form-control" id="reason" name="reason" rows="4" required>{{ old('reason') }}</textarea>
+                            <textarea class="form-control @error('reason') is-invalid @enderror" id="reason" name="reason" rows="4" required>{{ old('reason') }}</textarea>
+                            @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
-                        <div class="mb-3">
-                            <label for="access_type" class="form-label">{{ __('Access Type') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                            <select class="form-select" id="access_type" name="access_type">
-                                <option value="view">{{ __('View only') }}</option>
-                                <option value="download">{{ __('Download') }}</option>
-                                <option value="copy">{{ __('Physical copy') }}</option>
-                            </select>
-                        </div>
 
                         <div class="d-flex justify-content-between">
                             <a href="{{ url()->previous() }}" class="atom-btn-white">{{ __('Cancel') }}</a>

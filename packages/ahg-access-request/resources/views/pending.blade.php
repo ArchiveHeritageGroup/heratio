@@ -22,9 +22,14 @@
 
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h4><i class="fas fa-clock me-2"></i>{{ __('Pending Access Requests') }}</h4>
-                <a href="{{ route('accessRequest.approvers') }}" class="btn btn-outline-secondary">
-                    <i class="fas fa-user-shield me-1"></i>{{ __('Manage Approvers') }}
-                </a>
+                <div>
+                    <a href="{{ route('accessRequest.browse') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-list me-1"></i>{{ __('All Requests') }}
+                    </a>
+                    <a href="{{ route('accessRequest.approvers') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-user-shield me-1"></i>{{ __('Manage Approvers') }}
+                    </a>
+                </div>
             </div>
 
             <div class="card">

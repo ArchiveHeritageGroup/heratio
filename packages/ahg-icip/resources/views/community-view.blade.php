@@ -41,6 +41,13 @@
             <a href="{{ route('ahgicip.community-edit', ['id' => $id]) }}" class="btn atom-btn-outline-success"><i class="fas fa-pencil-alt me-1"></i>{{ __('Edit') }}</a>
             <a href="{{ route('ahgicip.community-edit', ['id' => $id]) }}#stewards" class="btn atom-btn-white">{{ __('Stewards') }}</a>
             <a href="{{ route('ahgicip.report-community', ['id' => $id]) }}" class="btn atom-btn-white"><i class="fas fa-chart-line me-1"></i>{{ __('Full Report') }}</a>
+            @if(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'delete'))
+                <form method="POST" action="{{ route('ahgicip.community-delete') }}" class="d-inline" onsubmit="return confirm(@js(__('Are you sure you want to delete :name?', ['name' => $community->name])));">
+                    @csrf
+                    <input type="hidden" name="id" value="{{ $id }}">
+                    <button type="submit" class="btn atom-btn-outline-danger"><i class="fas fa-trash me-1"></i>{{ __('Delete') }}</button>
+                </form>
+            @endif
         </div>
     </div>
 

@@ -14,6 +14,10 @@
     <h1><i class="fas fa-photo-video text-info"></i> {{ __('Digital Asset Management Tools') }}</h1>
     <p class="text-muted">{{ __('Tools for managing digital assets, images, and documents') }}</p>
 
+    <div class="mb-3">
+      <a href="{{ route('preservation.tiffpdfmerge.index') }}" class="btn atom-btn-outline-success"><i class="fas fa-plus me-1"></i>{{ __('New Merge') }}</a>
+    </div>
+
     @include('ahg-settings::_tiff-pdf-merge-settings')
 
     <div class="row mt-4">
@@ -43,7 +47,7 @@
             <i class="fas fa-cube fa-3x text-warning mb-3"></i>
             <h5>{{ __('3D Objects') }}</h5>
             <p class="text-muted small">{{ __('Manage 3D models and viewer settings.') }}</p>
-            <a href="#" class="btn atom-btn-outline-warning"><i class="fas fa-cog me-1"></i>{{ __('Settings') }}</a>
+            <a href="{{ route('admin.3d-models.settings') }}" class="btn atom-btn-outline-warning"><i class="fas fa-cog me-1"></i>{{ __('Settings') }}</a>
           </div>
         </div>
       </div>

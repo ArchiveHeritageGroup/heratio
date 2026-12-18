@@ -295,13 +295,33 @@ class RequestPublishController extends Controller
         };
     }
 
+    /**
+     * Delete a publication request (slug, i18n, base and object rows), as
+     * the predecessor delete action did. Reached from the edit page.
+     */
     public function destroy(int $id)
     {
-        return view('ahg-request-publish::delete', ['record' => (object) ['id' => $id]]);
+        if (! DB::table('request_to_publish')->where('id', $id)->exists()) {
+            abort(404, 'Publication request not found.');
+        }
+
+        DB::transaction(function () use ($id) {
+            DB::table('slug')->where('object_id', $id)->delete();
+            DB::table('request_to_publish_i18n')->where('id', $id)->delete();
+            DB::table('request_to_publish')->where('id', $id)->delete();
+            DB::table('object')->where('id', $id)->where('class_name', 'QubitRequestToPublish')->delete();
+        });
+
+        return redirect()->route('request-publish.browse')
+            ->with('success', __('Publication request deleted.'));
     }
 
+    /**
+     * Legacy submit address. It never saved anything; requests now go
+     * through the publish-request form, so send the user there.
+     */
     public function submit(Request $request, string $slug)
     {
-        return view('ahg-request-publish::submit');
+        return redirect()->route('publish-request.form', $slug);
     }
 }

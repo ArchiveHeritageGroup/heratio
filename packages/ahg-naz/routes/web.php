@@ -26,6 +26,7 @@ Route::prefix('admin/naz')->middleware(['web', 'auth', 'admin']) /* #1354 */->gr
     Route::get('/schedules', [$c, 'schedules'])->name('ahgnaz.schedules');
     Route::get('/schedules/create', [$c, 'scheduleCreate'])->name('ahgnaz.schedule-create');
     Route::post('/schedules/create', [$c, 'scheduleStore'])->name('ahgnaz.schedule-store')->middleware('acl:create');
+    Route::post('/schedules/{id}/approve', [$c, 'scheduleApprove'])->name('ahgnaz.schedule-approve')->middleware('acl:update');
     Route::get('/schedules/{id}', [$c, 'scheduleView'])->name('ahgnaz.schedule-view');
     Route::post('/schedules/{id}', [$c, 'scheduleUpdate'])->name('ahgnaz.schedule-update')->middleware('acl:update');
 
@@ -51,6 +52,7 @@ Route::prefix('admin/naz')->middleware(['web', 'auth', 'admin']) /* #1354 */->gr
     Route::get('/transfers', [$c, 'transfers'])->name('ahgnaz.transfers');
     Route::get('/transfers/create', [$c, 'transferCreate'])->name('ahgnaz.transfer-create');
     Route::post('/transfers/create', [$c, 'transferStore'])->name('ahgnaz.transfer-store')->middleware('acl:create');
+    Route::post('/transfers/{id}/status', [$c, 'transferStatus'])->name('ahgnaz.transfer-status')->middleware('acl:update');
     Route::get('/transfers/{id}', [$c, 'transferView'])->name('ahgnaz.transfer-view');
     Route::post('/transfers/{id}', [$c, 'transferUpdate'])->name('ahgnaz.transfer-update')->middleware('acl:update');
 

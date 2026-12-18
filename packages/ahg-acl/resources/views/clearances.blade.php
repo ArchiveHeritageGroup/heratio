@@ -137,7 +137,7 @@
               </td>
               <td class="text-end">
                 <div class="btn-group btn-group-sm">
-                  <a href="{{ route('security-clearance.user', $clr->username) }}" class="btn btn-outline-primary" title="{{ __('View Details') }}">
+                  <a href="{{ route('acl.user-clearance', ['id' => $clr->user_id]) }}" class="btn btn-outline-primary" title="{{ __('View Details') }}">
                     <i class="fas fa-eye"></i>
                   </a>
                   <button type="button" class="btn btn-outline-success btn-row-grant"

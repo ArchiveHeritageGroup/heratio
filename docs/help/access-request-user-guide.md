@@ -60,7 +60,6 @@ The module is jurisdiction-neutral. Classification levels are read from the `sec
 1. From a restricted record, follow the request-access link, which opens `/access-request/request/{slug}`.
 2. The form shows which record you are requesting and asks for:
    - **Reason for Access** (required).
-   - **Access Type** (optional) - View only, Download, or Physical copy.
 3. Submit. The request is created and you are returned to **My Requests**.
 
 #### Track or cancel your requests
@@ -86,7 +85,7 @@ Both actions return you to the pending queue with a confirmation message.
 
 #### Browse the full history
 
-- The browse view at `/access-request/browse` lists every request regardless of status, paginated 25 per page, newest first.
+- Open it with **All Requests** on the pending queue. The browse view at `/access-request/browse` lists every request regardless of status, paginated 25 per page, newest first.
 
 #### Manage approvers
 

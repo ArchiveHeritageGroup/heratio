@@ -155,6 +155,50 @@
                     @if ($transfer->status === 'rejected' && $transfer->rejection_reason)
                         <p class="mt-3 mb-0 text-start"><strong>{{ __('Reason:') }}</strong> {{ $transfer->rejection_reason }}</p>
                     @endif
+
+                    <form method="post" action="{{ route('ahgnaz.transfer-status', $transfer->id) }}" class="border-top mt-3 pt-3 text-start" id="transfer-status-form">
+                        @csrf
+                        @if ($errors->any())
+                            <div class="alert alert-danger py-2">@foreach ($errors->all() as $message)<div>{{ $message }}</div>@endforeach</div>
+                        @endif
+                        <div class="mb-2">
+                            <label for="status" class="form-label">{{ __('Change status') }}</label>
+                            <select name="status" id="status" class="form-select" required>
+                                @foreach ($statusOptions as $code => $text)
+                                    <option value="{{ $code }}" @selected(old('status', $transfer->status) === (string) $code)>{{ $text }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div data-show-for="accessioned">
+                            <div class="mb-2">
+                                <label for="accession_number" class="form-label">{{ __('Accession Number') }} *</label>
+                                <input type="text" name="accession_number" id="accession_number" class="form-control" maxlength="100" value="{{ old('accession_number', $transfer->accession_number) }}">
+                            </div>
+                            <div class="mb-2">
+                                <label for="location_assigned" class="form-label">{{ __('Location') }}</label>
+                                <input type="text" name="location_assigned" id="location_assigned" class="form-control" maxlength="255" value="{{ old('location_assigned', $transfer->location_assigned) }}">
+                            </div>
+                        </div>
+                        <div class="mb-2" data-show-for="rejected">
+                            <label for="rejection_reason" class="form-label">{{ __('Reason') }}</label>
+                            <textarea name="rejection_reason" id="rejection_reason" class="form-control" rows="2">{{ old('rejection_reason', $transfer->rejection_reason) }}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save me-1"></i>{{ __('Update Status') }}</button>
+                        <div class="form-text">{{ __('Received and Accessioned record today as the date received and you as the receiver, unless already set.') }}</div>
+                    </form>
+                    <script nonce="{{ $cspNonce ?? '' }}">
+                        (function () {
+                            var form = document.getElementById('transfer-status-form');
+                            var select = form.querySelector('select[name=status]');
+                            function sync() {
+                                form.querySelectorAll('[data-show-for]').forEach(function (el) {
+                                    el.hidden = el.getAttribute('data-show-for') !== select.value;
+                                });
+                            }
+                            select.addEventListener('change', sync);
+                            sync();
+                        })();
+                    </script>
                 </div>
             </div>
 

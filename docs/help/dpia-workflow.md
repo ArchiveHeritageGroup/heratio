@@ -40,6 +40,9 @@ in the regulator export (JSON / CSV / Markdown).
      that remains afterwards.
    - **Step 4 - DPO opinion and sign-off** - record the DPO opinion and the
      consultation date.
+
+   While a DPIA is a draft, a **Submit for review** button sits under the form.
+   It moves the DPIA to *review* and records the change in the audit trail.
 4. **Sign off** marks the DPIA *completed* and writes a tamper-evident row in the
    audit trail. When the DPIA is linked to a processing activity, the ROPA entry
    is automatically marked `dpia_completed` with the sign-off date. If the signed

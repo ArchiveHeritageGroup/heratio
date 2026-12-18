@@ -60,6 +60,17 @@ class ApiPluginController extends Controller
                 })
                 ->where('io.id', '!=', 1);
 
+            // Same visibility rule as the PSIS /api/search/io endpoint: drafts only
+            // for staff, and restricted records (classified, embargoed, ICIP, ODRL,
+            // other tenants) only for administrators. Was any signed-in user.
+            $gate = app(\AhgCore\Services\DisclosureGate::class);
+            if (! \AhgCore\Services\MediaProtection::isStaff()) {
+                $gate->wherePublished($baseQuery, 'io');
+            }
+            if (! \AhgCore\Services\AclService::canAdmin(auth()->id())) {
+                $gate->excludeRestricted($baseQuery, 'io.id');
+            }
+
             $total = (clone $baseQuery)->count();
 
             $results = $baseQuery

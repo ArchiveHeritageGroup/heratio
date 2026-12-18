@@ -34,15 +34,9 @@
           <td><span class="badge bg-success">{{ $dec->to_classification ?? __('Public') }}</span></td>
           <td>{{ $dec->scheduled_date }}</td>
           <td>
-            <form action="{{ route('acl.declassify-store') }}" method="post" style="display:inline">
-              @csrf
-              <input type="hidden" name="object_id" value="{{ $dec->object_id }}">
-              <input type="hidden" name="new_classification_id" value="{{ $dec->to_classification_id ?? '' }}">
-              <input type="hidden" name="reason" value="Scheduled declassification">
-              <button type="submit" class="btn btn-sm btn-success">
-                <i class="fas fa-check"></i> {{ __('Process') }}
-              </button>
-            </form>
+            <a href="{{ route('security-clearance.declassification', ['id' => $dec->object_id]) }}" class="btn btn-sm btn-success">
+              <i class="fas fa-check"></i> {{ __('Process') }}
+            </a>
             <a href="{{ route('acl.object-view', ['id' => $dec->object_id]) }}" class="btn btn-sm btn-outline-secondary">
               <i class="fas fa-eye"></i>
             </a>

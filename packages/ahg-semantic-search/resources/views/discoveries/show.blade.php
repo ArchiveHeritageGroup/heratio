@@ -139,6 +139,11 @@
                     &middot; <i class="fas fa-clock-rotate-left me-1"></i>{{ __('Generated') }} {{ \Illuminate\Support\Carbon::parse($genAt)->toDayDateTimeString() }}
                 @endif
             </span>
+            @if(auth()->check() && \AhgCore\Services\AclService::canAdmin(auth()->id()) && (int) ($rec['id'] ?? 0) > 0)
+                <a href="{{ route('semantic-search.scholarship.show', ['objectId' => (int) $rec['id']]) }}" class="text-decoration-none">
+                    <i class="fas fa-diagram-project me-1"></i>{{ __('Discovered connections') }}
+                </a>
+            @endif
             @if(!empty($rec['slug']))
                 <a href="{{ url('/'.$rec['slug']) }}" class="text-decoration-none">
                     {{ __('Open record') }} <i class="fas fa-arrow-right ms-1"></i>

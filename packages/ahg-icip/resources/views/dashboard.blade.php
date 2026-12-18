@@ -33,6 +33,9 @@
       <a href="{{ route('ahgicip.reports') }}" class="btn btn-outline-secondary">
         <i class="bi bi-graph-up"></i> {{ __('Reports') }}
       </a>
+      <a href="{{ route('ahgicip.ocap') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-shield-lock"></i> {{ __('OCAP®') }}
+      </a>
     </div>
   </div>
 

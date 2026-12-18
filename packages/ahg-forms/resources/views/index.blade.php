@@ -149,7 +149,7 @@
                                            class="btn btn-outline-secondary" title="{{ __('Settings') }}">
                                             <i class="fas fa-cog"></i>
                                         </a>
-                                        <form method="POST" action="{{ route('forms.index') }}" class="d-inline">
+                                        <form method="POST" action="{{ route('forms.post') }}" class="d-inline">
                                             @csrf
                                             <input type="hidden" name="action" value="duplicate">
                                             <input type="hidden" name="id" value="{{ $template->id }}">
@@ -162,7 +162,7 @@
                                             <i class="fas fa-download"></i>
                                         </a>
                                         @if(empty($template->is_system))
-                                            <form method="POST" action="{{ route('forms.index') }}" class="d-inline"
+                                            <form method="POST" action="{{ route('forms.post') }}" class="d-inline"
                                                   onsubmit="return confirm('Delete this template?')">
                                                 @csrf
                                                 <input type="hidden" name="action" value="delete">

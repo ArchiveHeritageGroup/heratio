@@ -111,4 +111,22 @@ class PrivacyAdminPagesTest extends TestCase
         }
         $this->get(route('ahgprivacy.visual-redaction-editor', ['id' => 0]))->assertRedirect(route('ahgprivacy.pii-review'));
     }
+
+    public function test_draft_dpia_edit_page_has_a_submit_for_review_button_that_moves_it(): void
+    {
+        if (! Schema::hasTable('ahg_dpia')) {
+            $this->markTestSkipped('DPIA table not installed');
+        }
+        $id = DB::table('ahg_dpia')->insertGetId(['name' => 'Zz visitor CCTV DPIA', 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->get(route('ahgprivacy.dpia.edit', ['id' => $id]))->assertOk()
+            ->assertSee(route('ahgprivacy.dpia.review', ['id' => $id]), false)->assertSee('Submit for review');
+
+        $this->post(route('ahgprivacy.dpia.review', ['id' => $id]))
+            ->assertRedirect(route('ahgprivacy.dpia.edit', ['id' => $id, 'step' => 4]));
+        $this->assertSame('review', DB::table('ahg_dpia')->where('id', $id)->value('status'));
+
+        $this->get(route('ahgprivacy.dpia.edit', ['id' => $id]))->assertOk()
+            ->assertDontSee(route('ahgprivacy.dpia.review', ['id' => $id]), false);
+    }
 }

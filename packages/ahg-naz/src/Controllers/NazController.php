@@ -31,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use AhgCore\Support\I18nFallback;
+use AhgNaz\Services\NazRecordService;
 
 class NazController extends Controller
 {
@@ -253,37 +254,18 @@ class NazController extends Controller
 
     public function config()
     {
-        $settings = DB::table('naz_config')->orderBy('config_key')->get();
+        $config = DB::table('naz_config')->pluck('config_value', 'config_key')->all();
 
-        return view('naz::config', compact('settings'));
+        return view('naz::config', compact('config'));
     }
 
     public function configStore(Request $request)
     {
-        $request->validate([
-            'settings' => 'required|array',
-            'settings.*.config_key' => 'required|string|max:100',
-            'settings.*.config_value' => 'nullable|string',
-        ]);
+        // The form posts one field per setting, as the PSIS settings page did.
+        $data = $request->validate(NazRecordService::CONFIG_RULES);
 
-        foreach ($request->input('settings', []) as $item) {
-            $key = $item['config_key'];
-            $val = $item['config_value'] ?? null;
-
-            $existing = DB::table('naz_config')->where('config_key', $key)->first();
-            $oldVal = $existing ? $existing->config_value : null;
-
-            DB::table('naz_config')->updateOrInsert(
-                ['config_key' => $key],
-                [
-                    'config_value' => $val,
-                    'updated_at' => now(),
-                ]
-            );
-
-            if ($oldVal !== $val) {
-                $this->audit('update', 'config', $existing->id ?? 0, ['value' => $oldVal], ['value' => $val], "Config key: {$key}");
-            }
+        foreach (NazRecordService::saveConfig($data) as $key => $c) {
+            $this->audit('update', 'config', $c['id'], ['value' => $c['old']], ['value' => $c['new']], "Config key: {$key}");
         }
 
         return redirect()->route('ahgnaz.config')->with('success', __('Settings saved.'));
@@ -506,7 +488,7 @@ class NazController extends Controller
     public function scheduleStore(Request $request)
     {
         $data = $request->validate([
-            'schedule_number' => 'required|string|max:50|unique:naz_records_schedule,schedule_number',
+            'schedule_number' => 'nullable|string|max:50|unique:naz_records_schedule,schedule_number',
             'agency_name' => 'required|string|max:255',
             'agency_code' => 'nullable|string|max:50',
             'record_series' => 'required|string|max:255',
@@ -525,6 +507,7 @@ class NazController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        $data = NazRecordService::withNumber($data, 'naz_records_schedule', 'schedule_number', 'RS');
         $data['created_by'] = Auth::id();
         $data['created_at'] = now();
         $data['updated_at'] = now();
@@ -580,6 +563,17 @@ class NazController extends Controller
         return redirect()->route('ahgnaz.schedule-view', $id)->with('success', __('Retention schedule updated.'));
     }
 
+    /** Approves a retention schedule, as PSIS does from the schedule page. */
+    public function scheduleApprove(Request $request, int $id, \AhgNaz\Services\NazStatusService $status)
+    {
+        $old = DB::table('naz_records_schedule')->where('id', $id)->firstOrFail();
+        $request->validate(['approved_by' => 'required|string|max:255', 'effective_date' => 'nullable|date']);
+        $done = $status->approveSchedule($old, (string) $request->input('approved_by'), $request->input('effective_date'), (int) Auth::id());
+
+        return redirect()->route('ahgnaz.schedule-view', $id)
+            ->with($done ? 'success' : 'error', $done ? __('Retention schedule approved.') : __('This schedule is already approved.'));
+    }
+
     // ─── Research Permits ───────────────────────────────────────────
 
     public function permits(Request $request)
@@ -629,15 +623,15 @@ class NazController extends Controller
             ->where('status', 'active')
             ->orderBy('last_name')
             ->orderBy('first_name')
-            ->get(['id', 'first_name', 'last_name', 'email']);
+            ->get(['id', 'first_name', 'last_name', 'email', 'researcher_type']);
 
-        return view('naz::permit-create', compact('researchers'));
+        return view('naz::permit-create', compact('researchers') + ['permitTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_permit_type', [])]);
     }
 
     public function permitStore(Request $request)
     {
         $data = $request->validate([
-            'permit_number' => 'required|string|max:50|unique:naz_research_permit,permit_number',
+            'permit_number' => 'nullable|string|max:50|unique:naz_research_permit,permit_number',
             'researcher_id' => 'required|integer|exists:naz_researcher,id',
             'permit_type' => 'required|string|max:36',
             'research_topic' => 'required|string|max:500',
@@ -659,6 +653,7 @@ class NazController extends Controller
             $data['collections_access'] = $decoded !== null ? json_encode($decoded) : json_encode([]);
         }
 
+        $data = NazRecordService::withNumber($data, 'naz_research_permit', 'permit_number', 'NAZ-RP');
         $data['fee_paid'] = $request->boolean('fee_paid') ? 1 : 0;
         $data['created_by'] = Auth::id();
         $data['created_at'] = now();
@@ -961,13 +956,13 @@ class NazController extends Controller
             ->orderBy('schedule_number')
             ->get(['id', 'schedule_number', 'agency_name', 'record_series']);
 
-        return view('naz::transfer-create', compact('schedules'));
+        return view('naz::transfer-create', compact('schedules') + ['transferTypeOptions' => \AhgCore\Support\DropdownOptions::resolve('naz_transfer_type', [])]);
     }
 
     public function transferStore(Request $request)
     {
         $data = $request->validate([
-            'transfer_number' => 'required|string|max:50|unique:naz_transfer,transfer_number',
+            'transfer_number' => 'nullable|string|max:50|unique:naz_transfer,transfer_number',
             'transferring_agency' => 'required|string|max:255',
             'agency_contact' => 'nullable|string|max:255',
             'agency_email' => 'nullable|email|max:255',
@@ -991,6 +986,7 @@ class NazController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        $data = NazRecordService::withNumber($data, 'naz_transfer', 'transfer_number', 'TR');
         $data['contains_restricted'] = $request->boolean('contains_restricted') ? 1 : 0;
         $data['created_by'] = Auth::id();
         $data['created_at'] = now();
@@ -1036,7 +1032,22 @@ class NazController extends Controller
             ->orderBy('id')
             ->get();
 
-        return view('naz::transfer-view', compact('transfer', 'schedule', 'items') + ['labels' => $this->labels()]);
+        return view('naz::transfer-view', compact('transfer', 'schedule', 'items') + ['labels' => $this->labels(), 'statusOptions' => app(\AhgNaz\Services\NazStatusService::class)->transferStatusOptions()]);
+    }
+
+    /** Changes a transfer's status, as PSIS does from the transfer page. */
+    public function transferStatus(Request $request, int $id, \AhgNaz\Services\NazStatusService $status)
+    {
+        $old = DB::table('naz_transfer')->where('id', $id)->firstOrFail();
+        $input = $request->validate([
+            'status' => ['required', \Illuminate\Validation\Rule::in(array_map('strval', array_keys($status->transferStatusOptions())))],
+            'accession_number' => 'nullable|required_if:status,accessioned|string|max:100',
+            'location_assigned' => 'nullable|string|max:255',
+            'rejection_reason' => 'nullable|string|max:5000',
+        ]);
+        $status->changeTransferStatus($old, $input['status'], $input, (int) Auth::id());
+
+        return redirect()->route('ahgnaz.transfer-view', $id)->with('success', __('Transfer status updated.'));
     }
 
     public function transferUpdate(Request $request, int $id)

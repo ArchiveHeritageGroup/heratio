@@ -341,20 +341,20 @@ class SecurityClearanceService
         try {
             DB::beginTransaction();
 
-            // Deactivate existing classification
-            DB::table('object_security_classification')
-                ->where('object_id', $objectId)
-                ->update(['active' => 0]);
-
-            DB::table('object_security_classification')->insert([
-                'object_id' => $objectId,
-                'classification_id' => $classificationId,
-                'classified_by' => $userId,
-                'classified_at' => now(),
-                'reason' => $reason,
-                'active' => 1,
-                'created_at' => now(),
-            ]);
+            // One row per object (unique object_id): replace it in place. The
+            // old deactivate-then-insert hit the unique key whenever the object
+            // had ever been classified, so the change was rolled back.
+            DB::table('object_security_classification')->updateOrInsert(
+                ['object_id' => $objectId],
+                [
+                    'classification_id' => $classificationId,
+                    'classified_by' => $userId,
+                    'classified_at' => now(),
+                    'reason' => $reason,
+                    'active' => 1,
+                    'updated_at' => now(),
+                ]
+            );
 
             // Assign compartments if provided
             if ($compartmentIds) {
@@ -395,20 +395,23 @@ class SecurityClearanceService
 
             $current = $this->getObjectClassification($objectId);
 
-            DB::table('object_security_classification')
-                ->where('object_id', $objectId)
-                ->update(['active' => 0]);
-
             if ($newClassificationId) {
-                DB::table('object_security_classification')->insert([
-                    'object_id' => $objectId,
-                    'classification_id' => $newClassificationId,
-                    'classified_by' => $userId,
-                    'classified_at' => now(),
-                    'reason' => $reason ?? 'Declassified',
-                    'active' => 1,
-                    'created_at' => now(),
-                ]);
+                // Downgrade in place - see classifyObject() on the unique key.
+                DB::table('object_security_classification')->updateOrInsert(
+                    ['object_id' => $objectId],
+                    [
+                        'classification_id' => $newClassificationId,
+                        'classified_by' => $userId,
+                        'classified_at' => now(),
+                        'reason' => $reason ?? 'Declassified',
+                        'active' => 1,
+                        'updated_at' => now(),
+                    ]
+                );
+            } else {
+                DB::table('object_security_classification')
+                    ->where('object_id', $objectId)
+                    ->update(['active' => 0]);
             }
 
             $this->logSecurityAudit($userId, $objectId, 'declassify', [

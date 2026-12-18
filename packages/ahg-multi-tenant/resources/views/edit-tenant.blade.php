@@ -191,6 +191,15 @@
               <a href="{{ route('tenant.branding', ['tenantId' => $tenant->id ?? 0]) }}" class="btn btn-sm btn-outline-secondary">
                 <i class="fas fa-palette me-1"></i>{{ __('Branding') }}
               </a>
+              @if(!empty($tenant->id))
+                <form action="{{ route('tenant.delete', ['id' => $tenant->id]) }}" method="post" class="d-inline"
+                      onsubmit="return confirm(@js(__('Delete this tenant? This cannot be undone.')));">
+                  @csrf
+                  <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="fas fa-trash me-1"></i>{{ __('Delete') }}
+                  </button>
+                </form>
+              @endif
             </div>
           </div>
         </div>

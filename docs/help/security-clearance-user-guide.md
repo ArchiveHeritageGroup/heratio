@@ -136,9 +136,10 @@ The revocation is logged with a reason.
 3. Submit (`POST /admin/security-clearance/classify`). Any previous
    classification on the item is deactivated and the new one becomes active.
 
-To declassify, open `/admin/security-clearance/declassification/{id}` and submit
-`POST /admin/security-clearance/declassify`, optionally choosing a new (lower)
-level. Both actions are written to the audit log.
+To declassify, use **Process** on a row of Admin > Security > Scheduled
+declassification, or **Declassify** on the object security page; both open
+`/admin/security-clearance/declassification/{id}`. Choose Public or a lower
+level and give a reason; the change takes effect immediately. Both actions are written to the audit log.
 
 ### User: request access
 
@@ -165,7 +166,7 @@ default 24). They track their own requests and active grants at
   level.
 - **Report** (`/admin/security-clearance/report`): clearance and request
   statistics over a selectable period (default 30 days).
-- **Compliance** (`/admin/security-clearance/compliance`): classified-object
+- **Compliance** (`/admin/security-clearance/compliance`, the **Compliance** quick link on the dashboard): classified-object
   and cleared-user counts plus recent compliance log entries.
 
 ### Audit log

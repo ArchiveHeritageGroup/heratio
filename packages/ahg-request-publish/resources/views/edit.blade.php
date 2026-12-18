@@ -210,6 +210,9 @@
               <a href="{{ route('request-publish.browse') }}" class="btn atom-btn-white">
                 <i class="fas fa-arrow-left me-1"></i>{{ __('Back to List') }}
               </a>
+              <button type="submit" form="rtp-delete-form" class="btn atom-btn-outline-danger">
+                <i class="fas fa-trash me-1"></i>{{ __('Delete Request') }}
+              </button>
             </div>
           </div>
         </div>
@@ -240,5 +243,10 @@
         </div>
       </div>
     </div>
+  </form>
+
+  <form id="rtp-delete-form" method="POST" action="{{ route('request-publish.destroy', $record->id) }}"
+        onsubmit="return confirm(@js(__('Are you sure you want to delete this request?')))">
+    @csrf
   </form>
 @endsection

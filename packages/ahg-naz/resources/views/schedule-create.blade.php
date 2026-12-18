@@ -29,8 +29,11 @@
         </div>
     </div>
 
-    <form method="post" class="row g-4">
+    <form method="post" action="{{ route('ahgnaz.schedule-store') }}" class="row g-4">
         @csrf
+        @if($errors->any())
+            <div class="col-12"><div class="alert alert-danger mb-0"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div></div>
+        @endif
         <div class="col-lg-8">
             <div class="card mb-4">
                 <div class="card-header"><h5 class="mb-0">{{ __('Agency Information') }}</h5></div>
@@ -38,19 +41,19 @@
                     <div class="row g-3">
                         <div class="col-md-8">
                             <label class="form-label">{{ __('Agency Name') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="agency_name" class="form-control" required>
+                            <input type="text" name="agency_name" value="{{ old('agency_name') }}" class="form-control" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">{{ __('Agency Code') }}</label>
-                            <input type="text" name="agency_code" class="form-control">
+                            <input type="text" name="agency_code" value="{{ old('agency_code') }}" class="form-control">
                         </div>
                         <div class="col-12">
                             <label class="form-label">{{ __('Record Series') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="record_series" class="form-control" required>
+                            <input type="text" name="record_series" value="{{ old('record_series') }}" class="form-control" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label">{{ __('Description') }}</label>
-                            <textarea name="description" class="form-control" rows="3"></textarea>
+                            <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -62,11 +65,11 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label">{{ __('Active Retention (years)') }} <span class="text-danger">*</span></label>
-                            <input type="number" name="retention_period_active" class="form-control" required min="0">
+                            <input type="number" name="retention_period_active" value="{{ old('retention_period_active') }}" class="form-control" required min="0">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">{{ __('Semi-active (years)') }}</label>
-                            <input type="number" name="retention_period_semi" class="form-control" min="0" value="0">
+                            <input type="number" name="retention_period_semi" class="form-control" min="0" value="{{ old('retention_period_semi', '0') }}">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">{{ __('Disposal Action') }} <span class="text-danger">*</span></label>
@@ -76,7 +79,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label">{{ __('Legal Authority') }}</label>
-                            <textarea name="legal_authority" class="form-control" rows="2" placeholder="{{ __('Legal basis for retention period') }}"></textarea>
+                            <textarea name="legal_authority" class="form-control" rows="2" placeholder="{{ __('Legal basis for retention period') }}">{{ old('legal_authority') }}</textarea>
                         </div>
                     </div>
                 </div>

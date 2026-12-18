@@ -227,6 +227,8 @@ Users of a suspended tenant will no longer be able to access the system.
 
 ### Editing a Tenant
 
+The tenant list has a **Super Users** button, and each tenant row and the edit page have **Delete** (you are asked to confirm; deleting removes the tenant's users, branding and settings overrides and cannot be undone).
+
 1. Click the edit icon next to a tenant
 2. Modify the tenant details
 3. Manage users in the right panel:

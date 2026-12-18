@@ -49,6 +49,8 @@ You'll see a list of recent changes:
 
 Click on any audit entry to see full details. **Compare** shows the values before and after the change side by side.
 
+On the details page, **Change history** next to the entity ID lists every audit entry for that same record.
+
 ### Other views
 
 - **Security Access** (`/admin/audit/security-access`) - decisions on access requests, and activity on classified records.

@@ -137,4 +137,26 @@ class SemanticSearchPagesTest extends TestCase
 
         $this->get(route('semantic-search.admin.template.edit', 999999999))->assertNotFound();
     }
+
+    public function test_discovery_page_links_staff_to_the_connections_report(): void
+    {
+        if (! Schema::hasTable('ahg_scholarship_discovery')) {
+            $this->markTestSkipped('ahg_scholarship_discovery not installed');
+        }
+        $now = now();
+        $io = (int) DB::table('object')->insertGetId(['class_name' => 'QubitInformationObject', 'created_at' => $now, 'updated_at' => $now]);
+        $lft = (int) DB::table('information_object')->max('rgt') + 10;
+        DB::table('information_object')->insert(['id' => $io, 'parent_id' => 1, 'source_culture' => 'en', 'lft' => $lft, 'rgt' => $lft + 1]);
+        DB::table('information_object_i18n')->insert(['id' => $io, 'culture' => 'en', 'title' => 'Harbour survey letters']);
+        DB::table('slug')->insert(['object_id' => $io, 'slug' => 'harbour-survey-'.$io]);
+        $id = DB::table('ahg_scholarship_discovery')->insertGetId([
+            'information_object_id' => $io, 'title' => 'Harbour survey letters', 'connection_count' => 2, 'confidence' => 50,
+            'evidence' => json_encode(['record' => ['id' => $io, 'title' => 'Harbour survey letters', 'slug' => 'harbour-survey-'.$io]]),
+            'generated_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        $report = route('semantic-search.scholarship.show', ['objectId' => $io]);
+        $this->get(route('scholarship.discoveries.show', ['id' => $id]))->assertOk()->assertSee($report, false);
+        $this->get($report)->assertOk()->assertSee('Harbour survey letters');
+    }
 }

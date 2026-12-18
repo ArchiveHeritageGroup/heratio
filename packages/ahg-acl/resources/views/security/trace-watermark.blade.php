@@ -9,10 +9,11 @@
 
 <div class="card mb-4">
   <div class="card-body">
-    <form method="get" action="{{ route('acl.trace-watermark') }}">
+    <form method="post" action="{{ route('acl.trace-watermark-result') }}">
+      @csrf
       <div class="row">
         <div class="col-md-8">
-          <input type="text" name="code" class="form-control"
+          <input type="text" name="watermark_code" class="form-control @error('watermark_code') is-invalid @enderror"
                  placeholder="{{ __('Enter watermark code (12 characters)') }}"
                  value="{{ $searchCode ?? '' }}" pattern="[A-Z0-9]{12}">
         </div>

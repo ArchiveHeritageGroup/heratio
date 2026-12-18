@@ -45,7 +45,14 @@
             </tr>
             <tr>
               <th>{{ __('Entity ID') }}</th>
-              <td>{{ $entry->entity_id ?? 'N/A' }}</td>
+              <td>
+                {{ $entry->entity_id ?? 'N/A' }}
+                @if(!empty($entry->entity_type) && !empty($entry->entity_id))
+                  <a href="{{ route('audit.entity-history-by-type', ['entity_type' => $entry->entity_type, 'entity_id' => $entry->entity_id]) }}" class="btn btn-sm atom-btn-white ms-2">
+                    <i class="fas fa-history me-1"></i>{{ __('Change history') }}
+                  </a>
+                @endif
+              </td>
             </tr>
             <tr>
               <th>{{ __('Entity slug') }}</th>

@@ -153,6 +153,15 @@
   </div>
 </form>
 
+@if (! $isCreate && $dpia->status === \AhgPrivacy\Models\Dpia::STATUS_DRAFT)
+  <form method="POST" action="{{ route('ahgprivacy.dpia.review', ['id' => $dpia->id]) }}" class="mt-3 text-end">
+    @csrf
+    <button type="submit" class="btn btn-outline-primary">
+      <i class="fas fa-user-check me-1"></i>{{ __('Submit for review') }}
+    </button>
+  </form>
+@endif
+
 @if (! $isCreate && $step === 4 && $dpia->status !== 'completed')
   <hr class="my-4">
   <div class="card border-success">

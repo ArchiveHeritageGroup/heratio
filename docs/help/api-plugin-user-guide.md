@@ -42,6 +42,8 @@ descriptive records.
 
 ## How to use
 
+The search shows drafts only to staff (administrators, editors, contributors), and classified, embargoed or otherwise restricted records only to administrators.
+
 1. Log in with an administrator account.
 2. Go to the search screen at **`/admin/api-plugin/search-information-objects`**.
 3. Type your search term in the box. The cursor lands in the box automatically,

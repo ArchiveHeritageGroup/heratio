@@ -29,8 +29,11 @@
         </div>
     </div>
 
-    <form method="post" class="row g-4">
+    <form method="post" action="{{ route('ahgnaz.permit-store') }}" class="row g-4">
         @csrf
+        @if($errors->any())
+            <div class="col-12"><div class="alert alert-danger mb-0"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div></div>
+        @endif
         <div class="col-lg-8">
             <div class="card mb-4">
                 <div class="card-header"><h5 class="mb-0">{{ __('Researcher') }}</h5></div>
@@ -41,7 +44,7 @@
                             <select name="researcher_id" class="form-select" required>
                                 <option value="">{{ __('Select...') }}</option>
                                 @foreach(($researchers ?? []) as $r)
-                                    <option value="{{ $r->id }}">{{ $r->first_name }} {{ $r->last_name }} ({{ ucfirst($r->researcher_type) }})</option>
+                                    <option value="{{ $r->id }}" @selected((string) old('researcher_id') === (string) $r->id)>{{ $r->first_name }} {{ $r->last_name }} ({{ ucfirst((string) $r->researcher_type) }})</option>
                                 @endforeach
                             </select>
                         </div>
@@ -55,18 +58,16 @@
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label">{{ __('Research Topic') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="research_topic" class="form-control" required>
+                            <input type="text" name="research_topic" value="{{ old('research_topic') }}" class="form-control" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label">{{ __('Research Purpose') }}</label>
-                            <textarea name="research_purpose" class="form-control" rows="3"></textarea>
+                            <textarea name="research_purpose" class="form-control" rows="3">{{ old('research_purpose') }}</textarea>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Permit Type') }}</label>
                             <select name="permit_type" class="form-select">
-                                <option value="general">{{ __('General') }}</option>
-                                <option value="restricted">{{ __('Restricted Access') }}</option>
-                                <option value="special">{{ __('Special Permission') }}</option>
+                                @include('ahg-core::components.dropdown-options', ['options' => $permitTypeOptions, 'selected' => old('permit_type', 'general')])
                             </select>
                         </div>
                     </div>
@@ -79,11 +80,11 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">{{ __('Start Date') }} <span class="text-danger">*</span></label>
-                            <input type="date" name="start_date" class="form-control" required value="{{ \Carbon\Carbon::now()->format('Y-m-d') }}">
+                            <input type="date" name="start_date" class="form-control" required value="{{ old('start_date', \Carbon\Carbon::now()->format('Y-m-d')) }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">{{ __('End Date') }} <span class="text-danger">*</span></label>
-                            <input type="date" name="end_date" class="form-control" required value="{{ \Carbon\Carbon::now()->addMonths(12)->format('Y-m-d') }}">
+                            <input type="date" name="end_date" class="form-control" required value="{{ old('end_date', \Carbon\Carbon::now()->addMonths(12)->format('Y-m-d')) }}">
                         </div>
                     </div>
                 </div>
@@ -95,18 +96,18 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label">{{ __('Fee Amount') }}</label>
-                            <input type="number" name="fee_amount" class="form-control" step="0.01" min="0" value="0">
+                            <input type="number" name="fee_amount" class="form-control" step="0.01" min="0" value="{{ old('fee_amount', '0') }}">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">{{ __('Currency') }}</label>
                             <select name="fee_currency" class="form-select">
-                                <option value="USD">{{ __('USD') }}</option>
-                                <option value="ZWL">{{ __('ZWL') }}</option>
+                                <option value="USD" @selected(old('fee_currency') === 'USD')>{{ __('USD') }}</option>
+                                <option value="ZWL" @selected(old('fee_currency') === 'ZWL')>{{ __('ZWL') }}</option>
                             </select>
                         </div>
                         <div class="col-md-4">
                             <div class="form-check mt-4">
-                                <input class="form-check-input" type="checkbox" name="fee_paid" id="fee_paid">
+                                <input class="form-check-input" type="checkbox" name="fee_paid" id="fee_paid" value="1" @checked(old('fee_paid'))>
                                 <label class="form-check-label" for="fee_paid">{{ __('Fee Paid') }}</label>
                             </div>
                         </div>

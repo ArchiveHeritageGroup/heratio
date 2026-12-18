@@ -86,4 +86,26 @@ class IcipPagesTest extends TestCase
         $this->get(route('ahgicip.report-community', ['id' => $this->community]))->assertOk()
             ->assertSee('Consultation History')->assertSee('Ceremonial song recordings')->assertSee('In Person');
     }
+
+    public function test_ocap_dashboard_community_delete_and_possession_are_reachable(): void
+    {
+        $this->get(route('ahgicip.dashboard'))->assertOk()->assertSee(route('ahgicip.ocap'), false);
+        $this->get(route('ahgicip.ocap'))->assertOk();
+
+        $loose = DB::table('icip_community')->insertGetId(['name' => 'Unlinked Test Clan', 'is_active' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $this->get(route('ahgicip.community-view', ['id' => $loose]))->assertOk()
+            ->assertSee('action="'.route('ahgicip.community-delete').'"', false);
+        $this->post(route('ahgicip.community-delete'), ['id' => $loose])->assertRedirect(route('ahgicip.communities'));
+        $this->assertFalse(DB::table('icip_community')->where('id', $loose)->exists());
+
+        if (! Schema::hasTable('icip_config') || ! Schema::hasColumn('icip_object_summary', 'possession_assertion')) {
+            return;
+        }
+        DB::table('icip_config')->updateOrInsert(['config_key' => 'ocap_enabled'], ['config_value' => '1']);
+        $this->get(route('ahgicip.object-icip', ['slug' => $this->slug]))->assertOk()
+            ->assertSee('action="'.route('ahgicip.ocap-set-possession').'"', false);
+        $this->post(route('ahgicip.ocap-set-possession'), ['information_object_id' => $this->io, 'possession' => 'community'])->assertRedirect();
+        $this->assertSame('community', DB::table('icip_object_summary')->where('information_object_id', $this->io)->value('possession_assertion'));
+        $this->get(route('ahgicip.ocap'))->assertOk()->assertSee('OCAP');
+    }
 }

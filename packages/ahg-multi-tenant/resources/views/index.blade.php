@@ -37,9 +37,14 @@
           <i class="fas fa-building me-2"></i>
           {{ __('Multi-Tenant Administration') }}
         </h1>
-        <a href="{{ route('tenant.create') }}" class="btn btn-primary">
-          <i class="fas fa-plus me-2"></i>{{ __('Create Tenant') }}
-        </a>
+        <div>
+          <a href="{{ route('tenant.superUsers') }}" class="btn btn-outline-warning">
+            <i class="fas fa-star me-2"></i>{{ __('Super Users') }}
+          </a>
+          <a href="{{ route('tenant.create') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>{{ __('Create Tenant') }}
+          </a>
+        </div>
       </div>
 
       @if(session('notice'))
@@ -199,6 +204,13 @@
                       <a href="{{ route('tenant.branding', ['tenantId' => $tenant->id]) }}" class="btn btn-outline-secondary" title="{{ __('Branding') }}">
                         <i class="fas fa-palette"></i>
                       </a>
+                      <form action="{{ route('tenant.delete', ['id' => $tenant->id]) }}" method="post" class="d-inline"
+                            onsubmit="return confirm(@js(__('Delete this tenant? This cannot be undone.')));">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-danger" title="{{ __('Delete') }}">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                      </form>
                     </div>
                   </td>
                 </tr>

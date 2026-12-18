@@ -1062,10 +1062,23 @@ class AclController extends Controller
 
     public function traceWatermarkResult(Request $request)
     {
-        $watermarkCode = $request->input('watermark_code');
-        $traceResult = null;
+        $validated = $request->validate(['watermark_code' => 'required|string|max:100']);
+        $searchCode = strtoupper(trim($validated['watermark_code']));
 
-        return view('ahg-acl::security.trace-watermark', compact('watermarkCode', 'traceResult'));
+        // Same lookup as PSIS traceWatermark: the download log row for the code,
+        // with who downloaded it and which record. It returned null before, so
+        // a trace could never find anything.
+        $watermark = false;
+        if (Schema::hasTable('security_watermark_log')) {
+            $watermark = DB::table('security_watermark_log as swl')
+                ->leftJoin('user as u', 'u.id', '=', 'swl.user_id')
+                ->tap(fn ($q) => \AhgCore\Support\I18nFallback::join($q, 'information_object_i18n as ioi', 'swl.object_id', app()->getLocale()))
+                ->where('swl.watermark_code', $searchCode)
+                ->select('swl.*', 'u.username', 'u.email', \AhgCore\Support\I18nFallback::col('ioi', 'title', 'object_title'))
+                ->first() ?? false;
+        }
+
+        return view('ahg-acl::security.trace-watermark', compact('watermark', 'searchCode'));
     }
 
     public function objectView(int $id)

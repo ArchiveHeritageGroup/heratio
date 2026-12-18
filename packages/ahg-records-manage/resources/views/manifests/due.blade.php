@@ -29,6 +29,7 @@
                         <td><input type="checkbox" class="due-pick" name="records[]" value="{{ $r->id }}" aria-label="{{ $r->title }}" @disabled($r->held) @checked(in_array($r->id, old('records', [])))></td>
                         <td>{{ $r->identifier }}</td>
                         <td>{{ $r->title }}
+                            @unless ($r->held) <a class="small ms-1" href="{{ route('records.disposal.initiate', $r->id) }}">{{ __('Initiate Disposal') }}</a> @endunless
                             @if ($r->held) <span class="badge bg-warning text-dark">{{ __('Legal hold') }}</span> @endif
                             @if ($r->last_refusal) <div class="small text-danger">{{ __('Refused on :number: :reason', ['number' => $r->last_refusal->manifest_number, 'reason' => $r->last_refusal->decision_reason]) }}</div> @endif
                         </td>

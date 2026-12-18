@@ -124,7 +124,7 @@ Records destroyed before version 1.167.47 may still have their text and file ent
 
 ## One record, without a manifest
 
-If no outside authority has to approve, open `/admin/records/disposal/initiate/{record number}`, choose the action and give the reason. Then follow **Recommend** (optional), **Approve**, **Clear Legal** and **Execute** on the action's own page. This is also the way to retain a record permanently or send it for review. The rules about who may do each step are the same.
+If no outside authority has to approve, click **Initiate Disposal** on the record's disposal class page, or next to the record in **Records due for disposal** (not shown for records on legal hold). Choose the action and give the reason. Then follow **Recommend** (optional), **Approve**, **Clear Legal** and **Execute** on the action's own page. This is also the way to retain a record permanently or send it for review. The rules about who may do each step are the same.
 
 ## Transfer packages for NARSSA
 

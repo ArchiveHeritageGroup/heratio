@@ -781,13 +781,22 @@ class SecurityClearanceController extends Controller
 
     public function declassifyStore(Request $request)
     {
-        $request->validate(['object_id' => 'required|integer']);
+        $request->validate([
+            'object_id' => 'required|integer|exists:information_object,id',
+            'target_classification_id' => 'nullable|integer',
+            'reason' => 'required|string|max:2000',
+        ]);
+
+        // The form sends target_classification_id (0 = Public); this read
+        // new_classification_id, so every declassification went to Public
+        // whatever level was chosen.
+        $target = (int) $request->input('target_classification_id', $request->input('new_classification_id', 0));
 
         $userId = auth()->id() ?? 1;
         $success = $this->service->declassifyObject(
             (int) $request->input('object_id'),
             $userId,
-            $request->input('new_classification_id') ? (int) $request->input('new_classification_id') : null,
+            $target > 0 ? $target : null,
             $request->input('reason')
         );
 

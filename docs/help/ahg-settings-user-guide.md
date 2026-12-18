@@ -90,6 +90,8 @@ Read-aloud of a PDF works only for a PDF the visitor may open. For a draft or re
 | Semantic Search | `/semantic-search/admin` | Thesaurus, synonyms, query expansion |
 | Watermark Settings | `/admin/acl/watermark-settings` | Image watermark configuration |
 
+**DAM tools** (`/admin/settings/dam-tools`, in the settings side menu) links to the TIFF-to-PDF merge tool (**New Merge**) and to the 3D viewer settings. **Preservation** (`/admin/settings/preservation`, also in the side menu) shows the replication targets and their sync counts.
+
 ---
 
 ## Dropdown Manager

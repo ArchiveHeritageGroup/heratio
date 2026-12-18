@@ -184,6 +184,29 @@
                 </div>
             </div>
 
+            @if((new \AhgIcip\Services\OcapService)->isEnabled() && \AhgCore\Services\AclService::canAdmin(auth()->id()) && \AhgCore\Services\AclService::hasPermission(auth()->id(), 'update'))
+                @php
+                    $possessionOptions = \AhgCore\Support\DropdownOptions::known('icip_ocap_possession', ['community' => 'Community', 'repository' => 'Repository', 'shared' => 'Shared']);
+                    $currentPossession = $summary->possession_assertion ?? null;
+                @endphp
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">{{ __('OCAP®') }}: {{ __('Possession') }}</h5></div>
+                    <div class="card-body">
+                        <form method="POST" action="{{ route('ahgicip.ocap-set-possession') }}" class="d-flex gap-2">
+                            @csrf
+                            <input type="hidden" name="information_object_id" value="{{ $object->id }}">
+                            <select name="possession" class="form-select form-select-sm" aria-label="{{ __('Possession') }}">
+                                <option value="">{{ __('Not set') }}</option>
+                                @foreach($possessionOptions as $code => $label)
+                                    <option value="{{ $code }}" @selected($currentPossession === $code)>{{ __($label) }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-sm atom-btn-outline-success">{{ __('Save') }}</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             <div class="card">
                 <div class="card-header"><h5 class="mb-0">{{ __('Quick Actions') }}</h5></div>
                 <div class="card-body">
