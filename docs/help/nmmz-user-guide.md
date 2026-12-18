@@ -44,14 +44,15 @@ All tasks below assume you are signed in as an administrator. The module is reac
 2. Filter the list by category, legal status, province, or a free-text search if needed.
 3. Click the add (plus) button, or go to **/nmmz/monument/create**.
 4. Complete the form: category, name, description, historical significance, province, district, location description, GPS latitude/longitude, protection level, legal status, ownership type, and condition rating.
-5. Submit. You are returned to the monument view page, where you can also see its condition inspection history.
+5. Submit. The name is required. The monument is given a register number in the form `NM-YYYY-NNNN` (the year it was entered, then the next number in that year). You are returned to the monument page. It shows the monument details, its location (with a map link when GPS coordinates are recorded), the legal status and gazette date, condition, status, protection level and ownership, and the condition inspection history.
 
 ### Maintain the antiquities register
 
 1. Open **Antiquities Register** (**/nmmz/antiquities**). Filter by status, object type, or search text.
 2. Click add or go to **/nmmz/antiquity/create**.
 3. Capture name, description, object type, material, estimated age in years, provenance, find location, dimensions, condition rating, current location, and estimated value.
-4. Submit. New antiquities are created with status `registered`.
+4. Submit. The name is required. The antiquity is given a register number in the form `ANT-YYYY-NNNN` (the year it was entered, then the next number in that year). New antiquities are created with status `registered`.
+5. Open an antiquity from the list to see its record page: object details, provenance and find location, current location and estimated value, its status and condition, and an **Apply for Export Permit** button.
 
 ### Process an export permit
 
@@ -65,7 +66,7 @@ All tasks below assume you are signed in as an administrator. The module is reac
 1. Open **Archaeological Sites** (**/nmmz/sites**). Filter by province or protection status.
 2. Click add or go to **/nmmz/site/create**.
 3. Capture name, site type, description, province, district, location, GPS coordinates, period, discovery date, who discovered it, protection status, and research potential.
-4. Submit.
+4. Submit. The name is required. The site is given a register number in the form `SITE-YYYY-NNNN` (the year it was entered, then the next number in that year). The site page shows the site details, its location (with a map link when GPS coordinates are recorded), the discovery information and the protection status.
 
 ### Submit a Heritage Impact Assessment
 
@@ -97,7 +98,9 @@ Installation runs `packages/ahg-nmmz/database/install.sql`, which creates the re
 
 ## Known issues
 
-- The **Reports** screen (**/nmmz/reports**) is a placeholder; report content is not yet built out.
+- The **Reports** screen (**/nmmz/reports**) lists six reports - monuments, antiquities, export permits, archaeological sites, heritage impact assessments and a compliance overview. Each card opens the matching register or the dashboard. CSV downloads of these reports are not available yet.
+- Condition inspections are shown on the monument page, but there is no form there yet for recording a new inspection.
+- The **Apply for Export Permit** button on an antiquity page opens the permit form without filling in the antiquity; type the antiquity ID into the form yourself.
 - The dashboard compliance check currently raises warnings only for pending export permits; other compliance conditions are not yet evaluated.
 
 ---

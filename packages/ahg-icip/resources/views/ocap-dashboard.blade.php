@@ -113,9 +113,11 @@
               <td class="text-center">{!! $badge($r['possession']) !!}</td>
               <td class="text-center">{!! $badge($r['overall']) !!}</td>
               <td class="text-end">
-                <a href="{{ route('ahgicip.object-icip', ['id' => $r['io_id']]) }}" class="btn btn-sm btn-outline-secondary" title="{{ __('ICIP detail') }}">
+                @if($r['slug'])
+                <a href="{{ route('ahgicip.object-icip', ['slug' => $r['slug']]) }}" class="btn btn-sm btn-outline-secondary" title="{{ __('ICIP detail') }}">
                   <i class="fas fa-eye"></i>
                 </a>
+                @endif
               </td>
             </tr>
           @empty

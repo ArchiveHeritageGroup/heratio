@@ -140,6 +140,7 @@ class NmmzService
 
     public function createMonument(array $data): int
     {
+        $data = $this->withRecordNumber($data, 'nmmz_monument', 'monument_number', 'NM');
         $data['created_at'] = now();
         $data['updated_at'] = now();
 
@@ -194,6 +195,7 @@ class NmmzService
 
     public function createAntiquity(array $data): int
     {
+        $data = $this->withRecordNumber($data, 'nmmz_antiquity', 'registration_number', 'ANT');
         $data['created_at'] = now();
         $data['updated_at'] = now();
         $data['status'] = 'registered';
@@ -283,6 +285,7 @@ class NmmzService
 
     public function createSite(array $data): int
     {
+        $data = $this->withRecordNumber($data, 'nmmz_archaeological_site', 'site_number', 'SITE');
         $data['created_at'] = now();
         $data['updated_at'] = now();
 
@@ -316,5 +319,23 @@ class NmmzService
         $data['updated_at'] = now();
 
         return DB::table('nmmz_heritage_impact_assessment')->insertGetId($data);
+    }
+
+    /**
+     * Give a new register entry its number (PREFIX-YEAR-NNNN, as the paper
+     * registers use) and record who created it: the forms pass user_id, the
+     * tables keep it as created_by.
+     */
+    private function withRecordNumber(array $data, string $table, string $column, string $prefix): array
+    {
+        $stem = sprintf('%s-%s-', $prefix, date('Y'));
+        $last = DB::table($table)->where($column, 'like', $stem.'%')->orderByDesc($column)->value($column);
+        $data[$column] = $data[$column] ?? $stem.sprintf('%04d', $last ? ((int) substr($last, strlen($stem))) + 1 : 1);
+        if (array_key_exists('user_id', $data)) {
+            $data['created_by'] = $data['created_by'] ?? $data['user_id'];
+            unset($data['user_id']);
+        }
+
+        return $data;
     }
 }

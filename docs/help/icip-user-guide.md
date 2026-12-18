@@ -406,12 +406,14 @@ Track all community consultations and engagements.
 
 ## Record ICIP View
 
-Each archival record has an ICIP tab with comprehensive information.
+Each archival record has an ICIP overview page that brings its consent, notices, TK labels, restrictions and consultations together.
 
 ### Accessing Record ICIP
 
-1. Navigate to any information object
-2. Click on the **ICIP** tab, or use URL: `/{record-slug}/icip`
+1. Select a record title in any ICIP list: the dashboard, the consent, notice, label and restriction registers, or a report.
+2. Or go straight to `/object/{record-slug}/icip`.
+
+The overview shows the latest consent status, the cultural notices and TK labels applied, any access restrictions and the three most recent consultations, with tabs to manage each one. **Consultations** lists the record's full consultation history; **Log Consultation** and **Add Consent Record** start a new entry for the record.
 
 ### ICIP Overview Page
 
@@ -425,7 +427,7 @@ Each archival record has an ICIP tab with comprehensive information.
 
 1. **Pending Consultation Report**
    - Records awaiting or in progress of community consultation
-   - Prioritized by waiting time
+   - Shows the record, identifier, community, status and the date the consent record was created, with buttons to edit the consent or log a consultation
 
 2. **Consent Expiry Report**
    - Consents expiring within specified timeframe
@@ -433,7 +435,11 @@ Each archival record has an ICIP tab with comprehensive information.
 
 3. **Community Report**
    - All records, consultations, and consents for a specific community
-   - Complete engagement history
+   - Complete engagement history, plus the cultural notices and TK labels applied for the community
+
+The **Reports** page (`/admin/icip/reports`) also shows overall totals, how consent records are spread across the statuses, and the number of records per community, each with a link to its community report. The consent expiry report can be switched between 30, 60, 90 and 180 days.
+
+Opening a community from the registry shows its details, contacts, recent consent records and recent consultations; opening a consent record or a consultation shows all its fields with an **Edit** button.
 
 ### Pending Consultation Report
 

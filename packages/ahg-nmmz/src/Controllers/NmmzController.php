@@ -74,6 +74,7 @@ class NmmzController extends Controller
         $categories = $this->service->getCategories();
 
         if ($request->isMethod('post')) {
+            $request->validate(['name' => 'required|string|max:255']);
             $id = $this->service->createMonument($request->only([
                 'category_id', 'name', 'description', 'historical_significance',
                 'province', 'district', 'location_description',
@@ -114,6 +115,7 @@ class NmmzController extends Controller
     public function antiquityCreate(Request $request)
     {
         if ($request->isMethod('post')) {
+            $request->validate(['name' => 'required|string|max:255']);
             $id = $this->service->createAntiquity($request->only([
                 'name', 'description', 'object_type', 'material',
                 'estimated_age_years', 'provenance', 'find_location',
@@ -195,6 +197,7 @@ class NmmzController extends Controller
     public function siteCreate(Request $request)
     {
         if ($request->isMethod('post')) {
+            $request->validate(['name' => 'required|string|max:255']);
             $id = $this->service->createSite($request->only([
                 'name', 'site_type', 'description', 'province', 'district',
                 'location_description', 'gps_latitude', 'gps_longitude',

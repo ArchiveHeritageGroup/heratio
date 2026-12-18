@@ -405,6 +405,17 @@ class NazController extends Controller
         return redirect()->route('ahgnaz.closure-edit', $id)->with('success', __('Closure period updated.'));
     }
 
+    /** Dropdown Manager labels for the register and view pages, keyed by stored code. */
+    private function labels(): array
+    {
+        $out = [];
+        foreach (['protection_type', 'schedule_status', 'disposal_action', 'record_classification', 'access_restriction', 'transfer_status', 'transfer_type'] as $t) {
+            $out[$t] = \AhgCore\Support\DropdownOptions::resolve('naz_'.$t, []);
+        }
+
+        return $out;
+    }
+
     // ─── Protected Records ──────────────────────────────────────────
 
     public function protectedRecords(Request $request)
@@ -442,7 +453,7 @@ class NazController extends Controller
         $total = $query->count();
         $rows = $query->offset(($page - 1) * $limit)->limit($limit)->get();
 
-        return view('naz::protected-records', compact('rows', 'total', 'page', 'limit'));
+        return view('naz::protected-records', compact('rows', 'total', 'page', 'limit') + ['labels' => $this->labels()]);
     }
 
     // ─── Retention Schedules ────────────────────────────────────────
@@ -480,7 +491,7 @@ class NazController extends Controller
         $total = $query->count();
         $rows = $query->offset(($page - 1) * $limit)->limit($limit)->get();
 
-        return view('naz::schedules', compact('rows', 'total', 'page', 'limit'));
+        return view('naz::schedules', compact('rows', 'total', 'page', 'limit') + ['labels' => $this->labels()]);
     }
 
     public function scheduleCreate()
@@ -534,7 +545,7 @@ class NazController extends Controller
             ->orderByDesc('proposed_date')
             ->get();
 
-        return view('naz::schedule-view', compact('schedule', 'transfers'));
+        return view('naz::schedule-view', compact('schedule', 'transfers') + ['labels' => $this->labels()]);
     }
 
     public function scheduleUpdate(Request $request, int $id)
@@ -1025,7 +1036,7 @@ class NazController extends Controller
             ->orderBy('id')
             ->get();
 
-        return view('naz::transfer-view', compact('transfer', 'schedule', 'items'));
+        return view('naz::transfer-view', compact('transfer', 'schedule', 'items') + ['labels' => $this->labels()]);
     }
 
     public function transferUpdate(Request $request, int $id)

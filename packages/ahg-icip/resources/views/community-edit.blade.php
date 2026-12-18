@@ -201,7 +201,7 @@
     {{-- #1406 P2c - Community Stewards. Only a steward (or an administrator) may
          apply/withdraw this community's labels with applied_by='community'. While
          a community has no stewards, staff ICIP-write governs (no workflow break). --}}
-    <div class="card mt-2 mb-4">
+    <div class="card mt-2 mb-4" id="stewards">
       <div class="card-header d-flex align-items-center">
         <h5 class="mb-0">{{ __('Community Stewards') }}</h5>
         <span class="badge bg-secondary ms-2">{{ $stewards->count() }}</span>
