@@ -302,7 +302,11 @@ class StandardsManageCharacterisationTest extends TestCase
             if (! DB::table('term')->where('id', $type)->exists()) {
                 continue;
             }
-            $nid = DB::table('note')->insertGetId(['object_id' => $main, 'type_id' => $type, 'source_culture' => 'en']);
+            // Note ids are numbered apart from record ids; in an empty test
+            // database they coincide, and the labeller (keyed by number) would
+            // then call the main record '@note120'. Keep them clear of each other.
+            $nid = max((int) DB::table('note')->max('id'), (int) DB::table('object')->max('id')) + 1000;
+            DB::table('note')->insert(['id' => $nid, 'object_id' => $main, 'type_id' => $type, 'source_culture' => 'en']);
             DB::table('note_i18n')->insert(['id' => $nid, 'culture' => 'en', 'content' => $text]);
             $this->remember($nid, 'note'.$type);
         }

@@ -143,11 +143,13 @@ class CustomFieldAdminScreensTest extends TestCase
         // List: label, key, entity, type, group, flags, order, edit and delete for the row; notice once.
         $html = $this->web()->followingRedirects()->post(route('customFields.save'), $this->full('2'))->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, 'Custom field saved.'));
-        foreach (['ZZ CFA Label2', 'zz_cfa_key2', 'Gallery artwork', 'dropdown', 'ZZ Group2', '<td>7</td>'] as $needle) {
+        foreach (['ZZ CFA Label2', 'zz_cfa_key2', 'Gallery artwork', 'dropdown', 'ZZ Group2'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
         $start = strpos($html, 'ZZ CFA Label2');
         $tr = substr($html, $start, strpos($html, '</tr>', $start) - $start);
+        // The order cell holds the number and the move up / move down buttons.
+        $this->assertMatchesRegularExpression('#<td class="text-nowrap">\s*7\s*<form#', substr($html, strrpos(substr($html, 0, $start), '<tr'), strpos($html, '</tr>', $start) - strrpos(substr($html, 0, $start), '<tr')));
         $this->assertSame(4, substr_count($tr, '>Yes</span>'), 'required, searchable, public and repeatable shown');
         $this->assertStringContainsString('href="'.route('customFields.edit', $this->row('zz_cfa_key2')->id).'"', $tr);
         $this->assertStringContainsString('action="'.route('customFields.delete', $this->row('zz_cfa_key2')->id).'"', $tr);
