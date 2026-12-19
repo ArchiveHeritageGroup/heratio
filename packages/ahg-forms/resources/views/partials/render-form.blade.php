@@ -79,9 +79,17 @@
                     <select id="fld-{{ $field->id }}" name="fields[{{ $name }}]" class="form-select" {{ $req }} {{ $ro }}>
                       <option value="">{{ __('- Select -') }}</option>
                       @foreach($opts as $optVal => $optLabel)
-                        <option value="{{ is_int($optVal) ? $optLabel : $optVal }}" @selected((string)$val === (string)(is_int($optVal) ? $optLabel : $optVal))>
-                          {{ is_array($optLabel) ? ($optLabel['label'] ?? $optLabel['value'] ?? '') : $optLabel }}
-                        </option>
+                        @php
+                          // Options come as {value: label}, a plain list, or a list of {value, label} objects.
+                          if (is_array($optLabel)) {
+                              $optValue = (string) ($optLabel['value'] ?? $optLabel['label'] ?? '');
+                              $optText = (string) ($optLabel['label'] ?? $optLabel['value'] ?? '');
+                          } else {
+                              $optValue = (string) (is_int($optVal) ? $optLabel : $optVal);
+                              $optText = (string) $optLabel;
+                          }
+                        @endphp
+                        <option value="{{ $optValue }}" @selected((string) (is_array($val) ? '' : $val) === $optValue)>{{ $optText }}</option>
                       @endforeach
                     </select>
                     @break
