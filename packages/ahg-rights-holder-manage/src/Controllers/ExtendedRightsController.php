@@ -126,24 +126,6 @@ class ExtendedRightsController extends Controller
         return view('ahg-rights-holder-manage::extendedRights.embargo-blocked', compact('embargoInfo'));
     }
 
-    public function embargoStatus(Request $request)
-    {
-        $objectId = (int) $request->input('object_id');
-        $embargo = null;
-        if ($objectId) {
-            \AhgCore\Services\UploadFolders::authorise($objectId);
-        }
-        if ($objectId && Schema::hasTable('embargo')) {
-            $embargo = \AhgCore\Support\EmbargoScope::current(DB::table('embargo')->where('object_id', $objectId))->first();
-        }
-
-        $record = ! $objectId ? null : DB::table('information_object as io')->leftJoin('slug as s', 's.object_id', '=', 'io.id')
-            ->tap(fn ($q) => \AhgCore\Support\I18nFallback::join($q, 'information_object_i18n as i', 'io.id'))
-            ->where('io.id', $objectId)->first(['s.slug', \AhgCore\Support\I18nFallback::col('i', 'title', 'title')]);
-
-        return view('ahg-rights-holder-manage::extendedRights.embargo-status', compact('objectId', 'embargo', 'record'));
-    }
-
     public function embargoes()
     {
         $rights = app(ExtendedRightsService::class);

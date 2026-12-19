@@ -22,12 +22,6 @@ class ResearchCollectionsSmokeTest extends TestCase
         $response->assertRedirect('/login');
     }
 
-    public function test_collections_create_form_requires_auth()
-    {
-        $response = $this->get('/research/collections/create');
-        $response->assertRedirect('/login');
-    }
-
     public function test_view_collection_requires_auth()
     {
         $response = $this->get('/research/viewCollection?id=1');

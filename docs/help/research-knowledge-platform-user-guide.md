@@ -32,6 +32,10 @@ When viewing any archival description (GLAM/DAM), approved researchers see a **"
 - **Annotation Studio** - Create W3C annotations
 - **Trust Score** - View computed trust score
 
+These tools open for records the researcher is allowed to see: published records that carry no restriction (embargo, security classification, cultural protocol or rights policy). Staff can open them for any record. **Annotation Studio** opens your own annotation workspace for the record, so no edit rights are needed.
+
+On a project page, click the **Collaborators** heading to open the full collaborators list. The project owner can remove a collaborator there or on the project page; other collaborators see the list only.
+
 ---
 
 ## Features by Section
@@ -60,7 +64,7 @@ Evaluate the reliability and quality of an archival source using structured crit
 4. Save your assessment
 
 #### Trust Score
-**URL:** `/research/trust-score/{object_id}`
+**URL:** `/research/trust/{slug}`
 
 View the computed trust score for a source, aggregated from all assessments.
 

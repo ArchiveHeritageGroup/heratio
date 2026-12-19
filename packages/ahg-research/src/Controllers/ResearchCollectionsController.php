@@ -257,21 +257,6 @@ class ResearchCollectionsController extends Controller
     // DEDICATED ROUTE METHODS (Collections CRUD)
     // =========================================================================
 
-    public function createCollection()
-    {
-        if (!Auth::check()) return redirect()->route('login');
-        $researcher = $this->service->getResearcherByUserId(Auth::id());
-        if (!$researcher) return redirect()->route('researcher.register');
-
-        $collections = $this->service->getCollections($researcher->id);
-
-        return view('research::research.collections', array_merge(
-            $this->getSidebarData('collections'),
-            compact('researcher', 'collections'),
-            ['showCreateForm' => true]
-        ));
-    }
-
     public function storeCollection(Request $request)
     {
         if (!Auth::check()) return redirect()->route('login');

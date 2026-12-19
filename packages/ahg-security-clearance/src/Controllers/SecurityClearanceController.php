@@ -908,31 +908,6 @@ class SecurityClearanceController extends Controller
     }
 
     /**
-     * Submit access request (POST) - for authenticated users.
-     */
-    public function submitAccessRequest(Request $request)
-    {
-        $request->validate([
-            'object_id' => 'required|integer',
-            'request_type' => 'required|string',
-            'justification' => 'required|string|max:1000',
-        ]);
-
-        $userId = auth()->id();
-        $success = $this->service->submitAccessRequest(
-            $userId,
-            (int) $request->input('object_id'),
-            $request->input('request_type'),
-            $request->input('justification'),
-            $request->input('priority', 'normal'),
-            (int) $request->input('duration_hours', 24)
-        );
-
-        return redirect()->route('security-clearance.my-requests')
-            ->with($success ? 'success' : 'error', $success ? 'Access request submitted.' : 'Failed to submit request.');
-    }
-
-    /**
      * My Requests - user's own requests.
      */
     public function myRequests()

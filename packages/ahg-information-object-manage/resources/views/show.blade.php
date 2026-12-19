@@ -308,7 +308,7 @@
         <a href="{{ route('io.research.assessment', $io->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-clipboard-check me-1"></i> {{ __('Source Assessment') }}
         </a>
-        <a href="{{ route('io.research.annotations', $io->slug) }}" class="list-group-item list-group-item-action small">
+        <a href="{{ route('research.annotation-studio', $io->id) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-highlighter me-1"></i> {{ __('Annotation Studio') }}
         </a>
         <a href="{{ route('io.research.trust', $io->slug) }}" class="list-group-item list-group-item-action small">

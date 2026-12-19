@@ -150,9 +150,6 @@ surface:
   completion time; setting it back to Pending clears it.
 - **Delete Request** on the edit page removes a legacy request for good, after
   you confirm.
-- The old `POST /request-publish/submit/{slug}` address no longer shows a
-  "submitted" page; it sends the user to the publish-request form for that
-  record, which is where requests are actually saved.
 
 Legacy statuses are numeric (Approved, In Review/Pending, Rejected) and carry
 their own Bootstrap badge colours (green, yellow, red).
@@ -183,7 +180,6 @@ numeric.
 | GET | `/admin/request-publish/{id}/edit` | `RequestPublishController@edit` | Admin |
 | POST | `/admin/request-publish/{id}/update` | `RequestPublishController@update` | Admin |
 | POST | `/admin/request-publish/{id}/delete` | `RequestPublishController@destroy` | Admin |
-| POST | `/request-publish/submit/{slug}` | `RequestPublishController@submit` (redirects to the publish-request form) | Authenticated |
 
 ---
 

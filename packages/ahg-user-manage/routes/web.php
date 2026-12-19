@@ -81,7 +81,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/user/profile/edit', [UserController::class, 'profileEdit'])->name('user.profile.edit');
     Route::get('/user/passwordEdit', [UserController::class, 'passwordEdit'])->name('user.passwordEdit');
     Route::match(['get', 'post'], '/user/passwordReset', [UserController::class, 'passwordReset'])->name('user.passwordReset')->middleware('shared.account:self');
-    Route::get('/user/clipboard', [UserController::class, 'clipboard'])->name('user.clipboard');
 });
 
 // Legacy browse redirect

@@ -44,7 +44,7 @@ Adding `--entities` extracts people, places, organisations and newspaper titles 
 sudo -u www-data php artisan ahg:cross-reference my-collection-slug --entities
 ```
 
-A name is kept only if it is actually printed in the item, matched on whole words, and it is stored in the printed form. Kept names go to the entity review list at `/admin/ai/review` and become pending candidates in the authority queue at `/admin/authority-resolution/queue`. Nothing is linked to an authority record, and no authority is created, until a person decides.
+A name is kept only if it is actually printed in the item, matched on whole words, and it is stored in the printed form. Kept names go to the entity review list at `/ai/ner/review` and become pending candidates in the authority queue at `/admin/authority-resolution/queue`. Nothing is linked to an authority record, and no authority is created, until a person decides.
 
 ## Check place names
 

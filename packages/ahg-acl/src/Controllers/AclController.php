@@ -944,19 +944,6 @@ class AclController extends Controller
         return view('ahg-acl::security.compartments', compact('compartments'));
     }
 
-    public function classify(int $id)
-    {
-        $object = DB::table('information_object_i18n')->where('id', $id)->where('culture', 'en')->first() ?? (object) ['id' => $id, 'title' => 'Unknown'];
-        $classifications = $this->service->getClassificationLevels();
-
-        return view('ahg-acl::security.classify', compact('object', 'classifications'));
-    }
-
-    public function classifyStore(Request $request)
-    {
-        return redirect()->route('acl.security-dashboard')->with('success', __('Classification applied.'));
-    }
-
     /**
      * Declassification management - the due and scheduled lists.
      *
@@ -975,11 +962,6 @@ class AclController extends Controller
             'dueDeclassifications' => $schedule->due(100),
             'scheduled' => $schedule->scheduled(),
         ]);
-    }
-
-    public function declassifyStore(Request $request)
-    {
-        return redirect()->route('acl.security-dashboard')->with('success', __('Object declassified.'));
     }
 
     public function securityReport()
@@ -1167,20 +1149,6 @@ class AclController extends Controller
         $auditEntries = collect();
 
         return view('ahg-acl::security.audit', compact('auditEntries'));
-    }
-
-    public function accessRequest(int $id)
-    {
-        $object = DB::table('information_object_i18n')->where('id', $id)->where('culture', 'en')->first() ?? (object) ['id' => $id, 'title' => 'Unknown'];
-        $classification = null;
-        $userClearance = null;
-
-        return view('ahg-acl::security.access-request', compact('object', 'classification', 'userClearance'));
-    }
-
-    public function submitAccessRequest(Request $request)
-    {
-        return redirect()->route('security.my-requests')->with('success', __('Access request submitted.'));
     }
 
     public function accessDenied()

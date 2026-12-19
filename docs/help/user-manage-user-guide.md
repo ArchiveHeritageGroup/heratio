@@ -2,7 +2,7 @@
 
 # User Management
 
-User Management is where administrators create and maintain the people who can sign in to Heratio: their account details, contact information, group memberships, translation languages, API keys and per-user plugin visibility. It also handles self-service tasks such as viewing a profile, changing a password and reviewing the clipboard, and it processes the queue of public registration requests. Administrators reach the user list at **Admin -> Users** (`/admin/users`); signed-in users reach their own profile at `/user/profile`. The feature is provided by the `ahg-user-manage` package.
+User Management is where administrators create and maintain the people who can sign in to Heratio: their account details, contact information, group memberships, translation languages, API keys and per-user plugin visibility. It also handles self-service tasks such as viewing a profile and changing a password, and it processes the queue of public registration requests. Administrators reach the user list at **Admin -> Users** (`/admin/users`); signed-in users reach their own profile at `/user/profile`. The feature is provided by the `ahg-user-manage` package.
 
 ## Overview
 
@@ -13,7 +13,7 @@ The pages divide into three audiences:
 | Audience | Pages | Examples |
 |---|---|---|
 | Administrators | User browse, add, edit, delete, plugin grants, registration queue | `/admin/users`, `/user/add`, `/user/{slug}/edit` |
-| Signed-in users | Profile, password change, clipboard, plugin preferences | `/user/profile`, `/user/passwordReset`, `/user/clipboard` |
+| Signed-in users | Profile, password change, plugin preferences | `/user/profile`, `/user/passwordReset` |
 | Public | Registration and email verification | `/user/register`, `/user/verify/{token}` |
 
 ## Key features
@@ -86,12 +86,11 @@ The pages divide into three audiences:
 2. Tick the globally enabled plugins you want to hide from your own navigation.
 3. Save. Your preferences are stored separately from the admin grants and only affect your own view.
 
-### Self-service: profile, password and clipboard
+### Self-service: profile and password
 
 1. **Profile** (`/user/profile`) shows your own account using the same detail view as the admin user page.
 2. **Edit profile** (`/user/profile/edit`) takes you to your edit form.
 3. **Change password** (`/user/passwordReset`) asks for your current password and a new password (with confirmation) before updating it.
-4. **Clipboard** (`/user/clipboard`) lists the items you have saved to your clipboard.
 
 ### Process registration requests
 

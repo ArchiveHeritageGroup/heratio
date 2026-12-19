@@ -139,12 +139,12 @@ Route::middleware('web')->group(function () {
     Route::get('/admin/ric/entities/instantiations', [RicEntityController::class, 'browseInstantiations'])->name('ric.instantiations.browse');
 
     // Create route must come before show route with wildcard {slug}
-    Route::get('/admin/ric/entities/{type}/create', [RicEntityController::class, 'createEntityForm'])->name('ric.entities.create');
+    Route::get('/admin/ric/entities/{type}/create', [RicEntityController::class, 'createEntityForm'])->middleware(['admin', 'acl:create'])->name('ric.entities.create');
     Route::post('/admin/ric/entities/{type}', [RicEntityController::class, 'storeEntityForm'])->middleware(['admin', 'acl:create'])->name('ric.entities.store-form'); // #1392
 
     // Create route above takes precedence; "create" will not match as a slug because route order wins.
     Route::get('/admin/ric/entities/{type}/{slug}', [RicEntityController::class, 'showEntity'])->name('ric.entities.show');
-    Route::get('/admin/ric/entities/{type}/{slug}/edit', [RicEntityController::class, 'editEntity'])->name('ric.entities.edit');
+    Route::get('/admin/ric/entities/{type}/{slug}/edit', [RicEntityController::class, 'editEntity'])->middleware(['admin', 'acl:update'])->name('ric.entities.edit');
     Route::put('/admin/ric/entities/{type}/{slug}', [RicEntityController::class, 'updateEntityForm'])->middleware(['admin', 'acl:update'])->name('ric.entities.update-form'); // #1392
     Route::delete('/admin/ric/entities/{type}/{slug}', [RicEntityController::class, 'destroyEntityForm'])->middleware(['admin', 'acl:delete'])->name('ric.entities.destroy-form'); // #1392
 
@@ -267,7 +267,7 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
         $key = \DB::table('slug')->where('object_id', (int) $key)->value('slug') ?? $key;
     }
     return redirect('/admin/ric/entities/' . $apiType . '/' . $key, 303, $headers);
-})->where('instance', '[a-z0-9_-]+')
+})->where('instance', '(?!statistics(?![a-z0-9_-]))[a-z0-9_-]+') // /statistics/repository/{id} is the statistics page, not an IRI
   ->where('type', 'record|recordset|recordpart|informationobject|agent|actor|person|corporatebody|family|repository|function|place|activity|rule|instantiation|term|date|findingaid')
   ->where('key', '[A-Za-z0-9_-]+')
   ->name('openric.id-resolver');

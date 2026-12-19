@@ -105,7 +105,6 @@ Route::middleware('auth')->group(function () {
     // REPOINTED to the canonical designer so any existing UI link (e.g. the orphaned
     // theme-exhibition.blade.php form) keeps resolving and now lands on the better flow.
     Route::get('/exhibition-space/generate/theme', [GenerativeController::class, 'index'])->name('exhibition-space.generate.theme');
-    Route::post('/exhibition-space/generate/theme', [GenerativeController::class, 'index'])->name('exhibition-space.generate.theme.store')->middleware('acl:create');
 
     Route::get('/exhibition-space/add', [ExhibitionSpaceController::class, 'create'])->name('exhibition-space.create');
     Route::post('/exhibition-space/add', [ExhibitionSpaceController::class, 'store'])->name('exhibition-space.store')->middleware('acl:create');

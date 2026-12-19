@@ -32,7 +32,6 @@ test('the three Research Tools pages load, and Source Assessment saves', async (
   // error page would also be "a page that loaded".
   for (const [path, heading] of [
     [`/research/source-assessment/${OBJ}`, 'Source Assessment'],
-    [`/research/trust-score/${OBJ}`, 'Trust Score'],
     [`/research/annotation-studio/${OBJ}`, 'Annotation'],
   ] as const) {
     const res = await page.goto(`${HERATIO_URL}${path}`);

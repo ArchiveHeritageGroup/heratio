@@ -141,12 +141,9 @@ declassification, or **Declassify** on the object security page; both open
 `/admin/security-clearance/declassification/{id}`. Choose Public or a lower
 level and give a reason; the change takes effect immediately. Both actions are written to the audit log.
 
-### User: request access
+### User: track access requests
 
-A signed-in user who lacks sufficient clearance for an item can submit an access
-request with `POST /security-clearance/access-request` (fields: `object_id`,
-`request_type`, `justification`, optional `priority`, optional `duration_hours`,
-default 24). They track their own requests and active grants at
+A signed-in user tracks their own access requests and active grants at
 `/security-clearance/my-requests`.
 
 ### Administrator: review access requests
@@ -356,7 +353,6 @@ How enforcement is applied:
 | Method | URI | Action |
 |---|---|---|
 | GET | `/security-clearance/my-requests` | my requests + grants |
-| POST | `/security-clearance/access-request` | submit access request |
 | GET | `/security-clearance/denied` | access-denied page |
 | GET | `/security-clearance/two-factor` | login-time 2FA entry |
 | GET | `/security-clearance/two-factor/choose` | chooser (multiple factors) |

@@ -817,6 +817,8 @@ The Library System maps MARC 21 fields to library item columns as follows:
 
 MARC records in MarcXML format can be imported into the library catalog. The MarcService parses each record, maps fields according to the table above, creates the library item, and associates creators and subjects.
 
+To check a MarcXML file before importing it, use the **Validate MARC** card on the MARC editor page (`/library-manage/marc`): choose the file and click **Validate**. The report lists each record with its errors and warnings (for example a missing leader or a missing title field). Nothing is imported.
+
 ### 14.3 CSV Export
 
 All report views support CSV export. Navigate to the desired report and click the **Export CSV** button. Available export types include catalogue, creators, and subjects.

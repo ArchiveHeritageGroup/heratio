@@ -170,11 +170,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/security-clearance/my-requests', [SecurityClearanceController::class, 'myRequests'])
         ->name('security-clearance.my-requests');
 
-    // Submit access request
-    Route::post('/security-clearance/access-request', [SecurityClearanceController::class, 'submitAccessRequest'])
-        ->name('security-clearance.submit-access-request')
-        ->middleware('acl:create');
-
     // Access denied
     Route::get('/security-clearance/denied', [SecurityClearanceController::class, 'accessDenied'])
         ->name('security-clearance.access-denied');
@@ -278,4 +273,3 @@ Route::post('/security/clearance/{id}/revoke', fn ($id) => redirect("/admin/secu
 Route::post('/security/clearance/bulk-grant', fn () => redirect()->route('security-clearance.bulk-grant', [], 307));
 Route::post('/security/access/{id}/revoke', fn ($id) => redirect("/admin/security-clearance/revoke-access/{$id}", 307))->where('id', '[0-9]+');
 Route::get('/security/clearance/user/{slug}', fn ($slug) => redirect("/admin/security-clearance/user/{$slug}", 301));
-Route::post('/security/request/submit', fn () => redirect()->route('security-clearance.submit-access-request', [], 307));

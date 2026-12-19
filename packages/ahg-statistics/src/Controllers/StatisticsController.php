@@ -49,8 +49,9 @@ class StatisticsController extends Controller
         $topDownloads = $this->service->getTopItems('download', 10, $startDate, $endDate);
         $geoStats = array_slice($this->service->getGeographicStats($startDate, $endDate), 0, 10);
         $viewsData = $this->service->getViewsOverTime($startDate, $endDate);
+        $repositories = $this->service->getRepositoryOptions();
 
-        return view('ahg-statistics::dashboard', compact('stats', 'topItems', 'topDownloads', 'geoStats', 'viewsData', 'startDate', 'endDate'));
+        return view('ahg-statistics::dashboard', compact('stats', 'topItems', 'topDownloads', 'geoStats', 'viewsData', 'startDate', 'endDate', 'repositories'));
     }
 
     /** heratio#1772: requests, approvals and releases. */

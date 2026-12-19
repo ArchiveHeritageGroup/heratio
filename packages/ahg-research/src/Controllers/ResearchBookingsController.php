@@ -195,32 +195,6 @@ class ResearchBookingsController extends Controller
         ));
     }
 
-    public function checkIn(int $id)
-    {
-        if (!Auth::check()) return redirect()->route('login');
-        if (!$this->isBookingStaff()) abort(403, 'Staff only.');
-        DB::table('research_booking')->where('id', $id)->update([
-            'checked_in_at' => date('Y-m-d H:i:s'),
-            'status' => 'confirmed',
-        ]);
-        return redirect()->route('research.viewBooking', $id)->with('success', __('Researcher checked in'));
-    }
-
-    public function checkOut(int $id)
-    {
-        if (!Auth::check()) return redirect()->route('login');
-        if (!$this->isBookingStaff()) abort(403, 'Staff only.');
-        DB::table('research_booking')->where('id', $id)->update([
-            'checked_out_at' => date('Y-m-d H:i:s'),
-            'status' => 'completed',
-        ]);
-        DB::table('research_material_request')
-            ->where('booking_id', $id)
-            ->where('status', '!=', 'returned')
-            ->update(['status' => 'returned', 'returned_at' => date('Y-m-d H:i:s')]);
-        return redirect()->route('research.bookings')->with('success', __('Researcher checked out'));
-    }
-
     // =========================================================================
     // DEDICATED ROUTE METHODS (Bookings)
     // =========================================================================

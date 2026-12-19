@@ -488,14 +488,6 @@ class AuditTrailController extends Controller
         return view('ahg-audit-trail::authentication', ['rows' => $rows]);
     }
 
-    public function entityHistory(Request $request, int $id)
-    {
-        $column = $this->resolveTable() === 'ahg_audit_log' ? 'entity_id' : 'record_id';
-        $rows = $this->filteredRows($request)->where($column, $id)->paginate(50)->withQueryString();
-
-        return view('ahg-audit-trail::entity-history', ['rows' => $rows]);
-    }
-
     /** Audit rows, newest first, with the filters of the _filter partial (username, from_date, to_date). */
     private function filteredRows(Request $request): \Illuminate\Database\Query\Builder
     {

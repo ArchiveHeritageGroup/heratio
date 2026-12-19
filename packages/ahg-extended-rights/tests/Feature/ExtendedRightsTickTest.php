@@ -366,17 +366,17 @@ class ExtendedRightsTickTest extends TestCase
 
     public function test_embargo_form_stores_every_field_and_reaches_the_children(): void
     {
-        [$io, $slug] = $this->record('ERT parent');
+        [$io] = $this->record('ERT parent');
         $children = [$this->record('ERT child', true, $io)[0], $this->record('ERT child', true, $io)[0]];
         foreach ($children as $c) {
             DB::table('information_object_closure')->insertOrIgnore([['ancestor' => $io, 'descendant' => $c, 'depth' => 1], ['ancestor' => $c, 'descendant' => $c, 'depth' => 0]]);
         }
         $own = $this->embargo($children[1], ['reason' => 'legal']);
         $this->actingAs($this->admin);
-        $html = $this->get("/embargo/{$io}/add")->assertOk()->getContent();
-        $this->assertStringContainsString('href="'.url('/'.$slug).'"', $html);
-        $form = $this->formFromHtml($html, "embargo/{$io}/add");
-        unset($form['fields']['is_perpetual']);
+        // The add screen was removed (orphaned routes audit); post to the store route directly.
+        $type = (string) array_key_first(app(\AhgExtendedRights\Services\ExtendedRightsService::class)->getFormOptions()['embargo_type_options']);
+        $form = ['action' => route('embargo.store', ['objectId' => $io]), 'fields' => ['embargo_type' => $type, 'reason' => 'QA reason', 'public_message' => 'QA public_message',
+            'notes' => 'QA notes', 'notify_on_expiry' => '1', 'apply_to_children' => '1']];
         $this->withoutExceptionHandling([\Illuminate\Validation\ValidationException::class]);
         $this->post($form['action'], ['start_date' => '2025-01-01', 'end_date' => '2099-01-01', 'notify_days_before' => 45] + $form['fields'])->assertSessionHasNoErrors()->assertRedirect(route('embargo.index'));
 
@@ -514,7 +514,6 @@ class ExtendedRightsTickTest extends TestCase
         $this->get('/extended-rights/expiring-embargoes?days=7')->assertOk()->assertDontSee('ERT inside '.$in);
         $this->get('/extended-rights/expiring-embargoes?days=30')->assertSee('ERT inside '.$in)->assertDontSee('ERT outside '.$out);
         $this->get('/extended-rights/expiring-embargoes?days=90')->assertSee('ERT inside '.$in)->assertSee('ERT outside '.$out);
-        $this->get('/extended-rights/embargo-status?object_id='.$in)->assertOk()->assertSee('ERT inside '.$in);
         $this->get('/extended-rights/embargoes')->assertSee('ERT inside '.$in);
         $this->post("/extended-rights/lift-embargo/{$eid}")->assertSessionHas('success');
         $this->assertSame('lifted', DB::table('embargo')->where('id', $eid)->value('status'));
@@ -560,7 +559,7 @@ class ExtendedRightsTickTest extends TestCase
         $this->actingAs($reader);
 
         foreach (["/{$draftSlug}/ext-rights", "/{$draftSlug}/ext-rights/orphan-work", "/{$draftSlug}/ext-rights/add", "/{$draftSlug}/ext-rights/embargo", "/{$draftSlug}/ext-rights/tk-labels",
-            "/extended-rights/{$draftSlug}/view", "/extended-rights/{$draftSlug}/edit", "/extended-rights/{$draftSlug}/clear", "/extended-rights/embargo-status?object_id={$draft}",
+            "/extended-rights/{$draftSlug}/view", "/extended-rights/{$draftSlug}/edit", "/extended-rights/{$draftSlug}/clear",
             "/api/ext-rights/{$draft}/check", "/api/ext-rights/{$draft}/embargo", "/{$draftSlug}/rights", route('io.rights.export', $draftSlug, false), route('io.rights.manage', $draftSlug, false)] as $url) {
             $this->assertContains($this->get($url)->status(), [403, 404], $url);
         }

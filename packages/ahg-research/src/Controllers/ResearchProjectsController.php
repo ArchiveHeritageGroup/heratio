@@ -245,33 +245,6 @@ class ResearchProjectsController extends Controller
         ));
     }
 
-    public function createProject()
-    {
-        if (!Auth::check()) return redirect()->route('login');
-        $researcher = $this->service->getResearcherByUserId(Auth::id());
-        if (!$researcher) return redirect()->route('researcher.register');
-
-        $status = null;
-        $projects = DB::table('research_project as p')
-            ->where(function ($q) use ($researcher) {
-                $q->where('p.owner_id', $researcher->id)
-                  ->orWhereExists(function ($sub) use ($researcher) {
-                      $sub->select(DB::raw(1))
-                          ->from('research_project_collaborator')
-                          ->whereColumn('research_project_collaborator.project_id', 'p.id')
-                          ->where('research_project_collaborator.researcher_id', $researcher->id)
-                          ->where('research_project_collaborator.status', 'accepted');
-                  });
-            })
-            ->orderBy('p.created_at', 'desc')->get()->toArray();
-
-        return view('research::research.projects', array_merge(
-            $this->getSidebarData('projects'),
-            compact('researcher', 'projects', 'status'),
-            ['showCreateForm' => true]
-        ));
-    }
-
     public function storeProject(Request $request)
     {
         if (!Auth::check()) return redirect()->route('login');

@@ -390,7 +390,7 @@
         {{-- Collaborators --}}
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h6 class="mb-0"><i class="fas fa-users me-2"></i>{{ __('Collaborators') }}</h6>
+                <h6 class="mb-0"><a href="{{ route('research.projectCollaborators', $project->id) }}" class="text-reset text-decoration-none"><i class="fas fa-users me-2"></i>{{ __('Collaborators') }}</a></h6>
                 @if($isOwner)
                 <a href="{{ url('/research/invite-collaborator/' . $project->id) }}" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-user-plus"></i>

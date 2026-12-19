@@ -710,20 +710,6 @@ class DedupeController extends Controller
         ]);
     }
 
-    public function contact(int $id)
-    {
-        $record = DB::table('actor')->join('actor_i18n', 'actor.id', '=', 'actor_i18n.id')->where('actor.id', $id)->where('actor_i18n.culture', 'en')->first();
-
-        return view('ahg-dedupe::contact', ['record' => $record ?? (object) []]);
-    }
-
-    public function split(Request $request, int $id)
-    {
-        $authority = DB::table('actor')->join('actor_i18n', 'actor.id', '=', 'actor_i18n.id')->where('actor.id', $id)->where('actor_i18n.culture', 'en')->first();
-
-        return view('ahg-dedupe::split', ['authority' => $authority ?? (object) []]);
-    }
-
     /**
      * API: Real-time duplicate check during data entry.
      * GET /api/dedupe/realtime?title=...

@@ -250,7 +250,6 @@ Route::prefix('research')->name('research.')->middleware('auth')->group(function
 
     // Collections (Evidence Sets)
     Route::get('/collections', [ResearchCollectionsController::class, 'collections'])->name('collections');
-    Route::get('/collections/create', [ResearchCollectionsController::class, 'createCollection'])->name('collections.create');
     Route::post('/collections', [ResearchCollectionsController::class, 'storeCollection'])->name('collections.store');
     Route::put('/collections/{id}', [ResearchCollectionsController::class, 'updateCollection'])->name('collections.update')->where('id', '[0-9]+');
     Route::delete('/collections/{id}', [ResearchCollectionsController::class, 'destroyCollection'])->name('collections.destroy')->where('id', '[0-9]+');
@@ -266,8 +265,6 @@ Route::prefix('research')->name('research.')->middleware('auth')->group(function
     // annotations) the save routes already existed.
     Route::match(['get', 'post'], '/source-assessment/{objectId}', [ResearchAssessmentsController::class, 'sourceAssessment'])
         ->name('source-assessment')->whereNumber('objectId');
-    Route::get('/trust-score/{objectId}', [ResearchAssessmentsController::class, 'trustScore'])
-        ->name('trust-score')->whereNumber('objectId');
     Route::get('/annotation-studio/{objectId}', [ResearchAnnotationsController::class, 'annotationStudio'])
         ->name('annotation-studio')->whereNumber('objectId');
     Route::post('/annotations', [ResearchAnnotationsController::class, 'storeAnnotation'])->name('annotations.store');
@@ -277,7 +274,6 @@ Route::prefix('research')->name('research.')->middleware('auth')->group(function
     // Projects (extracted to ResearchProjectsController - project-subsystem
     // stage, issue #1269). Core project CRUD/management.
     Route::get('/projects', [ResearchProjectsController::class, 'projects'])->name('projects');
-    Route::get('/projects/create', [ResearchProjectsController::class, 'createProject'])->name('projects.create');
     Route::post('/projects', [ResearchProjectsController::class, 'storeProject'])->name('projects.store');
     Route::match(['get', 'post'], '/viewProject/{id}', [ResearchProjectsController::class, 'viewProject'])->name('viewProject')->where('id', '[0-9]+');
 
@@ -398,8 +394,6 @@ Route::prefix('research')->name('research.')->middleware('auth')->group(function
     Route::post('/bookings/{id}/check-out', [ResearchBookingsController::class, 'checkOutBooking'])->name('bookings.checkOut')->where('id', '[0-9]+');
     Route::post('/bookings/{id}/no-show', [ResearchBookingsController::class, 'noShowBooking'])->name('bookings.noShow')->where('id', '[0-9]+');
     Route::post('/bookings/{id}/cancel', [ResearchBookingsController::class, 'cancelBooking'])->name('bookings.cancel')->where('id', '[0-9]+');
-    Route::post('/checkIn/{id}', [ResearchBookingsController::class, 'checkIn'])->name('checkIn')->where('id', '[0-9]+');
-    Route::post('/checkOut/{id}', [ResearchBookingsController::class, 'checkOut'])->name('checkOut')->where('id', '[0-9]+');
 
     // Notifications
     Route::match(['get', 'post'], '/notifications', [ResearchNotificationsController::class, 'notifications'])->name('notifications');
@@ -422,8 +416,6 @@ Route::prefix('research')->name('research.')->middleware('admin')->group(functio
 
     Route::match(['get', 'post'], '/researchers', [ResearchAdminController::class, 'researchers'])->name('researchers');
     Route::match(['get', 'post'], '/viewResearcher/{id}', [ResearchAdminController::class, 'viewResearcher'])->name('viewResearcher')->where('id', '[0-9]+');
-    Route::post('/approveResearcher/{id}', [ResearchAdminController::class, 'approveResearcher'])->name('approveResearcher')->where('id', '[0-9]+');
-    Route::post('/rejectResearcher/{id}', [ResearchAdminController::class, 'rejectResearcher'])->name('rejectResearcher')->where('id', '[0-9]+');
     Route::post('/researchers/{id}/approve', [ResearchAdminController::class, 'approveResearcher'])->name('researchers.approve')->where('id', '[0-9]+');
     Route::post('/researchers/{id}/reject', [ResearchAdminController::class, 'rejectResearcher'])->name('researchers.reject')->where('id', '[0-9]+');
     Route::post('/researchers/{id}/suspend', [ResearchAdminController::class, 'suspendResearcher'])->name('researchers.suspend')->where('id', '[0-9]+');

@@ -91,16 +91,4 @@ class ResearchBookingsSmokeTest extends TestCase
         $response = $this->post('/research/bookings/1/cancel');
         $this->assertNotContains($response->getStatusCode(), [404, 405]);
     }
-
-    public function test_legacy_check_in_route_resolves()
-    {
-        $response = $this->post('/research/checkIn/1');
-        $this->assertNotContains($response->getStatusCode(), [404, 405]);
-    }
-
-    public function test_legacy_check_out_route_resolves()
-    {
-        $response = $this->post('/research/checkOut/1');
-        $this->assertNotContains($response->getStatusCode(), [404, 405]);
-    }
 }

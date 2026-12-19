@@ -43,13 +43,13 @@ class ResearchAdminSmokeTest extends TestCase
 
     public function test_approve_researcher_requires_admin()
     {
-        $response = $this->post('/research/approveResearcher/1');
+        $response = $this->post('/research/researchers/1/approve');
         $this->assertAdminGated($response);
     }
 
     public function test_reject_researcher_requires_admin()
     {
-        $response = $this->post('/research/rejectResearcher/1');
+        $response = $this->post('/research/researchers/1/reject');
         $this->assertAdminGated($response);
     }
 

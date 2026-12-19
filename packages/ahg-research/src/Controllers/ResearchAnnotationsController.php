@@ -81,6 +81,9 @@ class ResearchAnnotationsController extends Controller
             ->select('io.id', 'io.identifier', I18nFallback::col('ioi', 'title', 'title'), 's.slug')
             ->first();
         abort_unless($object, 404);
+        // SECURITY: researchers annotate only records they may see - published
+        // and not restricted - unless they are staff. Same answer as unknown.
+        abort_unless(\AhgCore\Services\MediaProtection::isStaff() || app(\AhgCore\Services\DisclosureGate::class)->allows($objectId), 404);
 
         $objectTitle = $object->title ?? '';
         $objectSlug = $object->slug ?? '';

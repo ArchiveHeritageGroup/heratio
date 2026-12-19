@@ -19,6 +19,18 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0"><i class="fas fa-chart-bar me-2"></i>{{ __('Usage Statistics') }}</h1>
         <div class="d-flex gap-2">
+            @if(!empty($repositories) && count($repositories))
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-university me-1"></i>{{ __('By institution') }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    @foreach($repositories as $r)
+                    <li><a class="dropdown-item" href="{{ route('statistics.repository', ['id' => $r->id, 'start' => $startDate, 'end' => $endDate]) }}">{{ $r->name }}</a></li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
             <a href="{{ route('statistics.export', ['type' => 'views', 'start' => $startDate, 'end' => $endDate]) }}" class="btn btn-outline-secondary">
                 <i class="fas fa-download me-1"></i>{{ __('Export CSV') }}
             </a>

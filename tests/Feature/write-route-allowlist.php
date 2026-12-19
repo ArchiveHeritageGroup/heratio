@@ -32,7 +32,6 @@ return [
     ],
     \AhgAcl\Controllers\AclController::class => [
         'setupTwoFactorStore' => 'own',
-        'submitAccessRequest' => 'own',
         'verifyTwoFactor' => 'own',
     ],
     \AhgAiChatbot\Controllers\ChatbotController::class => [
@@ -126,7 +125,6 @@ return [
     ],
     \AhgLabel\Controllers\LabelController::class => [
         'batchPrint' => 'read',
-        'generate' => 'read',
     ],
     \AhgLabel\Controllers\ScanController::class => [
         'scan' => 'ctrl', // a lookup writes nothing; a check or move needs update permission, checked in the controller
@@ -167,9 +165,6 @@ return [
         'setDisposition' => 'own',
         'store' => 'own',
         'unlinkDmp' => 'own',
-    ],
-    \AhgRequestPublish\Controllers\RequestPublishController::class => [
-        'submit' => 'read',
     ],
     \AhgResearch\Controllers\AiDisclosureController::class => [
         'logDestroy' => 'project',
@@ -286,9 +281,7 @@ return [
     \AhgResearch\Controllers\ResearchBookingsController::class => [
         'book' => 'own',
         'cancelBooking' => 'own',
-        'checkIn' => 'own',
         'checkInBooking' => 'own',
-        'checkOut' => 'own',
         'checkOutBooking' => 'own',
         'confirmBooking' => 'own',
         'noShowBooking' => 'own',

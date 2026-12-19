@@ -13,7 +13,6 @@ Route::middleware('admin')->group(function () {
 });
 
 Route::middleware('admin')->group(function () {
-    Route::get('/admin/audit/entity-history/{id}', [AuditTrailController::class, 'entityHistory'])->name('audit.entity-history')->whereNumber('id');
     Route::get('/admin/audit/security-access', [AuditTrailController::class, 'securityAccess'])->name('audit.security-access');
     Route::get('/admin/audit/user-activity', [AuditTrailController::class, 'userActivity'])->name('audit.user-activity');
     Route::get('/admin/audit/compare/{id}', [AuditTrailController::class, 'compareData'])->name('audit.compare')->whereNumber('id');

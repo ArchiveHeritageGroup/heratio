@@ -54,6 +54,28 @@
             </div>
         </div>
 
+        {{-- Validate a MARC file without importing it --}}
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <span class="badge bg-info rounded-circle p-3 text-dark">
+                            <i class="fas fa-check-double fa-2x"></i>
+                        </span>
+                    </div>
+                    <h5 class="card-title">{{ __('Validate MARC') }}</h5>
+                    <p class="card-text text-muted small">
+                        {{ __('Check a MARCXML file for errors and warnings without importing it.') }}
+                    </p>
+                    <form method="POST" action="{{ route('library.marc-validate') }}" enctype="multipart/form-data">
+                        @csrf
+                        <input type="file" name="marc_file" class="form-control mb-2" aria-label="{{ __('MARC file') }}" required>
+                        <button type="submit" class="btn btn-info"><i class="fas fa-check me-2"></i>{{ __('Validate') }}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         {{-- Card 3: Edit Existing Records --}}
         <div class="col-md-4">
             <div class="card h-100 shadow-sm">

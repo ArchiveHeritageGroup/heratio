@@ -131,8 +131,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
     // Batch & review
     Route::get('/batch', [AiBatchController::class, 'batch'])->name('admin.ai.batch');
     Route::get('/batch/{id}', [AiBatchController::class, 'batchView'])->name('admin.ai.batch.view')->whereNumber('id');
-    Route::match(['get','post'], '/pdf-overlay', [AiAdminController::class, 'pdfOverlay'])->name('admin.ai.pdf-overlay');
-    Route::get('/review', [SuggestController::class, 'review'])->name('admin.ai.review');
     Route::get('/suggest-review', [SuggestController::class, 'suggestReview'])->name('admin.ai.suggest-review');
     Route::post('/suggest-review/{id}', [SuggestController::class, 'suggestReviewDecision'])->name('admin.ai.suggest-review.decision')->whereNumber('id');
     Route::get('/relationship-review', [SuggestController::class, 'relationshipReview'])->name('admin.ai.relationship-review');
@@ -321,7 +319,7 @@ Route::middleware(['auth'])->group(function () {
 
     // /ner/* legacy aliases → /admin/ai/ner/*
     Route::get('/ner/extract/{id}', fn ($id) => redirect()->route('admin.ai.ner.extract', $id))->whereNumber('id');
-    Route::get('/ner/review', fn () => redirect()->route('admin.ai.review'));
+    Route::get('/ner/review', fn () => redirect()->route('io.ai.review'));
     Route::get('/ner/entities/{id}', fn ($id) => redirect()->route('admin.ai.ner.entities', $id))->whereNumber('id');
     Route::get('/ner/summarize/{id}', fn ($id) => redirect()->route('admin.ai.summarize.object', $id))->whereNumber('id');
     Route::get('/ner/htr/{id}', fn ($id) => redirect()->route('admin.ai.htr.object', $id))->whereNumber('id');

@@ -48,20 +48,6 @@ class EmbargoController extends Controller
         ]);
     }
 
-    public function create(int $objectId)
-    {
-        $resource = $this->record($objectId, 'update');
-        if ($open = $this->embargoes->getOpenEmbargo($objectId)) {
-            return redirect()->route('embargo.show', $open->id)->with('error', __('This record already has an embargo.'));
-        }
-
-        // heratio#1541: closure tables, not the nested set.
-        $descendantCount = count(app(\AhgCore\Services\HierarchyQueryService::class)->descendantIds('information_object', $objectId, false));
-        $embargoTypes = $this->rights->getFormOptions()['embargo_type_options'];
-
-        return view('ahg-rights-holder-manage::embargo.add', compact('resource', 'objectId', 'descendantCount', 'embargoTypes'));
-    }
-
     public function store(Request $request, int $objectId)
     {
         $this->record($objectId, 'update');

@@ -22,7 +22,6 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
     Route::match(['get', 'post'], '/privacy-dsar', [\AhgSpectrum\Controllers\SpectrumController::class, 'privacyDsar'])->name('ahgspectrum.privacy-dsar')->middleware('admin'); // match(get,post) gated wholesale: POPIA-sensitive write (admin)
     Route::match(['get', 'post'], '/privacy-ropa', [\AhgSpectrum\Controllers\SpectrumController::class, 'privacyRopa'])->name('ahgspectrum.privacy-ropa')->middleware('admin'); // match(get,post) gated wholesale: POPIA-sensitive write (admin)
     Route::match(['get', 'post'], '/privacy-templates', [\AhgSpectrum\Controllers\SpectrumController::class, 'privacyTemplates'])->name('ahgspectrum.privacy-templates')->middleware('admin'); // match(get,post) gated wholesale: POPIA-sensitive write (admin)
-    Route::get('/security-compliance', [\AhgSpectrum\Controllers\SpectrumController::class, 'securityCompliance'])->name('ahgspectrum.security-compliance');
     Route::get('/spectrum-export', [\AhgSpectrum\Controllers\SpectrumController::class, 'spectrumExport'])->name('ahgspectrum.spectrum-export');
     Route::get('/workflow', [\AhgSpectrum\Controllers\SpectrumController::class, 'workflow'])->name('ahgspectrum.workflow');
     Route::post('/workflow-transition', [\AhgSpectrum\Controllers\SpectrumController::class, 'workflowTransition'])->name('ahgspectrum.workflow-transition')->middleware('acl:update');
@@ -54,12 +53,8 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
     Route::get('/notifications', [\AhgSpectrum\Controllers\SpectrumController::class, 'notifications'])->name('ahgspectrum.notifications');
     Route::post('/notification/mark-read', [\AhgSpectrum\Controllers\SpectrumController::class, 'notificationMarkRead'])->name('ahgspectrum.notification.mark-read')->middleware('acl:update');
     Route::post('/notification/mark-all-read', [\AhgSpectrum\Controllers\SpectrumController::class, 'notificationMarkAllRead'])->name('ahgspectrum.notification.mark-all-read')->middleware('acl:update');
-    Route::get('/acquisitions', [\AhgSpectrum\Controllers\SpectrumController::class, 'acquisitions'])->name('ahgspectrum.acquisitions');
-    Route::get('/conditions', [\AhgSpectrum\Controllers\SpectrumController::class, 'conditions'])->name('ahgspectrum.conditions');
     Route::get('/conservation', [\AhgSpectrum\Controllers\SpectrumController::class, 'conservation'])->name('ahgspectrum.conservation');
     Route::get('/loans', [\AhgSpectrum\Controllers\SpectrumController::class, 'loans'])->name('ahgspectrum.loans');
-    Route::get('/movements', [\AhgSpectrum\Controllers\SpectrumController::class, 'movements'])->name('ahgspectrum.movements');
-    Route::get('/object-entry', [\AhgSpectrum\Controllers\SpectrumController::class, 'objectEntry'])->name('ahgspectrum.object-entry');
     Route::get('/valuations', [\AhgSpectrum\Controllers\SpectrumController::class, 'valuations'])->name('ahgspectrum.valuations');
 
     // Spectrum Reports (cloned from AtoM spectrumReports module)

@@ -402,11 +402,6 @@ class AiAdminController extends AiControllerBase
         return response()->json($result);
     }
 
-    public function pdfOverlay(Request $request)
-    {
-        return view('ahg-ai-services::pdf-overlay');
-    }
-
     /**
      * GET /admin/ai/summarize/{id}
      * Summarize an information object's content.

@@ -23,12 +23,6 @@ class ResearchProjectsSmokeTest extends TestCase
         $response->assertRedirect('/login');
     }
 
-    public function test_projects_create_requires_auth()
-    {
-        $response = $this->get('/research/projects/create');
-        $response->assertRedirect('/login');
-    }
-
     public function test_view_project_requires_auth()
     {
         $response = $this->get('/research/viewProject/1');

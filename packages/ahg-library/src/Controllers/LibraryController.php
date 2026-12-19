@@ -1654,13 +1654,6 @@ class LibraryController extends Controller
         return back()->with($ok ? 'success' : 'error', $ok ? __('Loan renewed.') : __('Renewal failed - renewal limit reached or item on hold.'));
     }
 
-    public function placeHold(Request $request): \Illuminate\Http\RedirectResponse
-    {
-        $data = $request->validate(['item_id' => 'required|integer', 'patron_id' => 'required|integer']);
-        $holdId = $this->circ->placeHold((int) $data['item_id'], (int) $data['patron_id']);
-        return back()->with($holdId ? 'success' : 'error', $holdId ? __('Hold placed.') : __('Hold could not be placed.'));
-    }
-
     public function cancelHold(Request $request, int $holdId): \Illuminate\Http\RedirectResponse
     {
         $ok = $this->circ->cancelHold($holdId, $request->input('reason'));

@@ -39,7 +39,7 @@ Browsing rights holders and viewing rights on a record are open to all visitors.
 - Set a start and end date, or mark the embargo perpetual.
 - Record an internal reason and a public message shown to users who are blocked.
 - Lift an embargo, recording who lifted it, when, and why.
-- View embargoes that are expiring soon (within a chosen number of days) and check the embargo status of any record.
+- View embargoes that are expiring soon (within a chosen number of days).
 
 ### Extended rights
 
@@ -77,7 +77,7 @@ Browsing rights holders and viewing rights on a record are open to all visitors.
 
 ### Place or lift an embargo
 
-1. To embargo a record, go to `/embargo/{objectId}/add`, choose the embargo type and dates (or mark it perpetual), and enter the reason and public message. Save. (Requires create permission.)
+1. To embargo a record, open it and go to `/{slug}/ext-rights/embargo`, choose the embargo type and dates (or mark it perpetual), and enter the reason and public message. Save. (Requires create permission.)
 2. To lift an embargo, open it and use the lift action, recording the reason. (Requires update permission.)
 3. Review all embargoes at `/embargo`, those expiring soon under extended rights, or manage them under **Admin > Extended Rights**.
 

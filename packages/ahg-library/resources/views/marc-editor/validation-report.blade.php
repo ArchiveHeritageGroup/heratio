@@ -41,9 +41,9 @@
 
         @foreach (($report['records'] ?? []) as $rec)
             @php
-                $errors = $rec['errors'] ?? [];
+                $recErrors = $rec['errors'] ?? [];
                 $warnings = $rec['warnings'] ?? [];
-                $recValid = empty($errors);
+                $recValid = empty($recErrors);
             @endphp
             <div class="card mb-3 shadow-sm">
                 <div class="card-header d-flex justify-content-between align-items-center">
@@ -57,18 +57,18 @@
                         @endif
                     </span>
                     <span class="badge {{ $recValid ? 'bg-success' : 'bg-danger' }}">
-                        {{ $recValid ? 'OK' : count($errors) . ' error(s)' }}
+                        {{ $recValid ? 'OK' : count($recErrors) . ' error(s)' }}
                     </span>
                 </div>
                 <div class="card-body">
-                    @if (empty($errors) && empty($warnings))
+                    @if (empty($recErrors) && empty($warnings))
                         <p class="text-success mb-0"><i class="fas fa-check me-2"></i>{{ __('No problems found.') }}</p>
                     @endif
 
-                    @if (! empty($errors))
+                    @if (! empty($recErrors))
                         <h6 class="text-danger"><i class="fas fa-times-circle me-1"></i>{{ __('Errors') }}</h6>
                         <ul class="mb-3">
-                            @foreach ($errors as $err)
+                            @foreach ($recErrors as $err)
                                 <li class="text-danger">{{ $err }}</li>
                             @endforeach
                         </ul>

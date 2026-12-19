@@ -177,7 +177,6 @@ class HeritagePortalAdminTest extends TestCase
 
         // was an empty list: purposes are read from heritage_purpose
         $this->get('/heritage/access/request/'.$io->slug)->assertOk()->assertSee($purpose->name);
-        $this->get('/heritage/request-access/'.$io->id)->assertRedirect('/heritage/access/request/'.$io->slug);
 
         $this->post('/heritage/access/request/'.$io->slug, [
             'purpose_id' => $purpose->id, 'justification' => 'QA because', 'research_description' => 'QA project', 'institution_affiliation' => 'QA Uni',

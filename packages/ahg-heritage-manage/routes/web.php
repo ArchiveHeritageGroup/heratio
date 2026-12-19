@@ -63,7 +63,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/heritage/contribute', [HeritageContributionController::class, 'contribute'])->name('heritage.contribute');
     Route::get('/heritage/my/contributions', [HeritageContributionController::class, 'myContributions'])->name('heritage.my-contributions');
     Route::get('/heritage/my/access-requests', [HeritageContributionController::class, 'myAccessRequests'])->name('heritage.my-access-requests');
-    Route::get('/heritage/request-access/{id?}', [HeritageContributionController::class, 'requestAccess'])->name('heritage.request-access');
     Route::get('/heritage/contributor/profile', [HeritageContributionController::class, 'contributorProfile'])->name('heritage.contributor-profile');
     Route::get('/heritage/contributor/{id}', [HeritageContributionController::class, 'contributorProfileById'])->where('id', '[0-9]+')->name('heritage.contributor-profile-by-id');
 

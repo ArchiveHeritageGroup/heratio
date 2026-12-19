@@ -33,7 +33,6 @@ use AhgResearch\Services\ResearchService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use AhgCore\Support\I18nFallback;
 
 /**
@@ -76,6 +75,9 @@ class ResearchAssessmentsController extends Controller
         if (! $researcher) {
             return redirect()->route('researcher.register');
         }
+        // SECURITY: only records the researcher may see - published and not
+        // restricted - unless staff. Same answer as an unknown id.
+        abort_unless(\AhgCore\Services\MediaProtection::isStaff() || app(\AhgCore\Services\DisclosureGate::class)->allows($objectId), 404);
 
         $culture = app()->getLocale();
 
@@ -130,67 +132,6 @@ class ResearchAssessmentsController extends Controller
         return view('research::research.source-assessment', array_merge(
             $this->getSidebarData('assessments'),
             compact('objectId', 'source', 'assessment')
-        ));
-    }
-
-    /**
-     * Trust Score for one description - #1481.
-     *
-     * View and table existed; no route, no action, so the sidebar link 404d.
-     * The three dimensions are derived from what the platform actually knows -
-     * a recorded source assessment, the description's own completeness, and
-     * whether any quality metric has been computed - rather than from a stored
-     * score, because nothing stores one.
-     */
-    public function trustScore(int $objectId)
-    {
-        if (! Auth::check()) {
-            return redirect()->route('login');
-        }
-
-        $culture = app()->getLocale();
-
-        $objectInfo = DB::table('information_object as io')
-            ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n as ioi', 'io.id', $culture))
-            ->leftJoin('slug as s', 's.object_id', '=', 'io.id')
-            ->where('io.id', $objectId)
-            ->select('io.id', I18nFallback::col('ioi', 'title', 'title'), 's.slug')
-            ->first();
-        abort_unless($objectInfo, 404);
-
-        $assessment = DB::table('research_source_assessment')->where('object_id', $objectId)->first();
-
-        $qualityMetrics = Schema::hasTable('research_quality_metric')
-            ? DB::table('research_quality_metric')
-                ->where('object_id', $objectId)
-                ->select('*', 'metric_type as metric_name')
-                ->orderBy('metric_type')
-                ->get()
-            : collect();
-
-        // Each dimension is out of the maximum the view prints beside it.
-        $source = $assessment
-            ? (int) round((((int) ($assessment->reliability ?? 0)) / 5) * 40)
-            : 0;
-        $completeness = match ($assessment->completeness ?? null) {
-            'complete' => 30, 'partial' => 18, 'redacted' => 12,
-            'fragment' => 8, 'missing_pages' => 8, default => 0,
-        };
-        $verification = $qualityMetrics->isEmpty() ? 0 : 30;
-
-        $dimensions = compact('source', 'completeness', 'verification');
-        $score = $source + $completeness + $verification;
-
-        [$scoreLabel, $scoreColor] = match (true) {
-            $score >= 80 => [__('High'), 'success'],
-            $score >= 50 => [__('Moderate'), 'warning'],
-            $score > 0   => [__('Low'), 'danger'],
-            default      => [__('Not assessed'), 'secondary'],
-        };
-
-        return view('research::research.trust-score', array_merge(
-            $this->getSidebarData('assessments'),
-            compact('objectId', 'objectInfo', 'dimensions', 'score', 'scoreLabel', 'scoreColor', 'qualityMetrics')
         ));
     }
 

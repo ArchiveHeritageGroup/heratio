@@ -66,11 +66,6 @@ class SuggestController extends AiControllerBase
         ]);
     }
 
-    public function review(Request $request)
-    {
-        return view('ahg-ai-services::review', ['rows' => collect()]);
-    }
-
     /**
      * AI > Suggest review: field texts, translations and transcripts proposed
      * for records (heratio#1559, #1564), waiting for an archivist.

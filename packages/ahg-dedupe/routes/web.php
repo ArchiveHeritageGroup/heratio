@@ -26,8 +26,6 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/dedupe/rule/{id}/edit', [DedupeController::class, 'ruleEdit'])->name('dedupe.rule.edit')->whereNumber('id');
     Route::post('/admin/dedupe/rule/{id}/edit', [DedupeController::class, 'ruleUpdate'])->name('dedupe.rule.update')->whereNumber('id');
     Route::post('/admin/dedupe/rule/{id}/delete', [DedupeController::class, 'ruleDelete'])->name('dedupe.rule.delete')->whereNumber('id');
-    Route::get('/admin/dedupe/contact/{id}', [DedupeController::class, 'contact'])->name('dedupe.contact')->whereNumber('id');
-    Route::match(['get', 'post'], '/admin/dedupe/split/{id}', [DedupeController::class, 'split'])->name('dedupe.split')->whereNumber('id');
 });
 
 // API: Real-time duplicate check (AJAX, used by JS widgets during data entry)

@@ -197,6 +197,20 @@ class StatisticsService
         ];
     }
 
+    /** Repositories for the dashboard's "By institution" picker (statistics/repository). */
+    public function getRepositoryOptions(): \Illuminate\Support\Collection
+    {
+        $culture = app()->getLocale();
+
+        return DB::table('repository as r')
+            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'r.id', $culture))
+            ->where('r.id', '>', 1)
+            ->whereNotNull(I18nFallback::col('ai', 'authorized_form_of_name'))
+            ->orderBy(I18nFallback::col('ai', 'authorized_form_of_name'))
+            ->select('r.id', I18nFallback::col('ai', 'authorized_form_of_name', 'name'))
+            ->get();
+    }
+
     public function getRepositoryStats(int $repositoryId, string $startDate, string $endDate): array
     {
         $records = fn ($q) => $q->select('id')->from('information_object')->where('repository_id', $repositoryId);

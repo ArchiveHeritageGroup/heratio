@@ -18,7 +18,7 @@ All inference is routed through the configured AI service (the AHG AI gateway). 
 |---|---|---|
 | Summarize | Condenses long text into a short summary (configurable max length) | Quick Test, per-object `/admin/ai/summarize/{id}` |
 | Translate | Translates text into a target language; results stored in translation memory | Quick Test, per-object `/admin/ai/translate/{id}` |
-| Named Entity Recognition (NER) | Extracts persons, organisations, places and dates; review and link them to actors, places or subjects | `/admin/ai/ner/extract/{id}`, review at `/admin/ai/review` |
+| Named Entity Recognition (NER) | Extracts persons, organisations, places and dates; review and link them to actors, places or subjects | `/admin/ai/ner/extract/{id}`, review at `/ai/ner/review` |
 | Suggest Description | Drafts an ISAD(G)-style scope and content description from a record's metadata and any OCR text | `/admin/ai/suggest/{id}`, review at `/admin/ai/suggest-review` |
 | Spellcheck | Flags spelling issues and suggests corrections | Quick Test, `/admin/ai/spellcheck` |
 | HTR (Handwritten Text Recognition) | Reads handwritten documents such as registers and certificates into typed fields | `/admin/ai/htr` |
@@ -55,7 +55,7 @@ The Quick Test is non-destructive - nothing is saved to a record.
 ### Named Entity Recognition on a record
 
 1. Run extraction for a record at `/admin/ai/ner/extract/{id}` (or use the legacy `/ai/ner/extract/{id}` alias).
-2. Review extracted entities at **Admin -> AI Services -> Review** (`/admin/ai/review`), or view the entities for one record at `/admin/ai/ner/entities/{id}`.
+2. Review extracted entities at `/ai/ner/review`, or view the entities for one record at `/admin/ai/ner/entities/{id}`.
 3. For each entity you can edit its value or type, then promote it: create an **actor**, a **place**, or a **subject** from the entity, or link it to an existing actor.
 4. Use **bulk save** to commit a reviewed set in one action. A PDF overlay view is available to see where each entity was found in a source document.
 

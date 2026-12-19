@@ -188,26 +188,6 @@ class LabelController extends Controller
     }
 
     /**
-     * Generate a label with selected options (POST).
-     */
-    public function generate(Request $request)
-    {
-        $validated = $request->validate([
-            'slug' => 'required|string|max:255',
-            'barcode_source' => 'required|string|max:500',
-            'label_size' => 'required|in:200,300,400',
-            'show_barcode' => 'sometimes|boolean',
-            'show_qr' => 'sometimes|boolean',
-            'show_title' => 'sometimes|boolean',
-            'show_repo' => 'sometimes|boolean',
-        ]);
-
-        // Redirect back to label page with selected options as query params
-        return redirect()->route('ahglabel.index', ['slug' => $validated['slug']])
-            ->with('label_options', $validated);
-    }
-
-    /**
      * Batch print labels for multiple objects (POST).
      */
     public function batchPrint(Request $request)

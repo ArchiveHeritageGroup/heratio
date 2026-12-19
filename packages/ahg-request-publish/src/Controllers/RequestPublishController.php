@@ -315,13 +315,4 @@ class RequestPublishController extends Controller
         return redirect()->route('request-publish.browse')
             ->with('success', __('Publication request deleted.'));
     }
-
-    /**
-     * Legacy submit address. It never saved anything; requests now go
-     * through the publish-request form, so send the user there.
-     */
-    public function submit(Request $request, string $slug)
-    {
-        return redirect()->route('publish-request.form', $slug);
-    }
 }

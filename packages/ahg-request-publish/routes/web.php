@@ -38,10 +38,6 @@ Route::middleware('admin')->group(function () {
     Route::post('/admin/request-publish/{id}/delete', [RequestPublishController::class, 'destroy'])->name('request-publish.destroy')->whereNumber('id');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::post('/request-publish/submit/{slug}', [RequestPublishController::class, 'submit'])->name('request-publish.submit');
-});
-
 // ============================================================================
 // New token-anchored flow (Heratio #745)
 // ============================================================================

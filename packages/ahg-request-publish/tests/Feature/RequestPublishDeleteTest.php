@@ -56,10 +56,4 @@ class RequestPublishDeleteTest extends TestCase
     {
         $this->post(route('request-publish.destroy', 999999999))->assertNotFound();
     }
-
-    public function test_legacy_submit_redirects_to_the_publish_request_form(): void
-    {
-        $this->post(route('request-publish.submit', 'some-record'))
-            ->assertRedirect(route('publish-request.form', 'some-record'));
-    }
 }

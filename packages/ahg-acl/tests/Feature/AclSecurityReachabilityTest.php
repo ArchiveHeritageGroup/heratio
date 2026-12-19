@@ -71,7 +71,7 @@ class AclSecurityReachabilityTest extends TestCase
 
         $target = route('security-clearance.declassification', ['id' => $this->io]);
         $this->get(route('acl.declassification'))->assertOk()->assertSee($target, false)
-            ->assertDontSee(route('acl.declassify-store'), false);
+            ->assertDontSee('/admin/acl/declassify"', false);
         $this->get(route('acl.object-view', ['id' => $this->io]))->assertOk()->assertSee($target, false);
         $this->get($target)->assertOk()->assertSee('Cabinet memoranda 1961');
     }

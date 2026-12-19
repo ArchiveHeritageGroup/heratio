@@ -48,14 +48,15 @@
                             <span class="badge bg-{{ match($c->status ?? '') { 'active' => 'success', 'invited' => 'info', default => 'warning' } }}">{{ __(ucfirst(str_replace('_', ' ', $c->status ?? 'pending'))) }}</span>
                         </td>
                         <td>
-                            @if(($c->researcher_id ?? 0) != ($researcher->id ?? -1))
-                            <form method="POST" class="d-inline" onsubmit="return confirm('Remove this collaborator?')">
+                            @if(($c->role ?? '') !== 'owner' && ($project->owner_id ?? 0) == ($researcher->id ?? -1))
+                            {{-- Only the owner removes; the project page action enforces it as well. --}}
+                            <form method="POST" action="{{ route('research.viewProject', $project->id) }}" class="d-inline" onsubmit="return confirm({{ json_encode(__('Remove this collaborator?')) }})">
                                 @csrf
-                                @method('DELETE')
-                                <input type="hidden" name="collaborator_id" value="{{ $c->id }}">
-                                <button class="btn btn-sm btn-outline-danger"><i class="fas fa-times"></i></button>
+                                <input type="hidden" name="form_action" value="remove_collaborator">
+                                <input type="hidden" name="collaborator_researcher_id" value="{{ $c->researcher_id }}">
+                                <button class="btn btn-sm btn-outline-danger" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}"><i class="fas fa-times"></i></button>
                             </form>
-                            @else
+                            @elseif(($c->role ?? '') === 'owner' || ($c->researcher_id ?? 0) == ($project->owner_id ?? -1))
                             <span class="badge bg-primary">{{ __('Owner') }}</span>
                             @endif
                         </td>

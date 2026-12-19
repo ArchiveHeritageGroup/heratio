@@ -41,7 +41,6 @@ Route::middleware('admin')->group(function () {
     Route::post('/admin/acl/approvers/{id}/remove', [AclController::class, 'removeApprover'])->name('acl.remove-approver')->where('id', '[0-9]+');
     // Dashboard URL alias under /admin/approvers (matches reports dashboard link)
     Route::get('/admin/approvers', [AclController::class, 'approvers'])->name('admin.approvers');
-    Route::post('/admin/approvers/add', [AclController::class, 'addApprover'])->name('admin.add-approver');
     Route::post('/admin/approvers/{id}/remove', [AclController::class, 'removeApprover'])->name('admin.remove-approver')->where('id', '[0-9]+');
 
     // Alias: AtoM DB menu path → Heratio groups page
@@ -65,13 +64,10 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/acl/security-dashboard', [AclController::class, 'securityDashboard'])->name('acl.security-dashboard');
     Route::get('/admin/acl/security-index', [AclController::class, 'securityIndex'])->name('acl.security-index');
     Route::get('/admin/acl/compartments', [AclController::class, 'compartments'])->name('acl.compartments');
-    Route::get('/admin/acl/classify/{id}', [AclController::class, 'classify'])->name('acl.classify')->where('id', '[0-9]+');
-    Route::post('/admin/acl/classify', [AclController::class, 'classifyStore'])->name('acl.classify-store');
     // A management LIST of due and scheduled declassifications, not a
     // per-object form - the {id} segment was inherited from the copy-pasted
     // form method and the view never read it.
     Route::get('/admin/acl/declassification', [AclController::class, 'declassification'])->name('acl.declassification');
-    Route::post('/admin/acl/declassify', [AclController::class, 'declassifyStore'])->name('acl.declassify-store');
     Route::get('/admin/acl/security-report', [AclController::class, 'securityReport'])->name('acl.security-report');
     Route::get('/admin/acl/watermark-settings', [AclController::class, 'watermarkSettings'])->name('acl.watermark-settings');
     Route::post('/admin/acl/watermark-settings', [AclController::class, 'watermarkSettingsStore'])->name('acl.watermark-settings-store');
@@ -91,8 +87,6 @@ Route::get('/security/audit', fn () => redirect('/admin/acl/security-audit', 301
 Route::middleware('auth')->group(function () {
     Route::get('/security/my-requests', [AclController::class, 'myRequests'])->name('security.my-requests');
     Route::get('/security/access-requests', [AclController::class, 'pendingRequests'])->name('security.pending-requests');
-    Route::get('/security/access-request/{id}', [AclController::class, 'accessRequest'])->name('acl.access-request')->where('id', '[0-9]+');
-    Route::post('/security/access-request', [AclController::class, 'submitAccessRequest'])->name('acl.submit-access-request');
     Route::get('/security/denied', [AclController::class, 'accessDenied'])->name('acl.access-denied');
     Route::get('/security/setup-2fa', [AclController::class, 'setupTwoFactor'])->name('acl.setup-2fa');
     Route::post('/security/setup-2fa', [AclController::class, 'setupTwoFactorStore'])->name('acl.setup-2fa-store');

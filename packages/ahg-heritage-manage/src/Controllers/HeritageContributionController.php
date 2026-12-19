@@ -144,15 +144,6 @@ class HeritageContributionController extends HeritageControllerBase
         return view('ahg-heritage-manage::my-access-requests', ['requestData' => ['requests' => $requests, 'total' => count($requests)]]);
     }
 
-    /** Request access by record id: the form lives on the slug route, which also saves it. */
-    public function requestAccess(?int $id = null)
-    {
-        $slug = $id ? DB::table('slug')->where('object_id', $id)->value('slug') : null;
-        abort_unless($slug, 404);
-
-        return redirect()->route('heritage.access-request', $slug);
-    }
-
     /**
      * Request access to an item by slug (GET shows form, POST submits).
      * Purposes come from heritage_purpose; the old code read
