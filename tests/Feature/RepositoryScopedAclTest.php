@@ -335,12 +335,15 @@ class RepositoryScopedAclTest extends TestCase
         $this->assertStringContainsString('QA shelf', (string) $service->whereabouts($this->childA));
         $this->assertSame('QA shelf', $service->movements($this->childA)[0]->to_name);
 
+        \Illuminate\Support\Facades\View::share('spectrumEnabled', true);   // as on a web request; the console never sets it
         // The link is on the record page, and the steps in between can be done by hand, by and for itself only.
         DB::table('atom_plugin')->updateOrInsert(['name' => 'ahgSpectrumPlugin'], ['is_enabled' => 1]);
         DB::table('spectrum_workflow_config')->updateOrInsert(['procedure_type' => 'location_movement'], ['name' => 'QA', 'is_active' => 1,
             'config_json' => json_encode(\AhgSpectrum\Commands\SpectrumSeedWorkflowConfigs::getAllConfigs()['location_movement']['config'])]);
         $this->get('/'.$mine)->assertOk()->assertSee(route('io.spectrum', $mine), false);
         $html = $page($mine, 'location_movement')->assertDontSee('You do not have permission to modify this workflow')->assertDontSee('View Tasks')->getContent();
+        $this->assertStringNotContainsString(route('ahgspectrum.my-tasks'), $html);
+        $this->assertStringNotContainsString(route('ahgspectrum.dashboard'), $html);
         $step = $this->formFromHtml($html, '/workflow-transition');
         preg_match('/<select name="transition_key".*?<option value="([a-z_]+)"/s', $html, $key);
         $send = fn (string $slug) => $this->post($step['action'], ['slug' => $slug, 'transition_key' => $key[1], 'assigned_to' => $staff->id] + $step['fields']);
@@ -368,7 +371,7 @@ class RepositoryScopedAclTest extends TestCase
         $this->actingAs($staff);
         AclService::forgetUser();
         $this->get(route('io.spectrum', $theirs))->assertOk();
-        $page($theirs, 'valuation')->assertOk();
+        $page($theirs, 'valuation')->assertOk()->assertSee(route('ahgspectrum.my-tasks'), false);
     }
 
     public function test_shared_accounts_cannot_be_changed_through_the_site(): void

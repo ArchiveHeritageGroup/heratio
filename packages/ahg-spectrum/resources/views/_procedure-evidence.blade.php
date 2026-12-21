@@ -16,7 +16,8 @@
 <div class="card mb-4" id="procedure-evidence">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span><i class="fas fa-paperclip me-2"></i>{{ __('Documented evidence / proof') }}</span>
-        <span class="badge bg-secondary text-dark">{{ count($evidence) }}</span>
+        {{-- Inline: the theme makes all card header text white, on a badge it also makes white. --}}
+        <span class="badge bg-light" style="color:#212529 !important">{{ count($evidence) }}</span>
     </div>
     <div class="card-body">
         @if (empty($evidence))

@@ -58,7 +58,7 @@
 
     {{-- Spectrum Tasks Section - hidden when Spectrum is disabled (its
          /admin/spectrum/* routes 404 via EnsureSpectrumEnabled). --}}
-    @if($spectrumEnabled ?? false)
+    @if(($spectrumEnabled ?? false) && ! \AhgCore\Services\AclService::isRepositoryScoped(auth()->id()))
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header"><i class="fas fa-tasks me-1"></i>{{ __('Tasks') }}</h6></li>
     <li>

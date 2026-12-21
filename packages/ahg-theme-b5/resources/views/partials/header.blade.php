@@ -125,7 +125,8 @@
 
           {{-- Spectrum Tasks Bell - hidden when Spectrum is disabled (the
                /admin/spectrum/* routes 404 via EnsureSpectrumEnabled). --}}
-          @if(($themeData['isAuthenticated'] ?? false) && ($spectrumEnabled ?? false))
+          {{-- Not for an account limited to one repository: the task list is closed to it. --}}
+          @if(($themeData['isAuthenticated'] ?? false) && ($spectrumEnabled ?? false) && ! \AhgCore\Services\AclService::isRepositoryScoped(auth()->id()))
             @php
               $spectrumBellCount = 0;
               try {
