@@ -40,6 +40,7 @@ class HiddenRecordNamesTest extends TestCase
     {
         $user = $this->signInAsAdmin();
         DB::table('acl_user_group')->where('user_id', $user->id)->update(['group_id' => 99]);
+        AclService::forgetUserCaches((int) $user->id);
         AclService::forgetUser();
         $this->actingAs(User::findOrFail($user->id));
     }

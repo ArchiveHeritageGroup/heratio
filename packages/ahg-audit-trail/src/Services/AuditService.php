@@ -34,6 +34,12 @@ use Illuminate\Support\Facades\DB;
 class AuditService
 {
     /**
+     * The museum, gallery, library and DAM editors log a change to a description
+     * under their own type, with the description's id. One record, one history.
+     */
+    public const DESCRIPTION_TYPES = ['information_object', 'museum_object', 'gallery_artwork', 'library_item', 'dam_asset', 'QubitInformationObject'];
+
+    /**
      * Action types
      */
     public const ACTION_CREATE = 'create';

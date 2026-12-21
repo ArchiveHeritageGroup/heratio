@@ -1369,7 +1369,14 @@
     }
     function wvDoorsForWall() {
       var edgeMode = (wvWall.indexOf && wvWall.indexOf('edge:') === 0);
-      if (!edgeMode) return allDoors().filter(function (d) { return d.wall === wvWall; });
+      // A plain room's edges run clockwise from north: 2 (south) and 3 (west) run against
+      // the direction this view measures them in, so their position flips (heratio#1794).
+      if (!edgeMode) return allDoors().map(function (d) {
+        if (d.wall === wvWall) return d;
+        if (typeof d.edge !== 'number' || (SHAPE && SHAPE.length >= 3) || ['north', 'east', 'south', 'west'][d.edge] !== wvWall) return null;
+        var p = d.pos == null ? 0.5 : d.pos;
+        return { width: d.width, auto: d.auto, pos: d.edge >= 2 ? 1 - p : p };
+      }).filter(Boolean);
       return allDoors().map(function (d) {
         var m = doorEdge(d); if (!m || ('edge:' + m.edge) !== wvWall) return null;
         return { width: d.width, auto: d.auto, pos: m.t };   // pos = fraction along this edge

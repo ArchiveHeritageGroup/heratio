@@ -1652,9 +1652,9 @@
             </a>
           </li>
           @endif
-          @if(isset($auditLogEnabled) && $auditLogEnabled)
+          @if(\AhgCore\Services\SettingHelper::isAuditLogEnabled() && \AhgCore\Services\AclService::hasPermission(auth()->id(), 'update', (int) $museum->id))
           <li>
-            <a class="dropdown-item" href="{{ route('audit.browse', ['type' => 'QubitInformationObject', 'id' => $museum->id]) }}">
+            <a class="dropdown-item" href="{{ route('informationobject.modifications', $museum->slug) }}">
               <i class="fas fa-history me-2"></i>{{ __('Modification history') }}
             </a>
           </li>

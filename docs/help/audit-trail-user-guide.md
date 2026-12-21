@@ -51,6 +51,8 @@ Click on any audit entry to see full details. **Compare** shows the values befor
 
 On the details page, **Change history** next to the entity ID lists every audit entry for that same record. Administrators can also open it from the record itself: **Change history** in the right-hand column of an archival, museum, gallery or DAM record. It includes the changes made in the museum, gallery, library and DAM editors.
 
+People who may edit a record can open **Modification history** under **More** on the record. It lists who saved that record and when, whichever editor was used. Other signed-in users cannot open it. The link shows while the audit log is switched on.
+
 ### Other views
 
 - **Security Access** (`/admin/audit/security-access`) - decisions on access requests, and activity on classified records.

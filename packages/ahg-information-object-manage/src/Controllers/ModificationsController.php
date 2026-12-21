@@ -51,8 +51,7 @@ class ModificationsController extends Controller
     /**
      * GET /informationobject/{slug}/modifications
      *
-     * Audit-trail rows filtered by entity_type='information_object' AND
-     * entity_id = {IO}. Most recent first. Paginated 25/page.
+     * Audit-trail rows of this description, whichever editor logged them. Most recent first. Paginated 25/page.
      */
     public function index(Request $request, string $slug)
     {
@@ -72,7 +71,8 @@ class ModificationsController extends Controller
         // Per-record read gate: the audit trail leaks staff usernames/emails and
         // the edit history of draft records. Mirror InformationObjectController::show()
         // - admins/editors pass (built-in bypass), unauthorised users are denied.
-        abort_unless(\AhgCore\Services\AclService::hasPermission(\Illuminate\Support\Facades\Auth::id(), 'read', (int) $resource->id), 403);
+        // Needs the right to edit: a signed-in reader has no business with staff names.
+        abort_unless(\AhgCore\Services\AclService::hasPermission(\Illuminate\Support\Facades\Auth::id(), 'update', (int) $resource->id), 403);
 
         // The ahg_audit_log table is shipped by ahg-audit-trail. If the
         // package is not installed (fresh dev sandbox) bail gracefully
@@ -89,7 +89,7 @@ class ModificationsController extends Controller
         $perPage = 25;
 
         $base = DB::table('ahg_audit_log')
-            ->where('entity_type', 'information_object')
+            ->whereIn('entity_type', \AhgAuditTrail\Services\AuditService::DESCRIPTION_TYPES)
             ->where('entity_id', $resource->id);
 
         $total = (clone $base)->count();

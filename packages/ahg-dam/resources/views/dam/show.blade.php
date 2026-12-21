@@ -845,7 +845,7 @@
           </li>
           @if($auditLogEnabled)
           <li>
-            <a class="dropdown-item" href="{{ route('audit.browse', ['type' => 'QubitInformationObject', 'id' => $asset->id]) }}">
+            <a class="dropdown-item" href="{{ route('informationobject.modifications', $asset->slug) }}">
               <i class="fas fa-history me-2"></i>{{ __('Modification history') }}
             </a>
           </li>
