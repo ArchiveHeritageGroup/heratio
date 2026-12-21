@@ -14,6 +14,7 @@ namespace AhgRic\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use AhgCore\Models\Repository;
 use AhgCore\Support\I18nFallback;
 
 /**
@@ -23,6 +24,12 @@ use AhgCore\Support\I18nFallback;
  */
 class LinkedDataApiController extends LinkedDataApiControllerBase
 {
+    /** What the API calls an agent: accounts, donors and rights holders are actors too, but not agents. */
+    private const AGENT_CLASSES = ['QubitActor', 'QubitRepository'];
+
+    /** The unnamed root actor and root repository every install has. */
+    private const ROOT_AGENTS = [3, Repository::ROOT_ID];
+
     private static function pluralEntityType(string $singular): string
     {
         static $plural = null;
@@ -47,6 +54,9 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->leftJoin('term as at', 'a.entity_type_id', '=', 'at.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as at_i18n', 'at.id', $culture))
             ->leftJoin('slug', 'a.id', '=', 'slug.object_id')
+            ->join('object as ao', 'ao.id', '=', 'a.id')
+            ->whereIn('ao.class_name', self::AGENT_CLASSES)
+            ->whereNotIn('a.id', self::ROOT_AGENTS)
             ->select([
                 'a.id',
                 'slug.slug',
@@ -92,11 +102,14 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
     {
         $actor = \DB::table('actor')
             ->join('slug', 'actor.id', '=', 'slug.object_id')
+            ->join('object', 'object.id', '=', 'actor.id')
+            ->whereIn('object.class_name', self::AGENT_CLASSES)
+            ->whereNotIn('actor.id', self::ROOT_AGENTS)
             ->where('slug.slug', $slug)
             ->select('actor.*')
             ->first();
 
-        if (!$actor) {
+        if (!$actor || \AhgRic\Support\RicDisclosure::hidden([(int) $actor->id])) {
             return response()->json(['error' => 'Agent not found'], 404);
         }
 
@@ -366,6 +379,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         $repos = \DB::table('repository as r')
             ->leftJoin('actor_i18n as i18n', 'r.id', '=', 'i18n.id')
             ->leftJoin('slug', 'r.id', '=', 'slug.object_id')
+            ->where('r.id', '!=', Repository::ROOT_ID)
             ->select(['r.id', 'slug.slug', 'i18n.authorized_form_of_name as name'])
             ->offset(($page - 1) * $limit)
             ->limit($limit)
@@ -393,6 +407,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         $repo = \DB::table('repository')
             ->join('slug', 'repository.id', '=', 'slug.object_id')
             ->where('slug.slug', $slug)
+            ->where('repository.id', '!=', Repository::ROOT_ID)
             ->select('repository.*')
             ->first();
 
@@ -754,6 +769,9 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
 
         if (! \AhgRic\Support\RicDisclosure::seesAll()) {
             $gate = app(\AhgCore\Services\DisclosureGate::class);
+            foreach (['subj_o', 'obj_o'] as $end) {
+                $query->where(fn ($w) => $w->whereNull("$end.class_name")->orWhereNotIn("$end.class_name", \AhgCore\Support\PrivateAgents::CLASSES));
+            }
             foreach (['r.subject_id', 'r.object_id'] as $col) {
                 $gate->excludeRestricted($query, $col);
                 // ... and drafts: a related information object must be published.

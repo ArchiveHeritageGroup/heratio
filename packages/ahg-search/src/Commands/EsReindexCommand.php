@@ -807,12 +807,15 @@ class EsReindexCommand extends Command
         // embargoUntil before indexing them.
         $this->ensureGeoPointMapping($index);
 
-        $total = DB::table('actor')->where('id', '!=', 3)->count(); // exclude ROOT
+        // Authority records only: login accounts, donors and rights holders are
+        // actors too, but must not turn up in the site search. 3 = ROOT.
+        $authorities = fn () => DB::table('actor')->where('id', '!=', 3)
+            ->whereIn('id', DB::table('object')->where('class_name', 'QubitActor')->select('id'));
+        $total = $authorities()->count();
         $this->info("  Found {$total} actors");
         $bar = $this->output->createProgressBar($total);
 
-        DB::table('actor')
-            ->where('id', '!=', 3)
+        $authorities()
             ->orderBy('id')
             ->chunk($this->batchSize, function ($rows) use ($index, $bar) {
                 $this->withObjectTimes($rows);

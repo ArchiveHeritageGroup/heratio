@@ -42,7 +42,7 @@ The indices are populated from the Heratio MySQL database. They are independent 
 1. Type your query in the search box and submit. You land on the results page at `/search?q=...`.
 2. Results are paginated 30 per page.
 3. If the query returns very few results, a "Did you mean...?" suggestion may appear above the results - click it to re-run the corrected query.
-4. As you type a query of two or more characters, autocomplete offers matching records you can jump to directly.
+4. As you type a query of two or more characters, autocomplete offers matching records you can jump to directly. Login accounts, donors and rights holders are never offered.
 
 ### Filtering with facets
 

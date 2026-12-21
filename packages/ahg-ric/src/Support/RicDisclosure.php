@@ -10,8 +10,9 @@
  * draft's title, identifier and events. For anyone who is not staff, a
  * record DisclosureGate refuses now answers 404 when asked for directly and
  * is dropped wherever it would appear beside another entity. Information
- * objects (and digital objects, through their record) are judged; agents,
- * places and other entities pass. An id that is not an object in this
+ * objects (and digital objects, through their record) are judged, and so are
+ * agents: drafts, login accounts, donors and rights holders are refused.
+ * Repositories, places and other entities pass. An id that is not an object in this
  * install's database is refused for everyone, staff included.
  *
  * Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
@@ -37,8 +38,8 @@ final class RicDisclosure
     /**
      * The ids among $ids this viewer may not see: ids that are not objects in
      * this install's own database, for everyone, and for anyone who is not
-     * staff, information objects DisclosureGate refuses and digital objects
-     * whose record it refuses.
+     * staff, information objects DisclosureGate refuses, digital objects
+     * whose record it refuses, and agents AclService does not show them.
      *
      * @param  int[]  $ids
      * @return array<int,true>
@@ -62,6 +63,12 @@ final class RicDisclosure
             if (! isset($allowed[(int) $io])) {
                 $hidden[(int) $id] = true;
             }
+        }
+        $agents = DB::table('actor')->join('object', 'object.id', '=', 'actor.id')->whereIn('actor.id', $known)
+            ->where('object.class_name', '!=', 'QubitRepository')->pluck('actor.id')->all();
+        if ($agents) {
+            $visible = AclService::addActorVisibilityCriteria(DB::table('actor')->whereIn('actor.id', $agents), 'actor.id')->pluck('actor.id')->all();
+            $hidden += array_fill_keys(array_map('intval', array_diff($agents, $visible)), true);
         }
 
         return $hidden;

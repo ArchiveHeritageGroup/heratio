@@ -204,7 +204,7 @@
                 .graphData({ nodes: nodes, links: links })
                 .nodeColor('color')
                 .nodeVal('val')
-                .nodeLabel('name')
+                .nodeLabel(function(n) { return String(n.name || '').replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }) // the library writes labels as HTML
                 .nodeThreeObject(function(node) {
                     var sprite = new SpriteText(node.name.length > 20 ? node.name.substring(0, 20) + '...' : node.name);
                     sprite.color = '#ffffff';

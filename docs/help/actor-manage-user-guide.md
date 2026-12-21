@@ -17,7 +17,8 @@ Authority records are kept separately from archival descriptions so the same per
 | Add | `/actor/add` - create a new authority record (any logged-in editor) |
 | Edit | `/actor/<slug>/edit` - update fields, including authorized form of name, parallel forms, dates, places, mandates, history |
 | Merge | `/admin/actor/merge` - collapse two duplicate authority records into one, preserving every link |
-| Autocomplete | `/actor/autocomplete` - JSON endpoint used by the IO edit page when adding a creator |
+| Autocomplete | `/actor/autocomplete` - JSON endpoint used by the IO edit page when adding a creator. It never returns login accounts, and returns donors and rights holders to staff only |
+| RiC API | `/api/ric/v1/agents` - published people, families, organisations and repositories. Login accounts, donors, rights holders and draft authority records are left out |
 | External linking | VIAF, Wikidata, GeoNames lookups via `/admin/ric/lookup-external` (requires `ahgRicExplorerPlugin`) |
 
 ---

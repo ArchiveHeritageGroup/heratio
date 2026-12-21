@@ -71,7 +71,7 @@ class EsActorVisibilityTest extends TestCase
             if (! \Illuminate\Support\Facades\Schema::hasTable('actor')) {
                 $this->markTestSkipped('actor table not present in this install.');
             }
-            $id = (int) \Illuminate\Support\Facades\DB::table('actor')->where('id', '!=', 3)->value('id');
+            $id = (int) \Illuminate\Support\Facades\DB::table('object')->where('class_name', 'QubitActor')->where('id', '!=', 3)->value('id');
         } catch (\Throwable $e) {
             $this->markTestSkipped('actor DB not reachable in this environment: '.$e->getMessage());
         }

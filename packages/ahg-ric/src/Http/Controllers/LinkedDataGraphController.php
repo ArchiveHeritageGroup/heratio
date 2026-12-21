@@ -148,6 +148,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                     ? (int) $lastSegment
                     : (int) \AhgCore\Models\Slug::idFor($lastSegment);
                 if ($actorId) {
+                    \AhgRic\Support\RicDisclosure::guard($actorId);
                     $graph = $this->buildAgentGraph($actorId, $baseUri, $instanceId);
                 }
                 break;
@@ -157,6 +158,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                     ? (int) $lastSegment
                     : (int) \AhgCore\Models\Slug::idFor($lastSegment);
                 if ($repoId) {
+                    \AhgRic\Support\RicDisclosure::guard($repoId);
                     $graph = $this->buildRepositoryGraph($repoId, $baseUri, $instanceId);
                 }
                 break;

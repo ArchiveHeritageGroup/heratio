@@ -494,6 +494,7 @@ class AclService
      */
     public static function addActorVisibilityCriteria($query, string $idColumn = 'actor.id'): mixed
     {
+        \AhgCore\Support\PrivateAgents::exclude($query, $idColumn);
         $user = self::getUser();
         if ($user) {
             $groups = self::getUserGroups($user->id ?? null);
@@ -528,24 +529,7 @@ class AclService
      */
     public static function isActorVisible(int $actorId): bool
     {
-        $user = self::getUser();
-        if ($user) {
-            $groups = self::getUserGroups($user->id ?? null);
-            if (in_array(AclGroup::ADMINISTRATOR_ID, $groups) || in_array(AclGroup::EDITOR_ID, $groups)) {
-                return true;
-            }
-        }
-
-        if (! DisclosureGate::isPublished($actorId)) {
-            return false;
-        }
-
-        if (! self::actorHasEmbargoColumn()) {
-            return true; // published + no embargo capability = visible
-        }
-        $embargo = DB::table('actor')->where('id', $actorId)->value('embargo_until');
-
-        return $embargo === null || $embargo <= date('Y-m-d');
+        return self::addActorVisibilityCriteria(DB::table('actor')->where('actor.id', $actorId), 'actor.id')->exists();
     }
 
     /**

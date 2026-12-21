@@ -217,8 +217,9 @@ class ElasticsearchService
                 $row->created_at = $row->created_at ?? $times->created_at ?? null;
                 $row->updated_at = $row->updated_at ?? $times->updated_at ?? null;
             }
-            if (! $row || $actorId === 3) { // 3 = ROOT, never indexed
-                return ['ok' => false, 'error' => 'actor not found or ROOT'];
+            // 3 = ROOT, never indexed; nor are accounts, donors and rights holders.
+            if (! $row || $actorId === 3 || DB::table('object')->where('id', $actorId)->value('class_name') !== 'QubitActor') {
+                return ['ok' => false, 'error' => 'not an authority record'];
             }
 
             $i18nGroup = DB::table('actor_i18n')->where('id', $actorId)->get();
@@ -366,6 +367,7 @@ class ElasticsearchService
         ];
         // Exclude currently-embargoed authority records (embargoUntil in the future).
         $bool['must_not'][] = ['range' => ['embargoUntil' => ['gt' => 'now/d']]];
+        $bool['must_not'][] = \AhgCore\Support\PrivateAgents::searchClause();
 
         $body = [
             'from' => $from,
@@ -682,6 +684,7 @@ class ElasticsearchService
         // Exclude currently-embargoed authority records (embargoUntil in the
         // future). Docs without the field (IO / non-embargoed) are unaffected.
         $bool['must_not'][] = ['range' => ['embargoUntil' => ['gt' => 'now/d']]];
+        $bool['must_not'][] = \AhgCore\Support\PrivateAgents::searchClause();
 
         $body = [
             'size' => $size,

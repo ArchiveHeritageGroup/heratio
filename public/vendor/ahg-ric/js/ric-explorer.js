@@ -379,7 +379,7 @@
             var h = container.clientHeight || 350;
             var g = ForceGraph3D({ controlType: 'orbit' })(container)
                 .graphData({ nodes: nodes, links: links })
-                .nodeLabel('name')
+                .nodeLabel(function(n) { return String(n.name || '').replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }) // the library writes labels as HTML
                 .nodeThreeObject(function(node) {
                     var group = new THREE.Group();
                     var r = node.central ? 7 : 4;
@@ -405,7 +405,7 @@
                 .onBackgroundClick(function() {
                     if (typeof options.onBackgroundTap === 'function') options.onBackgroundTap();
                 })
-                .linkLabel('label')
+                .linkLabel(function(l) { return String(l.label || '').replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); })
                 .linkColor(function(l) { return l.context ? '#9ca3af' : '#cbd5e1'; })
                 .linkOpacity(0.6)
                 .linkDirectionalArrowLength(function(l) { return l.context ? 0 : 3; })
