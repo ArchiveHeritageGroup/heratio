@@ -88,6 +88,17 @@ These context lines are for exploring only. They are not RiC relations and do no
 
 ---
 
+### Movement on the graph
+
+Light runs along each relation, from the first entity to the one it points to, so you can see the direction at a glance. Entities with many relations glow more. Point at an entity to light up its own relations and dim the rest. Dashed lines carry no light: they only show that records share a creator, place, holder or year.
+
+A graph with more than 60 entities draws the busiest ones larger and lights them in turn, until you click on the graph.
+
+- **Pause movement** stops all movement, in 2D, in 3D and in full screen. **Play movement** starts it again.
+- If your device is set to reduce motion, the graph starts still.
+
+The movement does not mean that the data is changing. The graph shows the records as they were when it was opened.
+
 ## 3D Graph View
 
 For complex relationships, try the 3D view. Each entity is a solid in its legend colour, with a shape to match the 2D view: a cube for a record, a hexagonal prism for a person, a sphere for an organisation, a pentagonal prism for a place, and so on. The record you opened is the largest, with a white outline. Links to records that share its context are dashed, as in 2D. The graph opens at an angle so its depth shows, and turns slowly until you grab it.

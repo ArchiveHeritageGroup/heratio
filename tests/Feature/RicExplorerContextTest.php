@@ -77,6 +77,17 @@ class RicExplorerContextTest extends TestCase
         $this->assertStringEndsWith('/term/'.$this->place, $ctxEdges[0]['target']);
     }
 
+    public function test_the_moving_graph_can_be_paused_and_starts_still_for_reduced_motion(): void
+    {
+        $html = $this->get(route('ric.explorer'))->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, 'btn btn-light ric-motion-btn'), 'Pause on the page and in full screen');
+        $this->assertStringContainsString('ric-graph-alive.js?v=', $html);
+        $this->assertStringContainsString('var motionPaused = window.RicGraphAlive.calm();', $html);
+
+        $js = file_get_contents(public_path('vendor/ahg-ric/js/ric-graph-alive.js'));
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $js);
+    }
+
     public function test_a_draft_sharing_the_place_is_left_out_for_visitors(): void
     {
         $body = $this->get("/admin/ric/data?id={$this->centre}")->assertOk()->getContent();

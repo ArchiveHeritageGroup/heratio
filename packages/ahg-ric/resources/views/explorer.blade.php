@@ -57,6 +57,7 @@
           <button type="button" class="btn btn-light ric-zoom-btn" id="ric-zoom-in" aria-label="{{ __('Zoom in') }}" title="{{ __('Zoom in') }}"><i class="fas fa-search-plus" aria-hidden="true"></i></button>
           <button type="button" class="btn btn-light ric-zoom-btn" id="ric-zoom-out" aria-label="{{ __('Zoom out') }}" title="{{ __('Zoom out') }}"><i class="fas fa-search-minus" aria-hidden="true"></i></button>
           <button type="button" class="btn btn-light" id="ric-zoom-fit" aria-label="{{ __('Fit to screen') }}" title="{{ __('Fit to screen') }}"><i class="fas fa-compress-arrows-alt" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-light ric-motion-btn"><i class="fas fa-pause" aria-hidden="true"></i> <span>{{ __('Pause movement') }}</span></button>
         </span>
         <span id="ric-node-count" class="badge bg-light text-dark">{{ __('0 nodes') }}</span>
       </span>
@@ -179,6 +180,7 @@
       <div class="btn-group btn-group-sm">
         <button type="button" class="btn btn-light ric-fs-view-btn active" data-view="2d">2D</button>
         <button type="button" class="btn btn-light ric-fs-view-btn" data-view="3d">3D</button>
+        <button type="button" class="btn btn-light ric-motion-btn"><i class="fas fa-pause" aria-hidden="true"></i> <span>{{ __('Pause movement') }}</span></button>
       </div>
       <button type="button" class="btn btn-danger btn-sm ms-2" id="ric-close-fullscreen">
         <i class="fas fa-times"></i> {{ __('Close') }}
@@ -194,6 +196,7 @@
 <script src="{{ asset('vendor/ahg-theme-b5/js/three-spritetext.min.js') }}"></script>
 <script src="{{ asset('vendor/ahg-theme-b5/js/3d-force-graph.min.js') }}"></script>
 <script src="/vendor/ahg-ric/js/ric-explorer.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-explorer.js')) }}"></script>
+<script src="/vendor/ahg-ric/js/ric-graph-alive.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-graph-alive.js')) }}"></script>
 <script>
 (function() {
   'use strict';
@@ -202,6 +205,26 @@
   var cy2d = null;
   var graph3d = null;
   var fsGraph = null;
+
+  // Movement on the graph (heratio#1820). Starts still when the device asks
+  // for reduced motion; one Pause covers the page and the full screen view.
+  var motionPaused = window.RicGraphAlive.calm();
+  var alive = null, fsAlive = null;
+  function enliven(graph, is3d) {
+    return graph ? window.RicGraphAlive[is3d ? 'on3D' : 'on2D'](graph, motionPaused) : null;
+  }
+  function setMotion(paused) {
+    motionPaused = paused;
+    [alive, fsAlive].forEach(function(a) { if (a) a.pause(paused); });
+    document.querySelectorAll('.ric-motion-btn').forEach(function(b) {
+      b.querySelector('i').className = 'fas ' + (paused ? 'fa-play' : 'fa-pause');
+      b.querySelector('span').textContent = paused ? @json(__('Play movement')) : @json(__('Pause movement'));
+    });
+  }
+  document.querySelectorAll('.ric-motion-btn').forEach(function(b) {
+    b.addEventListener('click', function() { setMotion(!motionPaused); });
+  });
+  setMotion(motionPaused);
   var currentView = '2d';
   var autocompleteTimeout = null;
 
@@ -305,6 +328,7 @@
         if (cy2d) { cy2d.destroy(); cy2d = null; }
         container2d.innerHTML = '';
         cy2d = window.RicExplorer.init2DGraph(container2d, graphData, { nodeSize: 25, fontSize: '9px', onNodeSelect: openNodeMenu, onBackgroundTap: closeNodeMenu });
+        alive = enliven(cy2d, false);
       }, 100);
     } else {
       container2d.style.display = 'none';
@@ -316,6 +340,7 @@
         }
         container3d.innerHTML = '';
         graph3d = window.RicExplorer.init3DGraph(container3d, graphData, { onNodeSelect: openNodeMenu, onBackgroundTap: closeNodeMenu });
+        alive = enliven(graph3d, true);
       }, 100);
     }
   }
@@ -341,8 +366,10 @@
     setTimeout(function() {
       if (currentView === '2d') {
         fsGraph = window.RicExplorer.init2DGraph(container, graphData, { nodeSize: 30, fontSize: '10px', nodeRepulsion: 8000, padding: 30 });
+        fsAlive = enliven(fsGraph, false);
       } else {
         fsGraph = window.RicExplorer.init3DGraph(container, graphData);
+        fsAlive = enliven(fsGraph, true);
       }
       document.querySelectorAll('.ric-fs-view-btn').forEach(function(btn) {
         btn.classList.toggle('active', btn.dataset.view === currentView);
@@ -357,6 +384,7 @@
       if (fsGraph.destroy) fsGraph.destroy();
       if (fsGraph._destructor) fsGraph._destructor();
       fsGraph = null;
+      fsAlive = null;
     }
     container.innerHTML = '';
   }
@@ -368,6 +396,7 @@
       if (fsGraph.destroy) fsGraph.destroy();
       if (fsGraph._destructor) fsGraph._destructor();
       fsGraph = null;
+      fsAlive = null;
     }
     container.innerHTML = '';
 
@@ -378,8 +407,10 @@
     setTimeout(function() {
       if (view === '2d') {
         fsGraph = window.RicExplorer.init2DGraph(container, graphData, { nodeSize: 30, fontSize: '10px' });
+        fsAlive = enliven(fsGraph, false);
       } else {
         fsGraph = window.RicExplorer.init3DGraph(container, graphData);
+        fsAlive = enliven(fsGraph, true);
       }
     }, 100);
   }
