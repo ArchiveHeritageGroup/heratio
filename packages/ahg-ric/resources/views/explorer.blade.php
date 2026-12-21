@@ -195,6 +195,7 @@
 <script src="{{ asset('vendor/three/r128/three.min.js') }}"></script>
 <script src="{{ asset('vendor/ahg-theme-b5/js/three-spritetext.min.js') }}"></script>
 <script src="{{ asset('vendor/ahg-theme-b5/js/3d-force-graph.min.js') }}"></script>
+<script src="/vendor/ahg-ric/js/ric-icons.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-icons.js')) }}"></script>
 <script src="/vendor/ahg-ric/js/ric-explorer.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-explorer.js')) }}"></script>
 <script src="/vendor/ahg-ric/js/ric-graph-alive.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-graph-alive.js')) }}"></script>
 <script>
@@ -419,13 +420,7 @@
   // drawn, plus the dashed line when records sharing context are shown.
   function renderLegend() {
     var legend = document.getElementById('ric-explorer-legend');
-    var html = window.RicExplorer.legendEntries(graphData).map(function(e) {
-      return '<div class="ric-legend-item">' + window.RicExplorer.shapeSvg(e.shape, e.color) + ' ' + escapeHtml(e.type) + '</div>';
-    }).join('');
-    if ((graphData.edges || []).some(function(e) { return e.context; })) {
-      html += '<div class="ric-legend-item"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><line x1="1" y1="8" x2="15" y2="8" stroke="#9ca3af" stroke-width="2" stroke-dasharray="3,2"/></svg> ' + escapeHtml(@json(__('Related through context'))) + '</div>';
-    }
-    legend.innerHTML = html;
+    legend.innerHTML = window.RicExplorer.legendHtml(graphData, @json(__('Related through context')));
     legend.style.display = 'block';
   }
 

@@ -452,7 +452,7 @@ class RicController extends RicControllerBase
                     $nodeIndex[$repoUri] = true;
                     $nodes[] = ['id' => $repoUri, 'label' => $repo, 'type' => 'CorporateBody'];
                 }
-                $edges[] = ['source' => $uri, 'target' => $repoUri, 'label' => 'held by'];
+                $edges[] = ['source' => $uri, 'target' => $repoUri, 'predicate' => 'rico:hasOrHadHolder', 'label' => 'has or had holder'];
             }
         }
 

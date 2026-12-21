@@ -88,6 +88,18 @@ class RicExplorerContextTest extends TestCase
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $js);
     }
 
+    public function test_the_record_panel_draws_with_the_same_code_as_the_explorer(): void
+    {
+        $html = view('ahg-ric::_ric-panel', ['resourceId' => $this->centre, 'alwaysShow' => true])->render();
+
+        foreach (['ric-icons.js', 'ric-explorer.js', 'ric-graph-alive.js'] as $file) {
+            $this->assertStringContainsString($file.'?v=', $html);
+        }
+        $this->assertStringContainsString('id="ric-panel-legend"', $html);
+        $this->assertSame(2, substr_count($html, 'ric-motion-btn"><i'), 'Pause on the panel and in full screen');
+        $this->assertStringNotContainsString('cytoscape({', $html, 'no drawing code of its own');
+    }
+
     public function test_a_draft_sharing_the_place_is_left_out_for_visitors(): void
     {
         $body = $this->get("/admin/ric/data?id={$this->centre}")->assertOk()->getContent();

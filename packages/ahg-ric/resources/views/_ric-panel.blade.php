@@ -23,6 +23,7 @@
       </button>
       <button type="button" class="btn btn-light btn-sm ric-view-btn active" data-view="2d">2D</button>
       <button type="button" class="btn btn-outline-light btn-sm ric-view-btn" data-view="3d">3D</button>
+      <button type="button" class="btn btn-outline-light btn-sm ric-motion-btn"><i class="fas fa-pause" aria-hidden="true"></i> <span>{{ __('Pause movement') }}</span></button>
       <button type="button" class="btn btn-outline-light btn-sm" id="ric-fullscreen-btn" title="{{ __('Fullscreen') }}">
         <i class="fas fa-expand"></i>
       </button>
@@ -30,7 +31,7 @@
   </div>
 
   <div class="card-body p-0">
-    <div id="ric-mini-graph-container" style="height: 350px; position: relative; overflow: hidden; background: #1a1a2e;">
+    <div id="ric-mini-graph-container" style="height: 440px; position: relative; overflow: hidden; background: #1a1a2e;">
       <div id="ric-placeholder" style="display:flex; align-items:center; justify-content:center; height:100%; color:#fff;">
         <div class="text-center">
           <i class="fas fa-project-diagram fa-3x mb-2"></i>
@@ -42,6 +43,7 @@
       </div>
       <div id="ric-graph-2d" style="position:absolute; top:0; left:0; width:100%; height:100%; display:none;"></div>
       <div id="ric-graph-3d" style="position:absolute; top:0; left:0; width:100%; height:100%; display:none;"></div>
+      <div class="ric-legend" style="display:none;" id="ric-panel-legend"></div>
     </div>
   </div>
 </section>
@@ -51,6 +53,7 @@
     <div class="btn-group btn-group-sm">
       <button type="button" class="btn btn-light ric-fs-view-btn active" data-view="2d">2D</button>
       <button type="button" class="btn btn-light ric-fs-view-btn" data-view="3d">3D</button>
+      <button type="button" class="btn btn-light ric-motion-btn"><i class="fas fa-pause" aria-hidden="true"></i> <span>{{ __('Pause movement') }}</span></button>
     </div>
     <button type="button" class="btn btn-danger btn-sm ms-2" id="ric-close-fullscreen">
       <i class="fas fa-times"></i> {{ __('Close') }}
@@ -59,11 +62,15 @@
   <div id="ric-fullscreen-graph" style="width:100%; height:100%;"></div>
 </div>
 
-{{-- RiC Explorer dependencies from CDN --}}
+{{-- Drawn by the same code as the RiC Explorer page --}}
+<link rel="stylesheet" href="/vendor/ahg-ric/css/ric-explorer.css?v={{ @filemtime(public_path('vendor/ahg-ric/css/ric-explorer.css')) }}">
 <script src="{{ asset('vendor/ahg-ric/js/cytoscape.min.js') }}"></script>
 <script src="{{ asset('vendor/three/r128/three.min.js') }}"></script>
 <script src="{{ asset('vendor/ahg-theme-b5/js/three-spritetext.min.js') }}"></script>
 <script src="{{ asset('vendor/ahg-theme-b5/js/3d-force-graph.min.js') }}"></script>
+<script src="/vendor/ahg-ric/js/ric-icons.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-icons.js')) }}"></script>
+<script src="/vendor/ahg-ric/js/ric-explorer.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-explorer.js')) }}"></script>
+<script src="/vendor/ahg-ric/js/ric-graph-alive.js?v={{ @filemtime(public_path('vendor/ahg-ric/js/ric-graph-alive.js')) }}"></script>
 
 <script>
 (function() {
@@ -74,42 +81,23 @@
   var fsGraph = null;
   var currentView = '2d';
 
-  // Activity bucket - Production / Accumulation / Custody / Transfer / Publication /
-  // Reproduction are pre-spec-v0.37 emissions. v0.37+ servers emit rico:Activity +
-  // rico:hasActivityType; getEffectiveType() resolves the slug for colouring.
-  var typeColors = {
-    'RecordSet': '#17a2b8', 'Record': '#17a2b8',
-    'CorporateBody': '#ffc107', 'Person': '#dc3545', 'Family': '#dc3545',
-    'Mechanism': '#e74c3c',
-    'Production': '#6f42c1', 'Accumulation': '#6f42c1',
-    'Custody': '#7d5fff', 'Transfer': '#7d5fff',
-    'Publication': '#7d5fff', 'Reproduction': '#7d5fff',
-    'Activity': '#6f42c1',
-    'Place': '#fd7e14', 'Thing': '#20c997',
-    'Concept': '#20c997', 'DocumentaryFormType': '#20c997', 'CarrierType': '#20c997',
-    'ContentType': '#20c997', 'RecordState': '#adb5bd', 'Language': '#0d6efd'
-  };
-
-  function localName(value) {
-    if (!value) return '';
-    return String(value).split('#').pop().split('/').pop().split(':').pop();
+  // Movement starts still when the device asks for less motion; one Pause
+  // covers the panel and the full screen view.
+  var motionPaused = window.RicGraphAlive.calm();
+  var alive = null, fsAlive = null;
+  function draw(container, view, big) {
+    var graph = view === '3d'
+      ? window.RicExplorer.init3DGraph(container, graphData)
+      : window.RicExplorer.init2DGraph(container, graphData, { nodeSize: big ? 30 : 24, fontSize: big ? '10px' : '9px', padding: big ? 30 : 20 });
+    return { graph: graph, alive: graph ? window.RicGraphAlive[view === '3d' ? 'on3D' : 'on2D'](graph, motionPaused) : null };
   }
-  function capitalise(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-  function getEffectiveType(node) {
-    if (!node || !node.type) return 'default';
-    var t = localName(node.type);
-    if (t !== 'Activity') return t;
-    var attrs = node.attributes || {};
-    var candidate = attrs.activityType || attrs['rico:hasActivityType'] || attrs.hasActivityType;
-    if (!candidate) return 'Activity';
-    return capitalise(localName(candidate)) || 'Activity';
-  }
-  function getColor(typeOrNode) {
-    if (typeOrNode && typeof typeOrNode === 'object' && 'type' in typeOrNode) {
-      return typeColors[getEffectiveType(typeOrNode)] || '#6c757d';
-    }
-    if (!typeOrNode) return '#6c757d';
-    return typeColors[localName(typeOrNode)] || '#6c757d';
+  function setMotion(paused) {
+    motionPaused = paused;
+    [alive, fsAlive].forEach(function(a) { if (a) a.pause(paused); });
+    document.querySelectorAll('.ric-motion-btn').forEach(function(b) {
+      b.querySelector('i').className = 'fas ' + (paused ? 'fa-play' : 'fa-pause');
+      b.querySelector('span').textContent = paused ? @json(__('Play movement')) : @json(__('Pause movement'));
+    });
   }
 
   function loadRicData() {
@@ -123,8 +111,11 @@
         document.getElementById('ric-loading').style.display = 'none';
         if (data.success && data.graphData && data.graphData.nodes && data.graphData.nodes.length > 0) {
           graphData = data.graphData;
-          document.getElementById('ric-load-btn').innerHTML = '<i class="fas fa-check me-1"></i>' + graphData.nodes.length + ' nodes';
+          document.getElementById('ric-load-btn').innerHTML = '<i class="fas fa-check me-1"></i>' + graphData.nodes.length + ' ' + @json(__('nodes'));
           document.getElementById('ric-load-btn').classList.replace('btn-light', 'btn-success');
+          var legend = document.getElementById('ric-panel-legend');
+          legend.innerHTML = window.RicExplorer.legendHtml(graphData, @json(__('Related through context')));
+          legend.style.display = 'block';
           showMiniGraph();
         } else {
           document.getElementById('ric-placeholder').innerHTML = '<div class="text-center text-warning"><i class="fas fa-info-circle fa-2x mb-2"></i><p>No data found</p></div>';
@@ -148,8 +139,10 @@
       container3d.style.display = 'none';
       container2d.style.display = 'block';
       setTimeout(function() {
-        if (!cy2d) cy2d = init2DGraph(container2d);
-        else cy2d.resize();
+        if (cy2d) cy2d.destroy();
+        container2d.innerHTML = '';
+        var d = draw(container2d, '2d');
+        cy2d = d.graph; alive = d.alive;
       }, 100);
     } else {
       container2d.style.display = 'none';
@@ -160,101 +153,9 @@
           graph3d = null;
         }
         container3d.innerHTML = '';
-        graph3d = init3DGraph(container3d);
+        var d = draw(container3d, '3d');
+        graph3d = d.graph; alive = d.alive;
       }, 100);
-    }
-  }
-
-  function init2DGraph(container) {
-    if (!graphData || !graphData.nodes) return null;
-
-    var elements = [];
-    graphData.nodes.forEach(function(node) {
-      elements.push({
-        data: {
-          id: node.id,
-          label: node.label || 'Unknown',
-          color: getColor(node)
-        }
-      });
-    });
-    (graphData.edges || []).forEach(function(edge, idx) {
-      elements.push({
-        data: {
-          id: 'e' + idx,
-          source: edge.source,
-          target: edge.target
-        }
-      });
-    });
-
-    try {
-      return cytoscape({
-        container: container,
-        elements: elements,
-        style: [
-          { selector: 'node', style: {
-            'background-color': 'data(color)',
-            'label': 'data(label)',
-            'font-size': '6px',
-            'color': '#fff',
-            'text-valign': 'bottom',
-            'text-margin-y': '2px',
-            'width': '10px',
-            'height': '10px'
-          }},
-          { selector: 'edge', style: {
-            'width': 1,
-            'line-color': '#555',
-            'target-arrow-color': '#555',
-            'target-arrow-shape': 'triangle',
-            'curve-style': 'bezier'
-          }}
-        ],
-        layout: { name: 'cose', animate: false, padding: 10, nodeRepulsion: function(){ return 8000; } }
-      });
-    } catch(e) {
-      console.error('2D graph error:', e);
-      return null;
-    }
-  }
-
-  function init3DGraph(container) {
-    if (!graphData || !graphData.nodes) return null;
-
-    var nodes = graphData.nodes.map(function(n) {
-      return { id: n.id, name: n.label || 'Unknown', color: getColor(n), val: 1 };
-    });
-    var links = (graphData.edges || []).map(function(e) {
-      return { source: e.source, target: e.target };
-    });
-
-    try {
-      var w = container.clientWidth || 400;
-      var h = container.clientHeight || 350;
-
-      return ForceGraph3D()(container)
-        .graphData({ nodes: nodes, links: links })
-        .nodeColor('color')
-        .nodeVal('val')
-        .nodeLabel(function(n) { return String(n.name || '').replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }) // the library writes labels as HTML
-        .nodeThreeObject(function(node) {
-          var sprite = new SpriteText(node.name.length > 15 ? node.name.substring(0,15) + '...' : node.name);
-          sprite.color = '#ffffff';
-          sprite.textHeight = 3;
-          sprite.backgroundColor = node.color;
-          sprite.padding = 0.5;
-          sprite.borderRadius = 1;
-          return sprite;
-        })
-        .nodeThreeObjectExtend(false)
-        .linkDirectionalParticles(1)
-        .backgroundColor('#1a1a2e')
-        .width(w)
-        .height(h);
-    } catch(e) {
-      console.error('3D graph error:', e);
-      return null;
     }
   }
 
@@ -276,11 +177,8 @@
     container.innerHTML = '';
 
     setTimeout(function() {
-      if (currentView === '2d') {
-        fsGraph = init2DGraph(container);
-      } else {
-        fsGraph = init3DGraph(container);
-      }
+      var d = draw(container, currentView, true);
+      fsGraph = d.graph; fsAlive = d.alive;
       document.querySelectorAll('.ric-fs-view-btn').forEach(function(btn) {
         btn.classList.toggle('active', btn.dataset.view === currentView);
       });
@@ -294,6 +192,7 @@
       if (fsGraph.destroy) fsGraph.destroy();
       if (fsGraph._destructor) fsGraph._destructor();
       fsGraph = null;
+      fsAlive = null;
     }
     container.innerHTML = '';
   }
@@ -305,6 +204,7 @@
       if (fsGraph.destroy) fsGraph.destroy();
       if (fsGraph._destructor) fsGraph._destructor();
       fsGraph = null;
+      fsAlive = null;
     }
     container.innerHTML = '';
 
@@ -313,17 +213,18 @@
     });
 
     setTimeout(function() {
-      if (view === '2d') {
-        fsGraph = init2DGraph(container);
-      } else {
-        fsGraph = init3DGraph(container);
-      }
+      var d = draw(container, view, true);
+      fsGraph = d.graph; fsAlive = d.alive;
     }, 100);
   }
 
   // Event listeners
   document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('ric-load-btn').addEventListener('click', loadRicData);
+    document.querySelectorAll('.ric-motion-btn').forEach(function(b) {
+      b.addEventListener('click', function() { setMotion(!motionPaused); });
+    });
+    setMotion(motionPaused);
 
     document.querySelectorAll('.ric-view-btn').forEach(function(btn) {
       btn.addEventListener('click', function() { switchView(this.dataset.view); });

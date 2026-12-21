@@ -56,11 +56,16 @@ Each entity type has its own shape and colour, so the graph can be read without 
 | Rounded square | Records, record sets, record parts, instantiations, finding aids |
 | Hexagon | People and families |
 | Circle | Organisations (corporate bodies) |
+| Octagon | The organisation that holds the record |
 | Pentagon | Places |
 | Diamond | Dates |
 | Triangle | Activities (production, accumulation, custody and so on) |
 | Barrel | Rules, mechanisms, functions, mandates |
 | Tag | Subjects, concepts, things, form and carrier types |
+
+In the 2D graph each entity also carries a small icon for its type: a box for a record set, a page for a record, a person, a building, a map pin, a calendar and so on. The holder has a bank front.
+
+The **RiC Explorer** panel on record pages draws the graph the same way as the Graph Explorer, with the same shapes, icons, legend and movement. Click **Load** to draw it. Click an entity to open its page in a new tab.
 
 The legend in the bottom-left corner lists every type in the graph you are looking at, in the shape and colour it is drawn.
 

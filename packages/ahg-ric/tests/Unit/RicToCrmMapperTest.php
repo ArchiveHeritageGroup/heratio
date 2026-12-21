@@ -108,7 +108,7 @@ class RicToCrmMapperTest extends TestCase
             'hasInstantiation -> P128_carries'           => ['rico:hasInstantiation',     'crm:P128_carries'],
             'isInstantiationOf -> P128i_is_carried_by'   => ['rico:isInstantiationOf',    'crm:P128i_is_carried_by'],
             'hasOrHadAgent -> P11_had_participant'       => ['rico:hasOrHadAgent',        'crm:P11_had_participant'],
-            'authorizedBy -> P104_is_subject_to'         => ['rico:authorizedBy',         'crm:P104_is_subject_to'],
+            'P104_is_subject_to, from the mandate'       => ['rico:authorizedBy',         'crm:P104_is_subject_to'],
             'hasMandate -> P104_is_subject_to'           => ['rico:hasMandate',           'crm:P104_is_subject_to'],
             'performs -> P14i_performed'                 => ['rico:performs',             'crm:P14i_performed'],
         ];

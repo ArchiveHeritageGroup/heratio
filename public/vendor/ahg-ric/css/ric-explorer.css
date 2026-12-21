@@ -10,11 +10,6 @@
   margin-right: 0;
 }
 
-#ric-mini-graph-container {
-  height: 200px !important;
-  max-height: 200px;
-}
-
 .ric-fullscreen-overlay {
   position: fixed;
   top: 0;
@@ -101,7 +96,7 @@
   overflow: hidden !important;
 }
 
-#ric-mini-graph-container > div {
+#ric-mini-graph-container > div:not(.ric-legend) {
   width: 100% !important;
   max-width: 100% !important;
 }
@@ -147,7 +142,7 @@
   flex-wrap: wrap;
 }
 
-.ric-explorer-page .ric-legend {
+:is(.ric-explorer-page, #ric-explorer-panel) .ric-legend {
   position: absolute;
   bottom: 10px;
   left: 10px;
@@ -158,14 +153,14 @@
   z-index: 10;
 }
 
-.ric-explorer-page .ric-legend-item {
+:is(.ric-explorer-page, #ric-explorer-panel) .ric-legend-item {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 3px 0;
 }
 
-.ric-explorer-page .ric-legend-color {
+:is(.ric-explorer-page, #ric-explorer-panel) .ric-legend-color {
   display: inline-block;
   width: 12px;
   height: 12px;

@@ -90,13 +90,25 @@
         default: 'ellipse'
     };
 
+    // The body that holds a record is a corporate body like any other in RiC-O;
+    // the relation tells it apart, and the graph draws it as an octagon.
+    function markHolders(graphData) {
+        var holders = {};
+        ((graphData && graphData.edges) || []).forEach(function(e) {
+            if (localName(e.predicate) === 'hasOrHadHolder') holders[e.target] = true;
+        });
+        ((graphData && graphData.nodes) || []).forEach(function(n) { if (holders[n.id]) n.holder = true; });
+    }
+
     function getShape(node) {
+        if (node && node.holder && getEffectiveType(node) === 'CorporateBody') return 'octagon';
         return SHAPES[getEffectiveType(node)] || SHAPES.default;
     }
 
     // A small SVG of a node shape, for the legend.
     function shapeSvg(shape, color) {
         var p = {
+            octagon: '<polygon points="5,1 11,1 15,5 15,11 11,15 5,15 1,11 1,5"/>',
             hexagon: '<polygon points="4,1 12,1 15,8 12,15 4,15 1,8"/>',
             pentagon: '<polygon points="8,1 15,6 12,15 4,15 1,6"/>',
             diamond: '<polygon points="8,1 15,8 8,15 1,8"/>',
@@ -119,15 +131,29 @@
     // One legend entry per entity type in this graph, in the colour the graph
     // draws it, so every node on screen has a key.
     function legendEntries(graphData) {
+        markHolders(graphData);
         var seen = {};
         var out = [];
         ((graphData && graphData.nodes) || []).forEach(function(n) {
             var t = getEffectiveType(n);
-            if (seen[t]) return;
-            seen[t] = true;
-            out.push({ type: t === 'default' ? 'Other' : t, color: getColor(n), shape: getShape(n) });
+            var holder = getShape(n) === 'octagon';
+            if (seen[t + holder]) return;
+            seen[t + holder] = true;
+            out.push({ type: t === 'default' ? 'Other' : (holder ? t + ' (holder)' : t), color: getColor(n), shape: getShape(n) });
         });
         return out;
+    }
+
+    /** The legend: one entry per kind drawn, and the dashed line when there is one. */
+    function legendHtml(graphData, contextLabel) {
+        var esc = function(t) { return String(t).replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+        var html = legendEntries(graphData).map(function(e) {
+            return '<div class="ric-legend-item">' + shapeSvg(e.shape, e.color) + ' ' + esc(e.type) + '</div>';
+        }).join('');
+        if ((graphData.edges || []).some(function(e) { return e.context; })) {
+            html += '<div class="ric-legend-item"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><line x1="1" y1="8" x2="15" y2="8" stroke="#9ca3af" stroke-width="2" stroke-dasharray="3,2"/></svg> ' + esc(contextLabel) + '</div>';
+        }
+        return html;
     }
 
     var edgeSeq = 0;
@@ -143,6 +169,7 @@
                 type: node.type,
                 color: getColor(node),
                 shape: getShape(node),
+                icon: window.RicIcons ? window.RicIcons.uri(getEffectiveType(node), getShape(node), getColor(node)) : null,
                 central: node.central || false,
                 context: node.context || false,
                 atomId: node.atomId || null,
@@ -203,6 +230,7 @@
         });
         graphData.nodes = graphData.nodes.concat(nodes);
         graphData.edges = (graphData.edges || []).concat(edges);
+        markHolders(graphData);
         return { nodes: nodes, edges: edges };
     }
 
@@ -237,6 +265,7 @@
         var fontSize = options.fontSize || '9px';
         var maxLabelLen = options.maxLabelLen || 25;
 
+        markHolders(graphData);
         var elements = toElements(graphData.nodes, graphData.edges || [], maxLabelLen);
 
         try {
@@ -258,6 +287,23 @@
                             'height': nodeSize + 'px',
                             'text-wrap': 'ellipsis',
                             'text-max-width': '80px'
+                        }
+                    },
+                    {
+                        selector: 'node[?icon]',
+                        style: {
+                            'background-image': 'data(icon)',
+                            'background-width': '58%',
+                            'background-height': '58%'
+                        }
+                    },
+                    {
+                        // A triangle is narrow at the top: smaller and lower.
+                        selector: 'node[?icon][shape = "triangle"]',
+                        style: {
+                            'background-width': '42%',
+                            'background-height': '42%',
+                            'background-position-y': '82%'
                         }
                     },
                     {
@@ -352,6 +398,7 @@
     function shapeGeometry(shape, r) {
         switch (shape) {
             case 'round-rectangle': return new THREE.BoxGeometry(r * 1.5, r * 1.5, r * 1.5);
+            case 'octagon':         return new THREE.CylinderGeometry(r, r, r * 1.2, 8);
             case 'hexagon':         return new THREE.CylinderGeometry(r, r, r * 1.2, 6);
             case 'pentagon':        return new THREE.CylinderGeometry(r, r, r * 1.2, 5);
             case 'diamond':         return new THREE.OctahedronGeometry(r * 1.1);
@@ -366,6 +413,7 @@
         options = options || {};
         if (!graphData || !graphData.nodes || typeof ForceGraph3D === 'undefined') return null;
 
+        markHolders(graphData);
         var nodes = graphData.nodes.map(function(n) {
             return { id: n.id, name: n.label || 'Unknown', color: getColor(n), shape: getShape(n),
                      central: !!n.central, val: n.central ? 3 : 1, node: n };
@@ -480,6 +528,7 @@
         addTo2DGraph: addTo2DGraph,
         shapeSvg: shapeSvg,
         legendEntries: legendEntries,
+        legendHtml: legendHtml,
         init2DGraph: init2DGraph,
         init3DGraph: init3DGraph
     };
