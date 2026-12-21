@@ -1,0 +1,19 @@
+legacyId,parentId,parentName,name,description,locationType,capacityValue,capacityUnit,notes
+RC,,,Sample Records Centre,Example building - delete it when you have finished testing,building,,,
+F1,RC,,Floor 1,Ground floor,floor,,,
+F2,RC,,Floor 2,First floor,floor,,,
+R101,F1,,Room 101,Paper records,room,,,Key held at reception
+R201,F2,,Room 201,Maps and plans,room,,,
+A1,R101,,Aisle A,,aisle,,,
+A1K1,A1,,Rack A1,Static shelving,rack,,,
+A1K2,A1,,Rack A2,Static shelving,rack,,,
+A1K1S1,A1K1,,Shelf 1,,shelf,40,boxes,
+A1K1S2,A1K1,,Shelf 2,,shelf,40,boxes,
+A1K1S3,A1K1,,Shelf 3,,shelf,40,boxes,
+A1K2S1,A1K2,,Shelf 1,,shelf,40,boxes,
+A1K2S2,A1K2,,Shelf 2,,shelf,40,boxes,
+A1K2S3,A1K2,,Shelf 3,Oversize volumes,shelf,2.5,metres,"Heavy items, use the trolley"
+B1,R101,,Mobile Bay 1,Mobile shelving,bay,12,metres,
+B1S1,B1,,Shelf 1,,shelf,1.2,metres,
+C1,R201,,Map Cabinet 1,Drawers for flat maps,container,150,items,
+C2,,Room 201,Map Cabinet 2,Placed by the name of its room instead of parentId,container,150,items,

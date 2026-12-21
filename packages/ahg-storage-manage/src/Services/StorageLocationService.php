@@ -471,13 +471,14 @@ class StorageLocationService
     {
         $base = Str::limit(Str::slug($name), 240, '') ?: 'location-'.Str::lower(Str::random(8));
 
-        $taken = fn (string $slug) => DB::table('ahg_storage_location')
-            ->where('slug', $slug)
+        // One read, not one per number tried: a records centre has a "Shelf 1" in every rack.
+        $taken = DB::table('ahg_storage_location')
+            ->where(fn ($q) => $q->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
             ->when($id !== null, fn ($q) => $q->where('id', '!=', $id))
-            ->exists();
+            ->pluck('slug', 'slug');
 
         $slug = $base;
-        for ($n = 2; $taken($slug); $n++) {
+        for ($n = 2; isset($taken[$slug]); $n++) {
             $slug = $base.'-'.$n;
         }
 

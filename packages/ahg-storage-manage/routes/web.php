@@ -79,6 +79,11 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/storagelocation/browse', [StorageLocationController::class, 'browse'])->name('storagelocation.browse');
     Route::get('/storagelocation/add', [StorageLocationController::class, 'create'])->name('storagelocation.create');
     Route::post('/storagelocation/add', [StorageLocationController::class, 'store'])->name('storagelocation.store')->middleware('acl:create');
+    // heratio#1819 - the tree from and to a CSV file.
+    Route::get('/storagelocation/import', [StorageLocationController::class, 'importForm'])->name('storagelocation.import');
+    Route::post('/storagelocation/import', [StorageLocationController::class, 'import'])->name('storagelocation.import.process')->middleware('acl:create');
+    Route::get('/storagelocation/import/sample', [StorageLocationController::class, 'importSample'])->name('storagelocation.import.sample');
+    Route::get('/storagelocation/export', [StorageLocationController::class, 'export'])->name('storagelocation.export');
     Route::get('/storagelocation/api/locations', [StorageLocationController::class, 'apiLocations'])->name('storagelocation.api.locations');
     Route::get('/storagelocation/api/tree', [StorageLocationController::class, 'apiTree'])->name('storagelocation.api.tree');
     Route::get('/storagelocation/api/search', [StorageLocationController::class, 'apiSearch'])->name('storagelocation.api.search');
@@ -98,4 +103,4 @@ Route::middleware('admin')->group(function () {
 Route::get('/storagelocation/{slug}', [StorageLocationController::class, 'show'])
     ->name('storagelocation.show')
     ->middleware(['auth', 'staff'])
-    ->where('slug', '(?!browse|add|api)[a-z0-9][a-z0-9-]*');
+    ->where('slug', '(?!(?:browse|add|api|import|export)$)[a-z0-9][a-z0-9-]*');

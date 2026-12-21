@@ -10,6 +10,12 @@
     <a href="{{ route('storagelocation.create') }}" class="btn btn-primary btn-sm">
       <i class="fas fa-plus me-1"></i>{{ __('Add location') }}
     </a>
+    <a href="{{ route('storagelocation.import') }}" class="btn btn-outline-secondary btn-sm ms-2">
+      <i class="fas fa-file-import me-1"></i>{{ __('Import CSV') }}
+    </a>
+    <a href="{{ route('storagelocation.export') }}" class="btn btn-outline-secondary btn-sm ms-2">
+      <i class="fas fa-file-export me-1"></i>{{ __('Export CSV') }}
+    </a>
     @if (Route::has('ahglabel.scan'))
       <a href="{{ route('ahglabel.scan') }}" class="btn btn-outline-secondary btn-sm ms-2">
         <i class="fas fa-qrcode me-1"></i>{{ __('Scan') }}

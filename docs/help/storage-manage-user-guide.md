@@ -43,6 +43,32 @@ Together these answer the everyday questions: "where is this record kept?", "whe
 
 Start with the building and work down. A location's depth is whatever your building needs; there is no fixed set of levels.
 
+### Load many locations from a CSV file
+
+Use this when a building has hundreds or thousands of racks and shelves.
+
+1. Go to **`/storagelocation/browse`** and choose **Import CSV**. The page lists the columns and the types and units you can use.
+2. Make a file with one row per location. `name` and `locationType` are required. Give each row a `legacyId` of your own and put the `legacyId` of the location it is in under `parentId`. The rows can be in any order.
+3. Choose the file, leave **Only check the file, save nothing** ticked and select **Continue**. You see how many locations will be added, or which rows are wrong. If any row is wrong, nothing is saved.
+4. Choose the file again, untick the box and select **Continue** to save.
+
+The page has a **sample CSV file** you can download. It loads a small example building with floors, rooms, racks and shelves. Load it to see how the import works, or replace its rows with your own. A short example:
+
+```
+legacyId,parentId,name,locationType,capacityValue,capacityUnit
+1,,Records Centre,building,,
+2,1,Floor 1,floor,,
+3,2,Rack 1,rack,,
+4,3,Shelf 1,shelf,40,boxes
+```
+
+- To put locations under one that is already in the system, leave `parentId` empty and enter its name in `parentName`.
+- A location that is already there, with the same parent, type and name, is left as it is. You can add rows to a file and load it again.
+- Names, descriptions and notes are not translated, so a `culture` column is accepted but not used.
+- The page takes up to 3,000 rows. For more, an administrator can run `php artisan ahg:storage-location-import file.csv` to check the file, and add `--apply` to save it.
+
+**Export CSV** on the same page downloads all locations in the same columns, for backup or to load into another system. A cell that starts with =, +, - or @ gets an apostrophe in front, so a spreadsheet does not run it as a formula. The import takes it off again.
+
 ### Move a container to a location
 
 1. Open the container and choose **Move**, or go to **`/physicalobject/{slug}/move`**.
@@ -140,4 +166,5 @@ Since 8 December 2026 a link between a record and a container is stored the stan
 - Source package `packages/ahg-storage-manage/`
 - GH Issue: https://github.com/ArchiveHeritageGroup/heratio/issues/144 (Strongroom space allocation; the package also predates this for general physical storage management)
 - GH Issue: https://github.com/ArchiveHeritageGroup/heratio/issues/1514 (hierarchical storage locations and the movement log, shipped in v1.155.0 and v1.156.0)
+- GH Issue: https://github.com/ArchiveHeritageGroup/heratio/issues/1819 (CSV import and export of storage locations)
 - The same tables and behaviour are available in AtoM through `ahgStorageManagePlugin`, so an institution running both reads one storage history.

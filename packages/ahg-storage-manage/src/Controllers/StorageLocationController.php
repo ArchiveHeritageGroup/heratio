@@ -13,6 +13,7 @@
 
 namespace AhgStorageManage\Controllers;
 
+use AhgStorageManage\Services\StorageLocationCsvService;
 use AhgStorageManage\Services\StorageLocationService;
 use AhgStorageManage\Services\StorageMovementService;
 use AhgStorageManage\Services\StoragePlacementService;
@@ -183,6 +184,43 @@ class StorageLocationController extends Controller
 
         return redirect()->route('storagelocation.show', $location->slug)
             ->with('success', trans_choice('{0}Nothing moved: those objects are already there.|{1}One object moved.|[2,*]:count objects moved.', count($written), ['count' => count($written)]));
+    }
+
+    /** heratio#1819 - load the tree from a CSV file, checked first. */
+    public function importForm(?array $report = null)
+    {
+        return view('ahg-storage-manage::storage-location.import', [
+            'report' => $report,
+            'limit' => StorageLocationCsvService::WEB_LIMIT,
+            'types' => $this->service->types(),
+            'units' => $this->service->options(StorageLocationService::UNIT_TAXONOMY),
+        ]);
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:10240'], 'check_only' => ['nullable', 'boolean']]);
+        set_time_limit(300);
+
+        return $this->importForm((new StorageLocationCsvService)->import(
+            $request->file('file')->getRealPath(), ! $request->boolean('check_only'), StorageLocationCsvService::WEB_LIMIT));
+    }
+
+    public function importSample()
+    {
+        return response()->download(__DIR__.'/../../resources/samples/storage-locations-sample.csv', null, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function export()
+    {
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            foreach ((new StorageLocationCsvService)->export() as $row) {
+                fputcsv($out, $row, ',', '"', '');
+            }
+            fclose($out);
+        }, 'storage-locations-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function create(Request $request)

@@ -25,6 +25,7 @@ class AhgStorageManageServiceProvider extends ServiceProvider
             $this->commands([
                 // heratio#1528 - flat location fields into the location tree.
                 \AhgStorageManage\Commands\StorageMigrateFlatLocationsCommand::class,
+                \AhgStorageManage\Commands\StorageLocationImportCommand::class,
             ]);
         }
     }
