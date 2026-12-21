@@ -75,6 +75,17 @@ class PiiScanEmbeddedMetadataTest extends TestCase
         });
     }
 
+    public function test_a_browser_user_agent_is_not_a_person(): void
+    {
+        $this->expectSchemaTablesPresent();
+        $this->stubDbTables([
+            'digital_object_metadata' => (object) ['creator' => 'Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome', 'artist' => 'Jane Example'],
+            'dam_iptc_metadata' => null, 'media_metadata' => null, 'digital_object' => null,
+        ]);
+
+        $this->assertSame(['Jane Example'], array_column((new PiiScanService())->scanEmbeddedMetadata(42), 'value'));
+    }
+
     public function test_gps_coordinates_are_detected_from_digital_object_metadata(): void
     {
         $this->expectSchemaTablesPresent();

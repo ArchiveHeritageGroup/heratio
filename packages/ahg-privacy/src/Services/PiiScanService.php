@@ -479,7 +479,11 @@ final class PiiScanService
                 }
                 $value = is_scalar($raw) ? (string) $raw : json_encode($raw, JSON_UNESCAPED_SLASHES);
                 $value = trim((string) $value);
-                if ($value === '' || $value === '0' || $value === '0.00000000') {
+                if (in_array($value, ['', '0', '0.00000000'], true)) {
+                    continue;
+                }
+                // A browser that prints to PDF signs the file with its user agent, not a person.
+                if ($piiType === 'person_name' && preg_match('#^Mozilla/\d#', $value)) {
                     continue;
                 }
                 $findings[] = [

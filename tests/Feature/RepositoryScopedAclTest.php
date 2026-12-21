@@ -214,6 +214,27 @@ class RepositoryScopedAclTest extends TestCase
         $this->post('/informationobject/store', ['parent_id' => 1])->assertStatus(403);
     }
 
+    public function test_a_scoped_account_creates_its_own_top_level_record(): void
+    {
+        $this->actingAs($this->user([$this->scopedGroup]));
+        $create = fn (array $with) => $this->post('/informationobject/store', $with + ['title' => 'QA learner jar', 'publication_status_id' => 159]);
+        $made = fn () => DB::table('information_object_i18n')->where('title', 'QA learner jar')->pluck('id');
+
+        $create(['repository_id' => $this->repoB])->assertStatus(403);
+        $create([])->assertStatus(403);
+        $create(['parent_id' => $this->topB, 'repository_id' => $this->repoA])->assertStatus(403);
+        $create(['repository_id' => $this->repoA, 'publication_status_id' => 160])->assertStatus(403);
+        $this->assertCount(0, $made());
+
+        $create(['repository_id' => $this->repoA])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertCount(1, $made());
+        $id = (int) $made()[0];
+        $this->assertSame($this->repoA, (int) DB::table('information_object')->where('id', $id)->value('repository_id'));
+
+        // Straight on to its procedures page, as the exercise does.
+        $this->get(route('io.spectrum', DB::table('slug')->where('object_id', $id)->value('slug')))->assertOk();
+    }
+
     public function test_uploads_follow_the_record_and_repository_records_stay_closed(): void
     {
         $this->actingAs($this->user([$this->scopedGroup]));

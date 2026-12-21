@@ -48,7 +48,8 @@ final class DescriptionAuthorizer
         if ($deny = self::repository($caller, $repositoryId, 'create')) {
             return $deny;
         }
-        if (! self::may($caller, 'create', $parentId > self::ROOT_ID ? $parentId : null)) {
+        // At the top level there is no parent to ask: the repository it goes to decides.
+        if (! self::may($caller, 'create', $parentId > self::ROOT_ID ? $parentId : ($repositoryId ?: null))) {
             return self::forbidden('You may not create descriptions here.');
         }
         // Publishing on create: a new record cannot have passed a workflow.
