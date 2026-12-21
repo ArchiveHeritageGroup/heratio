@@ -14,10 +14,10 @@
         @php $ac = match($entry->action ?? '') { 'create' => 'success', 'update' => 'warning', 'delete' => 'danger', default => 'secondary' }; @endphp
         <table class="table table-bordered mb-0">
           <tr><th style="width:30%;">{{ __('Date/Time') }}</th><td>{{ $entry->created_at ?? '' }}</td></tr>
-          <tr><th>{{ __('User') }}</th><td>{{ $entry->user_name ?? __('System') }}</td></tr>
+          <tr><th>{{ __('User') }}</th><td>@if($entry->user_id ?? null)<a href="{{ route('audit.user', $entry->user_id) }}">{{ $entry->user_name ?? '#'.$entry->user_id }}</a>@else{{ __('System') }}@endif</td></tr>
           <tr><th>{{ __('Action') }}</th><td><span class="badge bg-{{ $ac }}">{{ ucfirst($entry->action ?? '') }}</span></td></tr>
           <tr><th>{{ __('Table') }}</th><td><code>{{ $entry->table_name ?? '' }}</code></td></tr>
-          <tr><th>{{ __('Record ID') }}</th><td>#{{ $entry->record_id ?? '' }}</td></tr>
+          <tr><th>{{ __('Record ID') }}</th><td>#{{ $entry->record_id ?? '' }}@if(($entry->table_name ?? null) && ($entry->record_id ?? null)) <a href="{{ route('audit.record', [$entry->table_name, $entry->record_id]) }}" class="ms-2">{{ __('Full history') }}</a>@endif</td></tr>
           @if($entry->field_name ?? false)<tr><th>{{ __('Field') }}</th><td><code>{{ $entry->field_name }}</code></td></tr>@endif
           <tr><th>{{ __('IP Address') }}</th><td>{{ $entry->ip_address ?? 'N/A' }}</td></tr>
           <tr><th>{{ __('Description') }}</th><td>{{ $entry->action_description ?? 'N/A' }}</td></tr>

@@ -9,9 +9,12 @@
 
 namespace AhgMultiTenant\Controllers;
 
+use AhgMultiTenant\Services\TenantBranding;
+use AhgMultiTenant\Services\TenantRoleService;
 use AhgMultiTenant\Services\TenantService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TenantController extends Controller
 {
@@ -58,7 +61,9 @@ class TenantController extends Controller
             return redirect()->route('tenant.index')->with('notice', __('Tenant updated'));
         }
 
-        return view('ahg-multi-tenant::edit-tenant', compact('tenant'));
+        $users = $this->service->getTenantUsers($id);
+
+        return view('ahg-multi-tenant::edit-tenant', compact('tenant', 'users'));
     }
 
     public function superUsers()
@@ -75,27 +80,47 @@ class TenantController extends Controller
 
         $users = $this->service->getTenantUsers($tenantId);
 
-        return view('ahg-multi-tenant::users', compact('tenant', 'users'));
+        $availableUsers = $this->service->getAvailableUsers($tenantId);
+
+        return view('ahg-multi-tenant::users', compact('tenant', 'users', 'availableUsers'));
     }
 
-    public function branding(Request $request, int $tenantId)
+    public function assignUser(Request $request, int $tenantId, TenantRoleService $roles)
+    {
+        abort_unless($this->service->getTenant($tenantId), 404, 'Tenant not found');
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', Rule::in($this->service->getAvailableUsers($tenantId)->pluck('id'))],
+            'is_super_user' => 'nullable|boolean',
+        ]);
+
+        $roles->assignUser($tenantId, (int) $data['user_id'], $request->boolean('is_super_user') ? 'super_user' : 'viewer');
+
+        return redirect()->route('tenant.users', $tenantId)->with('success', __('User assigned to tenant.'));
+    }
+
+    public function removeUser(Request $request, int $tenantId, TenantRoleService $roles)
+    {
+        abort_unless($this->service->getTenant($tenantId), 404, 'Tenant not found');
+        $data = $request->validate(['user_id' => 'required|integer']);
+
+        abort_unless($roles->userBelongs((int) $data['user_id'], $tenantId), 404, 'User is not assigned to this tenant');
+        $roles->unassignUser($tenantId, (int) $data['user_id']);
+
+        return redirect()->route('tenant.users', $tenantId)->with('success', __('User removed from tenant.'));
+    }
+
+    public function branding(Request $request, int $tenantId, TenantBranding $brandings)
     {
         $tenant = $this->service->getTenant($tenantId);
         abort_unless($tenant, 404, 'Tenant not found');
 
         if ($request->isMethod('post')) {
-            $this->service->updateBranding($tenantId, $request->only([
-                'logo_url', 'primary_color', 'secondary_color',
-                'header_bg_color', 'header_text_color', 'link_color', 'button_color',
-                'header_html', 'footer_html', 'custom_css',
-            ]));
+            $brandings->save($tenantId, $request->validate(TenantBranding::rules()));
 
-            return redirect()->route('tenant.branding', $tenantId)->with('notice', __('Branding updated'));
+            return redirect()->route('tenant.branding', $tenantId)->with('success', __('Branding updated'));
         }
 
-        $branding = $this->service->getBranding($tenantId);
-
-        return view('ahg-multi-tenant::branding', compact('tenant', 'branding'));
+        return view('ahg-multi-tenant::branding', ['tenant' => $tenant, 'branding' => $brandings->get($tenantId)]);
     }
 
     public function destroy(int $id)

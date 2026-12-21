@@ -103,6 +103,9 @@
           <a href="{{ route('heritage.analytics-search') }}" class="btn btn-outline-primary w-100">
             {{ __('View Search Insights') }}
           </a>
+          <a href="{{ route('heritage.analytics-content') }}" class="btn btn-outline-primary w-100 mt-2">
+            {{ __('Content Insights') }}
+          </a>
         </div>
       </div>
 

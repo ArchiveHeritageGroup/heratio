@@ -18,8 +18,6 @@
       <a href="{{ route('preservation.tiffpdfmerge.index') }}" class="btn atom-btn-outline-success"><i class="fas fa-plus me-1"></i>{{ __('New Merge') }}</a>
     </div>
 
-    @include('ahg-settings::_tiff-pdf-merge-settings')
-
     <div class="row mt-4">
       <div class="col-md-4">
         <div class="card h-100">

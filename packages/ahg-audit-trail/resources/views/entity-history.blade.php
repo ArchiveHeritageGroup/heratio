@@ -4,7 +4,7 @@
 @section('content')
   <div class="multiline-header d-flex align-items-center mb-3">
     <i class="fas fa-3x fa-shield-alt me-3" aria-hidden="true"></i>
-    <div class="d-flex flex-column"><h1 class="mb-0">{{ __('Entity History') }}</h1></div>
+    <div class="d-flex flex-column"><h1 class="mb-0">{{ __('Entity History') }}</h1>@isset($subject)<span class="small text-muted">{{ $subject }}</span>@endisset</div>
   </div>
   @include('ahg-audit-trail::_filter')
   @include('ahg-audit-trail::_rows')

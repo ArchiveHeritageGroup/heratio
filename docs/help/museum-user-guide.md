@@ -129,7 +129,7 @@ Browse, the reports and the data-quality dashboard read what you enter on the fo
 - Loan dashboard: `/museum/{slug}/loan-dashboard` opens the loans that include this object
 - Heritage accounting: `/museum/{slug}/grap-dashboard` opens the heritage accounting dashboard, where that module is installed
 - Multi-file upload: `/museum/{slug}/multi-upload`
-- Object comparison: `/museum/{slug}/object-comparison`
+- Object comparison: put two or more museum objects on the clipboard, open the clipboard and choose **Compare**. It shows the first four side by side. You must be signed in.
 
 ### CIDOC-CRM export
 

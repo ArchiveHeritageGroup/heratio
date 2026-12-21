@@ -10,7 +10,7 @@ Open it from the research portal sidebar → **Journals** (`/research/journals`)
 ## Journal publications
 
 1. **New Journal** - capture the title, ISSN/eISSN, publisher, description, aims & scope, and editor contact.
-2. **Add issues** - on the journal page, add an issue with its volume, number, title and date. Issues group the articles into a table of contents.
+2. **Add issues** - on the journal page, add an issue with its volume, number, title and date. Issues group the articles into a table of contents. To correct an issue later, open **Edit** under its heading: volume, number, title, date, description, status and sort order can all be changed.
 3. **Add articles** - each article has a title, authors, abstract, keywords and a Markdown body (the word count is computed on save). Assign an article to an issue, or leave it unassigned while drafting.
 4. **Publish** - set the journal (and individual articles) to *published* when ready. The journal page shows the full table of contents grouped by issue.
 

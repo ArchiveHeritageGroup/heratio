@@ -81,7 +81,7 @@
                        {{ ($settings['tenant_allow_branding'] ?? 'true') === 'true' ? 'checked' : '' }}>
                 <label class="form-check-label" for="tenant_allow_branding"><strong>{{ __('Allow Per-Tenant Branding') }}</strong></label>
               </div>
-              <div class="form-text">{{ __('Allow super users to customize colors and logos for their repositories.') }}</div>
+              <div class="form-text">{{ __('Show each tenant its own logo and colours. Administrators set them under Tenant Administration, Branding.') }}</div>
             </div>
           </div>
         </div>

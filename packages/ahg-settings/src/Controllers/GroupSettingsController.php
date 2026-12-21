@@ -25,6 +25,7 @@
 
 namespace AhgSettings\Controllers;
 
+use AhgSettings\Services\ReplicationTargetService;
 use AhgSettings\Services\SettingsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -192,19 +193,45 @@ class GroupSettingsController extends SettingsControllerBase
     // ─── Preservation ──────────────────────────────────────────────────
     public function preservation(Request $request)
     {
-        $menu = $this->buildMenu('preservation');
-
-        $targets = collect();
-        $stats = ['total_targets' => 0, 'active_targets' => 0, 'successful_syncs' => 0, 'failed_syncs' => 0];
-        if (Schema::hasTable('ahg_preservation_targets')) {
-            $targets = DB::table('ahg_preservation_targets')->orderBy('name')->get();
-            $stats['total_targets'] = $targets->count();
-            $stats['active_targets'] = $targets->where('is_active', 1)->count();
-            $stats['successful_syncs'] = $targets->sum('successful_syncs');
-            $stats['failed_syncs'] = $targets->sum('failed_syncs');
+        $service = app(ReplicationTargetService::class);
+        if ($request->isMethod('post')) {
+            return $this->savePreservationTarget($request, $service);
         }
 
-        return view('ahg-settings::preservation', compact('menu', 'targets', 'stats'));
+        $menu = $this->buildMenu('preservation');
+        $targets = $service->all();
+        $types = $service->types();
+        $logs = DB::table('preservation_replication_log');
+        $stats = [
+            'total_targets' => $targets->count(),
+            'active_targets' => $targets->where('is_active', 1)->count(),
+            'successful_syncs' => (clone $logs)->where('status', 'completed')->count(),
+            'failed_syncs' => (clone $logs)->where('status', 'failed')->count(),
+        ];
+
+        return view('ahg-settings::preservation', compact('menu', 'targets', 'types', 'stats'));
+    }
+
+    private function savePreservationTarget(Request $request, ReplicationTargetService $service)
+    {
+        $action = $request->validate(['action_type' => 'required|in:add_target,update_target,toggle_target,delete_target'])['action_type'];
+        $id = null;
+        if ($action !== 'add_target') {
+            $id = (int) $request->validate(['target_id' => 'required|integer|exists:preservation_replication_target,id'])['target_id'];
+        }
+
+        if ($action === 'toggle_target') {
+            $service->toggle($id);
+            $message = __('Replication target updated.');
+        } elseif ($action === 'delete_target') {
+            $service->delete($id);
+            $message = __('Replication target deleted.');
+        } else {
+            $service->save($id, $request->validate($service->rules($id)));
+            $message = __('Replication target saved.');
+        }
+
+        return redirect()->route('settings.preservation')->with('success', $message);
     }
 
     // ─── ICIP Settings ─────────────────────────────────────────────────
@@ -436,18 +463,11 @@ class GroupSettingsController extends SettingsControllerBase
     }
 
     // ─── DAM Tools ─────────────────────────────────────────────────────
-    public function damTools(Request $request)
+    public function damTools()
     {
         $menu = $this->buildMenu('dam-tools');
-        $mergeSettings = [];
-        if (Schema::hasTable('ahg_settings')) {
-            $mergeSettings = DB::table('ahg_settings')
-                ->where('setting_group', 'dam_tools')
-                ->pluck('setting_value', 'setting_key')
-                ->toArray();
-        }
 
-        return view('ahg-settings::dam-tools', compact('menu', 'mergeSettings'));
+        return view('ahg-settings::dam-tools', compact('menu'));
     }
 
     // ─── Page Elements ─────────────────────────────────────────────────

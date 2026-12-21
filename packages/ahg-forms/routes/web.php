@@ -15,6 +15,7 @@ Route::middleware(['auth', 'admin'])->prefix('forms')->group(function () {
     Route::get('/preview/{id}', [FormsController::class, 'preview'])->name('forms.preview');
     Route::get('/assignments', [FormsController::class, 'assignments'])->name('forms.assignments');
     Route::match(['get', 'post'], '/assignment/create', [FormsController::class, 'assignmentCreate'])->name('forms.assignment.create');
+    Route::post('/assignment/delete', [FormsController::class, 'assignmentDelete'])->name('forms.assignment.delete')->middleware('acl:delete');
     Route::get('/library', [FormsController::class, 'library'])->name('forms.library');
 
     // AJAX

@@ -101,3 +101,10 @@
     </div>
 </section>
 @endif
+
+{{-- Outside the panel: a record without catalogue links can still have discovered ones. --}}
+@if(! empty($io->id) && \Illuminate\Support\Facades\Route::has('semantic-search.scholarship.show') && \AhgCore\Services\AclService::isAdministrator())
+<p class="mt-3 mb-0 small">
+    <a href="{{ route('semantic-search.scholarship.show', ['objectId' => $io->id]) }}"><i class="fas fa-lightbulb me-1"></i>{{ __('Discovered connections') }}</a>
+</p>
+@endif

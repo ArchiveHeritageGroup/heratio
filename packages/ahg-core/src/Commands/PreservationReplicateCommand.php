@@ -14,11 +14,11 @@ class PreservationReplicateCommand extends Command
         {--limit=20 : Max packages per target per run}
         {--dry-run : Simulate without executing}';
 
-    protected $description = 'Sync OAIS packages to replication targets defined in ahg_preservation_targets';
+    protected $description = 'Sync OAIS packages to replication targets defined in preservation_replication_target';
 
     public function handle(PreservationService $svc): int
     {
-        $targets = $svc->getReplicationTargets();
+        $targets = $svc->getReplicationTargets()->where('is_active', 1);
         if ($targetName = $this->option('target')) {
             $targets = $targets->filter(fn ($t) => ($t->name ?? '') === $targetName);
         }

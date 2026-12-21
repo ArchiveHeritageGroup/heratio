@@ -62,6 +62,9 @@ class AclSecurityReachabilityTest extends TestCase
             ->assertSee('Watermark Found')->assertSee('Cabinet memoranda 1961')->assertSee('10.0.0.9');
         $this->post(route('acl.trace-watermark-result'), ['watermark_code' => 'ZZZZZZ999999'])->assertOk()
             ->assertSee('No watermark found');
+
+        // The older address opens the same page.
+        $this->get('/admin/security-clearance/trace-watermark')->assertRedirect(route('acl.trace-watermark'));
     }
 
     public function test_declassification_list_and_object_page_open_the_declassification_form(): void

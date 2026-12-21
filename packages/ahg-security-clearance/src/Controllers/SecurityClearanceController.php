@@ -953,30 +953,6 @@ class SecurityClearanceController extends Controller
         return view('ahg-security-clearance::clearance.denied', compact('objectTitle'));
     }
 
-    /**
-     * Trace Watermark.
-     */
-    public function traceWatermark()
-    {
-        return view('ahg-security-clearance::clearance.trace-watermark', ['watermarkCode' => null, 'traceResult' => null]);
-    }
-
-    public function traceWatermarkResult(Request $request)
-    {
-        $watermarkCode = $request->input('watermark_code');
-        $traceResult = null;
-
-        // Look up watermark code in access logs
-        if ($watermarkCode && Schema::hasTable('access_log')) {
-            $traceResult = DB::table('access_log')
-                ->where('watermark_code', $watermarkCode)
-                ->orderByDesc('access_date')
-                ->first();
-        }
-
-        return view('ahg-security-clearance::clearance.trace-watermark', compact('watermarkCode', 'traceResult'));
-    }
-
     // =========================================================================
     // Security Audit (securityAudit module)
     // =========================================================================

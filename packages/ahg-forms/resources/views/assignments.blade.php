@@ -70,11 +70,11 @@
                                     <span class="badge bg-secondary">{{ $assignment->priority ?? 0 }}</span>
                                 </td>
                                 <td>
-                                    <form method="POST" action="{{ url('/forms/assignment/delete') }}" style="display:inline" onsubmit="return confirm('Delete this assignment?')">
+                                    <form method="POST" action="{{ route('forms.assignment.delete') }}" style="display:inline" onsubmit="return confirm(@js(__('Delete this assignment?')))">
                                         @csrf
                                         <input type="hidden" name="id" value="{{ $assignment->id }}">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm">
-                                            <i class="fas fa-trash"></i>
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}">
+                                            <i class="fas fa-trash" aria-hidden="true"></i>
                                         </button>
                                     </form>
                                 </td>

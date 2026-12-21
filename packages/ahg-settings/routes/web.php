@@ -56,7 +56,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/settings/sector-numbering', fn () => redirect('/admin/ahgSettings/sectorNumbering')); // legacy redirect
     Route::match(['get', 'post'], '/admin/settings/numbering-schemes', [GroupSettingsController::class, 'numberingSchemes'])->name('settings.numbering-schemes');
     Route::match(['get', 'post'], '/admin/settings/numbering-scheme-edit/{id?}', [GroupSettingsController::class, 'numberingSchemeEdit'])->name('settings.numbering-scheme-edit');
-    Route::match(['get', 'post'], '/admin/settings/dam-tools', [GroupSettingsController::class, 'damTools'])->name('settings.dam-tools');
+    Route::get('/admin/settings/dam-tools', [GroupSettingsController::class, 'damTools'])->name('settings.dam-tools');
     Route::get('/admin/settings/ai-services', fn () => redirect('/admin/ahgSettings/aiServices')); // legacy redirect
     Route::match(['get', 'post'], '/admin/settings/ahg-import', [SystemSettingsController::class, 'ahgImportSettings'])->name('settings.ahg-import');
     Route::get('/admin/settings/ahg-integration', fn () => redirect('/admin/ahgSettings/ahgIntegration')); // legacy redirect

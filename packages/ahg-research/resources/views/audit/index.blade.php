@@ -98,10 +98,10 @@
               @endphp
               <tr>
                 <td class="small">{{ date('Y-m-d H:i:s', strtotime($log->created_at)) }}</td>
-                <td>{{ $log->user_name ?? __('System') }}</td>
+                <td>@if($log->user_id)<a href="{{ route('audit.user', $log->user_id) }}">{{ $log->user_name ?? '#'.$log->user_id }}</a>@else{{ __('System') }}@endif</td>
                 <td><span class="badge bg-{{ $class }}">{{ ucfirst($log->action) }}</span></td>
                 <td><code>{{ $log->table_name }}</code></td>
-                <td><code>#{{ $log->record_id }}</code></td>
+                <td>@if($log->table_name && $log->record_id)<a href="{{ route('audit.record', [$log->table_name, $log->record_id]) }}"><code>#{{ $log->record_id }}</code></a>@else<code>#{{ $log->record_id }}</code>@endif</td>
                 <td class="small">
                   @if($log->field_name)
                     <strong>{{ $log->field_name }}:</strong>

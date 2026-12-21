@@ -131,6 +131,13 @@
             <i class="fas fa-eye me-2"></i>{{ __('Update publication status') }}
           </a>
         </li>
+        @if(\Illuminate\Support\Facades\Route::has('records.record-class') && \AhgCore\Services\AclService::isAdministrator())
+        <li>
+          <a class="dropdown-item" href="{{ route('records.record-class', $io->id) }}">
+            <i class="fas fa-archive me-2"></i>{{ __('Disposal class') }}
+          </a>
+        </li>
+        @endif
         @if($_auditLogEnabled)
         <li>
           <a class="dropdown-item" href="{{ route('audit.browse', ['type' => 'QubitInformationObject', 'id' => $io->id ?? '']) }}">

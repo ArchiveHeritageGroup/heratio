@@ -135,7 +135,7 @@ Go to **/gallery-reports** for the reporting dashboard. It counts:
 Individual reports:
 
 - **/gallery-reports/exhibitions** - every exhibition in the Exhibitions module with type, status, venue, dates, number of objects and visitors. Filter by status (the list comes from the Dropdown Manager list *exhibition_status*).
-- **/gallery-reports/facility-reports**
+- **/gallery-reports/facility-reports** - every facility report. Click the institution to open the full report.
 - **/gallery-reports/loans** - gallery loans from the Loans module, each linked to its loan page.
 - **/gallery-reports/spaces**
 - **/gallery-reports/valuations** - every valuation with its artwork, amount and currency, dates, appraiser and whether it is current, plus the totals shown on the dashboard.

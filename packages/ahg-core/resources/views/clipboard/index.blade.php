@@ -143,6 +143,13 @@
           <i class="fas fa-file-csv me-1"></i> {{ __('Export CSV') }}
         </a>
       </li>
+      @if($compareUrl)
+      <li>
+        <a href="{{ $compareUrl }}" class="btn atom-btn-outline-light" title="{{ __('Compare Side-by-Side') }}">
+          <i class="fas fa-columns me-1"></i> {{ __('Compare') }}
+        </a>
+      </li>
+      @endif
       @php
         // Closes #88: clipboard "Portable Export" button gated on
         // portable_export_enabled AND portable_export_clipboard_button.

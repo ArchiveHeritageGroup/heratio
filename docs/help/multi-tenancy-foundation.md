@@ -26,6 +26,16 @@ For most installations that means "the user's session" wins for browser traffic,
 
 A brand-new install auto-seeds a single tenant row with code `default`, active, marked as the default. Existing single-tenant deployments keep working without operator action - every existing user implicitly belongs to this tenant. Operators can rename it from the Tenants admin page (`/admin/tenants`) at any time.
 
+## Users of a tenant
+
+On **Tenant Administration** (`/tenant`), click **Manage Users** on a tenant's row or on its edit page. The page lists the tenant's super users and assigned users. To add someone, choose the user under **Add User**, tick **Super user for this tenant** if needed, and click **Add User**. The button next to a name removes that user from the tenant; the user account itself is not deleted. Only administrators can open this page.
+
+## Branding of a tenant
+
+On **Tenant Administration** (`/tenant`), click **Branding** to give a tenant its own logo and colours. Enter the logo as an https address or as the path of a file on this site, and each colour as a code such as `#10373E`. A field left empty uses the site theme. Heratio adjusts a colour or the text on it if it would be hard to read.
+
+The branding shows while someone works in that tenant, and only when both multi-tenancy and **Allow Per-Tenant Branding** are switched on in the multi-tenant settings. Custom HTML and CSS are not accepted. Only administrators can open this page.
+
 ## Storage paths
 
 When tenants are added later, file uploads land under `{storage_path}/tenant-{id}/` instead of the flat `{storage_path}/` layout. Phase 1 ships the `TenantFileService` path helper that file-handling code will call from Phase 2 onwards; no existing files move yet.

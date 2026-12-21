@@ -17,6 +17,7 @@ namespace AhgMultiTenant\Services;
 use AhgCore\Services\AclService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class TenantRoleService
 {
@@ -119,18 +120,22 @@ class TenantRoleService
 
         $isSuper = in_array($role, ['owner', 'super_user'], true) ? 1 : 0;
 
+        // The core schema's ahg_tenant_user has no role, is_primary or
+        // assigned_* columns; this package's own install.sql has them.
+        $columns = array_flip(Schema::getColumnListing('ahg_tenant_user'));
+
         DB::table('ahg_tenant_user')->updateOrInsert(
             ['tenant_id' => $tenantId, 'user_id' => $userId],
-            [
+            array_intersect_key([
                 'role' => $role,
                 'is_super_user' => $isSuper,
                 'is_primary' => $isPrimary ? 1 : 0,
                 'assigned_by' => $assignedBy,
                 'assigned_at' => now(),
-            ]
+            ], $columns)
         );
 
-        if ($isPrimary) {
+        if ($isPrimary && isset($columns['is_primary'])) {
             DB::table('ahg_tenant_user')
                 ->where('user_id', $userId)
                 ->where('tenant_id', '!=', $tenantId)

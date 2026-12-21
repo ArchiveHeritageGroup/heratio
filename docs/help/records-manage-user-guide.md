@@ -89,7 +89,7 @@ A controlled, auditable progression. The statuses (`rm_disposal_status`) run `pe
 
 ### Assign records to a disposal class
 1. From a schedule or the records screens, assign an information object to a disposal class (`POST /admin/records/assign-class`).
-2. To see what class a record currently has, open `/admin/records/record-class/{ioId}`.
+2. To see or change the class a record currently has, open the record and choose **More**, then **Disposal class** (administrators).
 
 ### Run a disposal action
 For the whole process with a diagram, including approval by an outside authority, see **Records Disposal: Step by Step**.

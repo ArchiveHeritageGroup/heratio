@@ -97,9 +97,12 @@
         </a>
       @endif
       @if(($stats['completed'] ?? 0) + ($stats['error'] ?? 0) > 0 && Route::has('job.clear-inactive'))
-        <a href="{{ route('job.clear-inactive') }}" class="btn btn-outline-danger btn-sm" title="{{ __('Clear inactive jobs') }}">
-          <i class="fas fa-trash-alt"></i> {{ __('Clear inactive') }}
-        </a>
+        <form method="post" action="{{ route('job.clear-inactive') }}" class="d-inline" onsubmit="return confirm(@js(__('Delete all completed and failed jobs?')));">
+          @csrf
+          <button type="submit" class="btn btn-outline-danger btn-sm" title="{{ __('Clear inactive jobs') }}">
+            <i class="fas fa-trash-alt"></i> {{ __('Clear inactive') }}
+          </button>
+        </form>
       @endif
     </div>
   </div>
@@ -150,12 +153,13 @@
                   <a href="{{ route('job.show', $job['id']) }}" class="btn btn-outline-primary btn-sm" title="{{ __('Report') }}">
                     <i class="fas fa-file-alt"></i>
                   </a>
-                  @if($job['status_id'] != 183)
-                    @if(Route::has('job.destroy'))
-                      <a href="{{ route('job.destroy', $job['id']) }}" class="btn btn-outline-danger btn-sm" title="{{ __('Delete') }}">
-                        <i class="fas fa-trash-alt"></i>
-                      </a>
-                    @endif
+                  @if(in_array((int) $job['status_id'], [184, 185], true) && Route::has('job.destroy'))
+                    <form method="post" action="{{ route('job.destroy', $job['id']) }}" class="d-inline" onsubmit="return confirm(@js(__('Delete this job?')));">
+                      @csrf
+                      <button type="submit" class="btn btn-outline-danger btn-sm" title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}">
+                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                      </button>
+                    </form>
                   @endif
                 </div>
               </td>

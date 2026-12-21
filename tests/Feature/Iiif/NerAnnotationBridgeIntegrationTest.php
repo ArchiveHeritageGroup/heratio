@@ -34,12 +34,15 @@ namespace Tests\Feature\Iiif;
 
 use AhgAiServices\Services\NerService;
 use AhgIiifCollection\Jobs\BuildNerAnnotationsForCanvas;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class NerAnnotationBridgeIntegrationTest extends TestCase
 {
+    use DatabaseTransactions;
+
     /**
      * Seeded digital_object.id used by the test. Chosen high so we
      * never collide with a real DAM record; we tear it down on
@@ -131,6 +134,8 @@ class NerAnnotationBridgeIntegrationTest extends TestCase
             $this->markTestSkipped('no information_object row available to bolt fixture onto');
         }
         $this->ioId = (int) $ioRow->id;
+        // Guests get annotations of published records only; rolled back after the test.
+        \AhgCore\Support\StatusRow::put($this->ioId, 158, 160);
 
         // Compose the canvas IRI exactly the way
         // BuildNerAnnotationsForCanvas::buildCanvasMap() does. The

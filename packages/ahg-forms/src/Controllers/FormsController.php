@@ -181,6 +181,14 @@ class FormsController extends Controller
         return view('ahg-forms::assignment-create', compact('templates'));
     }
 
+    public function assignmentDelete(Request $request)
+    {
+        $data = $request->validate(['id' => 'required|integer|exists:ahg_form_assignment,id']);
+        $this->service->deleteAssignment((int) $data['id']);
+
+        return redirect()->route('forms.assignments')->with('notice', __('Assignment deleted.'));
+    }
+
     public function library()
     {
         $library = [
@@ -278,6 +286,11 @@ class FormsController extends Controller
 
         if ($action === 'delete') {
             $id = (int) $request->get('id');
+            $template = $this->service->getTemplate($id);
+            abort_unless($template, 404);
+            if ($template->is_system) {
+                return redirect()->route('forms.index')->with('error', __('System templates cannot be deleted.'));
+            }
             \Illuminate\Support\Facades\DB::table('ahg_form_field')->where('template_id', $id)->delete();
             \Illuminate\Support\Facades\DB::table('ahg_form_template')->where('id', $id)->delete();
 

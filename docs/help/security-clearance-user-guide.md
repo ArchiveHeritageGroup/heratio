@@ -183,9 +183,9 @@ A signed-in user tracks their own access requests and active grants at
   toggle default watermarking, choose a default type, and control whether
   watermarks apply on view and on download, plus a security override and a
   minimum size. Settings are stored in the application setting tables.
-- **Trace watermark** (`/admin/security-clearance/trace-watermark`): paste a
-  watermark code to look it up in the access log and trace which access produced
-  it.
+- **Trace watermark** (`/admin/acl/trace-watermark`): paste a watermark code to
+  see who downloaded the file, which record it came from, and when. The older
+  address `/admin/security-clearance/trace-watermark` opens the same page.
 
 ---
 
@@ -327,7 +327,7 @@ How enforcement is applied:
 | GET | `/admin/security-clearance/report` | report |
 | GET | `/admin/security-clearance/compliance` | compliance dashboard |
 | GET/POST | `/admin/security-clearance/watermark-settings` | watermark settings |
-| GET/POST | `/admin/security-clearance/trace-watermark` | trace watermark |
+| GET/POST | `/admin/acl/trace-watermark` | trace watermark |
 | GET/POST | `/admin/security-clearance/user/{slug}` | user clearance by slug |
 | POST | `/admin/security-clearance/remove-2fa/{id}` | admin: remove user 2FA |
 | GET | `/admin/security-clearance/access-requests` | access requests list |

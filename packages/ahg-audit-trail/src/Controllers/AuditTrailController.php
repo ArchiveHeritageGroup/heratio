@@ -705,9 +705,17 @@ class AuditTrailController extends Controller
     public function entityHistoryByType(Request $request, string $entityType, int $entityId)
     {
         [$type, $id] = $this->resolveTable() === 'ahg_audit_log' ? ['entity_type', 'entity_id'] : ['table_name', 'record_id'];
-        $rows = $this->filteredRows($request)->where($type, $entityType)->where($id, $entityId)->paginate(50)->withQueryString();
+        // The museum, gallery, library and DAM editors log a change to a description
+        // under their own type, with the description's id. One record, one history.
+        $types = $entityType === 'information_object'
+            ? ['information_object', 'museum_object', 'gallery_artwork', 'library_item', 'dam_asset', 'QubitInformationObject']
+            : [$entityType];
+        $rows = $this->filteredRows($request)->whereIn($type, $types)->where($id, $entityId)->paginate(50)->withQueryString();
+        $title = $entityType === 'information_object'
+            ? DB::table('information_object_i18n')->where('id', $entityId)->whereNotNull('title')->orderByRaw('culture = ? desc', [app()->getLocale()])->value('title')
+            : null;
 
-        return view('ahg-audit-trail::entity-history', ['rows' => $rows]);
+        return view('ahg-audit-trail::entity-history', ['rows' => $rows, 'subject' => ($title ?? $entityType).' (ID: '.$entityId.')']);
     }
 
     /**

@@ -48,7 +48,7 @@ A rule registry - the **format policy registry** - maps each source format to
 its target and tool. Manage it at **Preservation -> Normalization Rules**
 (add/edit/toggle/delete rules; separate rules for the `preservation` and
 `access` purposes). Defaults cover common image, office/PDF, audio and video
-formats. A file with no matching rule (or already in the target format, e.g. a
+formats. The pencil button on a rule opens its values for editing in place. A file with no matching rule (or already in the target format, e.g. a
 TIFF for the preservation purpose) is simply left as-is.
 
 ## Normalizing files that are already in the catalogue

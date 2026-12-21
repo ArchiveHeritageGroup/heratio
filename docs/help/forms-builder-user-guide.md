@@ -189,6 +189,12 @@ Assign templates to specific contexts so the right form appears for the right re
 - [x] Apply to child records
 - [Create Assignment]
 
+### Deleting an Assignment
+
+On the **Assignments** page, click the bin button on the assignment's row and confirm. The template itself is kept.
+
+System templates cannot be deleted. Duplicate one if you need your own version, then change or delete the copy.
+
 ### Assignment Examples
 
 | Scenario | Configuration |

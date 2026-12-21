@@ -169,7 +169,7 @@
                             @endforeach
                           </select>
                         @else
-                          <small class="text-muted">{{ $user->role ?? '-' }}</small>
+                          <small class="text-muted">{{ !empty($user->is_super_user) ? __('Super User') : __('User') }}</small>
                         @endif
                       </td>
                       <td class="text-end">

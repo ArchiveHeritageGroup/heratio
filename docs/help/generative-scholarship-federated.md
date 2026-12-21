@@ -65,4 +65,4 @@ This is the first cross-peer increment - deliberately scoped to "find and explai
 
 ## Where to find it
 
-Open the Discovered-connections report for any record (the generative-scholarship report under the semantic-search admin area). The "Connections across institutions" panel appears below the local discovery when federation is available.
+Administrators open the report from the record page: **Discovered connections**, below the related records. The "Connections across institutions" panel appears below the local discovery when federation is available.

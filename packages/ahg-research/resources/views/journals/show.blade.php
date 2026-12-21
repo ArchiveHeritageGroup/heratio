@@ -61,6 +61,23 @@
         <form action="{{ route('research.journal-builder.issue-destroy', $issue['id']) }}" method="post" onsubmit="return confirm('{{ __('Remove this issue? Articles are kept and unassigned.') }}')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">{{ __('Remove issue') }}</button></form>
         @endif
       </div>
+      @if ($issue['id'])
+      <details class="border-bottom px-3 py-2">
+        <summary class="small">{{ __('Edit') }}</summary>
+        <form method="post" action="{{ route('research.journal-builder.issue-update', $issue['id']) }}" class="row g-2 align-items-end mt-1">@csrf @method('PUT')
+          <div class="col-md-2"><label class="form-label" for="issue-{{ $issue['id'] }}-volume">{{ __('Volume') }}</label><input id="issue-{{ $issue['id'] }}-volume" name="volume" maxlength="40" value="{{ $issue['volume'] }}" class="form-control"></div>
+          <div class="col-md-2"><label class="form-label" for="issue-{{ $issue['id'] }}-number">{{ __('Number') }}</label><input id="issue-{{ $issue['id'] }}-number" name="number" maxlength="40" value="{{ $issue['number'] }}" class="form-control"></div>
+          <div class="col-md-5"><label class="form-label" for="issue-{{ $issue['id'] }}-title">{{ __('Title') }}</label><input id="issue-{{ $issue['id'] }}-title" name="title" maxlength="255" value="{{ $issue['title'] }}" class="form-control"></div>
+          <div class="col-md-3"><label class="form-label" for="issue-{{ $issue['id'] }}-date">{{ __('Date') }}</label><input id="issue-{{ $issue['id'] }}-date" type="date" name="issue_date" value="{{ $issue['issue_date'] }}" class="form-control"></div>
+          <div class="col-12"><label class="form-label" for="issue-{{ $issue['id'] }}-description">{{ __('Description') }}</label><textarea id="issue-{{ $issue['id'] }}-description" name="description" rows="2" class="form-control">{{ $issue['description'] }}</textarea></div>
+          <div class="col-md-3"><label class="form-label" for="issue-{{ $issue['id'] }}-status">{{ __('Status') }}</label><select id="issue-{{ $issue['id'] }}-status" name="status" class="form-select">
+            @foreach (['draft', 'published'] as $s)<option value="{{ $s }}" @selected($issue['status'] === $s)>{{ __(ucfirst($s)) }}</option>@endforeach
+          </select></div>
+          <div class="col-md-2"><label class="form-label" for="issue-{{ $issue['id'] }}-sort">{{ __('Sort order') }}</label><input id="issue-{{ $issue['id'] }}-sort" type="number" name="sort_order" value="{{ (int) $issue['sort_order'] }}" class="form-control"></div>
+          <div class="col-md-2"><button class="btn btn-primary w-100">{{ __('Save') }}</button></div>
+        </form>
+      </details>
+      @endif
       <div class="card-body p-0">
         @if (count($issue['articles']))
         <table class="table mb-0 align-middle">

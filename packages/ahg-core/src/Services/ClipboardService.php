@@ -167,28 +167,29 @@ class ClipboardService
 
             if ($type === 'informationObject') {
                 $rows = DB::select("
-                    SELECT s.slug, i18n.title AS name, 'informationObject' AS type
+                    SELECT s.object_id, s.slug, i18n.title AS name, 'informationObject' AS type
                     FROM slug s
                     JOIN information_object_i18n i18n ON i18n.id = s.object_id AND i18n.culture = ?
                     WHERE s.slug IN ({$placeholders})
                 ", array_merge([$culture], $slugs));
             } elseif ($type === 'actor') {
                 $rows = DB::select("
-                    SELECT s.slug, i18n.authorized_form_of_name AS name, 'actor' AS type
+                    SELECT s.object_id, s.slug, i18n.authorized_form_of_name AS name, 'actor' AS type
                     FROM slug s
                     JOIN actor_i18n i18n ON i18n.id = s.object_id AND i18n.culture = ?
                     WHERE s.slug IN ({$placeholders})
                 ", array_merge([$culture], $slugs));
             } elseif ($type === 'repository') {
                 $rows = DB::select("
-                    SELECT s.slug, i18n.authorized_form_of_name AS name, 'repository' AS type
+                    SELECT s.object_id, s.slug, i18n.authorized_form_of_name AS name, 'repository' AS type
                     FROM slug s
+                    JOIN repository r ON r.id = s.object_id
                     JOIN actor_i18n i18n ON i18n.id = s.object_id AND i18n.culture = ?
                     WHERE s.slug IN ({$placeholders})
                 ", array_merge([$culture], $slugs));
             } elseif ($type === 'accession') {
                 $rows = DB::select("
-                    SELECT s.slug, ai.identifier AS name, 'accession' AS type
+                    SELECT s.object_id, s.slug, ai.identifier AS name, 'accession' AS type
                     FROM slug s
                     JOIN accession ai ON ai.id = s.object_id
                     WHERE s.slug IN ({$placeholders})
@@ -197,7 +198,8 @@ class ClipboardService
                 continue;
             }
 
-            foreach ($rows as $row) {
+            foreach ($this->visible($type, $rows) as $row) {
+                unset($row->object_id);
                 $row->name = $row->name ?? '(Untitled)';
                 $results[] = $row;
             }
@@ -304,6 +306,27 @@ class ClipboardService
             'count' => $addedCount,
             'message' => "Clipboard {$password} loaded, {$addedCount} records {$actionDesc}.",
         ];
+    }
+
+    /**
+     * SECURITY: a slug can be guessed and put on any clipboard, so only name
+     * what the user could open: published and unrestricted descriptions,
+     * visible authority records, and accessions for staff.
+     */
+    private function visible(string $type, array $rows): array
+    {
+        if ($type === 'actor') {
+            return array_filter($rows, fn ($r) => AclService::isActorVisible((int) $r->object_id));
+        }
+        if ($type === 'repository' || MediaProtection::isStaff()) {
+            return $rows;
+        }
+        if ($type === 'accession') {
+            return [];
+        }
+        $open = array_flip(app(DisclosureGate::class)->filterIds(array_column($rows, 'object_id')));
+
+        return array_filter($rows, fn ($r) => isset($open[(int) $r->object_id]));
     }
 
     /**

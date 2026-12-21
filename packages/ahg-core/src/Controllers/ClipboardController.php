@@ -25,10 +25,13 @@
 
 namespace AhgCore\Controllers;
 
+use AhgCore\Services\AclService;
 use AhgCore\Services\ClipboardService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 class ClipboardController extends Controller
 {
@@ -71,7 +74,40 @@ class ClipboardController extends Controller
 
         return view('ahg-core::clipboard.index', compact(
             'details', 'type', 'counts', 'totalCount', 'uiLabels', 'items'
-        ));
+        ) + ['compareUrl' => $this->compareUrl($details)]);
+    }
+
+    /**
+     * Side-by-side comparison of the museum objects on the clipboard: null
+     * unless at least two of them open for this user. The page shows four at
+     * most, and lets in only the records its own checks pass, repeated here.
+     */
+    private function compareUrl(array $details): ?string
+    {
+        if (! $this->getUserId() || ! Route::has('museum.object-comparison')) {
+            return null;
+        }
+
+        $slugs = array_column(array_filter($details, fn ($item) => $item->type === 'informationObject'), 'slug');
+        $museum = DB::table('slug')->whereIn('slug', $slugs)
+            ->where(fn ($q) => $q
+                ->whereExists(fn ($e) => $e->select(DB::raw(1))->from('museum_metadata')->whereColumn('museum_metadata.object_id', 'slug.object_id'))
+                ->orWhereExists(fn ($e) => $e->select(DB::raw(1))->from('display_object_config')->whereColumn('display_object_config.object_id', 'slug.object_id')->where('object_type', 'museum')))
+            ->pluck('object_id', 'slug');
+
+        $service = app(\AhgMuseum\Services\MuseumService::class);
+        $open = [];
+        foreach ($museum as $slug => $id) {
+            if ($service->getBySlug((string) $slug) && AclService::hasPermission($this->getUserId(), 'read', (int) $id)) {
+                $open[] = $slug;
+            }
+            if (count($open) === 4) {
+                break;
+            }
+        }
+
+        return count($open) < 2 ? null
+            : route('museum.object-comparison', ['slug' => $open[0], 'with' => implode(',', array_slice($open, 1))]);
     }
 
     /**

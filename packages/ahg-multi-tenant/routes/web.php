@@ -10,6 +10,8 @@ Route::middleware(['auth', 'admin'])->prefix('tenant')->group(function () {
     Route::post('/{id}/delete', [TenantController::class, 'destroy'])->name('tenant.delete');
     Route::get('/super-users', [TenantController::class, 'superUsers'])->name('tenant.superUsers');
     Route::get('/{tenantId}/users', [TenantController::class, 'users'])->name('tenant.users');
+    Route::post('/{tenantId}/users/assign', [TenantController::class, 'assignUser'])->name('tenant.users.assign');
+    Route::post('/{tenantId}/users/remove', [TenantController::class, 'removeUser'])->name('tenant.users.remove');
     Route::match(['get', 'post'], '/{tenantId}/branding', [TenantController::class, 'branding'])->name('tenant.branding');
 });
 

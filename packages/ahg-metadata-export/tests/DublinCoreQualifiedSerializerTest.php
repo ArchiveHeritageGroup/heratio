@@ -35,11 +35,13 @@ class DublinCoreQualifiedSerializerTest extends TestCase
 
         $row = DB::table('information_object')
             ->where('id', '>', 1)
+            // A record without a title has no dc:title to look for.
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('information_object_i18n as i')->whereColumn('i.id', 'information_object.id')->where('i.culture', 'en')->where('i.title', '!=', ''))
             ->orderBy('id')
             ->limit(1)
             ->value('id');
         if (! $row) {
-            $this->markTestSkipped('No information_object rows available');
+            $this->markTestSkipped('No titled information_object rows available');
         }
 
         $serializer = new DublinCoreQualifiedSerializer();

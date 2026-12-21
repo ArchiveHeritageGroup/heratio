@@ -451,6 +451,15 @@
       </style>
     @endif
 
+    {{-- The active tenant's own logo and colours; empty unless multi-tenancy and per-tenant branding are on. --}}
+    @php
+      $__tenantBranding = class_exists(\AhgMultiTenant\Services\TenantBranding::class) ? app(\AhgMultiTenant\Services\TenantBranding::class)->active() : [];
+      if (! empty($__tenantBranding['logo_url'])) { $themeData = array_merge($themeData ?? [], ['customLogo' => $__tenantBranding['logo_url']]); }
+    @endphp
+    @if ($__tenantBranding)
+      <style nonce="{{ $cspNonce }}">{!! \AhgMultiTenant\Services\TenantBranding::css($__tenantBranding) !!}</style>
+    @endif
+
     @stack('css')
   </head>
   <body class="d-flex flex-column min-vh-100 @yield('body-class')">

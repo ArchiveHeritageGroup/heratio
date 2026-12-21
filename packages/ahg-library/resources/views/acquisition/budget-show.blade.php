@@ -11,7 +11,12 @@
 @endphp
 <div class="container py-4">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-<div class="d-flex justify-content-between align-items-start mb-3"><div><h1 class="mb-1"><i class="fas fa-wallet me-2"></i>{{ $budget->fund_name??'' }}</h1><span class="text-muted">{{ $budget->budget_code??'' }} &middot; {{ $budget->fiscal_year??'' }}</span></div><div><a href="{{ route('library.acquisition-budget-edit',$budget->id) }}" class="btn btn-outline-secondary"><i class="fas fa-edit me-1"></i>{{ __('Edit') }}</a> <a href="{{ route('library.acquisition-budgets') }}" class="btn btn-outline-secondary"><i class="fas fa-list me-1"></i>{{ __('All Budgets') }}</a></div></div>
+<div class="d-flex justify-content-between align-items-start mb-3"><div><h1 class="mb-1"><i class="fas fa-wallet me-2"></i>{{ $budget->fund_name??'' }}</h1><span class="text-muted">{{ $budget->budget_code??'' }} &middot; {{ $budget->fiscal_year??'' }}</span></div><div><a href="{{ route('library.acquisition-budget-edit',$budget->id) }}" class="btn btn-outline-secondary"><i class="fas fa-edit me-1"></i>{{ __('Edit') }}</a> <a href="{{ route('library.acquisition-budgets') }}" class="btn btn-outline-secondary"><i class="fas fa-list me-1"></i>{{ __('All Budgets') }}</a>
+{{-- Same check as the acl:delete middleware on the route. --}}
+@if(\AhgCore\Services\AclService::hasPermission(auth()->id(), 'delete'))
+<form action="{{ route('library.acquisition-budget-destroy', $budget->id) }}" method="post" class="d-inline" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Are you sure you want to delete :name?', ['name' => $budget->fund_name])) }})">@csrf @method('DELETE')<button class="btn btn-outline-danger"><i class="fas fa-trash me-1"></i>{{ __('Delete') }}</button></form>
+@endif
+</div></div>
 
 <div class="row mb-3">
 <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="text-muted small">{{ __('Allocated') }}</div><div class="h4 mb-0">{{ number_format($alloc,2) }}</div></div></div></div>

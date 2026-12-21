@@ -61,6 +61,7 @@ You can set a preferred reading language that persists for a year. Per-language 
 2. Open the clipboard at `/clipboard` to review your gathered items.
 3. Save the current set under a name to return to it later, or load a previously saved set.
 4. Export the clipboard to CSV for use outside Heratio.
+5. With two or more museum objects on the clipboard, **Compare** shows up to four of them side by side (signed-in users).
 
 The clipboard count is shown in the interface so you always know how many items you have gathered.
 

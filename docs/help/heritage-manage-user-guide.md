@@ -101,6 +101,10 @@ People contribute with an ordinary site account. **Create Account** on the Herit
 
 `/heritage/graph` draws the people, places and other names found in public records. Pick a type, search for a name, or raise the minimum number of mentions to thin it out. Click a point to see its records. **View in Graph** on a name's page opens the graph around that name.
 
+### Content insights
+
+**Content Insights** (`/heritage/analytics/content`, from the Analytics Dashboard or the sidebar) lists records that need attention: no description, not digitised, or thin metadata.
+
 ### View reports
 
 Go to **Reports** (`/heritage/reports`) for the Reports Index, then:

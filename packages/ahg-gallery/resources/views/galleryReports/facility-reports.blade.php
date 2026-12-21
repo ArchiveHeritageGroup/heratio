@@ -37,7 +37,7 @@
     <tbody>
       @forelse($items as $r)
       <tr>
-        <td><strong>{{ $r->institution_name ?? '-' }}</strong></td>
+        <td><a href="{{ route('gallery.facility-report', $r->id) }}"><strong>{{ $r->institution_name ?: '#'.$r->id }}</strong></a></td>
         <td>{{ $r->loan_id ?? '-' }}</td>
         <td>{{ ucfirst($r->report_type ?? $r->report_type ?? '-') }}</td>
         <td class="text-center">

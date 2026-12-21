@@ -149,7 +149,7 @@ Route::middleware('web')->group(function () {
     Route::delete('/admin/ric/entities/{type}/{slug}', [RicEntityController::class, 'destroyEntityForm'])->middleware(['admin', 'acl:delete'])->name('ric.entities.destroy-form'); // #1392
 
     // Global relations browse (G8)
-    Route::get('/admin/ric/relations', [RicEntityController::class, 'browseRelations'])->name('ric.relations.browse');
+    Route::get('/admin/ric/relations', [RicEntityController::class, 'browseRelations'])->middleware('admin')->name('ric.relations.browse');
 
     // ============================================================
     // rico:Occupation CRUD (issue #660 Phase 1) - role/profession

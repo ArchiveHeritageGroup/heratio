@@ -153,6 +153,9 @@
     @if(Route::has('ric.instantiations.browse'))
     <li><a class="dropdown-item" href="{{ route('ric.instantiations.browse') }}"><i class="fas fa-copy me-2"></i>{{ __('Instantiations') }}</a></li>
     @endif
+    @if(Route::has('ric.relations.browse'))
+    <li><a class="dropdown-item" href="{{ route('ric.relations.browse') }}"><i class="fas fa-link me-2"></i>{{ __('Relations') }}</a></li>
+    @endif
     @endif
     <li><a class="dropdown-item" href="{{ route('ric.import') }}"><i class="fas fa-file-import me-2"></i>{{ __('RDF Import (TTL/JSON-LD/RDF-XML)') }}</a></li>
     @endif

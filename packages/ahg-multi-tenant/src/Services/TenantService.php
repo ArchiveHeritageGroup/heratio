@@ -193,24 +193,16 @@ class TenantService
             ->get();
     }
 
-    public function getBranding(int $tenantId): ?object
+    /** Active users not yet assigned to the tenant. */
+    public function getAvailableUsers(int $tenantId): Collection
     {
-        return DB::table('ahg_tenant_branding')->where('tenant_id', $tenantId)->first();
-    }
-
-    public function updateBranding(int $tenantId, array $data): void
-    {
-        $allowed = [
-            'logo_url', 'primary_color', 'secondary_color',
-            'header_bg_color', 'header_text_color', 'link_color', 'button_color',
-            'header_html', 'footer_html', 'custom_css',
-        ];
-        $data = array_intersect_key($data, array_flip($allowed));
-
-        DB::table('ahg_tenant_branding')->updateOrInsert(
-            ['tenant_id' => $tenantId],
-            array_merge($data, ['updated_at' => now()])
-        );
+        return DB::table('user as u')
+            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n as ai', 'u.id', app()->getLocale()))
+            ->where('u.active', 1)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('ahg_tenant_user as tu')->whereColumn('tu.user_id', 'u.id')->where('tu.tenant_id', $tenantId))
+            ->select('u.id', 'u.username', 'u.email', I18nFallback::col('ai', 'authorized_form_of_name', 'name'))
+            ->orderBy('u.username')
+            ->get();
     }
 
     /**

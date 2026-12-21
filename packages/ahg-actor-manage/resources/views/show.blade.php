@@ -352,6 +352,9 @@
         @if($contact->note) <div class="text-muted mt-1">{{ $contact->note }}</div> @endif
       </div>
     @endforeach
+    @auth
+      <div class="p-2"><a href="{{ route('actor.contact', $actor->id) }}" class="btn btn-sm atom-btn-white"><i class="fas fa-address-book me-1"></i>{{ __('Contact') }}</a></div>
+    @endauth
   </section>
 
   {{-- Access points area --}}

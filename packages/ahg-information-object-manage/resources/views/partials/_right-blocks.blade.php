@@ -246,6 +246,17 @@
     @endif
   @endauth
 
+  {{-- Every logged change to this record. Administrators only. --}}
+  @if(\Illuminate\Support\Facades\Route::has('audit.entity-history-by-type') && \AhgCore\Services\AclService::isAdministrator())
+    <div class="card mb-3">
+      <div class="list-group list-group-flush">
+        <a href="{{ route('audit.entity-history-by-type', ['entity_type' => 'information_object', 'entity_id' => $record->id]) }}" class="list-group-item list-group-item-action small">
+          <i class="fas fa-history me-1"></i> {{ __('Change history') }}
+        </a>
+      </div>
+    </div>
+  @endif
+
   {{-- Related subjects --}}
   @if(!empty($subjects) && $subjects->isNotEmpty())
     <div class="card mb-3">

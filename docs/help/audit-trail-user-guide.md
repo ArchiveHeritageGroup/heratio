@@ -49,7 +49,7 @@ You'll see a list of recent changes:
 
 Click on any audit entry to see full details. **Compare** shows the values before and after the change side by side.
 
-On the details page, **Change history** next to the entity ID lists every audit entry for that same record.
+On the details page, **Change history** next to the entity ID lists every audit entry for that same record. Administrators can also open it from the record itself: **Change history** in the right-hand column of an archival, museum, gallery or DAM record. It includes the changes made in the museum, gallery, library and DAM editors.
 
 ### Other views
 

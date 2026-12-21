@@ -22,7 +22,7 @@ Budgets are the funds orders spend against, identified by a **budget code** (for
 
 - **Create a budget** with its code, description and allocated amount.
 - As order lines are committed and received, the budget's committed and spent totals update; the remaining balance is recalculated from the order activity.
-- Budgets can be edited or removed when no order lines reference them.
+- Open a budget to change it with **Edit**, or remove it with **Delete**. Delete is shown only to users with the delete right, and a budget with recorded expenditure cannot be deleted.
 
 ## Purchase orders
 

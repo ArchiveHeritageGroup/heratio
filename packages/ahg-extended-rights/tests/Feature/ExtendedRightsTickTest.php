@@ -397,6 +397,27 @@ class ExtendedRightsTickTest extends TestCase
         $this->post($form['action'], ['embargo_type' => 'nope', 'start_date' => '2025-01-01'])->assertSessionHasErrors('embargo_type');
     }
 
+    public function test_the_record_page_embargo_form_reaches_the_children(): void
+    {
+        [$io, $slug] = $this->record('ERT parent');
+        $child = $this->record('ERT child', true, $io)[0];
+        DB::table('information_object_closure')->insertOrIgnore([['ancestor' => $io, 'descendant' => $child, 'depth' => 1], ['ancestor' => $child, 'descendant' => $child, 'depth' => 0]]);
+        $url = route('io.rights.embargo', $slug);
+        $this->actingAs($this->user(99))->get($url)->assertForbidden();
+
+        $this->actingAs($this->admin);
+        $form = $this->formFromHtml($this->get($url)->assertOk()->assertSee('Apply to all descendants')->getContent(), "embargo/{$slug}/store", asRendered: true);
+        $post = ['reason' => 'QA record form', 'start_date' => '2025-01-01', 'end_date' => '2099-01-01'] + $form['fields'];
+        // Unticked, as the form opens: only the record itself.
+        $this->post($form['action'], ['apply_to_children' => ''] + $post)->assertSessionHasNoErrors();
+        $this->assertSame([$io], DB::table('embargo')->whereIn('object_id', [$io, $child])->pluck('object_id')->all());
+
+        $this->post($form['action'], ['apply_to_children' => '1'] + $post)->assertSessionHasNoErrors();
+        $rows = DB::table('embargo')->whereIn('object_id', [$io, $child])->orderBy('object_id')->get();
+        $this->assertSame([$io, $child], $rows->pluck('object_id')->all());
+        $this->assertSame(['QA record form', '2099-01-01', 'active'], [$rows[1]->reason, $rows[1]->end_date, $rows[1]->status]);
+    }
+
     public function test_object_embargo_form_round_trip_and_release(): void
     {
         [$io, $slug] = $this->record();

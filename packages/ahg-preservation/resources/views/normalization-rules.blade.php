@@ -114,11 +114,65 @@
           <td>{{ $r->priority }}</td>
           <td>@if($r->is_active)<span class="badge bg-success">{{ __('yes') }}</span>@else<span class="badge bg-secondary">{{ __('no') }}</span>@endif</td>
           <td class="text-end text-nowrap">
+            <button type="button" class="btn btn-outline-primary btn-sm" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}" data-bs-toggle="collapse" data-bs-target="#rule-edit-{{ $r->id }}" aria-expanded="false" aria-controls="rule-edit-{{ $r->id }}"><i class="fas fa-pencil-alt"></i></button>
             <form method="post" action="{{ route('preservation.normalization-rules.toggle', $r->id) }}" class="d-inline">@csrf
               <button class="btn btn-outline-secondary btn-sm" title="{{ __('Toggle') }}"><i class="fas fa-power-off"></i></button>
             </form>
             <form method="post" action="{{ route('preservation.normalization-rules.delete', $r->id) }}" class="d-inline" onsubmit="return confirm('{{ __('Delete this rule?') }}')">@csrf
               <button class="btn btn-outline-danger btn-sm" title="{{ __('Delete') }}"><i class="fas fa-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        <tr class="collapse" id="rule-edit-{{ $r->id }}">
+          <td colspan="7">
+            <form method="post" action="{{ route('preservation.normalization-rules.update', $r->id) }}" class="row g-2 align-items-end">
+              @csrf
+              <div class="col-md-3">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-mime">{{ __('Source MIME') }}</label>
+                <input id="rule-{{ $r->id }}-mime" name="source_mime" maxlength="100" value="{{ $r->source_mime }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-pronom">{{ __('PRONOM (opt)') }}</label>
+                <input id="rule-{{ $r->id }}-pronom" name="source_pronom" maxlength="50" value="{{ $r->source_pronom }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-purpose">{{ __('Purpose') }}</label>
+                <select id="rule-{{ $r->id }}-purpose" name="purpose" class="form-select form-select-sm">
+                  <option value="preservation" @selected($r->purpose === 'preservation')>{{ __('preservation') }}</option>
+                  <option value="access" @selected($r->purpose === 'access')>{{ __('access') }}</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-format">{{ __('Target format') }}</label>
+                <input id="rule-{{ $r->id }}-format" name="target_format" maxlength="50" value="{{ $r->target_format }}" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-md-1">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-ext">{{ __('Ext') }}</label>
+                <input id="rule-{{ $r->id }}-ext" name="target_ext" maxlength="12" value="{{ $r->target_ext }}" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-tmime">{{ __('Target MIME') }}</label>
+                <input id="rule-{{ $r->id }}-tmime" name="target_mime" maxlength="100" value="{{ $r->target_mime }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-tool">{{ __('Tool') }}</label>
+                <select id="rule-{{ $r->id }}-tool" name="tool" class="form-select form-select-sm">
+                  @foreach(['imagemagick','ghostscript','ffmpeg','libreoffice'] as $t)
+                    <option value="{{ $t }}" @selected($r->tool === $t)>{{ $t }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small mb-0" for="rule-{{ $r->id }}-priority">{{ __('Priority') }}</label>
+                <input id="rule-{{ $r->id }}-priority" name="priority" type="number" min="1" max="9999" value="{{ $r->priority }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2 form-check ms-2">
+                <input type="checkbox" name="is_active" value="1" class="form-check-input" id="rule-{{ $r->id }}-active" @checked($r->is_active)>
+                <label class="form-check-label small" for="rule-{{ $r->id }}-active">{{ __('Active') }}</label>
+              </div>
+              <div class="col-md-2">
+                <button class="btn btn-primary btn-sm w-100">{{ __('Save') }}</button>
+              </div>
             </form>
           </td>
         </tr>

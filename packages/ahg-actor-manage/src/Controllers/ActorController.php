@@ -1605,6 +1605,13 @@ class ActorController extends Controller
 
     protected function getActorById(int $actorId): ?object
     {
+        // SECURITY: the same two gates as show(). These pages take an id, which
+        // can be guessed, and name the record and its contacts.
+        if (! \AhgCore\Services\AclService::hasPermission(\Illuminate\Support\Facades\Auth::id(), 'read', $actorId)
+            || ! \AhgCore\Services\AclService::isActorVisible($actorId)) {
+            return null;
+        }
+
         return DB::table('actor as a')
             ->leftJoin('actor_i18n as ai', function ($j) {
                 $j->on('a.id', '=', 'ai.id')

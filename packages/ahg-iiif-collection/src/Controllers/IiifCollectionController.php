@@ -29,6 +29,7 @@ namespace AhgIiifCollection\Controllers;
 
 use App\Http\Controllers\Controller;
 use AhgIiifCollection\Services\IiifCollectionService;
+use AhgIiifCollection\Services\MediaTestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -396,7 +397,16 @@ class IiifCollectionController extends Controller
 
     /** Media processing test form. */
     public function mediaTest() { return view('ahg-iiif-collection::mediaSettings.test'); }
-    public function mediaTestRun(Request $request) { return view('ahg-iiif-collection::mediaSettings.test', ['result' => ['status' => 'success', 'message' => 'Test completed']]); }
+
+    public function mediaTestRun(Request $request, MediaTestService $tester)
+    {
+        $objectId = (int) $request->validate(['object_id' => 'required|integer|exists:information_object,id'], [
+            'object_id.exists' => __('No record has that object ID.'),
+        ])['object_id'];
+        abort_unless(\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', $objectId), 403);
+
+        return view('ahg-iiif-collection::mediaSettings.test', ['result' => $tester->check($objectId), 'objectId' => $objectId]);
+    }
 
     /** 3D Reports. */
     public function threeDIndex()

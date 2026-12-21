@@ -114,6 +114,11 @@
     <i class="fas fa-search me-2" style="width:18px;text-align:center;"></i>
     {{ __('Search Insights') }}
   </a>
+  <a href="{{ route('heritage.analytics-content') }}"
+     class="list-group-item list-group-item-action d-flex align-items-center{{ request()->routeIs('heritage.analytics-content') ? ' active' : '' }}">
+    <i class="fas fa-chart-bar me-2" style="width:18px;text-align:center;"></i>
+    {{ __('Content Insights') }}
+  </a>
   <a href="{{ route('heritage.analytics-alerts') }}"
      class="list-group-item list-group-item-action d-flex align-items-center{{ request()->routeIs('heritage.analytics-alerts') ? ' active' : '' }}">
     <i class="fas fa-bell me-2" style="width:18px;text-align:center;"></i>

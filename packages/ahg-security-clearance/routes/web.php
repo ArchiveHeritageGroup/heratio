@@ -100,12 +100,9 @@ Route::middleware('admin')->group(function () {
         ->name('security-clearance.watermark-settings-store')
         ->middleware('acl:update');
 
-    // Trace watermark
-    Route::get('/admin/security-clearance/trace-watermark', [SecurityClearanceController::class, 'traceWatermark'])
+    // Trace watermark: one lookup, on the access control page
+    Route::get('/admin/security-clearance/trace-watermark', fn () => redirect()->route('acl.trace-watermark'))
         ->name('security-clearance.trace-watermark');
-    Route::post('/admin/security-clearance/trace-watermark', [SecurityClearanceController::class, 'traceWatermarkResult'])
-        ->name('security-clearance.trace-watermark-result')
-        ->middleware('acl:update');
 
     // User clearance management by slug
     Route::get('/admin/security-clearance/user/{slug}', [SecurityClearanceController::class, 'user'])

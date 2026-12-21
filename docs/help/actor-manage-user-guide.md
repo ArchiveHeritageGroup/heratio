@@ -57,6 +57,8 @@ On `/actor/browse`, open **Advanced search options**:
 
 The choices on the left (language, occupation, place, subject, media type, maintained by) narrow the list in the same way. Each active choice is shown above the list and can be removed there.
 
+Signed-in users can open the contact details of an authority record on a page of their own with **Contact**, in the contact information area of the record.
+
 ### Merging duplicates
 
 Authority data accumulates duplicates over time - typo variants, naming conventions ("Smith, J." vs "Smith, John"), or legacy import artefacts.

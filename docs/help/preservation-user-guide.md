@@ -275,7 +275,9 @@ Backup integrity is tracked in the replication ledger - each replica records its
 
 ### 6. Backup Replication
 
-Replicate files to multiple backup targets for disaster recovery.
+Record backup targets for preservation packages, and which packages still have to go to each one.
+
+**Important:** Heratio does not copy the files itself yet. `ahg:preservation-replicate` logs each package as pending for each enabled target; your administrator must copy the files with a tool such as rsync or the cloud provider's own client. Do not count a target listed here as a backup until that copying is set up and checked.
 
 #### Supported Target Types
 
@@ -289,16 +291,18 @@ Replicate files to multiple backup targets for disaster recovery.
 #### Managing Replication Targets
 
 **Via Web UI:**
-1. Go to **Admin** -> **AHG Settings** -> **Preservation & Backup**
-2. Add, edit, or delete replication targets
-3. Enable/disable targets as needed
-4. View replication logs
+1. Go to **Admin** -> **AHG Settings** -> **Preservation** (`/admin/settings/preservation`)
+2. Click **Add Target**, choose a type and fill in the fields shown for it: a path for local; host, port, path and user for SFTP and Rsync; bucket or container and region for cloud storage
+3. Use the buttons on each row to edit, disable or enable, or delete a target. Deleting a target also deletes its sync history
+4. The page shows how many syncs succeeded and failed. A disabled target is skipped when replication runs
+
+Passwords and keys are never entered or shown on this page. Any already stored for a target are kept when you edit it, unless you change its type.
 
 #### Running Replication
 
 **Via CLI:**
 ```bash
-# Replicate unreplicated packages to all enabled targets (default limit 20/target)
+# Log packages still to be copied, for all enabled targets (default limit 20/target)
 php artisan ahg:preservation-replicate
 
 # Replicate to a specific named target
