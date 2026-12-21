@@ -2169,11 +2169,14 @@ class SpectrumController extends Controller
             if (Schema::hasTable('spectrum_movement')) {
                 $items = DB::table('spectrum_movement as m')
                     ->leftJoin('information_object_i18n as io', function ($j) { $j->on('m.object_id', '=', 'io.id')->where('io.culture', '=', 'en'); })
-                    ->select('m.*', 'io.title as object_title')
+                    ->leftJoin('spectrum_location as lf', 'lf.id', '=', 'm.location_from')
+                    ->leftJoin('spectrum_location as lt', 'lt.id', '=', 'm.location_to')
+                    ->select('m.*', 'io.title as object_title', 'lf.location_name as from_name', 'lt.location_name as to_name')
                     ->orderByDesc('m.movement_date')->limit(500)->get();
             }
         } catch (\Throwable $e) {}
-        return view('spectrum::reports.movements', compact('items'));
+        $reasons = \AhgSpectrum\Services\ProcedureActionService::movementReasons() + \AhgSpectrum\Services\ProcedureActionService::exitReasons();
+        return view('spectrum::reports.movements', compact('items', 'reasons'));
     }
 
     public function reportConditions()

@@ -10,6 +10,7 @@
     <li><a href="{{ route('ahgspectrum.report-loans') }}"><i class="fas fa-exchange-alt me-2"></i>{{ __('Loans') }}</a></li>
     <li><a href="{{ route('ahgspectrum.report-acquisitions') }}"><i class="fas fa-hand-holding me-2"></i>{{ __('Acquisitions') }}</a></li>
     <li><a href="{{ route('ahgspectrum.report-movements') }}"><i class="fas fa-truck me-2"></i>{{ __('Movements') }}</a></li>
+    <li><a href="{{ route('ahgspectrum.report-inventory') }}"><i class="fas fa-clipboard-check me-2"></i>{{ __('Inventory') }}</a></li>
     <li><a href="{{ route('ahgspectrum.report-conditions') }}"><i class="fas fa-heartbeat me-2"></i>{{ __('Condition Checks') }}</a></li>
     <li><a href="{{ route('ahgspectrum.report-conservation') }}"><i class="fas fa-tools me-2"></i>{{ __('Conservation') }}</a></li>
     <li><a href="{{ route('ahgspectrum.report-valuations') }}"><i class="fas fa-dollar-sign me-2"></i>{{ __('Valuations') }}</a></li>

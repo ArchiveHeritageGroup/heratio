@@ -6,7 +6,7 @@
 @section('content')
 <div class="alert alert-info">{{ __(':count movements found', ['count' => count($items)]) }}</div>
 <div class="table-responsive"><table class="table table-striped table-hover"><thead class="table-dark"><tr><th>{{ __('Object') }}</th><th>{{ __('Date') }}</th><th>{{ __('From') }}</th><th>{{ __('To') }}</th><th>{{ __('Reason') }}</th></tr></thead><tbody>
-@forelse($items as $m)<tr><td><strong>{{ $m->object_title ?? '-' }}</strong></td><td>{{ $m->movement_date ? date('d M Y', strtotime($m->movement_date)) : '-' }}</td><td>{{ $m->location_from ?? '-' }}</td><td>{{ $m->location_to ?? '-' }}</td><td>{{ $m->reason ?? '-' }}</td></tr>
+@forelse($items as $m)<tr><td><strong>{{ $m->object_title ?? '-' }}</strong></td><td>{{ $m->movement_date ? date('d M Y', strtotime($m->movement_date)) : '-' }}</td><td>{{ $m->from_name ?? '-' }}</td><td>{{ $m->to_name ?? '-' }}</td><td>{{ $m->movement_reason ? __($reasons[$m->movement_reason] ?? $m->movement_reason) : '-' }}</td></tr>
 @empty<tr><td colspan="5" class="text-muted text-center py-4">{{ __('No movements found.') }}</td></tr>@endforelse
 </tbody></table></div>
 @endsection

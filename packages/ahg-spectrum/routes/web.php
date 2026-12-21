@@ -27,6 +27,17 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
     Route::post('/workflow-transition', [\AhgSpectrum\Controllers\SpectrumController::class, 'workflowTransition'])->name('ahgspectrum.workflow-transition')->middleware('acl:update');
     Route::post('/workflow-sop', [\AhgSpectrum\Controllers\SpectrumController::class, 'workflowSop'])->name('ahgspectrum.workflow-sop')->middleware('acl:update');
 
+    // heratio#1817: carry the procedure out from its workflow page. The slug is
+    // in the address so repository-scoped accounts are checked against the record.
+    Route::controller(\AhgSpectrum\Controllers\ProcedureActionController::class)->prefix('procedure/{slug}')->middleware('acl:update')->group(function () {
+        Route::post('/move', 'move')->name('ahgspectrum.action.move');
+        Route::post('/entry', 'entry')->name('ahgspectrum.action.entry');
+        Route::get('/entry/{entry}/receipt', 'receipt')->whereNumber('entry')->name('ahgspectrum.action.receipt');
+        Route::post('/exit', 'exit')->name('ahgspectrum.action.exit');
+        Route::post('/dispatch', 'dispatchExit')->name('ahgspectrum.action.dispatch');
+        Route::post('/inventory-check', 'check')->name('ahgspectrum.action.check');
+    });
+
     // #1460: generic per-procedure documented evidence (upload / link / download / delete).
     Route::post('/evidence/upload', [\AhgSpectrum\Controllers\ProcedureEvidenceController::class, 'upload'])->name('ahgspectrum.evidence.upload')->middleware('acl:update');
     Route::post('/evidence/link', [\AhgSpectrum\Controllers\ProcedureEvidenceController::class, 'link'])->name('ahgspectrum.evidence.link')->middleware('acl:update');
@@ -59,10 +70,11 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
 
     // Spectrum Reports (cloned from AtoM spectrumReports module)
     Route::get('/reports', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportIndex'])->name('ahgspectrum.reports');
-    Route::get('/reports/object-entry', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportObjectEntry'])->name('ahgspectrum.report-object-entry');
+    Route::get('/reports/object-entry', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportObjectEntry'])->name('ahgspectrum.report-object-entry')->middleware('staff'); // depositors, storage locations
     Route::get('/reports/acquisitions', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportAcquisitions'])->name('ahgspectrum.report-acquisitions');
     Route::get('/reports/loans', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportLoans'])->name('ahgspectrum.report-loans');
-    Route::get('/reports/movements', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportMovements'])->name('ahgspectrum.report-movements');
+    Route::get('/reports/movements', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportMovements'])->name('ahgspectrum.report-movements')->middleware('staff'); // depositors, storage locations
+    Route::get('/reports/inventory', [\AhgSpectrum\Controllers\ProcedureActionController::class, 'inventoryReport'])->name('ahgspectrum.report-inventory')->middleware('staff');
     Route::get('/reports/conditions', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportConditions'])->name('ahgspectrum.report-conditions');
     Route::get('/reports/conservation', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportConservation'])->name('ahgspectrum.report-conservation');
     Route::get('/reports/valuations', [\AhgSpectrum\Controllers\SpectrumController::class, 'reportValuations'])->name('ahgspectrum.report-valuations');

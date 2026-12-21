@@ -1,0 +1,322 @@
+{{-- Carry the procedure out here instead of opening the record edit form (heratio#1817). --}}
+@php
+    $canAct = \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update');
+    $svc = app(\AhgSpectrum\Services\ProcedureActionService::class);
+    $S = \AhgSpectrum\Services\ProcedureActionService::class;
+    $oid = (int) $resource->id;
+    $today = now()->toDateString();
+    $me = auth()->user()->username ?? '';
+@endphp
+
+@if ($canAct && $S::handles($procedureType))
+<div class="card mb-4" id="procedure-action">
+    <div class="card-header"><h5 class="mb-0"><i class="fas fa-play-circle me-2"></i>{{ __('Carry out this procedure') }}</h5></div>
+    <div class="card-body">
+        @if ($errors->any())
+            <div class="alert alert-danger py-2">@foreach ($errors->all() as $message)<div>{{ $message }}</div>@endforeach</div>
+        @endif
+
+        @if ($procedureType === 'location_movement')
+            @php
+                $containers = $svc->containers($oid);
+                $choices = $svc->containerChoices();
+                $movements = $svc->movements($oid);
+                $reasons = $S::movementReasons();
+            @endphp
+            <p><strong>{{ __('Current location') }}:</strong> {{ $svc->whereabouts($oid) ?? __('Not recorded') }}
+                @foreach ($containers as $c)
+                    @if ($c->slug && Route::has('physicalobject.move'))
+                        <a class="ms-2 small" href="{{ route('physicalobject.move', $c->slug) }}">{{ __('Move the whole container: :name', ['name' => $c->name ?: '#'.$c->id]) }}</a>
+                    @endif
+                @endforeach
+            </p>
+            @if (! $choices)
+                <div class="alert alert-warning mb-0">{{ __('There are no storage containers yet. Add one before recording a move.') }}
+                    <a href="{{ route('physicalobject.create') }}">{{ __('Add physical storage') }}</a></div>
+            @else
+            <form method="post" action="{{ route('ahgspectrum.action.move', $resource->slug) }}" class="row g-3">
+                @csrf
+                @if (count($containers) > 1)
+                <div class="col-md-6">
+                    <label class="form-label" for="from_container_id">{{ __('Move from') }} *</label>
+                    <select name="from_container_id" id="from_container_id" class="form-select" required>
+                        <option value="">{{ __('Choose a location') }}</option>
+                        @foreach ($containers as $c)<option value="{{ $c->id }}" @selected((string) old('from_container_id') === (string) $c->id)>{{ $c->name ?: '#'.$c->id }}</option>@endforeach
+                    </select>
+                </div>
+                @endif
+                <div class="col-md-6">
+                    <label class="form-label" for="to_container_id">{{ __('Move to') }} *</label>
+                    <select name="to_container_id" id="to_container_id" class="form-select" required>
+                        <option value="">{{ __('Choose a location') }}</option>
+                        @foreach ($choices as $id => $text)<option value="{{ $id }}" @selected((string) old('to_container_id') === (string) $id)>{{ $text }}</option>@endforeach
+                    </select>
+                </div>
+                @foreach (['shelf' => __('Shelf'), 'row' => __('Row'), 'position' => __('Position')] as $f => $text)
+                <div class="col-md-2">
+                    <label class="form-label" for="move_{{ $f }}">{{ $text }}</label>
+                    <input type="text" name="{{ $f }}" id="move_{{ $f }}" class="form-control" maxlength="50" value="{{ old($f) }}">
+                </div>
+                @endforeach
+                <div class="col-md-3">
+                    <label class="form-label" for="movement_date">{{ __('Date') }} *</label>
+                    <input type="date" name="movement_date" id="movement_date" class="form-control" value="{{ old('movement_date', $today) }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="movement_reason">{{ __('Reason') }} *</label>
+                    <select name="movement_reason" id="movement_reason" class="form-select" required>
+                        <option value="">{{ __('- Select -') }}</option>
+                        @foreach ($reasons as $code => $text)<option value="{{ $code }}" @selected(old('movement_reason') === (string) $code)>{{ __($text) }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="handler_name">{{ __('Moved by') }} *</label>
+                    <input type="text" name="handler_name" id="handler_name" class="form-control" maxlength="255" value="{{ old('handler_name', $me) }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="removal_authorization">{{ __('Authorised by') }}</label>
+                    <input type="text" name="removal_authorization" id="removal_authorization" class="form-control" maxlength="255" value="{{ old('removal_authorization') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="planned_return_date">{{ __('Planned return date') }}</label>
+                    <input type="date" name="planned_return_date" id="planned_return_date" class="form-control" value="{{ old('planned_return_date') }}">
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label" for="movement_note">{{ __('Note') }}</label>
+                    <input type="text" name="movement_note" id="movement_note" class="form-control" maxlength="5000" value="{{ old('movement_note') }}">
+                </div>
+                @include('spectrum::_procedure-action-submit', ['label' => __('Record move'), 'icon' => 'fa-dolly'])
+            </form>
+            @endif
+            @if ($movements)
+            <h6 class="mt-4">{{ __('Movement history') }}</h6>
+            <div class="table-responsive"><table class="table table-sm mb-0">
+                <thead><tr><th>{{ __('Reference') }}</th><th>{{ __('Date') }}</th><th>{{ __('From') }}</th><th>{{ __('To') }}</th><th>{{ __('Reason') }}</th><th>{{ __('Moved by') }}</th></tr></thead>
+                <tbody>@foreach ($movements as $m)<tr><td>{{ $m->movement_reference }}</td><td>{{ substr((string) $m->movement_date, 0, 10) }}</td><td>{{ $m->from_name ?? '-' }}</td><td>{{ $m->to_name ?? '-' }}</td><td>{{ __($reasons[$m->movement_reason] ?? ($S::exitReasons()[$m->movement_reason] ?? $m->movement_reason)) }}</td><td>{{ $m->handler_name ?? '-' }}</td></tr>@endforeach</tbody>
+            </table></div>
+            @endif
+
+        @elseif ($procedureType === 'object_entry')
+            @php $entries = $svc->entries($oid); $methods = $S::entryMethods(); @endphp
+            <form method="post" action="{{ route('ahgspectrum.action.entry', $resource->slug) }}" class="row g-3">
+                @csrf
+                <div class="col-md-3">
+                    <label class="form-label" for="entry_date">{{ __('Entry Date') }} *</label>
+                    <input type="date" name="entry_date" id="entry_date" class="form-control" value="{{ old('entry_date', $today) }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="entry_method">{{ __('Entry method') }} *</label>
+                    <select name="entry_method" id="entry_method" class="form-select" required>
+                        <option value="">{{ __('- Select -') }}</option>
+                        @foreach ($methods as $code => $text)<option value="{{ $code }}" @selected(old('entry_method') === (string) $code)>{{ __($text) }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="depositor_name">{{ __('Depositor') }} *</label>
+                    <input type="text" name="depositor_name" id="depositor_name" class="form-control" maxlength="255" value="{{ old('depositor_name') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="depositor_contact">{{ __('Depositor contact details') }}</label>
+                    <input type="text" name="depositor_contact" id="depositor_contact" class="form-control" maxlength="2000" value="{{ old('depositor_contact') }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="depositor_address">{{ __('Depositor address') }}</label>
+                    <input type="text" name="depositor_address" id="depositor_address" class="form-control" maxlength="2000" value="{{ old('depositor_address') }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="current_owner">{{ __('Owner, if not the depositor') }}</label>
+                    <input type="text" name="current_owner" id="current_owner" class="form-control" maxlength="255" value="{{ old('current_owner') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="return_date">{{ __('Return by') }}</label>
+                    <input type="date" name="return_date" id="return_date" class="form-control" value="{{ old('return_date') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="received_by">{{ __('Received by') }} *</label>
+                    <input type="text" name="received_by" id="received_by" class="form-control" maxlength="255" value="{{ old('received_by', $me) }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="entry_reason">{{ __('Reason for entry') }} *</label>
+                    <textarea name="entry_reason" id="entry_reason" class="form-control" rows="2" required>{{ old('entry_reason') }}</textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="entry_note">{{ __('Terms and notes for the receipt') }}</label>
+                    <textarea name="entry_note" id="entry_note" class="form-control" rows="2">{{ old('entry_note') }}</textarea>
+                </div>
+                @include('spectrum::_procedure-action-submit', ['label' => __('Record entry'), 'icon' => 'fa-sign-in-alt'])
+            </form>
+            @if ($entries)
+            <h6 class="mt-4">{{ __('Entry records') }}</h6>
+            <div class="table-responsive"><table class="table table-sm mb-0">
+                <thead><tr><th>{{ __('Entry Number') }}</th><th>{{ __('Entry Date') }}</th><th>{{ __('Depositor') }}</th><th>{{ __('Reason') }}</th><th></th></tr></thead>
+                <tbody>@foreach ($entries as $e)<tr><td>{{ $e->entry_number }}</td><td>{{ $e->entry_date }}</td><td>{{ $e->depositor_name ?? '-' }}</td><td>{{ $e->entry_reason ?? '-' }}</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ route('ahgspectrum.action.receipt', [$resource->slug, $e->id]) }}" target="_blank" rel="noopener"><i class="fas fa-print me-1"></i>{{ __('Receipt') }}</a></td></tr>@endforeach</tbody>
+            </table></div>
+            @endif
+
+        @elseif ($procedureType === 'object_exit')
+            @php $exits = $svc->exits($oid); $open = $svc->openExit($oid); $reasons = $S::exitReasons(); @endphp
+            @if ($open)
+            <p>{{ __('Exit :number to :destination is recorded. When the object leaves, dispatch it: its storage link ends and its location becomes the destination.', ['number' => $open->exit_number, 'destination' => $open->exit_destination]) }}</p>
+            <form method="post" action="{{ route('ahgspectrum.action.dispatch', $resource->slug) }}" class="row g-3">
+                @csrf
+                <div class="col-md-3">
+                    <label class="form-label" for="exit_date">{{ __('Date dispatched') }} *</label>
+                    <input type="date" name="exit_date" id="exit_date" class="form-control" value="{{ old('exit_date', $today) }}" required>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="courier_name">{{ __('Courier or person taking the object') }} *</label>
+                    <input type="text" name="courier_name" id="courier_name" class="form-control" maxlength="255" value="{{ old('courier_name') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="packing_note">{{ __('Packing note') }}</label>
+                    <textarea name="packing_note" id="packing_note" class="form-control" rows="2">{{ old('packing_note') }}</textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="dispatch_note">{{ __('Dispatch note') }}</label>
+                    <textarea name="dispatch_note" id="dispatch_note" class="form-control" rows="2">{{ old('dispatch_note') }}</textarea>
+                </div>
+                @include('spectrum::_procedure-action-submit', ['label' => __('Dispatch object'), 'icon' => 'fa-truck'])
+            </form>
+            @else
+            <form method="post" action="{{ route('ahgspectrum.action.exit', $resource->slug) }}" class="row g-3">
+                @csrf
+                <div class="col-md-3">
+                    <label class="form-label" for="exit_date">{{ __('Exit date') }} *</label>
+                    <input type="date" name="exit_date" id="exit_date" class="form-control" value="{{ old('exit_date', $today) }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="exit_reason">{{ __('Reason') }} *</label>
+                    <select name="exit_reason" id="exit_reason" class="form-select" required>
+                        <option value="">{{ __('- Select -') }}</option>
+                        @foreach ($reasons as $code => $text)<option value="{{ $code }}" @selected(old('exit_reason') === (string) $code)>{{ __($text) }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="exit_destination">{{ __('Destination') }} *</label>
+                    <input type="text" name="exit_destination" id="exit_destination" class="form-control" maxlength="200" value="{{ old('exit_destination') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="recipient_name">{{ __('Recipient') }} *</label>
+                    <input type="text" name="recipient_name" id="recipient_name" class="form-control" maxlength="255" value="{{ old('recipient_name') }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="recipient_contact">{{ __('Recipient contact details') }}</label>
+                    <input type="text" name="recipient_contact" id="recipient_contact" class="form-control" maxlength="2000" value="{{ old('recipient_contact') }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="recipient_address">{{ __('Recipient address') }}</label>
+                    <input type="text" name="recipient_address" id="recipient_address" class="form-control" maxlength="2000" value="{{ old('recipient_address') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="authorization_name">{{ __('Authorised by') }} *</label>
+                    <input type="text" name="authorization_name" id="authorization_name" class="form-control" maxlength="255" value="{{ old('authorization_name') }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="authorization_date">{{ __('Date authorised') }}</label>
+                    <input type="date" name="authorization_date" id="authorization_date" class="form-control" value="{{ old('authorization_date') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="expected_return_date">{{ __('Expected return date') }}</label>
+                    <input type="date" name="expected_return_date" id="expected_return_date" class="form-control" value="{{ old('expected_return_date') }}">
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label" for="exit_note">{{ __('Note') }}</label>
+                    <input type="text" name="exit_note" id="exit_note" class="form-control" maxlength="5000" value="{{ old('exit_note') }}">
+                </div>
+                @include('spectrum::_procedure-action-submit', ['label' => __('Record exit'), 'icon' => 'fa-sign-out-alt'])
+            </form>
+            @endif
+            @if ($exits)
+            <h6 class="mt-4">{{ __('Exit records') }}</h6>
+            <div class="table-responsive"><table class="table table-sm mb-0">
+                <thead><tr><th>{{ __('Exit number') }}</th><th>{{ __('Date') }}</th><th>{{ __('Reason') }}</th><th>{{ __('Destination') }}</th><th>{{ __('Expected return date') }}</th><th>{{ __('Status') }}</th></tr></thead>
+                <tbody>@foreach ($exits as $x)<tr><td>{{ $x->exit_number }}</td><td>{{ $x->exit_date }}</td><td>{{ __($reasons[$x->exit_reason] ?? (string) $x->exit_reason) }}</td><td>{{ $x->exit_destination ?? '-' }}</td><td>{{ $x->expected_return_date ?? '-' }}</td><td>{{ $x->workflow_state === 'dispatched' ? __('Dispatched') : __('Recorded') }}</td></tr>@endforeach</tbody>
+            </table></div>
+            @endif
+
+        @elseif ($procedureType === 'inventory_control')
+            @php $checks = $svc->inventoryChecks($oid); $results = $S::inventoryResults(); $expected = $svc->whereabouts($oid); @endphp
+            @if ($checks && $checks[0]->status_to !== $S::FOUND)
+            <div class="alert alert-{{ $checks[0]->status_to === $S::NOT_FOUND ? 'danger' : 'warning' }}">
+                <i class="fas fa-exclamation-triangle me-1"></i>
+                @if ($checks[0]->status_to === $S::NOT_FOUND)
+                    {{ __('This object was not found at its last inventory check.') }}
+                @else
+                    {{ __('This object was last found somewhere else: :place.', ['place' => $checks[0]->location]) }}
+                    <a href="{{ route('ahgspectrum.workflow', ['slug' => $resource->slug, 'procedure_type' => 'location_movement']) }}#procedure-action">{{ __('Record a move to correct its location') }}</a>
+                @endif
+            </div>
+            @endif
+            <p><strong>{{ __('Expected location') }}:</strong> {{ $expected ?? __('Not recorded') }}</p>
+            <form method="post" action="{{ route('ahgspectrum.action.check', $resource->slug) }}" class="row g-3">
+                @csrf
+                <div class="col-md-3">
+                    <label class="form-label" for="check_date">{{ __('Date checked') }} *</label>
+                    <input type="date" name="check_date" id="check_date" class="form-control" value="{{ old('check_date', $today) }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="result">{{ __('Result') }} *</label>
+                    <select name="result" id="result" class="form-select" required>
+                        <option value="">{{ __('- Select -') }}</option>
+                        @foreach ($results as $code => $text)<option value="{{ $code }}" @selected(old('result') === (string) $code)>{{ __($text) }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="found_location">{{ __('Where it was found, if somewhere else') }}</label>
+                    <input type="text" name="found_location" id="found_location" class="form-control" maxlength="255" value="{{ old('found_location') }}">
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="check_note">{{ __('Note') }}</label>
+                    <input type="text" name="note" id="check_note" class="form-control" maxlength="5000" value="{{ old('note') }}">
+                </div>
+                @include('spectrum::_procedure-action-submit', ['label' => __('Record check'), 'icon' => 'fa-clipboard-check'])
+            </form>
+            @if ($checks)
+            <h6 class="mt-4">{{ __('Inventory checks') }}</h6>
+            <div class="table-responsive"><table class="table table-sm mb-0">
+                <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Result') }}</th><th>{{ __('Expected location') }}</th><th>{{ __('Found at') }}</th><th>{{ __('Checked by') }}</th><th>{{ __('Note') }}</th></tr></thead>
+                <tbody>@foreach ($checks as $c)<tr><td>{{ $c->completed_date }}</td><td>{{ __($results[$c->status_to] ?? $c->status_to) }}</td><td>{{ $c->expected_location ?? '-' }}</td><td>{{ $c->location ?? '-' }}</td><td>{{ $c->username ?? '-' }}</td><td>{{ $c->notes ?? '-' }}</td></tr>@endforeach</tbody>
+            </table></div>
+            @endif
+        @endif
+    </div>
+</div>
+@elseif ($canAct)
+@php
+    // The other procedures hand over to the screen that holds their record.
+    $handover = [];
+    if (in_array($procedureType, ['acquisition', 'deaccession'], true)) {
+        $accessions = \Illuminate\Support\Facades\DB::table('relation')
+            ->join('accession', 'accession.id', '=', 'relation.object_id')->leftJoin('slug', 'slug.object_id', '=', 'accession.id')
+            ->where('relation.subject_id', $oid)->where('relation.type_id', \AhgCore\Constants\TermId::RELATION_ACCESSION)
+            ->get(['accession.id', 'accession.identifier', 'slug.slug']);
+        foreach ($accessions as $a) {
+            $handover[] = $procedureType === 'acquisition'
+                ? [url('/accession/'.$a->slug), __('Open accession :number', ['number' => $a->identifier])]
+                : [route('accession.deaccession-create', $a->id), __('Record deaccession for accession :number', ['number' => $a->identifier])];
+        }
+        if ($procedureType === 'acquisition') {
+            $handover[] = [route('accession.create'), __('Add accession')];
+        }
+    } elseif ($procedureType === 'rights_management') {
+        $handover[] = [route('io.rights.manage', $resource->slug), __('Manage rights')];
+        $handover[] = [route('io.rights.extended', $resource->slug), __('Extended rights')];
+        $handover[] = [route('io.rights.embargo', $resource->slug), __('Embargo')];
+    } elseif ($procedureType === 'reproduction') {
+        $handover[] = [route('publish-request.form', $resource->slug), __('Request a reproduction')];
+        $handover[] = [route('request-publish.browse'), __('Reproduction requests')];
+    }
+@endphp
+@if ($handover || $procedureType === 'deaccession')
+<div class="card mb-4" id="procedure-action">
+    <div class="card-header"><h5 class="mb-0"><i class="fas fa-play-circle me-2"></i>{{ __('Carry out this procedure') }}</h5></div>
+    <div class="card-body d-flex flex-wrap gap-2">
+        @forelse ($handover as [$href, $text])
+            <a href="{{ $href }}" class="btn btn-outline-primary">{{ $text }}</a>
+        @empty
+            <span class="text-muted">{{ __('This object is not linked to an accession, so there is nothing to deaccession yet. Link it from the accession record first.') }}</span>
+        @endforelse
+    </div>
+</div>
+@endif
+@endif

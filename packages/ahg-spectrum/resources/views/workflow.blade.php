@@ -191,13 +191,16 @@ $canEdit = auth()->check() && auth()->user()->is_admin;
                                 $stepLink = str_replace('{slug}', $resource->slug, $stepLink);
                                 $stepLink = url($stepLink);
                             }
+                            // Steps this page carries out itself go to its form, not to the record edit form.
+                            $onPage = \AhgSpectrum\Services\ProcedureActionService::coversStep($procedureType, (string) ($step['state'] ?? ''));
+                            if ($onPage) { $stepLink = '#procedure-action'; }
                         @endphp
                         <div class="text-center">
                             <span class="badge {{ $badgeClass }} d-block mb-1" style="min-width: 30px;">
                                 {{ $step['order'] }}
                             </span>
                             @if ($stepLink && $stepStatus === 'current')
-                            <a href="{{ $stepLink }}" class="d-block text-decoration-none" style="max-width: 100px; font-size: 0.7rem;" title="{{ __('Go to record to complete this step') }}" target="_blank">
+                            <a href="{{ $stepLink }}" class="d-block text-decoration-none" style="max-width: 100px; font-size: 0.7rem;" title="{{ $onPage ? __('Carry out this step') : __('Go to record to complete this step') }}" @unless ($onPage) target="_blank" @endunless>
                                 {{ $step['name'] }}
                                 <i class="fas fa-external-link-alt ms-1" style="font-size: 0.55rem;"></i>
                             </a>
@@ -341,6 +344,11 @@ $canEdit = auth()->check() && auth()->user()->is_admin;
                 @endif
             </div>
         </div>
+
+        {{-- heratio#1817: carry the procedure out on this page. --}}
+        @if ($resource)
+            @include('spectrum::_procedure-action')
+        @endif
 
         <!-- History -->
         <div class="card">
