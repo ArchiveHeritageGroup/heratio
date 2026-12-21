@@ -149,6 +149,18 @@ class StorageLocationCsvTest extends TestCase
         $this->assertSame(['Sample Records Centre', 'Floor 2', 'Room 201', 'Map Cabinet 2'], array_column((new StorageLocationService)->getPath($cabinet), 'name'));
     }
 
+    public function test_shelves_and_cubic_meters_are_capacity_units(): void
+    {
+        DB::table('ahg_dropdown')->where('taxonomy', 'storage_capacity_unit')->whereIn('code', ['shelves', 'cubic_meters'])->delete();
+        (require database_path('migrations/2026_12_21_170000_add_shelves_and_cubic_meters_storage_units.php'))->up();
+        \Illuminate\Support\Facades\Cache::flush();
+
+        $path = $this->file("name,locationType,capacityValue,capacityUnit\nQA unit bay,room,40,shelves\nQA unit store,room,12,cubic_meters\n");
+        $report = (new StorageLocationCsvService)->import($path, true);
+        $this->assertSame([], $report['errors']);
+        $this->assertSame(['cubic_meters', 'shelves'], DB::table('ahg_storage_location')->whereIn('name', ['QA unit bay', 'QA unit store'])->orderBy('capacity_unit')->pluck('capacity_unit')->all());
+    }
+
     public function test_the_command_checks_unless_told_to_save(): void
     {
         $path = $this->file(self::GOOD);

@@ -23,14 +23,15 @@
     Copyright (C) 2026 Plain Sailing Information Systems
     Licensed under the GNU AGPL v3 or later.
 --}}
-<link rel="stylesheet" href="data:text/css;base64,{{ base64_encode(
-'.museum-ac-results{position:absolute;z-index:1080;background:#fff;border:1px solid #ced4da;border-radius:.25rem;box-shadow:0 4px 12px rgba(0,0,0,.08);max-height:320px;overflow-y:auto;min-width:280px}'
-. '.museum-ac-results .museum-ac-item{padding:.45rem .65rem;cursor:pointer;border-bottom:1px solid #f1f3f5;font-size:.9rem}'
-. '.museum-ac-results .museum-ac-item:last-child{border-bottom:0}'
-. '.museum-ac-results .museum-ac-item:hover,.museum-ac-results .museum-ac-item.active{background:#e7f1ff}'
-. '.museum-ac-results .museum-ac-note{font-size:.75rem;color:#6c757d;margin-top:2px}'
-. '.museum-ac-empty{padding:.45rem .65rem;color:#6c757d;font-style:italic;font-size:.85rem}'
-) }}">
+{{-- Inline: the content security policy blocks a data: stylesheet. --}}
+<style>
+.museum-ac-results{position:absolute;z-index:1080;background:#fff;border:1px solid #ced4da;border-radius:.25rem;box-shadow:0 4px 12px rgba(0,0,0,.08);max-height:320px;overflow-y:auto;min-width:280px}
+.museum-ac-results .museum-ac-item{padding:.45rem .65rem;cursor:pointer;border-bottom:1px solid #f1f3f5;font-size:.9rem}
+.museum-ac-results .museum-ac-item:last-child{border-bottom:0}
+.museum-ac-results .museum-ac-item:hover,.museum-ac-results .museum-ac-item.active{background:#e7f1ff}
+.museum-ac-results .museum-ac-note{font-size:.75rem;color:#6c757d;margin-top:2px}
+.museum-ac-empty{padding:.45rem .65rem;color:#6c757d;font-style:italic;font-size:.85rem}
+</style>
 <script>
 (function () {
     if (window.__museumAutocompleteWired) return;

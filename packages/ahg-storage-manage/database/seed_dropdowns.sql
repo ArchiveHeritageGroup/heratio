@@ -22,6 +22,8 @@ INSERT IGNORE INTO `ahg_dropdown`
   ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'items', 'Items', 40, 0, 1, NULL, NOW(), NOW()),
   ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'volumes', 'Volumes', 50, 0, 1, NULL, NOW(), NOW()),
   ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'metres', 'Linear metres', 60, 0, 1, NULL, NOW(), NOW()),
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'shelves', 'Shelves', 70, 0, 1, NULL, NOW(), NOW()),
+  ('storage_capacity_unit', 'Storage capacity unit', 'storage', 'cubic_meters', 'Cubic meters', 80, 0, 1, NULL, NOW(), NOW()),
   ('storage_status', 'Storage location status', 'storage', 'active', 'Active', 10, 0, 1, NULL, NOW(), NOW()),
   ('storage_status', 'Storage location status', 'storage', 'full', 'Full', 20, 0, 1, NULL, NOW(), NOW()),
   ('storage_status', 'Storage location status', 'storage', 'maintenance', 'Under Maintenance', 30, 0, 1, NULL, NOW(), NOW()),
