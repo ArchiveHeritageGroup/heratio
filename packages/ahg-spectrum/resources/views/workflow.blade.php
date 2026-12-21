@@ -65,6 +65,12 @@ if ($users->isEmpty()) {
 }
 
 $canEdit = auth()->check() && auth()->user()->is_admin;
+// The steps go with the edit rights on the object, as the route behind the form does.
+$canStep = empty($resource->id) ? $canEdit : \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', (int) $resource->id);
+// A shared practice account is not shown the names of the staff.
+if (\AhgCore\Services\AclService::isRepositoryScoped((int) auth()->id())) {
+    $users = $users->where('id', auth()->id());
+}
 @endphp
 
 <h1>{{ __('Collections Procedure Workflow') }}: {{ $resource->title ?? $resource->slug ?? '' }}</h1>
@@ -221,7 +227,7 @@ $canEdit = auth()->check() && auth()->user()->is_admin;
                 @endif
 
                 <!-- Available Actions -->
-                @if ($canEdit && !empty($availableTransitions))
+                @if ($canStep && !empty($availableTransitions))
                 @php
                     // Check if any available transition is a final transition
                     $finalTransKeys = $finalTransitionKeys ?? [];
@@ -332,7 +338,7 @@ $canEdit = auth()->check() && auth()->user()->is_admin;
                         </div>
                     </form>
                 </div>
-                @elseif (!$canEdit)
+                @elseif (!$canStep)
                 <div class="alert alert-info">
                     {{ __('You do not have permission to modify this workflow.') }}
                 </div>

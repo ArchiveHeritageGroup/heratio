@@ -16,7 +16,7 @@
 <div class="card mb-4" id="procedure-evidence">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span><i class="fas fa-paperclip me-2"></i>{{ __('Documented evidence / proof') }}</span>
-        <span class="badge bg-secondary">{{ count($evidence) }}</span>
+        <span class="badge bg-secondary text-dark">{{ count($evidence) }}</span>
     </div>
     <div class="card-body">
         @if (empty($evidence))

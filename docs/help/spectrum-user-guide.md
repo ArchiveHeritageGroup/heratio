@@ -18,6 +18,8 @@ Open an object and choose **Collections Procedure** to see its procedures. The l
 
 An account that is limited to one repository, such as a training account, can record object entry, moves, exits and inventory checks on that repository's objects. It can choose a storage location but not add or change one, and it cannot open the dashboard or the reports.
 
+Anyone who may edit the object can also move its workflow to the next step, under **Available Actions**. An account limited to one repository can assign a step only to itself.
+
 ---
 
 ## The Dashboard

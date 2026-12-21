@@ -35,7 +35,7 @@ class ScopedAccountGuard
         'clipboard', 'favorites', 'help', 'glam', 'search',
         // Collections procedures on its own objects: the first two pages check the
         // record themselves (AclService::mayWorkOn), the forms through acl:update.
-        'spectrum/{slug}', 'admin/spectrum/procedure/{slug}/',
+        'spectrum/{slug}', 'admin/spectrum/procedure/{slug}/', 'admin/spectrum/workflow-transition',
     ];
 
     public function handle(Request $request, Closure $next): Response

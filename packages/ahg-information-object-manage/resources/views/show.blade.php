@@ -78,7 +78,7 @@
         @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgConditionPlugin'))
         @include('ahg-condition::partials._condition-link', ['slug' => $io->slug, 'objectId' => $io->id])
         @endif
-        @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgSpectrumPlugin') && \AhgCore\Services\AclService::mayWorkOn((int) $io->id))
+        @if(\AhgCore\Services\MenuTreeReader::showsProceduresFor((int) $io->id))
         <a href="{{ route('io.spectrum', $io->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-chart-bar me-1"></i> {{ __('Collections Procedure') }}
         </a>

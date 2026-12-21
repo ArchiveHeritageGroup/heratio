@@ -634,8 +634,9 @@ class SpectrumController extends Controller
         $transitionKey = $request->input('transition_key');
         $fromState     = $request->input('from_state');
         $note          = $request->input('note');
-        $assignedTo    = $request->input('assigned_to');
         $userId        = Auth::id();
+        // An account limited to its repository assigns work to itself only.
+        $assignedTo    = \AhgCore\Services\AclService::isRepositoryScoped($userId) ? $userId : $request->input('assigned_to');
 
         $resource = $this->getResourceBySlug($slug);
         if (!$resource) {

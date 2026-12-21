@@ -350,6 +350,19 @@ class MenuTreeReader
     }
 
     /**
+     * The Collections Procedure link on a record. An account limited to one repository gets it
+     * without an add-on grant of its own: the procedures on its own objects are open to it
+     * (ScopedAccountGuard), and no menu entries come with them.
+     */
+    public static function showsProceduresFor(int $objectId): bool
+    {
+        $plugin = 'ahgSpectrumPlugin';
+
+        return AclService::mayWorkOn($objectId)
+            && (self::isPluginEnabled($plugin) || (AclService::isRepositoryScoped(auth()->id()) && in_array($plugin, self::getEnabledPlugins(), true)));
+    }
+
+    /**
      * The marketplace is on: its plugin is enabled and the "Marketplace enabled" switch on
      * Admin > Marketplace > Settings (ahg_settings marketplace_enabled) is not off. Every
      * marketplace banner, button, menu entry and record-page card checks this.

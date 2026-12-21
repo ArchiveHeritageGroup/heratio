@@ -67,7 +67,9 @@ class CheckAcl
         $uri = ltrim($route->uri(), '/');
 
         $out = [];
-        if (($slug = $route->parameter('slug')) !== null) {
+        // The workflow step form names its record in the form, not in the address.
+        $slug = $uri === 'admin/spectrum/workflow-transition' ? (string) $request->input('slug') : $route->parameter('slug');
+        if ($slug !== null) {
             $out[] = $this->recordOrZero((int) DB::table('slug')->where('slug', (string) $slug)->value('object_id'));
         }
         if (($id = $route->parameter('id')) !== null && ctype_digit((string) $id)) {

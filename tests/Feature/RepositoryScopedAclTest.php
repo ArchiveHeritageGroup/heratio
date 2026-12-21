@@ -335,6 +335,20 @@ class RepositoryScopedAclTest extends TestCase
         $this->assertStringContainsString('QA shelf', (string) $service->whereabouts($this->childA));
         $this->assertSame('QA shelf', $service->movements($this->childA)[0]->to_name);
 
+        // The link is on the record page, and the steps in between can be done by hand, by and for itself only.
+        DB::table('atom_plugin')->updateOrInsert(['name' => 'ahgSpectrumPlugin'], ['is_enabled' => 1]);
+        DB::table('spectrum_workflow_config')->updateOrInsert(['procedure_type' => 'location_movement'], ['name' => 'QA', 'is_active' => 1,
+            'config_json' => json_encode(\AhgSpectrum\Commands\SpectrumSeedWorkflowConfigs::getAllConfigs()['location_movement']['config'])]);
+        $this->get('/'.$mine)->assertOk()->assertSee(route('io.spectrum', $mine), false);
+        $html = $page($mine, 'location_movement')->assertDontSee('You do not have permission to modify this workflow')->assertDontSee('View Tasks')->getContent();
+        $step = $this->formFromHtml($html, '/workflow-transition');
+        preg_match('/<select name="transition_key".*?<option value="([a-z_]+)"/s', $html, $key);
+        $send = fn (string $slug) => $this->post($step['action'], ['slug' => $slug, 'transition_key' => $key[1], 'assigned_to' => $staff->id] + $step['fields']);
+        $send($mine)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame((int) auth()->id(), (int) DB::table('spectrum_workflow_state')->where('record_id', $this->childA)->where('procedure_type', 'location_movement')->value('assigned_to'));
+        $send($theirs)->assertForbidden();
+        $send('')->assertForbidden();
+
         // Someone else's object, the overview, the reports and storage stay closed.
         $this->get(route('io.spectrum', $theirs))->assertForbidden();
         $page($theirs, 'location_movement')->assertForbidden();

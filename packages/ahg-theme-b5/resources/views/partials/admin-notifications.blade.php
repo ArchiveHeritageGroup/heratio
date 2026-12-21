@@ -10,6 +10,10 @@
 
   // Spectrum workflow tasks - for ANY authenticated user (matching AtoM)
   $spectrumTaskCount = $isAuth ? $pending['spectrumTasks'] : 0;
+  // An account limited to one repository cannot open the task list.
+  if ($spectrumTaskCount > 0 && \AhgCore\Services\AclService::isRepositoryScoped(auth()->id())) {
+      $spectrumTaskCount = 0;
+  }
 
   // Only continue if admin, or user has spectrum tasks
   $showBar = $isAdmin || $spectrumTaskCount > 0;
