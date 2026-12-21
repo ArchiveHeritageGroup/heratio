@@ -19,6 +19,13 @@ use Illuminate\Support\Facades\Schema;
 
 class SpectrumWorkflowService
 {
+    /** Names older links and evidence rows used for a procedure, and its real name. */
+    public const ALIASES = [
+        'location' => 'location_movement', 'inventory' => 'inventory_control', 'condition' => 'condition_checking',
+        'risk' => 'risk_management', 'rights' => 'rights_management', 'loan_in' => 'loans_in', 'loan_out' => 'loans_out',
+        'loss' => 'loss_damage', 'documentation' => 'documentation_planning', 'exit' => 'object_exit', 'retrospective' => 'retrospective_documentation',
+    ];
+
     /**
      * Procedure trigger chains - which procedures are auto-started
      * when a given procedure reaches its final state.

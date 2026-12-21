@@ -200,7 +200,7 @@
         @if(\Illuminate\Support\Facades\Route::has('io.condition'))
           @include('ahg-condition::partials._condition-link', ['slug' => $item->slug, 'objectId' => $item->id, 'iconClass' => 'me-2'])
         @endif
-        @if(\Illuminate\Support\Facades\Route::has('io.spectrum'))
+        @if(\Illuminate\Support\Facades\Route::has('io.spectrum') && \AhgCore\Services\AclService::mayWorkOn((int) $item->id))
           <a href="{{ route('io.spectrum', $item->slug) }}" class="list-group-item list-group-item-action small">
             <i class="fas fa-layer-group me-2"></i>{{ __('Collections Procedure') }}
           </a>
@@ -1799,7 +1799,7 @@
             <li><a class="dropdown-item" href="{{ route('grap.show', $item->slug) }}"><i class="fas fa-file-invoice me-2"></i>{{ __('View GRAP data') }}</a></li>
             <li><a class="dropdown-item" href="{{ route('grap.edit', $item->slug) }}"><i class="fas fa-file-invoice me-2"></i>{{ __('Edit GRAP data') }}</a></li>
           @endif
-          @if(\Illuminate\Support\Facades\Route::has('io.spectrum'))
+          @if(\Illuminate\Support\Facades\Route::has('io.spectrum') && \AhgCore\Services\AclService::mayWorkOn((int) $item->id))
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="{{ route('io.spectrum', $item->slug) }}"><i class="fas fa-layer-group me-2"></i>{{ __('Collections Procedure') }}</a></li>
             @if(\Illuminate\Support\Facades\Route::has('ahgspectrum.workflow'))

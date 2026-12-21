@@ -76,6 +76,8 @@ class SpectrumController extends Controller
         if (!$io) {
             abort(404);
         }
+        // SECURITY: valuations, storage locations and draft titles are not for every signed-in reader.
+        abort_unless(\AhgCore\Services\AclService::mayWorkOn((int) $io->id), 403);
 
         // Fetch spectrum condition checks
         try {

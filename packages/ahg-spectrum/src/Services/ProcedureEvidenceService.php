@@ -48,7 +48,7 @@ class ProcedureEvidenceService
         $q = DB::table('spectrum_procedure_evidence as e')
             ->leftJoin('digital_object as d', 'd.id', '=', 'e.digital_object_id')
             ->where('e.object_id', $objectId)
-            ->where('e.procedure_type', $procedureType);
+            ->whereIn('e.procedure_type', [$procedureType, ...array_keys(SpectrumWorkflowService::ALIASES, $procedureType, true)]);
 
         if ($procedureId !== null) {
             $q->where('e.procedure_id', $procedureId);
@@ -73,10 +73,8 @@ class ProcedureEvidenceService
 
         return DB::table('spectrum_procedure_evidence')
             ->where('object_id', $objectId)
-            ->groupBy('procedure_type')
-            ->selectRaw('procedure_type, COUNT(*) as c')
-            ->pluck('c', 'procedure_type')
-            ->map(fn ($v) => (int) $v)
+            ->pluck('procedure_type')
+            ->countBy(fn ($type) => SpectrumWorkflowService::ALIASES[$type] ?? $type)
             ->all();
     }
 

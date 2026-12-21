@@ -12,6 +12,14 @@ The museum procedures help you keep track of everything that happens to objects 
 
 ---
 
+## Who Can Use These Pages
+
+Open an object and choose **Collections Procedure** to see its procedures. The link shows for staff and for anyone who may edit that object. Other signed-in users cannot open the page, because it shows valuations and storage locations.
+
+An account that is limited to one repository, such as a training account, can record object entry, moves, exits and inventory checks on that repository's objects. It can choose a storage location but not add or change one, and it cannot open the dashboard or the reports.
+
+---
+
 ## The Dashboard
 
 Find it at: **Admin → Collections Procedure Dashboard**

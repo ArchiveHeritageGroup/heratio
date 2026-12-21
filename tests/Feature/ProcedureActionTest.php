@@ -199,9 +199,7 @@ class ProcedureActionTest extends TestCase
         $this->actingAs(User::findOrFail($id));
         DB::table('spectrum_object_entry')->insert(['object_id' => $this->object, 'entry_number' => 'QA', 'entry_date' => '2025-01-01', 'depositor_name' => 'QA private person']);
 
-        $html = $this->page('object_entry');
-        $this->assertStringNotContainsString('procedure/'.$this->slug, $html);
-        $this->assertStringNotContainsString('QA private person', $html);
+        $this->get(route('ahgspectrum.workflow', ['slug' => $this->slug, 'procedure_type' => 'object_entry']))->assertForbidden()->assertDontSee('QA private person');
         $this->assertGreaterThanOrEqual(300, $this->post(route('ahgspectrum.action.entry', $this->slug), [])->getStatusCode());
         $this->assertSame(1, DB::table('spectrum_object_entry')->where('object_id', $this->object)->count());
         foreach (['ahgspectrum.report-object-entry', 'ahgspectrum.report-movements', 'ahgspectrum.report-inventory'] as $r) {

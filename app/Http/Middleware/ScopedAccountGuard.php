@@ -33,6 +33,9 @@ class ScopedAccountGuard
         '{slug}/object/', '{slug}/ext-rights',
         'logout', 'user/profile', 'user/password', 'user/passwordEdit', 'user/passwordReset',
         'clipboard', 'favorites', 'help', 'glam', 'search',
+        // Collections procedures on its own objects: the first two pages check the
+        // record themselves (AclService::mayWorkOn), the forms through acl:update.
+        'spectrum/{slug}', 'admin/spectrum/procedure/{slug}/',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -51,6 +54,10 @@ class ScopedAccountGuard
             if (str_starts_with($uri, $p)) {
                 return $next($request);
             }
+        }
+        // The procedure page is opened for one record; without one it is a staff overview.
+        if ($uri === 'admin/spectrum/workflow' && $request->filled('slug')) {
+            return $next($request);
         }
         if ($request->isMethodSafe() && stripos($uri, 'autocomplete') !== false) {
             return $next($request);

@@ -1,6 +1,8 @@
 {{-- Carry the procedure out here instead of opening the record edit form (heratio#1817). --}}
 @php
-    $canAct = \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update');
+    $canAct = \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', (int) $resource->id);
+    // An account limited to its own repository cannot open the storage, accession and rights screens.
+    $scoped = \AhgCore\Services\AclService::isRepositoryScoped((int) auth()->id());
     $svc = app(\AhgSpectrum\Services\ProcedureActionService::class);
     $S = \AhgSpectrum\Services\ProcedureActionService::class;
     $oid = (int) $resource->id;
@@ -25,14 +27,14 @@
             @endphp
             <p><strong>{{ __('Current location') }}:</strong> {{ $svc->whereabouts($oid) ?? __('Not recorded') }}
                 @foreach ($containers as $c)
-                    @if ($c->slug && Route::has('physicalobject.move'))
+                    @if ($c->slug && ! $scoped && Route::has('physicalobject.move'))
                         <a class="ms-2 small" href="{{ route('physicalobject.move', $c->slug) }}">{{ __('Move the whole container: :name', ['name' => $c->name ?: '#'.$c->id]) }}</a>
                     @endif
                 @endforeach
             </p>
             @if (! $choices)
                 <div class="alert alert-warning mb-0">{{ __('There are no storage containers yet. Add one before recording a move.') }}
-                    <a href="{{ route('physicalobject.create') }}">{{ __('Add physical storage') }}</a></div>
+                    @unless ($scoped)<a href="{{ route('physicalobject.create') }}">{{ __('Add physical storage') }}</a>@endunless</div>
             @else
             <form method="post" action="{{ route('ahgspectrum.action.move', $resource->slug) }}" class="row g-3">
                 @csrf
@@ -281,7 +283,7 @@
         @endif
     </div>
 </div>
-@elseif ($canAct)
+@elseif ($canAct && ! $scoped)
 @php
     // The other procedures hand over to the screen that holds their record.
     $handover = [];

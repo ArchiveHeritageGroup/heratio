@@ -73,7 +73,7 @@ $canEdit = auth()->check() && auth()->user()->is_admin;
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Home') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ url('/' . ($resource->slug ?? '')) }}">{{ $resource->title ?? $resource->slug ?? '' }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('ahgspectrum.index') }}?slug={{ $resource->slug ?? '' }}">{{ __('Museum') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ ! empty($resource->slug) ? route('io.spectrum', $resource->slug) : route('ahgspectrum.index') }}">{{ __('Museum') }}</a></li>
         <li class="breadcrumb-item active">{{ __('Workflow') }}</li>
     </ol>
 </nav>
@@ -524,12 +524,12 @@ $canEdit = auth()->check() && auth()->user()->is_admin;
      ahg-loan is installed). --}}
 @php
     $loanAvailable = false;
-    if (in_array($procedureType ?? '', ['loan_in', 'loan_out'], true)) {
+    if (in_array($procedureType ?? '', ['loans_in', 'loans_out'], true)) {
         try { $loanAvailable = app(\AhgSpectrum\Services\LoanBridge::class)->available(); }
         catch (\Throwable $e) { $loanAvailable = false; }
     }
 @endphp
-@if (in_array($procedureType ?? '', ['loan_in', 'loan_out'], true) && $loanAvailable)
+@if (in_array($procedureType ?? '', ['loans_in', 'loans_out'], true) && $loanAvailable)
 <div class="card mb-4 border-primary">
     <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
@@ -540,7 +540,7 @@ $canEdit = auth()->check() && auth()->user()->is_admin;
         <form method="post" action="{{ route('ahgspectrum.loan.sync') }}">
             @csrf
             <input type="hidden" name="slug" value="{{ $resource->slug ?? '' }}">
-            <input type="hidden" name="procedure_type" value="{{ $procedureType }}">
+            <input type="hidden" name="procedure_type" value="{{ $procedureType === 'loans_in' ? 'loan_in' : 'loan_out' }}">
             <button type="submit" class="btn btn-outline-primary"><i class="fas fa-sync me-1"></i>{{ __('Create / sync loan record') }}</button>
         </form>
         @endif

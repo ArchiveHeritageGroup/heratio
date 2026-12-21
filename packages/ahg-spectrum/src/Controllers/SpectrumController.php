@@ -480,6 +480,7 @@ class SpectrumController extends Controller
     {
         $slug = $request->query('slug');
         $procedureType = $request->query('procedure_type', self::PROC_ACQUISITION);
+        $procedureType = SpectrumWorkflowService::ALIASES[$procedureType] ?? $procedureType;
 
         $resource = null;
         $procedures = $this->getProcedures();
@@ -495,6 +496,7 @@ class SpectrumController extends Controller
             if (!$resource) {
                 abort(404);
             }
+            abort_unless(\AhgCore\Services\AclService::mayWorkOn((int) $resource->id), 403);
 
             // Procedure statuses from workflow_state table
             if (Schema::hasTable('spectrum_workflow_state')) {

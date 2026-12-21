@@ -24,6 +24,7 @@ use Tests\TestCase;
 class RepositoryScopedAclTest extends TestCase
 {
     use DatabaseTransactions;
+    use \Tests\Concerns\FillsRenderedForms;
 
     private string $slugA;
 
@@ -270,6 +271,69 @@ class RepositoryScopedAclTest extends TestCase
         // Not scoped: a contributor still reaches the pages it did before.
         $this->actingAs($this->user([102]));
         $this->assertNotSame(403, $this->get('/archaeology/object/create')->status());
+    }
+
+    public function test_the_learner_carries_out_procedures_on_its_own_objects_only(): void
+    {
+        foreach ([$this->childA => 'QA practice jar', $this->topB => 'QA museum jar'] as $id => $title) {
+            DB::table('information_object_i18n')->insert(['id' => $id, 'culture' => 'en', 'title' => $title]);
+        }
+        $box = (int) DB::table('object')->insertGetId(['class_name' => 'QubitPhysicalObject', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('physical_object')->insert(['id' => $box, 'source_culture' => 'en']);
+        DB::table('physical_object_i18n')->insert(['id' => $box, 'culture' => 'en', 'name' => 'QA shelf', 'location' => 'Store']);
+        DB::table('slug')->insert(['object_id' => $box, 'slug' => 'qa-shelf-'.$box]);
+        $staff = $this->user([100]);
+        $this->actingAs($this->user([$this->scopedGroup]));
+        AclService::forgetUser();
+        [$mine, $theirs] = ['test-io-'.$this->childA, 'test-io-'.$this->topB];
+        $page = fn (string $slug, string $type) => $this->get(route('ahgspectrum.workflow', ['slug' => $slug, 'procedure_type' => $type]));
+        $send = function (string $type, string $path, array $with = []) use ($page, $mine) {
+            $html = $page($mine, $type)->assertOk()->getContent();
+            $form = $this->formFromHtml($html, '/procedure/'.$mine.'/'.$path);
+            $this->post($form['action'], array_merge($form['fields'], $with))->assertSessionHasNoErrors()->assertRedirect();
+        };
+
+        // From the record's own procedures page, every link lands on a known procedure.
+        $grid = $this->get(route('io.spectrum', $mine))->assertOk()->getContent();
+        foreach (['object_entry', 'location_movement', 'object_exit', 'inventory_control'] as $type) {
+            $this->assertStringContainsString('procedure_type='.$type.'"', $grid);
+        }
+
+        $send('object_entry', 'entry', ['return_date' => '']);
+        $entry = (int) DB::table('spectrum_object_entry')->where('object_id', $this->childA)->value('id');
+        $this->get(route('ahgspectrum.action.receipt', ['slug' => $mine, 'entry' => $entry]))->assertOk();
+        $send('location_movement', 'move', ['to_container_id' => $box, 'planned_return_date' => '']);
+        $page($mine, 'location_movement')->assertSee('QA shelf')->assertDontSee('/physicalobject/', false)->assertDontSee($staff->username);
+        $send('inventory_control', 'inventory-check', ['result' => 'not_found']);
+        $page($mine, 'inventory')->assertOk()->assertSee('This object was not found at its last inventory check.');
+        $send('object_exit', 'exit');
+        $send('object_exit', 'dispatch');
+        $send('location_movement', 'move', ['to_container_id' => $box, 'planned_return_date' => '']);
+        $service = app(\AhgSpectrum\Services\ProcedureActionService::class);
+        $this->assertSame([$box], array_map(fn ($c) => (int) $c->id, $service->containers($this->childA)), 'back in storage after the exit');
+        $this->assertStringContainsString('QA shelf', (string) $service->whereabouts($this->childA));
+        $this->assertSame('QA shelf', $service->movements($this->childA)[0]->to_name);
+
+        // Someone else's object, the overview, the reports and storage stay closed.
+        $this->get(route('io.spectrum', $theirs))->assertForbidden();
+        $page($theirs, 'location_movement')->assertForbidden();
+        foreach (['move', 'entry', 'exit', 'dispatch', 'inventory-check'] as $path) {
+            $this->post('/admin/spectrum/procedure/'.$theirs.'/'.$path, [])->assertForbidden();
+        }
+        $this->get('/admin/spectrum/procedure/'.$theirs.'/entry/'.$entry.'/receipt')->assertForbidden();
+        foreach (['/admin/spectrum/workflow', '/admin/spectrum/dashboard', '/admin/spectrum/reports/inventory', '/admin/spectrum/reports/object-entry', '/physicalobject/browse'] as $u) {
+            $this->get($u)->assertForbidden();
+        }
+
+        // An ordinary signed-in reader has no business on these pages; staff do.
+        $this->actingAs($this->user([99]));
+        AclService::forgetUser();
+        $this->get(route('io.spectrum', $theirs))->assertForbidden();
+        $page($theirs, 'valuation')->assertForbidden();
+        $this->actingAs($staff);
+        AclService::forgetUser();
+        $this->get(route('io.spectrum', $theirs))->assertOk();
+        $page($theirs, 'valuation')->assertOk();
     }
 
     public function test_shared_accounts_cannot_be_changed_through_the_site(): void

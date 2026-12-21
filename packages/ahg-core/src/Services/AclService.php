@@ -250,6 +250,15 @@ class AclService
         return $own->isEmpty() ? null : ! $own->contains(self::DENY);
     }
 
+    /** Staff, or someone who may edit this record: for pages about looking after an object, not reading it. */
+    public static function mayWorkOn(int $objectId): bool
+    {
+        $userId = \Illuminate\Support\Facades\Auth::id();
+
+        return self::hasPermission($userId, 'update', $objectId)
+            || (MediaProtection::isStaff() && ! self::isRepositoryScoped($userId));
+    }
+
     /**
      * A repository-scoped account: write rights only through repository rules,
      * no global create/update and no admin or editor group. Kept out of the
