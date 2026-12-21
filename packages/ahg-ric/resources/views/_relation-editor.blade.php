@@ -103,6 +103,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     let editingId = null;
     let debounce;
+    // Names come from the catalogue: show them as text, never as HTML.
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
     // ------------------------------------------------------------
     // Autocomplete
@@ -117,8 +119,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(items => {
                     if (!items.length) { acList.style.display = 'none'; return; }
                     acList.innerHTML = items.map(i =>
-                        `<a href="#" class="list-group-item list-group-item-action py-1 px-2" data-id="${i.id}" data-type="${i.type}">
-                            <span class="badge bg-secondary me-1">${i.type}</span> ${i.label}
+                        `<a href="#" class="list-group-item list-group-item-action py-1 px-2" data-id="${esc(i.id)}" data-type="${esc(i.type)}">
+                            <span class="badge bg-secondary me-1">${esc(i.type)}</span> ${esc(i.label)}
                         </a>`
                     ).join('');
                     acList.style.display = '';
@@ -166,11 +168,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 : '';
             return `<tr>
                 <td><span class="badge ${r.direction === 'outgoing' ? 'bg-primary' : 'bg-info'}">${r.direction}</span></td>
-                <td><span class="badge bg-secondary me-1">${r.target_type || ''}</span> ${r.target_name || 'Entity #' + r.target_id}</td>
-                <td>${r.relation_label || r.rico_predicate || r.legacy_type_name || ''}</td>
-                <td>${[r.start_date, r.end_date].filter(Boolean).join(' - ') || ''}</td>
-                <td>${r.certainty ? `<span class="badge bg-warning">${r.certainty}</span>` : ''}</td>
-                <td><small>${(r.evidence || '').substring(0, 60)}${(r.evidence && r.evidence.length > 60) ? '…' : ''}</small></td>
+                <td><span class="badge bg-secondary me-1">${esc(r.target_type)}</span> ${esc(r.target_name || 'Entity #' + r.target_id)}</td>
+                <td>${esc(r.relation_label || r.rico_predicate || r.legacy_type_name)}</td>
+                <td>${esc([r.start_date, r.end_date].filter(Boolean).join(' - '))}</td>
+                <td>${r.certainty ? `<span class="badge bg-warning">${esc(r.certainty)}</span>` : ''}</td>
+                <td><small>${esc((r.evidence || '').substring(0, 60))}${(r.evidence && r.evidence.length > 60) ? '…' : ''}</small></td>
                 <td class="text-nowrap">${editBtn}<button class="btn btn-sm btn-outline-danger" onclick="ricDeleteRelation(${r.id})" title="Remove"><i class="fas fa-unlink"></i></button></td>
             </tr>`;
         }).join('');

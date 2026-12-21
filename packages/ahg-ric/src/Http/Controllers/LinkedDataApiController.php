@@ -948,42 +948,22 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         \AhgRic\Support\RicDisclosure::guard($id);
         $types = array_filter(explode(',', $request->get('types', 'place,rule,activity,instantiation')));
 
-        // Find outgoing relations whose object is one of the requested types.
+        // The same entities the graph draws: linked in either direction, and
+        // files linked through the record itself.
+        $linked = $this->entities->getEntitiesForRecord($id);
         $result = [];
-        if (in_array('place', $types)) {
-            $result['places'] = DB::table('relation as r')
-                ->join('object as o', 'r.object_id', '=', 'o.id')
-                ->where('r.subject_id', $id)
-                ->where('o.class_name', 'RicPlace')
-                ->leftJoin('ric_place_i18n as i18n', function ($j) {
-                    $j->on('r.object_id', '=', 'i18n.id')->where('i18n.culture', 'en');
-                })
-                ->leftJoin('slug as s', 'r.object_id', '=', 's.object_id')
-                ->select('r.object_id as id', 'i18n.name', 's.slug')
-                ->distinct()
-                ->get();
+        foreach (['place', 'rule', 'activity', 'instantiation'] as $type) {
+            if (in_array($type, $types)) {
+                $plural = self::pluralEntityType($type);
+                $result[$plural] = $linked[$plural]->map(function ($e) {
+                    $e->name ??= $e->title ?? null;
+                    unset($e->description); // free text stays on the entity's own page
+
+                    return $e;
+                })->values();
+            }
         }
-        foreach (['rule' => 'RicRule', 'activity' => 'RicActivity', 'instantiation' => 'RicInstantiation'] as $type => $class) {
-            if (!in_array($type, $types)) continue;
-            $i18nTable = "ric_{$type}_i18n";
-            $labelCol = $type === 'rule' ? 'title' : ($type === 'instantiation' ? 'title' : 'name');
-            // Use the canonical plural ('activities', not 'activitys') so the
-            // JS in _ric-entities-panel.blade.php - which reads data.activities
-            // - actually finds the array. The blind {$type}s pluralization
-            // here used to silently produce data.activitys, leaving the count
-            // stuck at 0 even when activities were saved + linked correctly.
-            $result[self::pluralEntityType($type)] = DB::table('relation as r')
-                ->join('object as o', 'r.object_id', '=', 'o.id')
-                ->where('r.subject_id', $id)
-                ->where('o.class_name', $class)
-                ->leftJoin("{$i18nTable} as i18n", function ($j) {
-                    $j->on('r.object_id', '=', 'i18n.id')->where('i18n.culture', 'en');
-                })
-                ->leftJoin('slug as s', 'r.object_id', '=', 's.object_id')
-                ->select('r.object_id as id', "i18n.{$labelCol} as name", 's.slug')
-                ->distinct()
-                ->get();
-        }
+
         return response()->json($result);
     }
 

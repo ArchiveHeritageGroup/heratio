@@ -165,7 +165,8 @@
         nodes.forEach(function(node) {
             out.push({ group: 'nodes', data: {
                 id: node.id,
-                label: node.label ? node.label.substring(0, maxLabelLen) : 'Unknown',
+                label: node.detail ? node.name + '\n' + node.detail : (node.label ? node.label.substring(0, maxLabelLen) : 'Unknown'),
+                detail: !!node.detail,
                 type: node.type,
                 color: getColor(node),
                 shape: getShape(node),
@@ -288,6 +289,11 @@
                             'text-wrap': 'ellipsis',
                             'text-max-width': '80px'
                         }
+                    },
+                    {
+                        // Name on the first line, who and when below it.
+                        selector: 'node[?detail]',
+                        style: { 'text-wrap': 'wrap', 'text-max-width': '95px' }
                     },
                     {
                         selector: 'node[?icon]',

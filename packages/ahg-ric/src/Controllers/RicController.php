@@ -818,10 +818,16 @@ class RicController extends RicControllerBase
             $actUri = $this->buildRecordUri('activity', $act->id, $baseUri, $instanceId);
             if (!isset($nodeIndex[$actUri])) {
                 $nodeIndex[$actUri] = true;
+                // Most activities are called "Creation" or "Accumulation": who
+                // carried them out, and when, tells them apart.
+                $name = $act->name ?: ucfirst($act->type_id ?? 'Activity');
+                $detail = implode(', ', array_filter([$act->performed_by, $act->date_display]));
                 $nodes[] = [
-                    'id'    => $actUri,
-                    'label' => $act->name ?: ($act->date_display ? ucfirst($act->type_id ?? 'Activity') . ' (' . $act->date_display . ')' : 'Activity #' . $act->id),
-                    'type'  => 'Activity',
+                    'id'     => $actUri,
+                    'label'  => $detail !== '' ? $name.' - '.$detail : ($act->name ?: 'Activity #'.$act->id),
+                    'name'   => $name,
+                    'detail' => $detail,
+                    'type'   => 'Activity',
                 ];
             }
             $edges[] = [

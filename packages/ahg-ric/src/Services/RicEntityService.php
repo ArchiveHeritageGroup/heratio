@@ -758,6 +758,7 @@ class RicEntityService
                     'slug.slug',
                 ])
                 ->get();
+            ActivityPerformers::describe($activities, $recordId, $this->culture);
         }
 
         // Instantiations: linked via record_id OR via relation

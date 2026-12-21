@@ -88,6 +88,52 @@ class RicExplorerContextTest extends TestCase
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $js);
     }
 
+    public function test_activities_are_told_apart_and_the_context_box_agrees_with_the_graph(): void
+    {
+        $agent = function (string $class, string $name): int {
+            $id = $this->objectRow($class);
+            DB::table('actor')->insert(['id' => $id, 'parent_id' => 3, 'source_culture' => 'en']);
+            DB::table('actor_i18n')->insert(['id' => $id, 'culture' => 'en', 'authorized_form_of_name' => $name]);
+            StatusRow::set($id, 158, 160);
+
+            return $id;
+        };
+        $link = function (int $subject, int $object, string $predicate): void {
+            $rel = $this->objectRow('QubitRelation');
+            DB::table('relation')->insert(['id' => $rel, 'subject_id' => $subject, 'object_id' => $object, 'source_culture' => 'en']);
+            DB::table('ric_relation_meta')->insert(['relation_id' => $rel, 'rico_predicate' => $predicate]);
+        };
+        foreach ([$agent('QubitActor', 'Ctx Weaver'), $agent('QubitDonor', 'Ctx Private Donor')] as $who) {
+            $activity = $this->objectRow('RicActivity');
+            DB::table('ric_activity')->insert(['id' => $activity, 'type_id' => 'production', 'source_culture' => 'en']);
+            DB::table('ric_activity_i18n')->insert(['id' => $activity, 'culture' => 'en', 'name' => 'Creation', 'date_display' => '1908']);
+            $link($activity, $this->centre, 'rico:resultsOrResultedIn');
+            $link($activity, $who, 'rico:isOrWasPerformedBy');
+        }
+        $file = $this->objectRow('RicInstantiation');
+        DB::table('ric_instantiation')->insert(['id' => $file, 'record_id' => $this->centre, 'source_culture' => 'en']);
+        DB::table('ric_instantiation_i18n')->insert(['id' => $file, 'culture' => 'en', 'title' => 'ctx.jpg']);
+
+        $nodes = $this->getJson("/admin/ric/data?id={$this->centre}")->assertOk()->json('graphData.nodes');
+        $labels = array_column(array_filter($nodes, fn ($n) => $n['type'] === 'Activity'), 'label');
+        sort($labels);
+        $this->assertSame(['Creation - 1908', 'Creation - Ctx Weaver, 1908'], $labels, 'a donor is not named to visitors');
+
+        $box = $this->getJson("/api/ric/v1/records/{$this->centre}/entities")->assertOk()->assertDontSee('Ctx Private Donor');
+        $this->assertCount(2, $box->json('activities'));
+        $this->assertSame('rico:resultsOrResultedIn', $box->json('activities.0.rico_predicate'));
+        $this->assertSame(['ctx.jpg'], array_column($box->json('instantiations'), 'name'));
+    }
+
+    public function test_lists_write_catalogue_names_as_text(): void
+    {
+        foreach (['_ric-entities-panel', '_relation-editor', '_fk-autocomplete', 'entities/_hierarchy'] as $view) {
+            $blade = file_get_contents(base_path("packages/ahg-ric/resources/views/$view.blade.php"));
+            $this->assertStringContainsString('const esc = v => String(', $blade, $view);
+            $this->assertStringNotContainsString('</span> ${i.label}', $blade, $view);
+        }
+    }
+
     public function test_the_record_panel_draws_with_the_same_code_as_the_explorer(): void
     {
         $html = view('ahg-ric::_ric-panel', ['resourceId' => $this->centre, 'alwaysShow' => true])->render();

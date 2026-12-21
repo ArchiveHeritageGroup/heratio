@@ -1,0 +1,48 @@
+<?php
+
+/**
+ * ActivityPerformers - tells the activities linked to a record apart.
+ *
+ * Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
+ * License: AGPL-3.0-or-later
+ */
+
+namespace AhgRic\Services;
+
+use AhgCore\Support\I18nFallback;
+use AhgRic\Support\RicDisclosure;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+final class ActivityPerformers
+{
+    /**
+     * Add who carried out each activity (performed_by, the names this viewer
+     * may see) and how it is linked to the record (rico_predicate).
+     */
+    public static function describe(Collection $activities, int $recordId, string $culture): void
+    {
+        $ids = $activities->pluck('id')->all();
+        $performers = DB::table('relation as r')
+            ->join('ric_relation_meta as rm', 'rm.relation_id', '=', 'r.id')
+            ->tap(fn ($q) => I18nFallback::join($q, 'actor_i18n', 'r.object_id', $culture, required: true))
+            ->whereIn('r.subject_id', $ids)
+            ->where('rm.rico_predicate', 'rico:isOrWasPerformedBy')
+            ->orderBy('r.id')
+            ->get(['r.subject_id', 'r.object_id', I18nFallback::col('actor_i18n', 'authorized_form_of_name', 'name')]);
+        $hidden = RicDisclosure::hidden($performers->pluck('object_id')->all());
+        $performers = $performers->reject(fn ($p) => isset($hidden[(int) $p->object_id]) || ! $p->name)->groupBy('subject_id');
+
+        $links = DB::table('relation as r')
+            ->join('ric_relation_meta as rm', 'rm.relation_id', '=', 'r.id')
+            ->where(fn ($q) => $q->where('r.object_id', $recordId)->whereIn('r.subject_id', $ids))
+            ->orWhere(fn ($q) => $q->where('r.subject_id', $recordId)->whereIn('r.object_id', $ids))
+            ->get(['r.subject_id', 'r.object_id', 'rm.rico_predicate'])
+            ->keyBy(fn ($r) => (int) $r->subject_id === $recordId ? $r->object_id : $r->subject_id);
+
+        foreach ($activities as $activity) {
+            $activity->performed_by = $performers->get($activity->id, collect())->pluck('name')->unique()->implode(', ') ?: null;
+            $activity->rico_predicate = $links->get($activity->id)?->rico_predicate;
+        }
+    }
+}

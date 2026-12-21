@@ -131,6 +131,9 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const recordId = {{ $recordId }};
+    // Names come from the catalogue: show them as text, never as HTML.
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const asText = rows => (rows || []).map(row => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v])));
 
     function renderEmpty() {
         renderActivities([]);
@@ -152,10 +155,10 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(r => r.ok ? r.json() : null)
         .then(data => {
             if (!data) { renderEmpty(); return; }
-            renderActivities(data.activities || []);
-            renderInstantiations(data.instantiations || []);
-            renderPlaces(data.places || []);
-            renderRules(data.rules || []);
+            renderActivities(asText(data.activities));
+            renderInstantiations(asText(data.instantiations));
+            renderPlaces(asText(data.places));
+            renderRules(asText(data.rules));
             document.querySelector('.ric-count-activities').textContent = (data.activities || []).length;
             document.querySelector('.ric-count-instantiations').textContent = (data.instantiations || []).length;
             document.querySelector('.ric-count-places').textContent = (data.places || []).length;
@@ -186,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const body = document.getElementById('ric-activities-body');
         if (!items.length) { body.innerHTML = '<tr><td colspan="5" class="text-muted">No activities linked</td></tr>'; return; }
         body.innerHTML = items.map(a => `<tr>
-            <td>${a.slug ? `<a href="/admin/ric/entities/activities/${a.slug}">${a.name || 'Unnamed'}</a>` : (a.name || 'Unnamed')}</td>
+            <td>${a.slug ? `<a href="/admin/ric/entities/activities/${a.slug}">${a.name || 'Unnamed'}</a>` : (a.name || 'Unnamed')}${a.performed_by ? `<br><small class="text-muted">${a.performed_by}</small>` : ''}</td>
             <td><span class="badge bg-info">${a.type_id || ''}</span></td>
             <td>${a.date_display || [a.start_date, a.end_date].filter(Boolean).join(' - ') || ''}</td>
             <td><code>${a.rico_predicate || ''}</code></td>

@@ -145,9 +145,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(r => r.json())
                 .then(items => {
                     if (!items.length) { resultsList.innerHTML = '<div class="list-group-item text-muted">No results</div>'; resultsList.style.display = ''; return; }
+                    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
                     resultsList.innerHTML = items.filter(i => i.id !== entityId).map(i =>
-                        `<a href="#" class="list-group-item list-group-item-action py-1" data-id="${i.id}">
-                            <span class="badge bg-secondary me-1">${i.type}</span> ${i.label}
+                        `<a href="#" class="list-group-item list-group-item-action py-1" data-id="${esc(i.id)}">
+                            <span class="badge bg-secondary me-1">${esc(i.type)}</span> ${esc(i.label)}
                         </a>`
                     ).join('');
                     resultsList.style.display = '';

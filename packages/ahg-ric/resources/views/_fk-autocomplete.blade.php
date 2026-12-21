@@ -51,9 +51,10 @@ Required vars:
                 .then(r => r.json())
                 .then(items => {
                     if (!items.length) { hideAc(); return; }
+                    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
                     ac.innerHTML = items.map(i =>
-                        `<a href="#" class="list-group-item list-group-item-action py-1 px-2" data-id="${i.id}" data-label="${i.label.replace(/"/g, '&quot;')}">
-                            <span class="badge bg-secondary me-1">${i.type}</span> ${i.label}
+                        `<a href="#" class="list-group-item list-group-item-action py-1 px-2" data-id="${esc(i.id)}" data-label="${esc(i.label)}">
+                            <span class="badge bg-secondary me-1">${esc(i.type)}</span> ${esc(i.label)}
                         </a>`
                     ).join('');
                     ac.style.display = '';
