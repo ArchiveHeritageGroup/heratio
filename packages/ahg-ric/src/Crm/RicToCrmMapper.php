@@ -141,7 +141,8 @@ class RicToCrmMapper
         'rico:hasInstantiation'               => 'crm:P128_carries',
         'rico:isInstantiationOf'              => 'crm:P128i_is_carried_by',
         'rico:hasOrHadAgent'                  => 'crm:P11_had_participant',
-        'rico:hasMandate'                     => 'crm:P104_is_subject_to',
+        'rico:authorizedBy'                   => 'crm:P104_is_subject_to',
+        'rico:hasMandate'                     => 'crm:P104_is_subject_to', // older exports
         'rico:performs'                       => 'crm:P14i_performed',
     ];
 

@@ -108,6 +108,7 @@ class RicToCrmMapperTest extends TestCase
             'hasInstantiation -> P128_carries'           => ['rico:hasInstantiation',     'crm:P128_carries'],
             'isInstantiationOf -> P128i_is_carried_by'   => ['rico:isInstantiationOf',    'crm:P128i_is_carried_by'],
             'hasOrHadAgent -> P11_had_participant'       => ['rico:hasOrHadAgent',        'crm:P11_had_participant'],
+            'authorizedBy -> P104_is_subject_to'         => ['rico:authorizedBy',         'crm:P104_is_subject_to'],
             'hasMandate -> P104_is_subject_to'           => ['rico:hasMandate',           'crm:P104_is_subject_to'],
             'performs -> P14i_performed'                 => ['rico:performs',             'crm:P14i_performed'],
         ];
@@ -166,12 +167,12 @@ class RicToCrmMapperTest extends TestCase
 
     public function test_mapping_count_matches_expectation(): void
     {
-        // Sanity: 17 classes + 20 properties = 37. Update this number
+        // Sanity: 17 classes + 21 properties = 38. Update this number
         // intentionally whenever a row is added/removed (and document
         // the move in docs/reference/cidoc-crm-phase-1-bridge.md).
         // The 17th class is rico:Item -> crm:E22_Human-Made_Object,
         // added for the ahg-museum CIDOC-CRM export.
-        $this->assertSame(37, RicToCrmMapper::mappingCount());
+        $this->assertSame(38, RicToCrmMapper::mappingCount());
     }
 
     public function test_documented_gaps_are_non_empty(): void

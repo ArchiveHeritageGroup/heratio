@@ -52,7 +52,8 @@ Phase 1 ships the read-only RiC -> CIDOC-CRM crosswalk plus a per-record seriali
 | `rico:hasInstantiation` | `crm:P128_carries` |
 | `rico:isInstantiationOf` | `crm:P128i_is_carried_by` |
 | `rico:hasOrHadAgent` | `crm:P11_had_participant` |
-| `rico:hasMandate` | `crm:P104_is_subject_to` |
+| `rico:authorizedBy` | `crm:P104_is_subject_to` |
+| `rico:hasMandate` (older exports) | `crm:P104_is_subject_to` |
 | `rico:performs` | `crm:P14i_performed` |
 
 The actor sub-typing table picks the most-specific CRM Actor class by `actor.entity_type_id`: 131 -> `crm:E21_Person`, 132 -> `crm:E40_Legal_Body`, 133 -> `crm:E74_Group`. Anything else falls back to the generic `crm:E39_Actor`.

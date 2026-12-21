@@ -109,6 +109,49 @@ class RicShaclConformanceTest extends TestCase
         $this->assertContains($agent['@id'], array_column($creators, '@id'));
     }
 
+    /** OpenRiC 0.63.0 / RiC-O 1.1 forms, checked without the external validator. */
+    public function test_agents_repositories_and_files_use_the_current_forms(): void
+    {
+        $service = new RicSerializationService();
+        app()->setLocale('af'); // the class must not depend on the translated type name
+
+        foreach ([131 => 'CorporateBody', 132 => 'Person', 133 => 'Family'] as $typeId => $class) {
+            [$ioId, $slug] = $this->makeRecord();
+            [$actorId] = $this->makeAgent();
+            DB::table('actor')->where('id', $actorId)->update(['entity_type_id' => $typeId]);
+            $this->linkCreator($ioId, $actorId);
+
+            $this->assertSame(self::RICO.$class, $service->serializeRecord($ioId)['rico:hasCreator'][0]['@type']);
+            $this->assertSame('rico:'.$class, $service->serializeAgent($actorId)['@type']);
+        }
+
+        DB::table('actor_i18n')->where('id', $actorId)->update(['mandates' => 'Act 43 of 1996', 'places' => 'Pretoria']);
+        $agent = $service->serializeAgent($actorId);
+        $this->assertArrayNotHasKey('rico:hasMandate', $agent);
+        $this->assertSame('Act 43 of 1996', $agent['rico:authorizedBy'][0]['rico:description']);
+        $this->assertSame('Pretoria', $agent['rico:hasPlace'][0]['rico:name']);
+
+        DB::table('repository')->insert(['id' => $actorId, 'source_culture' => 'en']);
+        DB::table('repository_i18n')->insert(['id' => $actorId, 'culture' => 'en', 'access_conditions' => 'By appointment']);
+        $repo = $service->serializeRepository($actorId);
+        $this->assertArrayNotHasKey('rico:conditionsOfAccess', $repo);
+        $this->assertSame('rico:Rule', $repo['rico:isOrWasRegulatedBy'][0]['@type']);
+        $this->assertSame('By appointment', $repo['rico:isOrWasRegulatedBy'][0]['rico:generalDescription']);
+
+        $doId = (int) DB::table('object')->insertGetId(['class_name' => 'QubitDigitalObject', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('digital_object')->insert(['id' => $doId, 'object_id' => $ioId, 'name' => 'scan.png', 'path' => '/', 'mime_type' => 'image/png']);
+        $file = $service->serializeRecord($ioId)['rico:hasInstantiation'][0];
+        $this->assertSame('scan.png', $file['rico:title']);
+        $this->assertSame('image/png', $file['openricx:hasMimeType']);
+
+        foreach (['ttl', 'rdf'] as $format) {
+            $body = $this->get('/api/ric/v1/records/'.$slug.'/export?format='.$format)->assertOk()->getContent();
+            $this->assertStringContainsString('https://openric.org/ns/ext/v1#', $body, $format.' declares the prefix');
+        }
+        $ttl = $this->get('/api/ric/v1/records/'.$slug.'/export?format=ttl')->getContent();
+        $this->assertStringContainsString('openricx:hasMimeType "image/png"', $ttl);
+    }
+
     // ---- SHACL conformance of freshly generated output ------------------
 
     public function test_generated_record_agent_and_relation_conform_to_the_shapes(): void

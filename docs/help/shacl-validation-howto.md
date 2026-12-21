@@ -111,6 +111,23 @@ Supported entity types in `ShaclValidationService::validateBeforeSave($entity, $
 
 ---
 
+## Names that changed in the RiC data
+
+These changes bring the RiC data in line with RiC-O 1.1 and the OpenRiC specification 0.63.0. If another system reads the RiC data from Heratio, check whether it uses any of the older names.
+
+| What | Now sent as | Before |
+| --- | --- | --- |
+| Creator of a record, agent of a function | `rico:Person`, `rico:CorporateBody` or `rico:Family` | always `rico:Agent` |
+| Mandate of an agent | `rico:authorizedBy` | `rico:hasMandate` (no longer sent) |
+| Conditions of access of a repository | `rico:isOrWasRegulatedBy`, a `rico:Rule` of type access rule | `rico:conditionsOfAccess` (no longer sent on a repository) |
+| Name of a digital object | `rico:title` | `rico:identifier` (still sent) |
+| File type of a digital object | `openricx:hasMimeType` | `rico:mimeType` or `rico:hasMimeType` (still sent) |
+| Place of an agent | `rico:name` | `rico:placeName` (still sent) |
+
+An agent without a type is still sent as `rico:Agent`.
+
+---
+
 ## What's not yet automatic
 
 - **Pre-save validation hooks**: the Validate link is a manual editor tool today. Wiring `ShaclValidationService::validateBeforeSave()` into each `Controller::update()` save path (warn / block / off setting) is a follow-on task.

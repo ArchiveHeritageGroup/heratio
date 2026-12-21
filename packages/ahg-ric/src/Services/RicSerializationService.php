@@ -52,6 +52,7 @@ class RicSerializationService
 
     // RIC-O Namespace
     private const RICO_NS = 'https://www.ica.org/standards/RiC/ontology#';
+    private const OPENRICX_NS = 'https://openric.org/ns/ext/v1#';
     private const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
     private const RDFS_NS = 'http://www.w3.org/2000/01/rdf-schema#';
     private const XSD_NS = 'http://www.w3.org/2001/XMLSchema#';
@@ -68,11 +69,12 @@ class RicSerializationService
         'part' => 'RecordPart',
     ];
 
-    // Actor type to RIC mapping
-    private array $actorTypeToRic = [
-        'corporate body' => 'CorporateBody',
-        'person' => 'Person',
-        'family' => 'Family',
+    // Actor entity type (term id) to RiC class. By id, not by name: the name
+    // is translated, so on a non-English site it never matched.
+    private const ACTOR_TYPE_TO_RIC = [
+        TermId::ACTOR_ENTITY_CORPORATE_BODY => 'CorporateBody',
+        TermId::ACTOR_ENTITY_PERSON => 'Person',
+        TermId::ACTOR_ENTITY_FAMILY => 'Family',
     ];
 
     // Thing type to RIC mapping (boxes, containers, etc.)
@@ -139,6 +141,7 @@ class RicSerializationService
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
+                'openricx' => self::OPENRICX_NS,
                 'skos' => 'http://www.w3.org/2004/02/skos/core#',
                 'owl' => 'http://www.w3.org/2002/07/owl#',
             ],
@@ -341,8 +344,7 @@ class RicSerializationService
             return ['error' => 'Actor not found'];
         }
 
-        $typeKey = strtolower($actor->entity_type_name ?? '');
-        $ricType = $this->actorTypeToRic[$typeKey] ?? 'Agent';
+        $ricType = self::ACTOR_TYPE_TO_RIC[(int) $actor->entity_type_id] ?? 'Agent';
 
         $agent = [
             '@context' => [
@@ -391,7 +393,8 @@ class RicSerializationService
         // Mandates
         $mandates = $this->getMandatesForActor($actorId);
         if (!empty($mandates)) {
-            $agent['rico:hasMandate'] = $mandates;
+            // RiC-O 1.1: Agent authorizedBy Mandate (there is no hasMandate).
+            $agent['rico:authorizedBy'] = $mandates;
         }
 
         // Functions
@@ -519,7 +522,14 @@ class RicSerializationService
 
         // ISDIAH: Access
         if (!empty($repo->access_conditions)) {
-            $ricRepo['rico:conditionsOfAccess'] = $repo->access_conditions;
+            // rico:conditionsOfAccess is for records; a repository's conditions
+            // are a rule it is regulated by (OpenRiC 0.63.0).
+            $ricRepo['rico:isOrWasRegulatedBy'] = [[
+                '@type' => 'rico:Rule',
+                'rico:title' => 'Conditions of access',
+                'rico:hasOrHadRuleType' => ['@id' => 'https://openric.org/vocab/rule-type/access-rule'],
+                'rico:generalDescription' => $repo->access_conditions,
+            ]];
         }
 
         // ISDIAH: Holdings
@@ -815,6 +825,7 @@ class RicSerializationService
                 'rico' => self::RICO_NS,
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
+                'openricx' => self::OPENRICX_NS,
                 'xsd' => self::XSD_NS,
             ],
             '@id' => $this->baseUri . '/instantiation/' . $inst->id,
@@ -831,7 +842,8 @@ class RicSerializationService
         }
 
         if (!empty($inst->mime_type)) {
-            $ricInst['rico:hasMimeType'] = $inst->mime_type;
+            $ricInst['openricx:hasMimeType'] = $inst->mime_type;
+            $ricInst['rico:hasMimeType'] = $inst->mime_type; // older name, kept for existing readers
         }
 
         if (!empty($inst->carrier_type)) {
@@ -1049,7 +1061,7 @@ class RicSerializationService
             ->map(fn($actor) => [
                 // Same address the agent itself is published under (slug, else id).
                 '@id' => $this->baseUri . '/actor/' . ($actor->slug ?: $actor->id),
-                '@type' => self::RICO_NS . ($this->actorTypeToRic[strtolower($actor->entity_type_id ?? '')] ?? 'Agent'),
+                '@type' => self::RICO_NS . (self::ACTOR_TYPE_TO_RIC[(int) $actor->entity_type_id] ?? 'Agent'),
                 'rico:name' => $actor->authorized_form_of_name,
             ])
             ->toArray();
@@ -1076,7 +1088,9 @@ class RicSerializationService
             ->map(fn($do) => [
                 '@type' => self::RICO_NS . 'Instantiation',
                 'rico:identifier' => $do->name,
-                'rico:mimeType' => $do->mime_type ?? null,
+                'rico:title' => $do->name,
+                'openricx:hasMimeType' => $do->mime_type ?? null,
+                'rico:mimeType' => $do->mime_type ?? null, // older name, kept for existing readers
                 'rico:size' => $do->byte_size ?? null,
             ])
             ->toArray();
@@ -1099,7 +1113,9 @@ class RicSerializationService
                     '@id' => $this->baseUri . '/instantiation/' . $ri->id,
                     '@type' => self::RICO_NS . 'Instantiation',
                     'rico:identifier' => $ri->title ?? null,
-                    'rico:mimeType' => $ri->mime_type ?? null,
+                    'rico:title' => $ri->title ?? null,
+                    'openricx:hasMimeType' => $ri->mime_type ?? null,
+                    'rico:mimeType' => $ri->mime_type ?? null, // older name, kept for existing readers
                     'rico:hasCarrierType' => $ri->carrier_type ?? null,
                     // An Extent node, not a literal (RiC-O 1.0.2 range rico:Extent).
                     'rico:hasExtent' => ($ri->extent_value !== null && $ri->extent_value !== '')
@@ -1190,7 +1206,8 @@ class RicSerializationService
         return [
             [
                 '@type' => self::RICO_NS . 'Place',
-                'rico:placeName' => strip_tags($placesText),
+                'rico:name' => strip_tags($placesText),
+                'rico:placeName' => strip_tags($placesText), // older name, kept for existing readers
             ],
         ];
     }
@@ -1345,11 +1362,11 @@ class RicSerializationService
             ->where('r.subject_id', $functionId)
             ->where('r.type_id', 40) // Performs function
             ->leftJoin('slug as s', 's.object_id', '=', 'a.id')
-            ->select('a.id', 's.slug', 'i18n.authorized_form_of_name')
+            ->select('a.id', 's.slug', 'i18n.authorized_form_of_name', 'a.entity_type_id')
             ->get()
             ->map(fn($agent) => [
                 '@id' => $this->baseUri . '/actor/' . ($agent->slug ?: $agent->id),
-                '@type' => self::RICO_NS . 'Agent',
+                '@type' => self::RICO_NS . (self::ACTOR_TYPE_TO_RIC[(int) $agent->entity_type_id] ?? 'Agent'),
                 'rico:name' => $agent->authorized_form_of_name,
             ])
             ->toArray();

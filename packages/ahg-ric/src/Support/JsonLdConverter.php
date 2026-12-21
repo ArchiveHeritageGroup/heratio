@@ -49,6 +49,7 @@ class JsonLdConverter
             'xsd'  => 'http://www.w3.org/2001/XMLSchema#',
             'rico' => 'https://www.ica.org/standards/RiC/ontology#',
             'openric' => 'https://openric.org/ns/v1#',
+            'openricx' => 'https://openric.org/ns/ext/v1#',
         ];
         ksort($prefixes);
 
@@ -86,6 +87,7 @@ class JsonLdConverter
             'rdfs' => 'http://www.w3.org/2000/01/rdf-schema#',
             'rico' => 'https://www.ica.org/standards/RiC/ontology#',
             'openric' => 'https://openric.org/ns/v1#',
+            'openricx' => 'https://openric.org/ns/ext/v1#',
         ];
 
         $xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

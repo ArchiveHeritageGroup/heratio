@@ -69,7 +69,7 @@ class RicSeedData extends Seeder
             'rico:name' => 'South African National Archives',
             'rico:agentType' => 'Corporate Body',
             'rico:hasLocation' => 'Pretoria, South Africa',
-            'rico:hasMandate' => [
+            'rico:authorizedBy' => [
                 '@type' => 'rico:Mandate',
                 'rico:text' => 'National Archives Act No. 43 of 1992',
             ],
