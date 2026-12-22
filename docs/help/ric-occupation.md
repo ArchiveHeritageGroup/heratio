@@ -2,13 +2,15 @@
 
 ## What it is
 
-An **Occupation** (`rico:Occupation`) is a role, profession, or position held by
-an actor over a time-span. It maps to ISAAR(CPF) section 5.2.6 and is one of the
+An **Occupation** (`rico:OccupationType`) is a role, profession, or position held by
+an actor over a time-span. It maps to ISAAR(CPF) section 5.2.5 and is one of the
 agent-related entities defined by Records in Contexts (RiC-O).
 
 In Heratio, occupations are stored in the `ric_occupation` table and linked back
 to the actor that holds them. When an agent is serialized as RiC-O JSON-LD the
-occupations are emitted as `rico:hasOrHadOccupation` nodes.
+occupations of a person are emitted as `rico:hasOrHadOccupationOfType` links to
+`rico:OccupationType` nodes. RiC-O 1.1 allows this link for persons only, so for
+other agents the occupation titles are sent as `openricx:hasOccupation`.
 
 ## When to add an occupation vs an event
 

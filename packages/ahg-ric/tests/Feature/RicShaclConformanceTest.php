@@ -128,8 +128,8 @@ class RicShaclConformanceTest extends TestCase
         DB::table('actor_i18n')->where('id', $actorId)->update(['mandates' => 'Act 43 of 1996', 'places' => 'Pretoria']);
         $agent = $service->serializeAgent($actorId);
         $this->assertArrayNotHasKey('rico:hasMandate', $agent);
-        $this->assertSame('Act 43 of 1996', $agent['rico:authorizedBy'][0]['rico:description']);
-        $this->assertSame('Pretoria', $agent['rico:hasPlace'][0]['rico:name']);
+        $this->assertSame('Act 43 of 1996', $agent['rico:authorizedBy'][0]['rico:generalDescription']);
+        $this->assertSame('Pretoria', $agent['rico:isAssociatedWithPlace'][0]['rico:name']);
 
         DB::table('repository')->insert(['id' => $actorId, 'source_culture' => 'en']);
         DB::table('repository_i18n')->insert(['id' => $actorId, 'culture' => 'en', 'access_conditions' => 'By appointment']);
@@ -140,7 +140,7 @@ class RicShaclConformanceTest extends TestCase
 
         $doId = (int) DB::table('object')->insertGetId(['class_name' => 'QubitDigitalObject', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('digital_object')->insert(['id' => $doId, 'object_id' => $ioId, 'name' => 'scan.png', 'path' => '/', 'mime_type' => 'image/png']);
-        $file = $service->serializeRecord($ioId)['rico:hasInstantiation'][0];
+        $file = $service->serializeRecord($ioId)['rico:hasOrHadInstantiation'][0];
         $this->assertSame('scan.png', $file['rico:title']);
         $this->assertSame('image/png', $file['openricx:hasMimeType']);
 

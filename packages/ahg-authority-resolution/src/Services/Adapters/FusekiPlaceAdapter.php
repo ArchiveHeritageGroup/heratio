@@ -132,7 +132,7 @@ WHERE {
     {
         ?s rico:name ?name .
     } UNION {
-        ?s rico:hasPlaceName|rico:hasOrHadName ?nameObj .
+        ?s rico:hasPlaceName|rico:hasOrHadPlaceName|rico:hasOrHadName ?nameObj .
         ?nameObj rico:textualValue ?name .
     } UNION {
         ?s rdfs:label ?name .

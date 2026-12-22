@@ -572,8 +572,8 @@ class RicEntityService
             // Create RiC relation metadata
             DB::table('ric_relation_meta')->insert([
                 'relation_id' => $id,
-                'rico_predicate' => $metadata['predicate'] ?? 'rico:isAssociatedWith',
-                'inverse_predicate' => $metadata['inverse'] ?? 'rico:isAssociatedWith',
+                'rico_predicate' => $metadata['predicate'] ?? 'rico:isRelatedTo',
+                'inverse_predicate' => $metadata['inverse'] ?? 'rico:isRelatedTo',
                 'domain_class' => $metadata['domain'] ?? null,
                 'range_class' => $metadata['range'] ?? null,
                 'dropdown_code' => $relTypeCode,
@@ -597,8 +597,8 @@ class RicEntityService
 
                 DB::table('ric_relation_meta')->insert([
                     'relation_id' => $invId,
-                    'rico_predicate' => $metadata['inverse'] ?? $metadata['predicate'] ?? 'rico:isAssociatedWith',
-                    'inverse_predicate' => $metadata['predicate'] ?? 'rico:isAssociatedWith',
+                    'rico_predicate' => $metadata['inverse'] ?? $metadata['predicate'] ?? 'rico:isRelatedTo',
+                    'inverse_predicate' => $metadata['predicate'] ?? 'rico:isRelatedTo',
                     'domain_class' => $metadata['range'] ?? null,
                     'range_class' => $metadata['domain'] ?? null,
                     'dropdown_code' => $relTypeCode,
@@ -660,7 +660,7 @@ class RicEntityService
                 if ($relType) {
                     $metadata = $relType->metadata ? json_decode($relType->metadata, true) : [];
                     $metaFields['dropdown_code'] = $data['relation_type'];
-                    $metaFields['rico_predicate'] = $metadata['predicate'] ?? 'rico:isAssociatedWith';
+                    $metaFields['rico_predicate'] = $metadata['predicate'] ?? 'rico:isRelatedTo';
                     $metaFields['inverse_predicate'] = $metadata['inverse'] ?? $metaFields['rico_predicate'];
                     $metaFields['domain_class'] = $metadata['domain'] ?? null;
                     $metaFields['range_class'] = $metadata['range'] ?? null;
@@ -1433,7 +1433,7 @@ class RicEntityService
     }
 
     // ================================================================
-    // FUNCTION (ISDF) - rico:Function
+    // FUNCTION (ISDF) - openricx:Function
     // ================================================================
 
     public function createFunction(array $data): int

@@ -66,7 +66,7 @@ class CustomFieldsExportersTest extends TestCase
     {
         $record = app(\AhgRic\Services\RicSerializationService::class)->serializeRecord($this->io);
 
-        $this->assertContains('ZZ Grant number: NRF-77', (array) ($record['rico:descriptiveNote'] ?? []));
+        $this->assertContains('ZZ Grant number: NRF-77', (array) ($record['openricx:descriptiveNote'] ?? []));
     }
 
     public function test_an_actor_saves_and_shows_its_own_fields(): void

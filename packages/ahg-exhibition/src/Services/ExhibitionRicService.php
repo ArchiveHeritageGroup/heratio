@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * heratio#1195 - publish an Exhibition Space (the digital twin) into the RiC graph as a
- * first-class `rico:Activity`, tied to its displayed objects via `rico:includes`
- * (inverse `rico:isIncludedIn`). The exhibition then appears alongside archival activities in
+ * first-class `rico:Activity`, tied to its displayed objects via `rico:includesOrIncluded`
+ * (inverse `rico:isOrWasIncludedIn`). The exhibition then appears alongside archival activities in
  * the RiC graph, and each placed object's cross-collection connections list the exhibitions it
  * featured in. Writes go through the RiC entity engine (ahg-ric) - we call it, never edit it.
  *
@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\Schema;
  * The relation predicates above are NOT hard-coded here: they are resolved from the
  * `ric_relation_type` dropdown by RicEntityService::createRelation(), which reads
  * metadata['predicate'] / metadata['inverse'] for the dropdown code (defaulting to
- * `rico:isAssociatedWith`). We pass the dropdown codes below; the engine supplies the CURIEs.
+ * `rico:isRelatedTo`). We pass the dropdown codes below; the engine supplies the CURIEs.
  */
 class ExhibitionRicService
 {

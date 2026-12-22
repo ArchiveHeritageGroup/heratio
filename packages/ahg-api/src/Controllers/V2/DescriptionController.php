@@ -197,7 +197,7 @@ class DescriptionController extends BaseApiController
      * not filtered for visibility (GHSA-8mvw-pgwp-74vw).
      *
      * Parent and parts are listed only when they pass the gate themselves.
-     * For callers who are not staff, files (rico:hasInstantiation) are left out,
+     * For callers who are not staff, files (rico:hasOrHadInstantiation) are left out,
      * since get_record_image / get_record_text give them under their own rules,
      * and the name of whoever confirmed an AI result is removed. A record with
      * redacted fields is refused to callers who may not see it unredacted:
@@ -240,7 +240,7 @@ class DescriptionController extends BaseApiController
         }
 
         if (! $staff) {
-            unset($ric['rico:hasInstantiation']);
+            unset($ric['rico:hasOrHadInstantiation']);
             $ric = self::withoutKey($ric, 'ahg:humanConfirmedBy');
         }
 

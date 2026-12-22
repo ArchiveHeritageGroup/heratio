@@ -70,7 +70,7 @@
     @endif
     @if(isset($events) && $events->isNotEmpty())
       <div class="field text-break row g-0">
-        <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Dates') }} <span class="d-block small text-muted">{{ __('rico:hasDateRangeSet') }}</span></h3>
+        <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Dates') }} <span class="d-block small text-muted">{{ __('openricx:hasDateRangeSet') }}</span></h3>
         <div class="col-9 p-2"><ul class="m-0 ms-1 ps-3">
           @foreach($events as $event)
             <li>{{ $event->date_display ?? '' }}@if(!$event->date_display && ($event->start_date || $event->end_date)) ({{ $event->start_date ?? '?' }} - {{ $event->end_date ?? '?' }})@endif</li>
@@ -95,13 +95,13 @@
     <section class="border-bottom">
       <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg,#005837);color:var(--ahg-card-header-text,#fff);">{{ __('Content and structure') }}</h2>
       @php
-        $ricRow('Scope and content', 'rico:description', $io->scope_and_content ?? null);
+        $ricRow('Scope and content', 'rico:scopeAndContent', $io->scope_and_content ?? null);
         $ricRow('Extent and medium', 'rico:hasExtent', $io->extent_and_medium ?? null);
         $ricRow('Arrangement', 'rico:structure', $io->arrangement ?? null);
         $ricRow('Archival / custodial history', 'rico:history', $io->archival_history ?? null);
-        $ricRow('Immediate source of acquisition', 'rico:hasSourceOfAcquisition', $io->acquisition ?? null);
-        $ricRow('Appraisal, destruction and scheduling', 'rico:descriptiveNote', $io->appraisal ?? null);
-        $ricRow('Accruals', 'rico:descriptiveNote', $io->accruals ?? null);
+        $ricRow('Immediate source of acquisition', 'rico:isOrWasAffectedBy', $io->acquisition ?? null);
+        $ricRow('Appraisal, destruction and scheduling', 'openricx:hasAppraisalInformation', $io->appraisal ?? null);
+        $ricRow('Accruals', 'rico:accruals', $io->accruals ?? null);
       @endphp
     </section>
   @endif
@@ -113,8 +113,8 @@
       @php
         $ricRow('Conditions governing access', 'rico:conditionsOfAccess', $io->access_conditions ?? null);
         $ricRow('Conditions governing reproduction', 'rico:conditionsOfUse', $io->reproduction_conditions ?? null);
-        $ricRow('Physical characteristics', 'rico:physicalCharacteristics', $io->physical_characteristics ?? null);
-        $ricRow('Finding aids', 'rico:hasInstantiation', $io->finding_aids ?? null);
+        $ricRow('Physical characteristics', 'rico:physicalCharacteristicsNote', $io->physical_characteristics ?? null);
+        $ricRow('Finding aids', 'rico:isOrWasDescribedBy', $io->finding_aids ?? null);
       @endphp
     </section>
   @endif
@@ -124,7 +124,7 @@
     <section class="border-bottom">
       <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg,#005837);color:var(--ahg-card-header-text,#fff);">{{ __('Related materials') }}</h2>
       @php
-        $ricRow('Existence and location of originals', 'rico:hasInstantiation', $io->location_of_originals ?? null);
+        $ricRow('Existence and location of originals', 'rico:hasOrHadLocation', $io->location_of_originals ?? null);
         $ricRow('Existence and location of copies', 'rico:hasCopy', $io->location_of_copies ?? null);
         $ricRow('Related units of description', 'rico:isRelatedTo', $io->related_units_of_description ?? null);
       @endphp
@@ -157,8 +157,8 @@
       <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg,#005837);color:var(--ahg-card-header-text,#fff);">{{ __('Description control') }}</h2>
       @php
         $ricRow('Description identifier', 'rico:identifier', $io->description_identifier ?? null);
-        $ricRow('Rules or conventions', 'rico:descriptiveNote', $io->rules ?? null);
-        $ricRow('Sources', 'rico:hasSource', $io->sources ?? null);
+        $ricRow('Rules or conventions', 'rico:isOrWasRegulatedBy', $io->rules ?? null);
+        $ricRow('Sources', 'dcterms:source', $io->sources ?? null);
       @endphp
     </section>
   @endif

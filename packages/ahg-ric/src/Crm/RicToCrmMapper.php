@@ -94,7 +94,7 @@ class RicToCrmMapper
         'rico:Date'                           => 'crm:E52_Time-Span',
         'rico:Mandate'                        => 'crm:E30_Right',
         'rico:Rule'                           => 'crm:E30_Right',
-        'rico:Occupation'                     => 'crm:E55_Type',
+        'rico:OccupationType'                 => 'crm:E55_Type',
     ];
 
     /**
@@ -127,23 +127,22 @@ class RicToCrmMapper
         'rico:isAssociatedWithDate'           => 'crm:P4_has_time-span',
         'rico:isAssociatedWithPlace'          => 'crm:P7_took_place_at',
         'rico:hasOrHadHolder'                 => 'crm:P52_has_current_owner',
-        'rico:isOrWasHeldBy'                  => 'crm:P50_has_current_keeper',
-        'rico:hasSubject'                     => 'crm:P129_is_about',
-        'rico:hasLanguage'                    => 'crm:P72_has_language',
+        'rico:hasOrHadSubject'               => 'crm:P129_is_about',
+        'rico:hasOrHadLanguage'              => 'crm:P72_has_language',
         'rico:hasOrHadIdentifier'             => 'crm:P1_is_identified_by',
         'rico:title'                          => 'crm:P102_has_title',
         'rico:hasBeginningDate'               => 'crm:P82a_begin_of_the_begin',
         'rico:hasEndDate'                     => 'crm:P82b_end_of_the_end',
-        'rico:descriptiveNote'                => 'crm:P3_has_note',
+        'openricx:descriptiveNote'            => 'crm:P3_has_note',
         'rico:hasOrHadPart'                   => 'crm:P46_is_composed_of',
-        'rico:isPartOf'                       => 'crm:P46i_forms_part_of',
+        'rico:isOrWasPartOf'                 => 'crm:P46i_forms_part_of',
         'rico:hasCarrierType'                 => 'crm:P2_has_type',
-        'rico:hasInstantiation'               => 'crm:P128_carries',
-        'rico:isInstantiationOf'              => 'crm:P128i_is_carried_by',
-        'rico:hasOrHadAgent'                  => 'crm:P11_had_participant',
+        'rico:hasOrHadInstantiation'         => 'crm:P128_carries',
+        'rico:isOrWasInstantiationOf'        => 'crm:P128i_is_carried_by',
+        'rico:hasOrHadParticipant'           => 'crm:P11_had_participant',
         'rico:authorizedBy'                   => 'crm:P104_is_subject_to',
         'rico:hasMandate'                     => 'crm:P104_is_subject_to', // older exports
-        'rico:performs'                       => 'crm:P14i_performed',
+        'rico:performsOrPerformed'           => 'crm:P14i_performed',
     ];
 
     /**
@@ -157,7 +156,7 @@ class RicToCrmMapper
         'rico:RecordResource'                 => 'RiC abstract super-class; CRM has no abstract record concept.',
         'rico:hasOrHadSubject'                => 'Subsumed by crm:P129_is_about; kept distinct in RiC for archival vs museum subjecting.',
         'rico:isOrWasRegulatedBy'             => 'Closest CRM: P104_is_subject_to; weaker than RiC regulation semantics.',
-        'rico:hasProvenance'                  => 'CRM models provenance via E7_Activity chains, not a single predicate.',
+        'rico:hasOrganicProvenance'          => 'CRM models provenance via E7_Activity chains, not a single predicate.',
         'rico:hasOrHadConstitutiveActivity'   => 'CRM uses P108_has_produced; constitutive vs productive is RiC-specific.',
     ];
 

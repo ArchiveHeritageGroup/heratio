@@ -111,7 +111,7 @@ class RicRoundTripTest extends TestCase
 
         $this->assertSame($fields['title'], $doc['rico:title'] ?? null);
         $this->assertSame($fields['identifier'], $doc['rico:identifier'] ?? null);
-        $this->assertSame($fields['scope_and_content'], $doc['rico:description'] ?? null);
+        $this->assertSame($fields['scope_and_content'], $doc['rico:scopeAndContent'] ?? null);
     }
 
     /** Turtle export -> dry-run import maps every core predicate (nothing critical falls in unmapped). */
@@ -127,7 +127,7 @@ class RicRoundTripTest extends TestCase
 
         $mapped = array_keys($report['mapped_predicates'] ?? []);
         $this->assertContains('rico:identifier', $mapped);
-        $this->assertContains('rico:description', $mapped);
+        $this->assertContains('rico:scopeAndContent', $mapped);
         // The serializer emits rico:title; the importer MUST accept it for a
         // lossless round-trip (regression guard for the rico:title<->rico:name gap).
         $this->assertContains('rico:title', $mapped,
@@ -161,7 +161,7 @@ class RicRoundTripTest extends TestCase
             "Title did not survive the {$format} round-trip.");
         $this->assertSame($fields['identifier'], $rt['rico:identifier'] ?? null,
             "Identifier did not survive the {$format} round-trip.");
-        $this->assertSame($fields['scope_and_content'], $rt['rico:description'] ?? null,
+        $this->assertSame($fields['scope_and_content'], $rt['rico:scopeAndContent'] ?? null,
             "Description did not survive the {$format} round-trip.");
     }
 

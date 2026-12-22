@@ -67,6 +67,6 @@ class RicRecordSetExportTest extends TestCase
         $this->assertNotContains("RicExp under draft $u", $titles, 'and so is everything under it');
         $this->assertCount(2, $graph, 'root and the one visible child only');
         $node = collect($graph)->firstWhere('rico:title', "RicExp child $u");
-        $this->assertTrue($node['rico:containsPersonalData'] ?? false, 'descendants carry the restriction block');
+        $this->assertTrue($node['openricx:containsPersonalData'] ?? false, 'descendants carry the restriction block');
     }
 }

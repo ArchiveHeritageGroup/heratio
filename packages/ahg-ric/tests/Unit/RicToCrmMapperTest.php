@@ -70,7 +70,7 @@ class RicToCrmMapperTest extends TestCase
             'Date -> Time-Span'                    => ['rico:Date',           'crm:E52_Time-Span'],
             'Mandate -> Right'                     => ['rico:Mandate',        'crm:E30_Right'],
             'Rule -> Right'                        => ['rico:Rule',           'crm:E30_Right'],
-            'Occupation -> Type'                   => ['rico:Occupation',     'crm:E55_Type'],
+            'Occupation -> Type'                   => ['rico:OccupationType', 'crm:E55_Type'],
         ];
     }
 
@@ -94,23 +94,22 @@ class RicToCrmMapperTest extends TestCase
             'isAssociatedWithDate -> P4_has_time-span'   => ['rico:isAssociatedWithDate', 'crm:P4_has_time-span'],
             'isAssociatedWithPlace -> P7_took_place_at'  => ['rico:isAssociatedWithPlace', 'crm:P7_took_place_at'],
             'hasOrHadHolder -> P52_has_current_owner'    => ['rico:hasOrHadHolder',       'crm:P52_has_current_owner'],
-            'isOrWasHeldBy -> P50_has_current_keeper'    => ['rico:isOrWasHeldBy',        'crm:P50_has_current_keeper'],
-            'hasSubject -> P129_is_about'                => ['rico:hasSubject',           'crm:P129_is_about'],
-            'hasLanguage -> P72_has_language'            => ['rico:hasLanguage',          'crm:P72_has_language'],
+            'hasSubject -> P129_is_about'                => ['rico:hasOrHadSubject',      'crm:P129_is_about'],
+            'hasLanguage -> P72_has_language'            => ['rico:hasOrHadLanguage',     'crm:P72_has_language'],
             'hasOrHadIdentifier -> P1_is_identified_by'  => ['rico:hasOrHadIdentifier',   'crm:P1_is_identified_by'],
             'title -> P102_has_title'                    => ['rico:title',                'crm:P102_has_title'],
             'hasBeginningDate -> P82a'                   => ['rico:hasBeginningDate',     'crm:P82a_begin_of_the_begin'],
             'hasEndDate -> P82b'                         => ['rico:hasEndDate',           'crm:P82b_end_of_the_end'],
-            'descriptiveNote -> P3_has_note'             => ['rico:descriptiveNote',      'crm:P3_has_note'],
+            'descriptiveNote -> P3_has_note'             => ['openricx:descriptiveNote',  'crm:P3_has_note'],
             'hasOrHadPart -> P46_is_composed_of'         => ['rico:hasOrHadPart',         'crm:P46_is_composed_of'],
-            'isPartOf -> P46i_forms_part_of'             => ['rico:isPartOf',             'crm:P46i_forms_part_of'],
+            'isPartOf -> P46i_forms_part_of'             => ['rico:isOrWasPartOf',        'crm:P46i_forms_part_of'],
             'hasCarrierType -> P2_has_type'              => ['rico:hasCarrierType',       'crm:P2_has_type'],
-            'hasInstantiation -> P128_carries'           => ['rico:hasInstantiation',     'crm:P128_carries'],
-            'isInstantiationOf -> P128i_is_carried_by'   => ['rico:isInstantiationOf',    'crm:P128i_is_carried_by'],
-            'hasOrHadAgent -> P11_had_participant'       => ['rico:hasOrHadAgent',        'crm:P11_had_participant'],
+            'hasInstantiation -> P128_carries'           => ['rico:hasOrHadInstantiation', 'crm:P128_carries'],
+            'isInstantiationOf -> P128i_is_carried_by'   => ['rico:isOrWasInstantiationOf', 'crm:P128i_is_carried_by'],
+            'hasOrHadAgent -> P11_had_participant'       => ['rico:hasOrHadParticipant',  'crm:P11_had_participant'],
             'P104_is_subject_to, from the mandate'       => ['rico:authorizedBy',         'crm:P104_is_subject_to'],
             'hasMandate -> P104_is_subject_to'           => ['rico:hasMandate',           'crm:P104_is_subject_to'],
-            'performs -> P14i_performed'                 => ['rico:performs',             'crm:P14i_performed'],
+            'performs -> P14i_performed'                 => ['rico:performsOrPerformed',  'crm:P14i_performed'],
         ];
     }
 
@@ -167,12 +166,12 @@ class RicToCrmMapperTest extends TestCase
 
     public function test_mapping_count_matches_expectation(): void
     {
-        // Sanity: 17 classes + 21 properties = 38. Update this number
+        // Sanity: 17 classes + 20 properties = 37. Update this number
         // intentionally whenever a row is added/removed (and document
         // the move in docs/reference/cidoc-crm-phase-1-bridge.md).
         // The 17th class is rico:Item -> crm:E22_Human-Made_Object,
         // added for the ahg-museum CIDOC-CRM export.
-        $this->assertSame(38, RicToCrmMapper::mappingCount());
+        $this->assertSame(37, RicToCrmMapper::mappingCount());
     }
 
     public function test_documented_gaps_are_non_empty(): void

@@ -37,7 +37,7 @@
                 <option value="{{ $p->id }}" {{ (string)($entity->place_id ?? '') === (string)$p->id ? 'selected' : '' }}>{{ $p->name ?: '(unnamed)' }}</option>
             @endforeach
         </select>
-        <div class="form-text">{{ __('Where the activity took place. Creates a :predicate link in the graph.', ['predicate' => 'rico:tookPlaceAt']) }}</div>
+        <div class="form-text">{{ __('Where the activity took place. Creates a :predicate link in the graph.', ['predicate' => 'rico:hasOrHadLocation']) }}</div>
     </div>
     <div class="mb-3"><label class="form-label">{{ __('Description') }}</label><textarea name="description" class="form-control" rows="4">{{ $entity->description ?? '' }}</textarea></div>
     <div class="d-flex gap-2">

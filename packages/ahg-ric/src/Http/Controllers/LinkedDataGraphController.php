@@ -294,7 +294,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                     => 'rico:hasCreator',
                 str_contains(strtolower($ev->event_type ?? ''), 'accumulat')
                     => 'rico:hasAccumulator',
-                default => 'rico:isAssociatedWith',
+                default => 'rico:isRelatedTo',
             };
             $edges[] = [
                 'source' => $rootUri, 'target' => $recUri,
@@ -320,7 +320,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             }
             $edges[] = [
                 'source' => $rootUri, 'target' => $recUri,
-                'predicate' => $rel->rico_predicate ?: 'rico:isAssociatedWith',
+                'predicate' => $rel->rico_predicate ?: 'rico:isRelatedTo',
                 'label' => 'associated with',
             ];
         }
@@ -357,7 +357,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             }
             $edges[] = [
                 'source' => $rootUri, 'target' => $recUri,
-                'predicate' => 'rico:hasHolding', 'label' => 'has holding',
+                'predicate' => 'rico:isOrWasHolderOf', 'label' => 'has holding',
             ];
         }
 
@@ -505,7 +505,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ];
             $edges[] = [
                 'source' => $recUri, 'target' => $rootUri,
-                'predicate' => 'rico:hasInstantiation', 'label' => 'has instantiation',
+                'predicate' => 'rico:hasOrHadInstantiation', 'label' => 'has instantiation',
             ];
         }
         return ['nodes' => $nodes, 'edges' => $edges];
@@ -554,7 +554,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
                 ];
                 $edges[] = [
                     'source' => $rootUri, 'target' => $parentUri,
-                    'predicate' => 'rico:hasBroaderConcept', 'label' => 'broader',
+                    'predicate' => 'skos:broader', 'label' => 'broader',
                 ];
             }
         }
@@ -579,7 +579,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             ];
             $edges[] = [
                 'source' => $recUri, 'target' => $rootUri,
-                'predicate' => 'rico:hasSubject', 'label' => 'has subject',
+                'predicate' => 'rico:hasOrHadSubject', 'label' => 'has subject',
             ];
         }
 
@@ -627,8 +627,7 @@ class LinkedDataGraphController extends LinkedDataApiControllerBase
             str_contains($typeLc, 'death')         => 'rico:hasDeathDate',
             str_contains($typeLc, 'creation')      => 'rico:hasCreationDate',
             str_contains($typeLc, 'accumulation')  => 'rico:hasAccumulationDate',
-            str_contains($typeLc, 'existence')     => 'rico:hasDateOfExistence',
-            default                                => 'rico:hasDate',
+            default                                => 'rico:isAssociatedWithDate',
         };
         $edgeLabel = strtolower(preg_replace('/([A-Z])/', ' $1', substr($predicate, 5)));
 

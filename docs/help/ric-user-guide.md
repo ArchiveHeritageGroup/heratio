@@ -203,7 +203,7 @@ directly. On the Add form and the edit form, open the **Administration area** at
 the top and set **Description standard** to **Records in Contexts (RiC-O)**. The
 fields below reshape into the RiC-O element set, each labelled with the property
 it maps to (`rico:title`, `rico:identifier`, `rico:hasRecordSetType`,
-`rico:description`, and so on).
+`rico:scopeAndContent`, and so on).
 
 You can also arrive straight on the RiC-O form:
 

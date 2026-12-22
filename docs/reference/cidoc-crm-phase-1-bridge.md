@@ -28,7 +28,7 @@ Phase 1 ships the read-only RiC -> CIDOC-CRM crosswalk plus a per-record seriali
 | `rico:Date` | `crm:E52_Time-Span` | time-span anchor |
 | `rico:Mandate` | `crm:E30_Right` | governing mandate |
 | `rico:Rule` | `crm:E30_Right` | governing rule |
-| `rico:Occupation` | `crm:E55_Type` | role/profession typology |
+| `rico:OccupationType` | `crm:E55_Type` | role/profession typology |
 
 ## Property crosswalk (20 entries)
 
@@ -38,23 +38,22 @@ Phase 1 ships the read-only RiC -> CIDOC-CRM crosswalk plus a per-record seriali
 | `rico:isAssociatedWithDate` | `crm:P4_has_time-span` |
 | `rico:isAssociatedWithPlace` | `crm:P7_took_place_at` |
 | `rico:hasOrHadHolder` | `crm:P52_has_current_owner` |
-| `rico:isOrWasHeldBy` | `crm:P50_has_current_keeper` |
-| `rico:hasSubject` | `crm:P129_is_about` |
-| `rico:hasLanguage` | `crm:P72_has_language` |
+| `rico:hasOrHadSubject` | `crm:P129_is_about` |
+| `rico:hasOrHadLanguage` | `crm:P72_has_language` |
 | `rico:hasOrHadIdentifier` | `crm:P1_is_identified_by` |
 | `rico:title` | `crm:P102_has_title` |
 | `rico:hasBeginningDate` | `crm:P82a_begin_of_the_begin` |
 | `rico:hasEndDate` | `crm:P82b_end_of_the_end` |
-| `rico:descriptiveNote` | `crm:P3_has_note` |
+| `openricx:descriptiveNote` | `crm:P3_has_note` |
 | `rico:hasOrHadPart` | `crm:P46_is_composed_of` |
-| `rico:isPartOf` | `crm:P46i_forms_part_of` |
+| `rico:isOrWasPartOf` | `crm:P46i_forms_part_of` |
 | `rico:hasCarrierType` | `crm:P2_has_type` |
-| `rico:hasInstantiation` | `crm:P128_carries` |
-| `rico:isInstantiationOf` | `crm:P128i_is_carried_by` |
-| `rico:hasOrHadAgent` | `crm:P11_had_participant` |
+| `rico:hasOrHadInstantiation` | `crm:P128_carries` |
+| `rico:isOrWasInstantiationOf` | `crm:P128i_is_carried_by` |
+| `rico:hasOrHadParticipant` | `crm:P11_had_participant` |
 | `rico:authorizedBy` | `crm:P104_is_subject_to` |
 | `rico:hasMandate` (older exports) | `crm:P104_is_subject_to` |
-| `rico:performs` | `crm:P14i_performed` |
+| `rico:performsOrPerformed` | `crm:P14i_performed` |
 
 The actor sub-typing table picks the most-specific CRM Actor class by `actor.entity_type_id`: 131 -> `crm:E21_Person`, 132 -> `crm:E40_Legal_Body`, 133 -> `crm:E74_Group`. Anything else falls back to the generic `crm:E39_Actor`.
 

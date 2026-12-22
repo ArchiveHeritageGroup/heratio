@@ -272,7 +272,7 @@
     "/occupations": {
       "get": {
         "summary": "List all occupations",
-        "description": "Returns all rico:Occupation entities (roles/professions held by actors over time-spans, per ISAAR(CPF) section 5.2.6).",
+        "description": "Returns all occupations (rico:OccupationType concepts: roles or professions held by actors over time-spans, per ISAAR(CPF) section 5.2.5).",
         "tags": ["Occupations (RiC-O)"],
         "responses": {
           "200": {
@@ -388,7 +388,7 @@
     "/agents/{slug}/occupations": {
       "get": {
         "summary": "List occupations for an agent",
-        "description": "All rico:Occupation entries linked to the given agent via rico:hasOrHadOccupation.",
+        "description": "All occupations linked to the given agent: rico:hasOrHadOccupationOfType for a person, openricx:hasOccupation for other agents.",
         "tags": ["Occupations (RiC-O)"],
         "parameters": [
           {
@@ -424,7 +424,7 @@
           "@type": {"type": "string"},
           "rico:identifier": {"type": "string"},
           "rico:name": {"type": "string"},
-          "rico:agentType": {"type": "string"}
+          "openric:localType": {"type": "string"}
         }
       },
       "Record": {
@@ -434,7 +434,7 @@
           "@type": {"type": "string"},
           "rico:identifier": {"type": "string"},
           "rico:title": {"type": "string"},
-          "rico:hasInstantiation": {"type": "array"}
+          "rico:hasOrHadInstantiation": {"type": "array"}
         }
       },
       "Function": {
@@ -457,17 +457,17 @@
       },
       "Occupation": {
         "type": "object",
-        "description": "rico:Occupation - a role, profession, or position held by an actor over a time-span (ISAAR(CPF) 5.2.6).",
+        "description": "An occupation (rico:OccupationType) - a role, profession, or position held by an actor over a time-span (ISAAR(CPF) 5.2.5).",
         "properties": {
           "@id": {"type": "string"},
-          "@type": {"type": "string", "example": "rico:Occupation"},
+          "@type": {"type": "string", "example": "rico:OccupationType"},
           "id": {"type": "integer"},
           "actor_id": {"type": "integer"},
           "rdfs:label": {"type": "string", "description": "Occupation title (e.g. 'Conservator')"},
           "rico:beginningDate": {"type": "string", "format": "date", "nullable": true},
           "rico:endDate": {"type": "string", "format": "date", "nullable": true},
-          "rico:descriptiveNote": {"type": "string", "nullable": true},
-          "rico:isCurrent": {"type": "boolean"}
+          "openricx:descriptiveNote": {"type": "string", "nullable": true},
+          "openricx:isCurrent": {"type": "boolean"}
         },
         "required": ["@id", "@type", "rdfs:label", "actor_id"]
       },

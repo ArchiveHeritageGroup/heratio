@@ -50,9 +50,9 @@
       [__('Record Resource'), 'fa-landmark', [
           ['rico:title', __('Title'), $v('title')],
           ['rico:identifier', __('Identifier'), $v('identifier')],
-          ['rico:hasOrHadCategory', __('Object type'), $join([$v('object_type'), $v('work_type')], ' / ')],
+          ['rico:hasOrHadType', __('Object type'), $join([$v('object_type'), $v('work_type')], ' / ')],
           ['rico:hasDocumentaryFormType', __('Level of description'), $level],
-          ['rico:hasOrHadCategory', __('Classification'), $join([$v('classification'), $v('object_class'), $v('object_category')])],
+          ['rico:hasOrHadType', __('Classification'), $join([$v('classification'), $v('object_class'), $v('object_category')])],
           ['rico:scopeAndContent', __('Description'), $v('scope_and_content')],
           ['rico:physicalCharacteristicsNote', __('Physical characteristics'), $join([$v('physical_characteristics'), $v('materials')])],
           ['rico:hasProductionTechniqueType', __('Techniques'), $v('techniques')],

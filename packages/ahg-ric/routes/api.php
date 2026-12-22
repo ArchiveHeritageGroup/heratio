@@ -196,7 +196,7 @@ Route::prefix('api/ric/v1')->middleware([
         Route::match(['patch', 'put'], '/repositories/{id}', [LinkedDataWriteController::class, 'updateRepository'])->where('id', '[0-9]+');
         Route::delete('/repositories/{id}', [LinkedDataWriteController::class, 'deleteRepository'])->where('id', '[0-9]+')->middleware('api.auth:delete');
 
-        // Functions (ISDF - rico:Function)
+        // Functions (ISDF - openricx:Function)
         Route::post('/functions', [LinkedDataWriteController::class, 'createFunction']);
         Route::match(['patch', 'put'], '/functions/{id}', [LinkedDataWriteController::class, 'updateFunction'])->where('id', '[0-9]+');
         Route::delete('/functions/{id}', [LinkedDataWriteController::class, 'deleteFunctionEntity'])->where('id', '[0-9]+')->middleware('api.auth:delete');

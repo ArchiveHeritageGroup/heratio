@@ -608,7 +608,7 @@ class RicController extends RicControllerBase
                         => 'rico:hasCreator',
                     str_contains($evTypeLower, 'accumulat'), str_contains($evTypeLower, 'collect')
                         => 'rico:hasAccumulator',
-                    default => 'rico:isAssociatedWith',
+                    default => 'rico:isRelatedTo',
                 };
                 $edges[] = [
                     'source' => $actorUri,
@@ -747,7 +747,7 @@ class RicController extends RicControllerBase
 
         // RiC-O: relation-table links (only actors, IOs, repositories, terms).
         // Canonical RiC-O predicate sourced from ric_relation_meta when present;
-        // falls back to a generic rico:isAssociatedWith when not.
+        // falls back to a generic rico:isRelatedTo when not.
         $relations = DB::table('relation as r')
             ->join('object as o_other', function ($j) use ($recordId) {
                 $j->on(DB::raw("CASE WHEN r.subject_id = {$recordId} THEN r.object_id ELSE r.subject_id END"), '=', 'o_other.id');
@@ -798,8 +798,8 @@ class RicController extends RicControllerBase
             // Direction: from the record's perspective, if we are the subject of
             // the relation the predicate applies as-is; otherwise use the inverse.
             $predicate = $isSubject
-                ? ($rel->rico_predicate ?: 'rico:isAssociatedWith')
-                : ($rel->inverse_predicate ?: $rel->rico_predicate ?: 'rico:isAssociatedWith');
+                ? ($rel->rico_predicate ?: 'rico:isRelatedTo')
+                : ($rel->inverse_predicate ?: $rel->rico_predicate ?: 'rico:isRelatedTo');
 
             $edges[] = [
                 'source' => $recordUri,
@@ -890,7 +890,7 @@ class RicController extends RicControllerBase
             $edges[] = [
                 'source' => $recordUri,
                 'target' => $instUri,
-                'predicate' => 'rico:hasInstantiation',
+                'predicate' => 'rico:hasOrHadInstantiation',
                 'label' => 'has instantiation',
             ];
         }
@@ -925,7 +925,7 @@ class RicController extends RicControllerBase
                 $nodeIndex[$otherUri] = true;
                 $nodes[] = ['id' => $otherUri, 'label' => $otherName, 'type' => $otherType];
             }
-            $predicate = $rr->rico_predicate ?: 'rico:isAssociatedWith';
+            $predicate = $rr->rico_predicate ?: 'rico:isRelatedTo';
             $label = $this->humanisePredicate($predicate);
             if ($rr->subject_id == $recordId) {
                 $edges[] = [

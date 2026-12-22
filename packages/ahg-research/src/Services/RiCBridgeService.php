@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Schema;
  *   - The project owner    -> rico:Agent, linked Activity --performed_by--> Agent
  *     (rico:isOrWasPerformedBy).
  *   - A research output    -> rico:Activity (a publication/dissemination act).
- *     Linked Output --is_associated_with--> Project (rico:isAssociatedWith,
+ *     Linked Output --is_associated_with--> Project (rico:isRelatedTo,
  *     symmetric) so the graph can traverse both directions.
  *
  * REFINE LATER: outputs are modelled as Activities here to keep the first cut
@@ -49,7 +49,7 @@ use Illuminate\Support\Facades\Schema;
  * RicEntityService::createRecord() writes into. If outputs should become true
  * rico:Record / rico:Instantiation entities (with DOIs as instantiations),
  * revisit createOutputRicEntity(). Likewise the project->output predicate
- * 'includes' (rico:includes, RecordSet->Record) was considered but its declared
+ * 'includes' (rico:includesOrIncluded, RecordSet->Record) was considered but its declared
  * domain/range is hierarchical record containment; 'is_associated_with' is the
  * safer associative link for Activity<->Activity until a project-scoped
  * relation type is seeded.

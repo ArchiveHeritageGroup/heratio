@@ -359,11 +359,11 @@ SPARQL;
             'hasCreationDate'     => ['@id' => 'rico:hasCreationDate', '@type' => '@id'],
             'hasAccumulationDate' => ['@id' => 'rico:hasAccumulationDate', '@type' => '@id'],
             'describesOrDescribed'=> ['@id' => 'rico:describesOrDescribed', '@type' => '@id'],
-            'isAssociatedWith'    => ['@id' => 'rico:isAssociatedWith', '@type' => '@id'],
-            'hasProvenanceOf'     => ['@id' => 'rico:hasProvenanceOf', '@type' => '@id'],
+            'isAssociatedWith'    => ['@id' => 'rico:isRelatedTo', '@type' => '@id'],
+            'hasProvenanceOf'     => ['@id' => 'rico:hasOrganicProvenance', '@type' => '@id'],
             'isEquivalentTo'      => ['@id' => 'rico:isEquivalentTo', '@type' => '@id'],
             'resultsOrResultedFrom' => ['@id' => 'rico:resultsOrResultedFrom', '@type' => '@id'],
-            'isPartOf'            => ['@id' => 'rico:isPartOf', '@type' => '@id'],
+            'isPartOf'            => ['@id' => 'rico:isOrWasIncludedIn', '@type' => '@id'],
             'hasOrHadSubject'     => ['@id' => 'rico:hasOrHadSubject', '@type' => '@id'],
         ];
 
@@ -427,6 +427,7 @@ SPARQL;
             'has Accumulation Date'    => 'hasAccumulationDate',
             'describes Or Described'   => 'describesOrDescribed',
             'is Associated With'       => 'isAssociatedWith',
+            'is Related To'            => 'isAssociatedWith',
             'has Provenance Of'        => 'hasProvenanceOf',
             'is Equivalent To'         => 'isEquivalentTo',
             'results Or Resulted From' => 'resultsOrResultedFrom',

@@ -3,7 +3,7 @@
 /**
  * RicMuseumViewTest - the RiC view of a museum object shows the catalogue record
  * (it used to read field names that do not exist and showed only the object
- * type), and only prints RiC-O properties that exist in RiC-O 1.0.2.
+ * type), and only prints RiC-O properties that exist in RiC-O 1.1.
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -32,8 +32,8 @@ use Tests\TestCase;
 class RicMuseumViewTest extends TestCase
 {
     /** Checked against https://www.ica.org/standards/RiC/RiC-O_1-0-2.rdf on 19 Oct 2026. */
-    private const RICO_1_0_2 = [
-        'expressedDate', 'hasCreator', 'hasExtent', 'hasOrHadCategory', 'hasOrHadHolder', 'hasOrHadLocation',
+    private const RICO_1_1 = [
+        'expressedDate', 'hasCreator', 'hasExtent', 'hasOrHadType', 'hasOrHadHolder', 'hasOrHadLocation',
         'hasOrHadParticipant', 'hasOrHadSubject', 'hasProductionTechniqueType', 'history', 'identifier',
         'isOrWasDescribedBy', 'isOrWasRegulatedBy', 'physicalCharacteristicsNote', 'scopeAndContent', 'title',
         'hasDocumentaryFormType', 'hasOrHadInstantiation', 'hasModificationDate',
@@ -60,7 +60,7 @@ class RicMuseumViewTest extends TestCase
 
         preg_match_all('/rico:([a-z][A-Za-z]+)/', $html, $m); // properties start lowercase; the type pill prints a class
         foreach (array_unique($m[1]) as $property) {
-            $this->assertContains($property, self::RICO_1_0_2, "rico:{$property} exists in RiC-O 1.0.2");
+            $this->assertContains($property, self::RICO_1_1, "rico:{$property} exists in RiC-O 1.1");
         }
     }
 }

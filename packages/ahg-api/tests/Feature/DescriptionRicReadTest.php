@@ -54,13 +54,17 @@ class DescriptionRicReadTest extends TestCase
         [$fonds, $fondsSlug] = $this->record('RiC read fonds', 1, true);
         [, $partSlug] = $this->record('Published part', $fonds, true);
         [, $draftSlug] = $this->record('Draft part', $fonds, false);
+        $doId = DB::table('object')->insertGetId(['class_name' => 'QubitDigitalObject', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('digital_object')->insert(['id' => $doId, 'object_id' => $fonds, 'usage_id' => 140, 'name' => 'ric-read-master.tif', 'path' => '/uploads/r/'.$fonds.'/', 'mime_type' => 'image/tiff']);
+        $this->assertArrayHasKey('rico:hasOrHadInstantiation', app(\AhgRic\Services\RicSerializationService::class)->serializeRecord($fonds), 'the record has a file');
         $key = $this->key();
 
         $ric = $this->withHeaders(['X-API-Key' => $key])->getJson("/api/v2/descriptions/{$fondsSlug}/ric")->assertOk()->json('data');
         $this->assertSame(url('/'.$fondsSlug), $ric['url']);
         $this->assertSame([url('/'.$partSlug)], array_column($ric['rico:hasOrHadPart'], '@id'), 'the draft part is not listed');
         $this->assertStringNotContainsString('Draft part', json_encode($ric));
-        $this->assertArrayNotHasKey('rico:hasInstantiation', $ric, 'files are for staff here');
+        $this->assertArrayNotHasKey('rico:hasOrHadInstantiation', $ric, 'files are for staff here');
+        $this->assertStringNotContainsString('ric-read-master.tif', json_encode($ric));
 
         // The published part names its parent; the draft part is not found at all.
         $part = $this->withHeaders(['X-API-Key' => $key])->getJson("/api/v2/descriptions/{$partSlug}/ric")->assertOk()->json('data');

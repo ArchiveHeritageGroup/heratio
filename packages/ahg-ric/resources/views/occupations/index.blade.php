@@ -11,7 +11,7 @@
 </div>
 
 <p class="text-muted small">
-    {{ __('A rico:Occupation is a role, profession, or position held by an actor over a time-span (ISAAR(CPF) section 5.2.6).') }}
+    {{ __('An occupation (rico:OccupationType) is a role, profession, or position held by an actor over a time-span (ISAAR(CPF) section 5.2.5).') }}
 </p>
 
 @if(session('success'))

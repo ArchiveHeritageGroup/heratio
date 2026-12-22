@@ -2238,7 +2238,7 @@ Complete listing of the user-facing functionality across the Heratio platform an
 ### RiC Entities & Relationships
 - Browse, view, create, edit and delete RiC-native entities - Places, Rules, Activities and Instantiations - through standalone admin pages
 - Create any RiC entity (Agent, Record, Place, Function, etc.) inline from the explorer with a name, identifier, description and optional parent link
-- Manage rico:Occupation records - the role or profession an actor held over a time-span (ISAAR(CPF) 5.2.6) - with full create/edit/delete
+- Manage occupation records (rico:OccupationType) - the role or profession an actor held over a time-span (ISAAR(CPF) 5.2.5) - with full create/edit/delete
 - Browse all relationships across the collection and filter by relation type, with domain/range-aware relation-type pickers
 - Create, update and delete typed relations between any two entities via the embedded relation editor
 - Look up related entities, cross-collection neighbours and hierarchy walks for any entity

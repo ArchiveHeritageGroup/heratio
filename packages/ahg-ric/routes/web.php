@@ -152,7 +152,7 @@ Route::middleware('web')->group(function () {
     Route::get('/admin/ric/relations', [RicEntityController::class, 'browseRelations'])->middleware('admin')->name('ric.relations.browse');
 
     // ============================================================
-    // rico:Occupation CRUD (issue #660 Phase 1) - role/profession
+    // Occupation (rico:OccupationType) CRUD (issue #660 Phase 1) - role/profession
     // held by an actor over a time-span (ISAAR(CPF) 5.2.6).
     // ============================================================
     Route::get('/admin/ric/occupations', [RicOccupationController::class, 'index'])

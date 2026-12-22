@@ -125,7 +125,7 @@ class RicSeedData extends Seeder
                 '@type' => 'rico:SingleDate',
                 'rico:normalizedDateValue' => '1920',
             ],
-            'rico:hasInstantiation' => [
+            'rico:hasOrHadInstantiation' => [
                 [
                     '@type' => 'rico:Instantiation',
                     'rico:hasInstantiationType' => 'digital',

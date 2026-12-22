@@ -57,6 +57,9 @@ class RicSerializationService
     private const RDFS_NS = 'http://www.w3.org/2000/01/rdf-schema#';
     private const XSD_NS = 'http://www.w3.org/2001/XMLSchema#';
 
+    // Event type terms with a date type in the OpenRiC vocabulary (mapping 7.2).
+    private const DATE_TYPES = [111 => 'creation', 115 => 'creation', 113 => 'custody', 117 => 'accumulation', 118 => 'accumulation'];
+
     // Level to RIC mapping
     private array $levelToRic = [
         'fonds' => 'RecordSet',
@@ -71,7 +74,7 @@ class RicSerializationService
 
     // Actor entity type (term id) to RiC class. By id, not by name: the name
     // is translated, so on a non-English site it never matched.
-    private const ACTOR_TYPE_TO_RIC = [
+    public const ACTOR_TYPE_TO_RIC = [
         TermId::ACTOR_ENTITY_CORPORATE_BODY => 'CorporateBody',
         TermId::ACTOR_ENTITY_PERSON => 'Person',
         TermId::ACTOR_ENTITY_FAMILY => 'Family',
@@ -87,17 +90,17 @@ class RicSerializationService
         'equipment' => 'Thing',
     ];
 
-    // Event type to RIC mapping (per OpenRiC mapping spec §6.5)
+    // Activity types of the OpenRiC vocabulary, by local event type (mapping 6.5).
     private array $eventTypeToRic = [
-        'creation' => 'Production',
-        'production' => 'Production',
-        'contribution' => 'Production',
-        'accumulation' => 'Accumulation',
-        'collection' => 'Accumulation',
-        'custody' => 'Activity',
-        'mandate' => 'Activity',
-        'publication' => 'Activity',
-        'reproduction' => 'Activity',
+        'creation' => 'production',
+        'production' => 'production',
+        'contribution' => 'production',
+        'accumulation' => 'accumulation',
+        'collection' => 'accumulation',
+        'custody' => 'custody',
+        'transfer' => 'transfer',
+        'publication' => 'publication',
+        'reproduction' => 'reproduction',
     ];
 
     public function __construct()
@@ -138,10 +141,11 @@ class RicSerializationService
         $record = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
-                'openricx' => self::OPENRICX_NS,
                 'skos' => 'http://www.w3.org/2004/02/skos/core#',
                 'owl' => 'http://www.w3.org/2002/07/owl#',
             ],
@@ -162,19 +166,19 @@ class RicSerializationService
 
         // Description
         if (!empty($io->scope_and_content)) {
-            $record['rico:description'] = $io->scope_and_content;
+            $record['rico:scopeAndContent'] = $io->scope_and_content;
         }
 
         // Dates
         $dates = $this->getDatesForRecord($ioId);
         if (!empty($dates)) {
-            $record['rico:hasDateRangeSet'] = $dates;
+            $record['openricx:hasDateRangeSet'] = $dates;
         }
 
         // Language
         $languages = $this->getLanguagesForRecord($ioId);
         if (!empty($languages)) {
-            $record['rico:hasLanguage'] = $languages;
+            $record['rico:hasOrHadLanguage'] = $languages;
         }
 
         // Extent
@@ -191,7 +195,7 @@ class RicSerializationService
         // Repository
         $repository = $this->getRepositoryForRecord($ioId);
         if ($repository) {
-            $record['rico:heldBy'] = [
+            $record['rico:hasOrHadHolder'] = [
                 '@id' => $this->baseUri . '/repository/' . $repository->slug,
                 '@type' => self::RICO_NS . 'CorporateBody',
                 'rico:name' => $repository->authorized_form_of_name,
@@ -206,7 +210,7 @@ class RicSerializationService
         // Subject links
         $subjects = $this->getSubjectsForRecord($ioId);
         if (!empty($subjects)) {
-            $record['rico:hasSubject'] = $subjects;
+            $record['rico:hasOrHadSubject'] = $subjects;
         }
 
         // Creator agents
@@ -218,13 +222,13 @@ class RicSerializationService
         // Digital objects (instantiations)
         $instantiations = $this->getInstantiationsForRecord($ioId);
         if (!empty($instantiations)) {
-            $record['rico:hasInstantiation'] = $instantiations;
+            $record['rico:hasOrHadInstantiation'] = $instantiations;
         }
 
         // Child records (hierarchy)
         $children = $this->getChildRecords($ioId);
         if (!empty($children) && ($options['include_children'] ?? false)) {
-            $record['rico:hasRecordPart'] = $children;
+            $record['rico:includesOrIncluded'] = $children;
         }
 
         // heratio#1548: custom fields marked for export, as descriptive notes
@@ -233,7 +237,7 @@ class RicSerializationService
             $notes = array_map(fn ($f) => $f['label'].': '.$f['value'],
                 app(\AhgCustomFields\Services\CustomFieldService::class)->exportValues($ioId));
             if ($notes) {
-                $record['rico:descriptiveNote'] = count($notes) === 1 ? $notes[0] : $notes;
+                $record['openricx:descriptiveNote'] = count($notes) === 1 ? $notes[0] : $notes;
             }
         }
 
@@ -349,6 +353,8 @@ class RicSerializationService
         $agent = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
@@ -361,22 +367,22 @@ class RicSerializationService
         // ISAAR mandatory: Authorized Form of Name
         if (!empty($actor->authorized_form_of_name)) {
             $agent['rico:name'] = $actor->authorized_form_of_name;
-            $agent['rico:normalizedForm'] = $actor->authorized_form_of_name;
+            $agent['openricx:normalizedForm'] = $actor->authorized_form_of_name;
         }
 
         // ISAAR: Parallel Forms
         if (!empty($actor->parallel_form_of_name)) {
-            $agent['rico:alternativeForm'] = $actor->parallel_form_of_name;
+            $agent['openricx:alternativeForm'] = $actor->parallel_form_of_name;
         }
 
         // ISAAR: Other Forms
         if (!empty($actor->other_form_of_name)) {
-            $agent['rico:otherName'] = $actor->other_form_of_name;
+            $agent['openricx:otherName'] = $actor->other_form_of_name;
         }
 
         // Dates
         if (!empty($actor->dates_of_existence)) {
-            $agent['rico:dateOfEstablishment'] = $actor->dates_of_existence;
+            $agent['rico:date'] = $actor->dates_of_existence;
         }
 
         // History
@@ -387,7 +393,7 @@ class RicSerializationService
         // Places
         $places = $this->getPlacesForActor($actorId);
         if (!empty($places)) {
-            $agent['rico:hasPlace'] = $places;
+            $agent['rico:isAssociatedWithPlace'] = $places;
         }
 
         // Mandates
@@ -400,23 +406,27 @@ class RicSerializationService
         // Functions
         $functions = $this->getFunctionsForActor($actorId);
         if (!empty($functions)) {
-            $agent['rico:performs'] = $functions;
+            $agent['rico:performsOrPerformed'] = $functions;
         }
 
-        // Occupation - structured rico:Occupation nodes (issue #660 Phase 1),
+        // Occupation - structured occupation types (rico:OccupationType) (issue #660 Phase 1),
         // with legacy single-string actor.occupation as a fallback for instances
         // that have not yet migrated their occupation data.
         $occupations = $this->getOccupationsForActor($actorId);
-        if (!empty($occupations)) {
-            $agent['rico:hasOrHadOccupation'] = $occupations;
+        // RiC-O 1.1 links only a person to an occupation type; other agents,
+        // and an occupation held only as text, use openricx:hasOccupation.
+        if (!empty($occupations) && $ricType === 'Person') {
+            $agent['rico:hasOrHadOccupationOfType'] = $occupations;
+        } elseif (!empty($occupations)) {
+            $agent['openricx:hasOccupation'] = array_column($occupations, 'rdfs:label');
         } elseif (!empty($actor->occupation)) {
-            $agent['rico:hasOccupation'] = $actor->occupation;
+            $agent['openricx:hasOccupation'] = $actor->occupation;
         }
 
         // Contact
         $contact = $this->getContactInfo($actorId);
         if ($contact) {
-            $agent['rico:contact'] = $contact;
+            $agent['openricx:contact'] = $contact;
         }
 
         // owl:sameAs: the verified external authorities (Wikidata, VIAF, LoC ...).
@@ -442,9 +452,13 @@ class RicSerializationService
         }
 
         $ricFunc = [
-            '@context' => [self::RICO_NS => self::RICO_NS],
+            '@context' => [
+                'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'xsd' => self::XSD_NS,
+            ],
             '@id' => $this->baseUri . '/function/' . $function->id,
-            '@type' => self::RICO_NS . 'Function',
+            '@type' => 'openricx:Function',
         ];
 
         // ISDF: Name
@@ -454,27 +468,27 @@ class RicSerializationService
 
         // ISDF: Description
         if (!empty($function->description)) {
-            $ricFunc['rico:description'] = $function->description;
+            $ricFunc['rico:generalDescription'] = $function->description;
         }
 
         // ISDF: Dates
         if (!empty($function->dates)) {
-            $ricFunc['rico:hasDateRangeSet'] = [
-                '@type' => self::RICO_NS . 'DateRange',
-                'rico:startDate' => $function->dates,
-            ];
+            // ISDF 5.2.1: dates held as free text go on rico:date.
+            $ricFunc['rico:date'] = $function->dates;
         }
 
         // ISDF: Activities
         $activities = $this->getActivitiesForFunction($functionId);
         if (!empty($activities)) {
-            $ricFunc['rico:hasActivity'] = $activities;
+            // No property links a function to its activities in RiC-O 1.1: each
+            // activity is typed by the function instead (mapping 6.4).
+            $ricFunc['@reverse'] = ['rico:hasActivityType' => $activities];
         }
 
         // ISDF: Performing Agents
         $agents = $this->getAgentsForFunction($functionId);
         if (!empty($agents)) {
-            $ricFunc['rico:hasPerformingAgent'] = $agents;
+            $ricFunc['rico:isOrWasPerformedBy'] = $agents;
         }
 
         return $ricFunc;
@@ -501,6 +515,8 @@ class RicSerializationService
         $ricRepo = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
@@ -517,7 +533,7 @@ class RicSerializationService
         // ISDIAH: Contact Information
         $contact = $this->getContactInfo($repositoryId);
         if ($contact) {
-            $ricRepo['rico:contact'] = $contact;
+            $ricRepo['openricx:contact'] = $contact;
         }
 
         // ISDIAH: Access
@@ -535,7 +551,7 @@ class RicSerializationService
         // ISDIAH: Holdings
         $holdings = $this->getHoldingsForRepository($repositoryId);
         if (!empty($holdings)) {
-            $ricRepo['rico:hasHolding'] = $holdings;
+            $ricRepo['rico:isOrWasHolderOf'] = $holdings;
         }
 
         return $ricRepo;
@@ -570,6 +586,8 @@ class RicSerializationService
         $ricPlace = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
@@ -584,11 +602,11 @@ class RicSerializationService
         }
 
         if (!empty($place->description)) {
-            $ricPlace['rico:description'] = $place->description;
+            $ricPlace['rico:generalDescription'] = $place->description;
         }
 
         if (!empty($place->address)) {
-            $ricPlace['rico:streetAddress'] = $place->address;
+            $ricPlace['openricx:streetAddress'] = $place->address;
         }
 
         if (!empty($place->type_id)) {
@@ -645,6 +663,8 @@ class RicSerializationService
         $ricRule = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
@@ -660,11 +680,13 @@ class RicSerializationService
         }
 
         if (!empty($rule->description)) {
-            $ricRule['rico:description'] = $rule->description;
+            $ricRule['rico:generalDescription'] = $rule->description;
         }
 
         if (!empty($rule->type_id)) {
-            $ricRule['rico:ruleType'] = $rule->type_id;
+            // OpenRiC rule-type vocabulary; a local type it lacks is "custom".
+            $vocabType = in_array($rule->type_id, ['law', 'mandate', 'policy', 'regulation'], true) ? $rule->type_id : 'custom';
+            $ricRule['rico:hasOrHadRuleType'] = ['@id' => 'https://openric.org/vocab/rule-type/'.$vocabType];
             $ricRule['openric:localType'] = $rule->type_id;
         }
 
@@ -673,11 +695,11 @@ class RicSerializationService
         }
 
         if (!empty($rule->legislation)) {
-            $ricRule['rico:descriptiveNote'] = $rule->legislation;
+            $ricRule['openricx:descriptiveNote'] = $rule->legislation;
         }
 
         if (!empty($rule->sources)) {
-            $ricRule['rico:hasSource'] = $rule->sources;
+            $ricRule['dcterms:source'] = $rule->sources;
         }
 
         if (!empty($rule->authority_uri)) {
@@ -685,7 +707,7 @@ class RicSerializationService
         }
 
         if ($rule->start_date || $rule->end_date) {
-            $dateRange = ['@type' => 'rico:DateRange'];
+            $dateRange = ['@type' => 'openricx:DateRange'];
             if ($rule->start_date) {
                 $dateRange['rico:beginningDate'] = [
                     '@value' => $rule->start_date,
@@ -698,7 +720,7 @@ class RicSerializationService
                     '@type' => 'xsd:date',
                 ];
             }
-            $ricRule['rico:hasDateRangeSet'] = $dateRange;
+            $ricRule['openricx:hasDateRangeSet'] = $dateRange;
         }
 
         return $ricRule;
@@ -708,9 +730,9 @@ class RicSerializationService
      * Serialize a RiC-native Activity to RIC-O JSON-LD.
      *
      * Activity.type_id is mapped per mapping spec §6.5:
-     *   production / creation / contribution → rico:Production
-     *   accumulation / collection            → rico:Accumulation
-     *   anything else                        → rico:Activity
+     *   every event is a rico:Activity; production / creation / contribution,
+     *   accumulation / collection, custody, transfer, publication and
+     *   reproduction also carry rico:hasActivityType (an OpenRiC IRI).
      */
     public function serializeActivity(int $activityId, array $options = []): array
     {
@@ -735,26 +757,30 @@ class RicSerializationService
             return ['error' => 'Activity not found'];
         }
 
-        $typeKey = strtolower($act->type_id ?? '');
-        $ricType = $this->eventTypeToRic[$typeKey] ?? 'Activity';
+        $activityType = $this->eventTypeToRic[strtolower($act->type_id ?? '')] ?? null;
 
         $ricAct = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
             ],
             '@id' => $this->baseUri . '/activity/' . $act->id,
-            '@type' => 'rico:' . $ricType,
+            '@type' => 'rico:Activity',
         ];
+        if ($activityType) {
+            $ricAct['rico:hasActivityType'] = ['@id' => 'https://openric.org/vocab/activity-type/'.$activityType];
+        }
 
         if (!empty($act->name)) {
             $ricAct['rico:name'] = $act->name;
         }
 
         if (!empty($act->description)) {
-            $ricAct['rico:description'] = $act->description;
+            $ricAct['rico:generalDescription'] = $act->description;
         }
 
         if (!empty($act->type_id)) {
@@ -762,7 +788,7 @@ class RicSerializationService
         }
 
         if ($act->start_date || $act->end_date || !empty($act->date_display)) {
-            $dateRange = ['@type' => 'rico:DateRange'];
+            $dateRange = ['@type' => 'openricx:DateRange'];
             if ($act->start_date) {
                 $dateRange['rico:beginningDate'] = [
                     '@value' => $act->start_date,
@@ -778,7 +804,7 @@ class RicSerializationService
             if (!empty($act->date_display)) {
                 $dateRange['rico:expressedDate'] = $act->date_display;
             }
-            $ricAct['rico:isOrWasAssociatedWithDate'] = $dateRange;
+            $ricAct['rico:isAssociatedWithDate'] = $dateRange;
         }
 
         if ($act->place_ric_id) {
@@ -787,6 +813,15 @@ class RicSerializationService
                 '@type' => 'rico:Place',
                 'rico:name' => $act->place_name,
             ];
+        }
+
+        // What it resulted in, and who carried it out (OpenRiC provenance
+        // events 6.2 and 6.3), leaving out what this viewer may not see.
+        if ($results = ActivityPerformers::results((int) $act->id, $this->baseUri)) {
+            $ricAct['rico:resultsOrResultedIn'] = $results;
+        }
+        if ($performers = ActivityPerformers::performers((int) $act->id, $this->baseUri)) {
+            $ricAct['rico:isOrWasPerformedBy'] = $performers;
         }
 
         return $ricAct;
@@ -823,9 +858,10 @@ class RicSerializationService
         $ricInst = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
-                'openricx' => self::OPENRICX_NS,
                 'xsd' => self::XSD_NS,
             ],
             '@id' => $this->baseUri . '/instantiation/' . $inst->id,
@@ -838,12 +874,11 @@ class RicSerializationService
         }
 
         if (!empty($inst->description)) {
-            $ricInst['rico:description'] = $inst->description;
+            $ricInst['rico:generalDescription'] = $inst->description;
         }
 
         if (!empty($inst->mime_type)) {
             $ricInst['openricx:hasMimeType'] = $inst->mime_type;
-            $ricInst['rico:hasMimeType'] = $inst->mime_type; // older name, kept for existing readers
         }
 
         if (!empty($inst->carrier_type)) {
@@ -859,16 +894,16 @@ class RicSerializationService
         }
 
         if (!empty($inst->technical_characteristics)) {
-            $ricInst['rico:technicalCharacteristics'] = $inst->technical_characteristics;
+            $ricInst['openricx:technicalCharacteristics'] = $inst->technical_characteristics;
         }
 
         if (!empty($inst->production_technical_characteristics)) {
-            $ricInst['rico:productionTechnicalCharacteristics'] =
+            $ricInst['rico:productionTechnique'] =
                 $inst->production_technical_characteristics;
         }
 
         if ($inst->record_id && $inst->record_slug) {
-            $ricInst['rico:isInstantiationOf'] = [
+            $ricInst['rico:isOrWasInstantiationOf'] = [
                 '@id' => $this->baseUri . '/informationobject/' . $inst->record_slug,
                 '@type' => 'rico:Record',
                 'rico:title' => $inst->record_title,
@@ -883,43 +918,7 @@ class RicSerializationService
      */
     public function addIscapCompliance(array $ricEntity, int $entityId, string $entityType): array
     {
-        $culture = app()->getLocale() ?: 'en';
-
-        // ISCAP security tables are optional - only present when the security
-        // extension is installed. Skip the join when they're absent (mirrors
-        // the guard already in getAccessRestrictions for icip_access_restriction).
-        $security = null;
-        if (\Illuminate\Support\Facades\Schema::hasTable('security_access_condition_link')
-            && \Illuminate\Support\Facades\Schema::hasTable('security_level')) {
-            $security = DB::table('security_access_condition_link as sacl')
-                ->join('security_level as sl', 'sacl.classification_id', '=', 'sl.id')
-                ->tap(fn ($q) => I18nFallback::join($q, 'security_level_i18n as sl_i18n', 'sl.id', $culture))
-                ->where('sacl.object_id', $entityId)
-                ->select(I18nFallback::col('sl_i18n', 'name', 'name'), 'sl.classification', 'sl.level_value')
-                ->first();
-        }
-
-        if ($security) {
-            $ricEntity['rico:hasSecurityClassification'] = [
-                '@type' => self::RICO_NS . 'SecurityClassification',
-                'rico:securityLevel' => $security->name,
-                'rico:securityLevelCode' => $security->classification,
-            ];
-        }
-
-        // Access Restriction
-        $restrictions = $this->getAccessRestrictions($entityType, $entityId);
-        if (!empty($restrictions)) {
-            $ricEntity['rico:hasAccessRestriction'] = $restrictions;
-        }
-
-        // Personal Data
-        $hasPersonalData = $this->checkPersonalData($entityType, $entityId);
-        if ($hasPersonalData) {
-            $ricEntity['rico:containsPersonalData'] = true;
-        }
-
-        return $ricEntity;
+        return RicAccessRules::apply($ricEntity, $entityId, $entityType);
     }
 
     /**
@@ -970,19 +969,17 @@ class RicSerializationService
 
         $dateRanges = [];
         foreach ($dates as $date) {
-            $dateRanges[] = [
-                '@type' => self::RICO_NS . 'DateRange',
-                'rico:startDate' => $date->start_date ?? null,
+            $dateRanges[] = array_filter([
+                '@type' => 'openricx:DateRange',
+                'rico:beginningDate' => $date->start_date ?? null,
                 'rico:endDate' => $date->end_date ?? null,
-                'rico:normalizedDate' => $date->date_display ?? null,
-                'rico:dateType' => $date->type_id ?? 'existence',
-            ];
+                'rico:date' => $date->date_display ?? null,
+                'rico:hasDateType' => isset(self::DATE_TYPES[(int) $date->type_id])
+                    ? ['@id' => 'https://openric.org/vocab/date-type/'.self::DATE_TYPES[(int) $date->type_id]] : null,
+            ], fn ($v) => $v !== null);
         }
 
-        return [
-            '@type' => self::RICO_NS . 'DateRangeSet',
-            'rico:hasDateRange' => $dateRanges,
-        ];
+        return $dateRanges;
     }
 
     /**
@@ -1001,7 +998,7 @@ class RicSerializationService
             ->pluck('term_i18n.name')
             ->map(fn($lang) => [
                 '@type' => self::RICO_NS . 'Language',
-                'rico:languageCode' => $lang,
+                'openricx:languageCode' => $lang,
             ])
             ->toArray();
     }
@@ -1090,8 +1087,7 @@ class RicSerializationService
                 'rico:identifier' => $do->name,
                 'rico:title' => $do->name,
                 'openricx:hasMimeType' => $do->mime_type ?? null,
-                'rico:mimeType' => $do->mime_type ?? null, // older name, kept for existing readers
-                'rico:size' => $do->byte_size ?? null,
+                'openricx:size' => $do->byte_size ?? null,
             ])
             ->toArray();
 
@@ -1115,7 +1111,6 @@ class RicSerializationService
                     'rico:identifier' => $ri->title ?? null,
                     'rico:title' => $ri->title ?? null,
                     'openricx:hasMimeType' => $ri->mime_type ?? null,
-                    'rico:mimeType' => $ri->mime_type ?? null, // older name, kept for existing readers
                     'rico:hasCarrierType' => $ri->carrier_type ?? null,
                     // An Extent node, not a literal (RiC-O 1.0.2 range rico:Extent).
                     'rico:hasExtent' => ($ri->extent_value !== null && $ri->extent_value !== '')
@@ -1126,7 +1121,7 @@ class RicSerializationService
                             'rico:unitOfMeasurement' => $ri->extent_unit ?: null,
                         ], fn ($v) => $v !== null && $v !== '')
                         : null,
-                    'rico:descriptiveNote' => $ri->description ?? null,
+                    'openricx:descriptiveNote' => $ri->description ?? null,
                 ], fn ($v) => $v !== null && $v !== ''))
                 ->toArray();
             $out = array_merge($out, $manual);
@@ -1207,7 +1202,6 @@ class RicSerializationService
             [
                 '@type' => self::RICO_NS . 'Place',
                 'rico:name' => strip_tags($placesText),
-                'rico:placeName' => strip_tags($placesText), // older name, kept for existing readers
             ],
         ];
     }
@@ -1233,14 +1227,14 @@ class RicSerializationService
             }
             return $structured->map(fn($m) => [
                 '@type' => self::RICO_NS . 'Mandate',
-                'rico:description' => $m->description ?? null,
+                'rico:generalDescription' => $m->description ?? null,
             ])->toArray();
         }
 
         return [
             [
                 '@type' => self::RICO_NS . 'Mandate',
-                'rico:description' => strip_tags($mandateText),
+                'rico:generalDescription' => strip_tags($mandateText),
             ],
         ];
     }
@@ -1259,14 +1253,14 @@ class RicSerializationService
             ->get()
             ->map(fn($func) => [
                 '@id' => $this->baseUri . '/function/' . $func->id,
-                '@type' => self::RICO_NS . 'Function',
+                '@type' => 'openricx:Function',
                 'rico:name' => $func->authorized_form_of_name,
             ])
             ->toArray();
     }
 
     /**
-     * Get structured rico:Occupation nodes for an actor (issue #660 Phase 1).
+     * Get structured occupation types (rico:OccupationType) for an actor (issue #660 Phase 1).
      *
      * Guarded with Schema::hasTable so a half-installed instance (model code
      * deployed but migration not yet run) does not crash the agent serializer.
@@ -1289,7 +1283,7 @@ class RicSerializationService
         foreach ($rows as $row) {
             $node = [
                 '@id' => $this->baseUri . '/occupation/' . $row->id,
-                '@type' => self::RICO_NS . 'Occupation',
+                '@type' => 'rico:OccupationType',
                 'rdfs:label' => $row->title,
             ];
 
@@ -1300,10 +1294,10 @@ class RicSerializationService
                 $node['rico:endDate'] = $row->end_date;
             }
             if (!empty($row->description)) {
-                $node['rico:descriptiveNote'] = $row->description;
+                $node['openricx:descriptiveNote'] = $row->description;
             }
             if (!empty($row->is_current)) {
-                $node['rico:isCurrent'] = true;
+                $node['openricx:isCurrent'] = true;
             }
 
             $out[] = $node;
@@ -1326,13 +1320,13 @@ class RicSerializationService
         }
 
         return [
-            '@type' => self::RICO_NS . 'Contact',
-            'rico:streetAddress' => $contact->street_address ?? null,
-            'rico:postalCode' => $contact->postal_code ?? null,
-            'rico:city' => $contact->city ?? null,
-            'rico:country' => $contact->country ?? null,
-            'rico:telephone' => $contact->telephone ?? null,
-            'rico:email' => $contact->email ?? null,
+            '@type' => 'openricx:ContactPoint',
+            'openricx:streetAddress' => $contact->street_address ?? null,
+            'openricx:postalCode' => $contact->postal_code ?? null,
+            'openricx:city' => $contact->city ?? null,
+            'openricx:country' => $contact->country ?? null,
+            'openricx:telephone' => $contact->telephone ?? null,
+            'openricx:email' => $contact->email ?? null,
         ];
     }
 
@@ -1345,8 +1339,8 @@ class RicSerializationService
             ->where('function_id', $functionId)
             ->get()
             ->map(fn($act) => [
-                '@type' => self::RICO_NS . 'Activity',
-                'rico:description' => $act->description ?? null,
+                '@id' => $this->baseUri . '/activity/' . $act->id,
+                '@type' => 'rico:Activity',
             ])
             ->toArray();
     }
@@ -1395,62 +1389,6 @@ class RicSerializationService
         ])->toArray();
     }
 
-    /**
-     * Check access restrictions
-     */
-    private function getAccessRestrictions(string $entityType, int $entityId): array
-    {
-        // ICIP access restrictions apply only to information objects; other
-        // entity types have no access-restriction table today.
-        if ($entityType !== 'information_object') {
-            return [];
-        }
-        if (!\Illuminate\Support\Facades\Schema::hasTable('icip_access_restriction')) {
-            return [];
-        }
-
-        $rows = DB::table('icip_access_restriction')
-            ->where('information_object_id', $entityId)
-            ->get();
-
-        $out = [];
-        foreach ($rows as $r) {
-            $entry = [
-                '@type' => 'rico:AccessRestriction',
-                'rico:restriction' => $r->restriction_type,
-            ];
-            if (!empty($r->custom_restriction_text)) {
-                $entry['openric:customText'] = $r->custom_restriction_text;
-            }
-            if (!empty($r->start_date)) {
-                $entry['openric:startDate'] = $r->start_date;
-            }
-            if (!empty($r->end_date)) {
-                $entry['openric:endDate'] = $r->end_date;
-            }
-            $entry['openric:appliesToDescendants'] = (bool) ($r->applies_to_descendants ?? false);
-            $out[] = $entry;
-        }
-        return $out;
-    }
-
-    /**
-     * Check if entity contains personal data.
-     *
-     * Source: personal_data_log is keyed by object.id and contains one row
-     * per detected-personal-data event. Entity is flagged if any such row
-     * exists. entityType is ignored (all entities share object.id via CTI).
-     */
-    private function checkPersonalData(string $entityType, int $entityId): bool
-    {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('personal_data_log')) {
-            return false;
-        }
-        return DB::table('personal_data_log')
-            ->where('object_id', $entityId)
-            ->exists();
-    }
-
     // =========================================================================
     // THING SERIALIZATION (boxes, containers - rico:Thing)
     // =========================================================================
@@ -1484,13 +1422,16 @@ class RicSerializationService
         $record = [
             '@context' => [
                 'rico' => self::RICO_NS,
+                'openricx' => self::OPENRICX_NS,
+                'dcterms' => 'http://purl.org/dc/terms/',
                 'rdf' => self::RDF_NS,
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
             ],
             '@id' => $this->baseUri . '/thing/' . $thingId,
-            '@type' => self::RICO_NS . 'Thing',
-            'rico:type' => $thing->type_id ?? 'box',
+            // A box, folder or other container (mapping 6.6); its kind as text.
+            '@type' => 'openricx:Container',
+            'openric:localType' => $thing->type_id ?? 'box',
         ];
 
         if (!empty($thing->name)) {
@@ -1500,30 +1441,36 @@ class RicSerializationService
             $record['rico:identifier'] = $thing->identifier;
         }
         if (!empty($thing->description)) {
-            $record['rico:description'] = $thing->description;
+            $record['rico:generalDescription'] = $thing->description;
         }
         if (!empty($thing->barcode)) {
             $record['rico:identifier'] = [
-                ['@type' => 'rico:Identifier', 'rico:identifierType' => 'barcode', 'rico:textualValue' => $thing->barcode],
+                ['@type' => 'rico:Identifier', 'rdfs:label' => 'barcode', 'rico:textualValue' => $thing->barcode],
             ];
         }
 
-        // Physical dimensions
+        // Physical dimensions and condition, as text
         $dimensions = array_filter([
             'width' => $thing->width ?? null,
             'height' => $thing->height ?? null,
             'depth' => $thing->depth ?? null,
         ]);
-        if (!empty($dimensions)) {
-            $record['rico:physicalCharacteristics'] = $dimensions;
+        $physical = array_filter([
+            $dimensions ? implode(', ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($dimensions), $dimensions)) : null,
+            $thing->condition_note ?: null,
+            $thing->climate_controlled ? 'Climate controlled' : null,
+        ]);
+        if ($physical) {
+            $record['rico:physicalCharacteristicsNote'] = implode('. ', $physical);
         }
 
-        // Capacity
+        // Capacity: how much it holds, and how much of that is used
         if ($thing->total_capacity) {
-            $record['rico:extent'] = [
-                'rico:totalCapacity' => (int) $thing->total_capacity,
-                'rico:usedCapacity' => (int) ($thing->used_capacity ?? 0),
-                'rico:unit' => $thing->capacity_unit ?? 'items',
+            $unit = $thing->capacity_unit ?? 'items';
+            $record['rico:hasExtent'] = [
+                '@type' => 'rico:Extent',
+                'rico:quantity' => (int) $thing->total_capacity,
+                'rico:textualValue' => (int) ($thing->used_capacity ?? 0).' of '.(int) $thing->total_capacity.' '.$unit.' used',
             ];
         }
 
@@ -1539,7 +1486,7 @@ class RicSerializationService
             $record['rico:hasOrHadLocation'] = [
                 '@id' => $this->baseUri . '/place/' . $currentLocation->ric_place_id,
                 '@type' => self::RICO_NS . 'Place',
-                'rico:placeName' => $currentLocation->place_name,
+                'rico:name' => $currentLocation->place_name,
             ];
         } elseif ($thing->building || $thing->room) {
             // Fallback to physical_object_extended location
@@ -1554,7 +1501,7 @@ class RicSerializationService
             if (!empty($locationParts)) {
                 $record['rico:hasOrHadLocation'] = [
                     '@type' => self::RICO_NS . 'Place',
-                    'rico:placeName' => implode(' > ', $locationParts),
+                    'rico:name' => implode(' > ', $locationParts),
                 ];
             }
         }
@@ -1569,31 +1516,25 @@ class RicSerializationService
             ->get();
 
         if ($instantiations->isNotEmpty()) {
-            $record['rico:contains'] = $instantiations->map(fn($inst) => [
+            // What it holds points to it (openricx:isOrWasStoredIn).
+            $record['@reverse']['openricx:isOrWasStoredIn'] = $instantiations->map(fn($inst) => array_filter([
                 '@id' => $this->baseUri . '/instantiation/' . $inst->id,
-                '@type' => self::RICO_NS . 'Instantiation',
+                '@type' => 'rico:Instantiation',
                 'rico:title' => $inst->title,
-                'rico:isInstantiationOf' => $inst->record_id ? $this->baseUri . '/informationobject/' . $inst->record_id : null,
-            ])->toArray();
+                'rico:isOrWasInstantiationOf' => $inst->record_id ? ['@id' => $this->baseUri . '/informationobject/' . $inst->record_id] : null,
+            ]))->toArray();
         }
 
         // Parent container
         if ($thing->parent_id) {
-            $record['rico:isContainedIn'] = [
+            $record['openricx:isOrWasStoredIn'] = [
                 '@id' => $this->baseUri . '/thing/' . $thing->parent_id,
-                '@type' => self::RICO_NS . 'Thing',
+                '@type' => 'openricx:Container',
             ];
         }
 
-        // Environment
-        if ($thing->climate_controlled) {
-            $record['rico:environmentalConditions'] = ['climateControlled' => true];
-        }
-        if ($thing->condition_note) {
-            $record['rico:conditionNote'] = $thing->condition_note;
-        }
-
-        $record['rico:status'] = $thing->status ?? 'active';
+        // ponytail: the status (active, retired) is a working flag with no RiC
+        // or OpenRiC property, so it is not sent; add one if OpenRiC names it.
 
         return $record;
     }

@@ -134,7 +134,7 @@ WHERE {
     {
         ?s rico:name ?name .
     } UNION {
-        ?s rico:hasAgentName|rico:hasOrHadName ?nameObj .
+        ?s rico:hasAgentName|rico:hasOrHadAgentName|rico:hasOrHadName ?nameObj .
         ?nameObj rico:textualValue ?name .
     } UNION {
         ?s rdfs:label ?name .

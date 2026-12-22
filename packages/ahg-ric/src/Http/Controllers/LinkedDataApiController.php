@@ -85,8 +85,11 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         ], $agents->toArray());
 
         return response()->json([
-            '@context' => 'https://www.ica.org/standards/RiC/ontology',
-            '@type' => 'rico:AgentList',
+            '@context' => [
+                'rico' => 'https://www.ica.org/standards/RiC/ontology#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
+            ],
+            '@type' => 'openricx:AgentList',
             'ric:total' => $total,
             'ric:page' => $page,
             'ric:limit' => $limit,
@@ -181,8 +184,11 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         ], $records->toArray());
 
         return response()->json([
-            '@context' => 'https://www.ica.org/standards/RiC/ontology',
-            '@type' => 'rico:RecordList',
+            '@context' => [
+                'rico' => 'https://www.ica.org/standards/RiC/ontology#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
+            ],
+            '@type' => 'openricx:RecordList',
             'ric:total' => $total,
             'ric:page' => $page,
             'ric:items' => $items,
@@ -339,13 +345,16 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
 
         $items = array_map(fn($f) => [
             '@id' => url('/function/' . $f->id),
-            '@type' => 'rico:Function',
+            '@type' => 'openricx:Function',
             'rico:name' => $f->name,
         ], $functions->toArray());
 
         return response()->json([
-            '@context' => 'https://www.ica.org/standards/RiC/ontology',
-            '@type' => 'rico:FunctionList',
+            '@context' => [
+                'rico' => 'https://www.ica.org/standards/RiC/ontology#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
+            ],
+            '@type' => 'openricx:FunctionList',
             'ric:items' => $items,
         ]);
     }
@@ -392,8 +401,11 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         ], $repos->toArray());
 
         return response()->json([
-            '@context' => 'https://www.ica.org/standards/RiC/ontology',
-            '@type' => 'rico:RepositoryList',
+            '@context' => [
+                'rico' => 'https://www.ica.org/standards/RiC/ontology#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
+            ],
+            '@type' => 'openricx:RepositoryList',
             'ric:items' => $items,
         ]);
     }
@@ -459,8 +471,9 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             '@context' => [
                 'rico' => 'https://www.ica.org/standards/RiC/ontology#',
                 'openric' => 'https://openric.org/ns/v1#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
             ],
-            '@type' => 'rico:PlaceList',
+            '@type' => 'openricx:PlaceList',
             'openric:total' => $total,
             'openric:page' => $page,
             'openric:limit' => $limit,
@@ -518,7 +531,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             '@id' => url('/rule/' . $r->id),
             '@type' => 'rico:Rule',
             'rico:title' => $r->title,
-            'rico:ruleType' => $r->type_id,
+            'openric:localType' => $r->type_id,
             'openric:jurisdiction' => $r->jurisdiction,
         ], $items->toArray());
 
@@ -526,8 +539,9 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             '@context' => [
                 'rico' => 'https://www.ica.org/standards/RiC/ontology#',
                 'openric' => 'https://openric.org/ns/v1#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
             ],
-            '@type' => 'rico:RuleList',
+            '@type' => 'openricx:RuleList',
             'openric:total' => $total,
             'openric:page' => $page,
             'openric:limit' => $limit,
@@ -564,10 +578,13 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
         $type = $request->get('type');
         $culture = app()->getLocale() ?: 'en';
 
+        // Same slugs as RicSerializationService: activities are rico:Activity
+        // with an OpenRiC activity type, never the subclass.
         $eventTypeToRic = [
-            'creation' => 'Production', 'production' => 'Production',
-            'contribution' => 'Production', 'accumulation' => 'Accumulation',
-            'collection' => 'Accumulation',
+            'creation' => 'production', 'production' => 'production',
+            'contribution' => 'production', 'accumulation' => 'accumulation',
+            'collection' => 'accumulation', 'custody' => 'custody',
+            'transfer' => 'transfer', 'publication' => 'publication',
         ];
 
         $query = \DB::table('ric_activity as a')
@@ -587,7 +604,10 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
 
         $rows = array_map(fn($a) => [
             '@id' => url('/activity/' . $a->id),
-            '@type' => 'rico:' . ($eventTypeToRic[strtolower($a->type_id ?? '')] ?? 'Activity'),
+            '@type' => 'rico:Activity',
+            'rico:hasActivityType' => isset($eventTypeToRic[strtolower($a->type_id ?? '')])
+                ? ['@id' => 'https://openric.org/vocab/activity-type/'.$eventTypeToRic[strtolower($a->type_id)]]
+                : null,
             'rico:name' => $a->name,
             'openric:localType' => $a->type_id,
         ], $items->toArray());
@@ -596,8 +616,9 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             '@context' => [
                 'rico' => 'https://www.ica.org/standards/RiC/ontology#',
                 'openric' => 'https://openric.org/ns/v1#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
             ],
-            '@type' => 'rico:ActivityList',
+            '@type' => 'openricx:ActivityList',
             'openric:total' => $total,
             'openric:page' => $page,
             'openric:limit' => $limit,
@@ -659,7 +680,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             '@id' => url('/instantiation/' . $i->id),
             '@type' => 'rico:Instantiation',
             'rico:identifier' => $i->title,
-            'rico:hasMimeType' => $i->mime_type,
+            'openricx:hasMimeType' => $i->mime_type,
             'rico:hasCarrierType' => $i->carrier_type,
         ], $items->toArray());
 
@@ -667,8 +688,9 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             '@context' => [
                 'rico' => 'https://www.ica.org/standards/RiC/ontology#',
                 'openric' => 'https://openric.org/ns/v1#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
             ],
-            '@type' => 'rico:InstantiationList',
+            '@type' => 'openricx:InstantiationList',
             'openric:total' => $total,
             'openric:page' => $page,
             'openric:limit' => $limit,
@@ -704,14 +726,16 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
                 'rico' => 'https://www.ica.org/standards/RiC/ontology#',
                 'rdf' => 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
                 'rdfs' => 'http://www.w3.org/2000/01/rdf-schema#',
+                'openricx' => 'https://openric.org/ns/ext/v1#',
+                'skos' => 'http://www.w3.org/2004/02/skos/core#',
             ],
-            '@type' => 'ric:Vocabulary',
+            '@type' => 'skos:ConceptScheme',
             'classes' => [
                 ['@id' => 'rico:Agent', 'rdfs:label' => 'Agent'],
                 ['@id' => 'rico:Person', 'rdfs:label' => 'Person'],
                 ['@id' => 'rico:CorporateBody', 'rdfs:label' => 'Corporate Body'],
                 ['@id' => 'rico:Family', 'rdfs:label' => 'Family'],
-                ['@id' => 'rico:Function', 'rdfs:label' => 'Function'],
+                ['@id' => 'openricx:Function', 'rdfs:label' => 'Function'],
                 ['@id' => 'rico:Record', 'rdfs:label' => 'Record'],
                 ['@id' => 'rico:RecordSet', 'rdfs:label' => 'Record Set'],
                 ['@id' => 'rico:RecordPart', 'rdfs:label' => 'Record Part'],
@@ -722,11 +746,11 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             'properties' => [
                 ['@id' => 'rico:name', 'rdfs:label' => 'Name'],
                 ['@id' => 'rico:identifier', 'rdfs:label' => 'Identifier'],
-                ['@id' => 'rico:hasDateRangeSet', 'rdfs:label' => 'Has Date Range Set'],
+                ['@id' => 'openricx:hasDateRangeSet', 'rdfs:label' => 'Has Date Range Set'],
                 ['@id' => 'rico:hasCreator', 'rdfs:label' => 'Has Creator'],
-                ['@id' => 'rico:heldBy', 'rdfs:label' => 'Held By'],
-                ['@id' => 'rico:hasInstantiation', 'rdfs:label' => 'Has Instantiation'],
-                ['@id' => 'rico:hasSubject', 'rdfs:label' => 'Has Subject'],
+                ['@id' => 'rico:hasOrHadHolder', 'rdfs:label' => 'Has or Had Holder'],
+                ['@id' => 'rico:hasOrHadInstantiation', 'rdfs:label' => 'Has or Had Instantiation'],
+                ['@id' => 'rico:hasOrHadSubject', 'rdfs:label' => 'Has or Had Subject'],
             ],
         ];
 

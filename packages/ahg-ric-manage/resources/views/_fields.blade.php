@@ -80,13 +80,13 @@
     <div id="ric-content" class="accordion-collapse collapse show">
       <div class="accordion-body">
         @foreach([
-          ['scope_and_content', 'Scope and content', 'rico:description'],
+          ['scope_and_content', 'Scope and content', 'rico:scopeAndContent'],
           ['arrangement', 'Arrangement', 'rico:structure'],
           ['extent_and_medium', 'Extent and medium', 'rico:hasExtent'],
           ['archival_history', 'Archival / custodial history', 'rico:history'],
-          ['acquisition', 'Immediate source of acquisition', 'rico:hasSourceOfAcquisition'],
-          ['appraisal', 'Appraisal, destruction and scheduling', 'rico:descriptiveNote'],
-          ['accruals', 'Accruals', 'rico:descriptiveNote'],
+          ['acquisition', 'Immediate source of acquisition', 'rico:isOrWasAffectedBy'],
+          ['appraisal', 'Appraisal, destruction and scheduling', 'openricx:hasAppraisalInformation'],
+          ['accruals', 'Accruals', 'rico:accruals'],
         ] as [$field, $label, $ric])
           <div class="mb-3">
             <label class="form-label">{{ __($label) }} <span class="text-muted small">({{ $ric }})</span></label>
@@ -105,8 +105,8 @@
         @foreach([
           ['access_conditions', 'Conditions governing access', 'rico:conditionsOfAccess'],
           ['reproduction_conditions', 'Conditions governing reproduction', 'rico:conditionsOfUse'],
-          ['physical_characteristics', 'Physical characteristics / technical requirements', 'rico:physicalCharacteristics'],
-          ['finding_aids', 'Finding aids', 'rico:hasInstantiation'],
+          ['physical_characteristics', 'Physical characteristics / technical requirements', 'rico:physicalCharacteristicsNote'],
+          ['finding_aids', 'Finding aids', 'rico:isOrWasDescribedBy'],
         ] as [$field, $label, $ric])
           <div class="mb-3">
             <label class="form-label">{{ __($label) }} <span class="text-muted small">({{ $ric }})</span></label>
@@ -123,7 +123,7 @@
     <div id="ric-related" class="accordion-collapse collapse show">
       <div class="accordion-body">
         @foreach([
-          ['location_of_originals', 'Existence and location of originals', 'rico:hasInstantiation'],
+          ['location_of_originals', 'Existence and location of originals', 'rico:hasOrHadLocation'],
           ['location_of_copies', 'Existence and location of copies', 'rico:hasCopy'],
           ['related_units_of_description', 'Related units of description', 'rico:isRelatedTo'],
         ] as [$field, $label, $ric])
@@ -144,7 +144,7 @@
        driven by document-level delegation in the host form (survives the
        standard-swap, which re-inserts this markup via innerHTML). --}}
   <div class="accordion-item">
-    <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#ric-instantiations">{{ __('Instantiations') }} <span class="text-muted small ms-1">{{ __('(rico:hasInstantiation)') }}</span></button></h2>
+    <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#ric-instantiations">{{ __('Instantiations') }} <span class="text-muted small ms-1">{{ __('(rico:hasOrHadInstantiation)') }}</span></button></h2>
     <div id="ric-instantiations" class="accordion-collapse collapse show">
       <div class="accordion-body">
         <p class="text-muted small">{{ __('Physical or digital manifestations of this record (the original holding, copies, surrogates). Auto-generated instantiations from uploaded digital objects are managed separately and not shown here.') }}</p>
@@ -338,7 +338,7 @@
         <div class="mb-3">
           @include('ahg-core::components.autocomplete', [
             'name' => 'placeAccessPoints', 'multi' => true, 'multiName' => 'placeAccessPointIds[]',
-            'label' => __('Places') . ' (rico:hasOrHadSpatialCoverage)', 'route' => 'term.autocomplete',
+            'label' => __('Places') . ' (rico:isAssociatedWithPlace)', 'route' => 'term.autocomplete',
             'placeholder' => __('Type to add place...'), 'existingItems' => $existingPlaces,
             'extraParams' => ['taxonomy_id' => 42],
           ])
@@ -372,11 +372,11 @@
           <input type="text" name="description_identifier" class="form-control" value="{{ old('description_identifier', $io->description_identifier ?? '') }}">
         </div>
         <div class="mb-3">
-          <label class="form-label">{{ __('Rules or conventions') }} <span class="text-muted small">{{ __('(rico:descriptiveNote)') }}</span></label>
+          <label class="form-label">{{ __('Rules or conventions') }} <span class="text-muted small">{{ __('(rico:isOrWasRegulatedBy)') }}</span></label>
           <textarea name="rules" class="form-control" rows="2">{{ old('rules', $io->rules ?? '') }}</textarea>
         </div>
         <div class="mb-3">
-          <label class="form-label">{{ __('Sources') }} <span class="text-muted small">{{ __('(rico:hasSource)') }}</span></label>
+          <label class="form-label">{{ __('Sources') }} <span class="text-muted small">{{ __('(dcterms:source)') }}</span></label>
           <textarea name="sources" class="form-control" rows="2">{{ old('sources', $io->sources ?? '') }}</textarea>
         </div>
         {{-- Publication status is owned by the host Administration area during a standard swap (#1425); hide it here so it is not duplicated. --}}

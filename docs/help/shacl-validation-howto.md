@@ -121,8 +121,31 @@ These changes bring the RiC data in line with RiC-O 1.1 and the OpenRiC specific
 | Mandate of an agent | `rico:authorizedBy` | `rico:hasMandate` (no longer sent) |
 | Conditions of access of a repository | `rico:isOrWasRegulatedBy`, a `rico:Rule` of type access rule | `rico:conditionsOfAccess` (no longer sent on a repository) |
 | Name of a digital object | `rico:title` | `rico:identifier` (still sent) |
-| File type of a digital object | `openricx:hasMimeType` | `rico:mimeType` or `rico:hasMimeType` (still sent) |
-| Place of an agent | `rico:name` | `rico:placeName` (still sent) |
+| File type of a digital object | `openricx:hasMimeType` | `rico:mimeType` or `rico:hasMimeType` (no longer sent) |
+| Place of an agent | `rico:name` | `rico:placeName` (no longer sent) |
+| Description of a function, place, rule, activity or file | `rico:generalDescription` | `rico:description` |
+| Scope and content of a record | `rico:scopeAndContent` | `rico:description` |
+| Notes | `openricx:descriptiveNote` | `rico:descriptiveNote` |
+| Dates of a record or rule | `openricx:hasDateRangeSet` with `openricx:DateRange` nodes | `rico:hasDateRangeSet`, `rico:DateRange` |
+| Dates of an activity | `rico:isAssociatedWithDate` | `rico:hasDateRange` |
+| Holder of a record | `rico:hasOrHadHolder` | `rico:heldBy`, `rico:isOrWasHeldBy` |
+| Subjects and language of a record | `rico:hasOrHadSubject`, `rico:hasOrHadLanguage` | `rico:hasSubject`, `rico:hasLanguage` |
+| Files of a record | `rico:hasOrHadInstantiation`, `rico:isOrWasInstantiationOf` | `rico:hasInstantiation`, `rico:isInstantiationOf` |
+| Parts of a record set | `rico:includesOrIncluded`, `rico:isOrWasIncludedIn` | `rico:includes`, `rico:isIncludedIn` |
+| Kind of activity | `rico:Activity` with `rico:hasActivityType` (OpenRiC activity types) | `rico:Production`, `rico:Accumulation` and other subclasses |
+| What an activity resulted in, and who carried it out | `rico:resultsOrResultedIn`, `rico:isOrWasPerformedBy` | not sent on the activity itself |
+| Function | `openricx:Function`, linked to its activities through `rico:hasActivityType` | `rico:Function` |
+| Kind of rule | `rico:hasOrHadRuleType` (OpenRiC rule types: law, mandate, policy, regulation, or custom with the local type in `openric:localType`) | `rico:ruleType` |
+| Security classification and access restrictions | `rico:isOrWasRegulatedBy`, a `rico:Rule` of type security classification or access restriction | `rico:hasSecurityClassification`, `rico:hasAccessRestriction` |
+| Personal data | `openricx:containsPersonalData` | `rico:containsPersonalData` |
+| Occupations of a person | `rico:hasOrHadOccupationOfType` with `rico:OccupationType` nodes (other agents: `openricx:hasOccupation`) | `rico:hasOrHadOccupation`, `rico:Occupation` |
+| Names of an agent | `openricx:normalizedForm`, `openricx:alternativeForm`, `openricx:otherName` | `rico:normalizedForm`, `rico:parallelForm`, `rico:otherForm` |
+| Contact details | `openricx:contact`, an `openricx:ContactPoint` | `rico:hasContactPoint`, `rico:Contact` |
+| Box or container | `openricx:Container`, files linked by `openricx:isOrWasStoredIn` | `rico:Thing` |
+| Relation types | the RiC-O 1.1 names, e.g. `rico:isRelatedTo`, `rico:hasOrganicProvenance`, `rico:followsInTime` | `rico:isAssociatedWith`, `rico:hasProvenance`, `rico:follows` and others |
+| List and vocabulary pages | `openricx:AgentList`, `openricx:RecordList` and so on; vocabulary is a `skos:ConceptScheme` | `rico:AgentList` and so on |
+
+Relations already stored under an old name are renamed when the update is installed. Heratio still reads the old names when you import RiC data, so files exported before the change import as before. The bulk triple-store loader still writes some of the old names; that follows in a later update.
 
 An agent without a type is still sent as `rico:Agent`.
 

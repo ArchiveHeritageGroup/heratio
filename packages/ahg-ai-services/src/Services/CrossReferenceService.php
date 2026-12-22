@@ -22,7 +22,7 @@
  *                     merged only for one-character OCR slips, and for people
  *                     the start must match ("A. Joubert" is not "Joubert").
  *   storeLinks()      writes each same-story link as a related-description
- *                     relation with its RiC meaning (rico:isAssociatedWith,
+ *                     relation with its RiC meaning (rico:isRelatedTo,
  *                     certainty "probable", the evidence) in ric_relation_meta.
  *
  * Measured on the Brenthurst Library cuttings (October 2026): 4,993 items,
@@ -498,7 +498,7 @@ class CrossReferenceService
         $meta = json_decode((string) DB::table('ahg_dropdown')->where('taxonomy', 'ric_relation_type')
             ->where('code', 'is_associated_with')->value('metadata'), true);
 
-        return (string) ($meta['predicate'] ?? 'rico:isAssociatedWith');
+        return (string) ($meta['predicate'] ?? 'rico:isRelatedTo');
     }
 
     /** @return array<string, true> 6-gram set of an item's words */
