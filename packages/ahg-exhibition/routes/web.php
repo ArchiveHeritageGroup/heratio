@@ -154,6 +154,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/exhibition-space/{slug}/builder/display-case', [ExhibitionSpacePlacementController::class, 'updateDisplayCaseAjax'])->name('exhibition-space.builder.display-case')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/on-floor', [ExhibitionSpacePlacementController::class, 'updateOnFloorAjax'])->name('exhibition-space.builder.on-floor')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/on-surface', [ExhibitionSpacePlacementController::class, 'updateOnSurfaceAjax'])->name('exhibition-space.builder.on-surface')->middleware('acl:update');   // #1793
+    Route::post('/exhibition-space/{slug}/builder/stack', [ExhibitionSpacePlacementController::class, 'updateStackAjax'])->name('exhibition-space.builder.stack')->middleware('acl:update');   // #1793
     Route::post('/exhibition-space/{slug}/builder/lay-flat', [ExhibitionSpacePlacementController::class, 'updateLayFlatAjax'])->name('exhibition-space.builder.lay-flat')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/view-spot', [ExhibitionSpacePlacementController::class, 'updatePlacementViewAjax'])->name('exhibition-space.builder.view-spot')->middleware('acl:update');
     Route::post('/exhibition-space/{slug}/builder/zorder', [ExhibitionSpacePlacementController::class, 'updateZOrderAjax'])->name('exhibition-space.builder.zorder')->middleware('acl:update');

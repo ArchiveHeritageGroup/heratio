@@ -385,11 +385,14 @@ class ThreeDThumbnailService
     {
         $results = ['processed' => 0, 'success' => 0, 'failed' => 0];
 
-        // Find all 3D digital objects without derivatives
+        // Find all 3D digital objects without a real picture: no derivatives, or only the
+        // grey FILE placeholders a general derivative run writes for files it cannot draw.
         $objects = DB::table('digital_object as do')
-            ->leftJoin('digital_object as deriv', 'deriv.parent_id', '=', 'do.id')
             ->whereNull('do.parent_id')
-            ->whereNull('deriv.id')
+            ->whereNotExists(function ($q) {
+                $q->from('digital_object as deriv')->whereColumn('deriv.parent_id', 'do.id')
+                    ->whereRaw("deriv.name NOT REGEXP '^(thumbnail|reference)_.+_(pdf|audio|video|doc|xls|ppt|txt|file)[.]png$'");
+            })
             ->where(function ($query) {
                 foreach ($this->supported3DExtensions as $ext) {
                     $query->orWhere('do.name', 'LIKE', "%.{$ext}");

@@ -1335,8 +1335,13 @@ class RicSerializationService
      */
     private function getActivitiesForFunction(int $functionId): array
     {
+        // ric_activity has no function column: activities are tied to a function through
+        // the relation table, in either direction.
+        $linked = DB::table('relation')->where('subject_id', $functionId)->pluck('object_id')
+            ->merge(DB::table('relation')->where('object_id', $functionId)->pluck('subject_id'));
+
         return DB::table('ric_activity')
-            ->where('function_id', $functionId)
+            ->whereIn('id', $linked->unique()->all())
             ->get()
             ->map(fn($act) => [
                 '@id' => $this->baseUri . '/activity/' . $act->id,

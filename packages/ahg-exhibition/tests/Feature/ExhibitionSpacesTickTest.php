@@ -347,6 +347,31 @@ class ExhibitionSpacesTickTest extends TestCase
         $this->assertNull($this->placed($s, $id));
     }
 
+    public function test_builder_items_stack_on_other_items(): void   // #1793
+    {
+        $space = $this->space();
+        $s = $space->slug;
+        $u = "/exhibition-space/$s/builder";
+        $place = fn (string $t) => (int) $this->as()->postJson("$u/place", ['information_object_id' => $this->io($t), 'pos_x' => 0.5, 'pos_y' => 0.5])->assertOk()->json('placement.id');
+        $table = $place('QA Table');
+        $bowl = $place('QA Bowl');
+
+        $this->as()->postJson("$u/stack", ['placement_id' => $bowl, 'base_id' => $table])->assertJson(['ok' => true]);
+        $this->assertSame($table, $this->placed($s, $bowl)['on_placement_id']);
+        $this->as()->postJson("$u/stack", ['placement_id' => $table, 'base_id' => $bowl])->assertJson(['ok' => false]);   // a loop
+        $this->as()->postJson("$u/stack", ['placement_id' => $bowl, 'base_id' => $bowl])->assertJson(['ok' => false]);    // itself
+        $other = $this->space(['name' => 'QA Other', 'building_id' => 'qa-other']);
+        $this->as()->postJson("/exhibition-space/{$other->slug}/builder/stack", ['placement_id' => $bowl, 'base_id' => null])->assertJson(['ok' => false]);
+        $this->assertSame($table, $this->placed($s, $bowl)['on_placement_id']);
+
+        $this->as()->postJson("$u/stack", ['placement_id' => $bowl, 'base_id' => null])->assertJson(['ok' => true]);
+        $this->assertNull($this->placed($s, $bowl)['on_placement_id']);
+
+        $this->as()->postJson("$u/stack", ['placement_id' => $bowl, 'base_id' => $table])->assertJson(['ok' => true]);
+        $this->as()->postJson("$u/remove", ['placement_id' => $table])->assertOk();
+        $this->assertNull($this->placed($s, $bowl)['on_placement_id'], 'removing the table puts the bowl back on its own');
+    }
+
     public function test_builder_room_surfaces_save_and_clear(): void
     {
         $space = $this->space();

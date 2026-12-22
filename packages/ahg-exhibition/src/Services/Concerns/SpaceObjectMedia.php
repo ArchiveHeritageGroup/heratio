@@ -51,8 +51,8 @@ trait SpaceObjectMedia
             ->select('id', 'usage_id', 'path', 'name')->get();
 
         $candidates = $direct->concat($children)->filter(function ($r) use ($imgExts) {
-            if (empty($r->path)) {
-                return false;
+            if (empty($r->path) || \AhgCore\Services\DigitalObjectService::isGenericPlaceholder($r->name)) {
+                return false;   // the grey FILE placeholder is no picture of the object
             }
             $ext = strtolower(pathinfo((string) ($r->name ?: $r->path), PATHINFO_EXTENSION));
 

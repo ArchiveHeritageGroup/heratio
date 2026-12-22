@@ -72,11 +72,17 @@
               <button type="button" class="btn btn-outline-warning" data-act="spot" id="spotBtn" title="{{ __('Spotlight: click to cycle off / light on approach / always-on. All modes dim the surroundings as you walk closer.') }}"><i class="fas fa-lightbulb me-1"></i>{{ __('Spot off') }}</button>
               <button type="button" class="btn btn-outline-info" data-act="case" id="caseBtn" title="{{ __('Show this item inside a glass display case on a plinth') }}"><i class="fas fa-box-open me-1"></i>{{ __('Case') }}</button>
               <button type="button" class="btn btn-outline-success" data-act="floor" id="floorBtn" title="{{ __('Stand this 3D model directly on the floor (no pedestal)') }}"><i class="fas fa-down-long me-1"></i>{{ __('On floor') }}</button>
-              <button type="button" class="btn btn-outline-dark" data-act="surface" id="surfaceBtn" aria-pressed="false" title="{{ __('On top: stand this item on the desk, table, case or other furniture under it (no pedestal). Drag it over the furniture on the plan.') }}"><i class="fas fa-table me-1"></i>{{ __('On top') }}</button>
+              <button type="button" class="btn btn-outline-dark" data-act="surface" id="surfaceBtn" aria-pressed="false" title="{{ __('On top: stand this item on the furniture or 3D object under it, such as a desk or table (no pedestal). Drag it over that object on the plan.') }}"><i class="fas fa-table me-1"></i>{{ __('On top') }}</button>
               <button type="button" class="btn btn-outline-primary d-none" data-act="flat" id="flatBtn" aria-pressed="false" title="{{ __('Lay this picture flat: in its case, on a table, or on the floor when On floor is set') }}"><i class="fas fa-layer-group me-1"></i>{{ __('Lay flat') }}</button>
               <button type="button" class="btn btn-outline-secondary" data-act="front" title="{{ __('Bring to front') }}"><i class="fas fa-arrow-up"></i></button>
               <button type="button" class="btn btn-outline-secondary" data-act="back" title="{{ __('Send to back') }}"><i class="fas fa-arrow-down"></i></button>
             </div>
+            {{-- #1793 put this item on top of another item (pick the base on the plan), or take it off --}}
+            <div class="btn-group btn-group-sm w-100 mb-1" role="group">
+              <button type="button" class="btn btn-outline-dark" data-act="stackOn" id="stackBtn" aria-pressed="false" title="{{ __('Add on top of: then click the item to put this one on, such as a table. Move it on the plan to slide it around on top; moving the item underneath moves both.') }}"><i class="fas fa-layer-group me-1"></i>{{ __('Add on top of') }}</button>
+              <button type="button" class="btn btn-outline-secondary d-none" data-act="unstack" id="unstackBtn" title="{{ __('Take this item off the item it stands on') }}"><i class="fas fa-arrow-down me-1"></i>{{ __('Take off') }}</button>
+            </div>
+            <div id="stackHint" class="alert alert-dark py-1 px-2 small mb-2 d-none" role="status">{{ __('Click the item to put it on. Click an empty spot to cancel.') }}</div>
             <div id="flatTiltRow" class="d-none mb-2">
               <label for="flatTilt" class="form-label small mb-1">{{ __('Prop up the far edge (degrees, 0 to 60)') }}</label>
               <input type="number" id="flatTilt" class="form-control form-control-sm" min="0" max="60" step="5">
@@ -471,6 +477,7 @@
       layFlat: '{{ route('exhibition-space.builder.lay-flat', ['slug' => $space->slug]) }}',
       onFloor: '{{ route('exhibition-space.builder.on-floor', ['slug' => $space->slug]) }}',
       onSurface: '{{ route('exhibition-space.builder.on-surface', ['slug' => $space->slug]) }}',
+      stack: '{{ route('exhibition-space.builder.stack', ['slug' => $space->slug]) }}',
       viewSpot: '{{ route('exhibition-space.builder.view-spot', ['slug' => $space->slug]) }}',
       zorder: '{{ route('exhibition-space.builder.zorder', ['slug' => $space->slug]) }}',
       walls: '{{ route('exhibition-space.builder.walls', ['slug' => $space->slug]) }}',
@@ -681,6 +688,7 @@
       var cb = document.getElementById('caseBtn'); if (cb) { var con = !!g.getAttr('displayCase'); cb.classList.toggle('btn-info', con); cb.classList.toggle('btn-outline-info', !con); }
       var fb = document.getElementById('floorBtn'); if (fb) { var fon = !!g.getAttr('onFloor'); fb.classList.toggle('btn-success', fon); fb.classList.toggle('btn-outline-success', !fon); }
       setSurfaceBtn(!!g.getAttr('onSurface'));
+      setStackUi(g);
       setFlatBtn(g);
       layer.draw();
       if (typeof loadRecs === 'function') loadRecs();   // #1149 filter suggestions to this object
@@ -744,6 +752,48 @@
       sb.innerHTML = '<i class="fas fa-lightbulb me-1"></i>' + txt;
       sb.title = txt;
     }
+    // #1793 Add on top of: an item stands on another item. stackPick is the item waiting for
+    // its base to be clicked; a small dark badge marks an item that stands on another.
+    var stackPick = null;
+    function setStackUi(g) {
+      var stacked = !!(g && g.getAttr('onPlacementId'));
+      var off = document.getElementById('unstackBtn'); if (off) off.classList.toggle('d-none', !stacked);
+      var on = document.getElementById('stackBtn');
+      if (on) { on.classList.toggle('btn-dark', !!stackPick); on.classList.toggle('btn-outline-dark', !stackPick); on.setAttribute('aria-pressed', stackPick ? 'true' : 'false'); }
+      var hint = document.getElementById('stackHint'); if (hint) hint.classList.toggle('d-none', !stackPick);
+    }
+    function setStackBadge(g) {
+      var b = g.findOne('.stackBadge'), on = !!g.getAttr('onPlacementId');
+      if (on && !b) {
+        b = new Konva.Label({ name: 'stackBadge', x: NODE / 2 - 15, y: NODE / 2 - 15, listening: false });
+        b.add(new Konva.Tag({ fill: 'rgba(33,37,41,0.9)', cornerRadius: 3 }));
+        b.add(new Konva.Text({ text: '\u25B2', fontSize: 9, padding: 3, fill: '#fff' }));
+        g.add(b);
+      } else if (!on && b) { b.destroy(); }
+    }
+    function stackKids(base) {   // everything standing on base, also further up, with its offset
+      var kids = [];
+      (function collect(id) {
+        layer.find('.placement').forEach(function (n) {
+          if (String(n.getAttr('onPlacementId')) === String(id)) { kids.push({ n: n, dx: n.x() - base.x(), dy: n.y() - base.y() }); collect(n.getAttr('placementId')); }
+        });
+      })(base.getAttr('placementId'));
+      return kids;
+    }
+    function stackOn(top, base) {
+      var before = top.getAttr('onPlacementId');
+      top.setAttr('onPlacementId', base ? base.getAttr('placementId') : null);
+      if (base) { top.position(base.position()); top.moveToTop(); }
+      setStackBadge(top); setStackUi(top); layer.draw();
+      fetch(URLS.stack, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+        body: JSON.stringify({ placement_id: top.getAttr('placementId'), base_id: base ? base.getAttr('placementId') : null }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.ok) { scheduleSave(); return; }
+          top.setAttr('onPlacementId', before); setStackBadge(top); setStackUi(top); layer.draw();
+          alert('{{ __('That item cannot go there: it may already stand on this one.') }}');
+        });
+    }
     function setSurfaceBtn(on) {   // #1793
       var b = document.getElementById('surfaceBtn'); if (!b) return;
       b.classList.toggle('btn-dark', on); b.classList.toggle('btn-outline-dark', !on);
@@ -755,6 +805,16 @@
       document.getElementById('selControls').classList.add('d-none');
       layer.draw();
       if (typeof loadRecs === 'function') loadRecs();   // #1149 back to all suggestions
+    }
+
+    // A placed object with no picture (or one that fails to load): a generic picture icon,
+    // drawn from shapes so it never depends on an icon font having loaded.
+    function addPlaceholderIcon(g) {
+      var sz = NODE * 0.5, c = '#adb5bd', ic = new Konva.Group({ name: 'phIcon', listening: false });
+      ic.add(new Konva.Rect({ x: -sz / 2, y: -sz * 0.4, width: sz, height: sz * 0.8, stroke: c, strokeWidth: 2, cornerRadius: 3 }));
+      ic.add(new Konva.Circle({ x: -sz * 0.2, y: -sz * 0.17, radius: sz * 0.09, fill: c }));
+      ic.add(new Konva.Line({ points: [-sz * 0.42, sz * 0.32, -sz * 0.12, 0, sz * 0.06, sz * 0.18, sz * 0.2, sz * 0.06, sz * 0.42, sz * 0.32], closed: true, fill: c }));
+      g.add(ic);
     }
 
     // ---- build a placement node ----
@@ -778,6 +838,7 @@
       g.setAttr('displayCase', (+p.display_case) || 0);
       g.setAttr('onFloor', (+p.on_floor) || 0);
       g.setAttr('onSurface', (+p.on_surface) || 0);   // #1793 stands on the furniture under it
+      g.setAttr('onPlacementId', p.on_placement_id || null);   // #1793 stands on this other item
       g.setAttr('layFlat', (+p.lay_flat) || 0);
       g.setAttr('zOrder', p.z_order || 0);
       g.setAttr('viewX', (p.view_x === null || p.view_x === undefined) ? null : +p.view_x);
@@ -797,12 +858,12 @@
           g.add(ki); ki.moveToBottom(); rect.moveToBottom(); layer.draw();
         };
         img.onerror = function () {
-          g.add(new Konva.Text({ text: '#' + p.information_object_id, x: -NODE / 2, y: -8, width: NODE, align: 'center', fontSize: 11, fill: '#999' }));
+          addPlaceholderIcon(g);
           layer.draw();
         };
         img.src = p.thumb_url;
       } else {
-        g.add(new Konva.Text({ text: '#' + p.information_object_id, x: -NODE / 2, y: -8, width: NODE, align: 'center', fontSize: 11, fill: '#999' }));
+        addPlaceholderIcon(g);
       }
 
       var label = new Konva.Label({ x: 0, y: NODE / 2 + 4 });
@@ -834,6 +895,11 @@
 
       g.on('click tap', function (e) {
         e.cancelBubble = true;
+        if (stackPick) {   // #1793 this click picks the item to stand on
+          var top = stackPick; stackPick = null;
+          if (top !== g) { stackOn(top, g); } else { setStackUi(top); }
+          return;
+        }
         // In tour "route mode" a click adds the object to the current tour as the
         // next stop (and the route line redraws); otherwise it selects as usual.
         if (window.__exhibRouteMode && typeof window.__exhibAddStop === 'function') {
@@ -842,10 +908,15 @@
           selectNode(g);
         }
       });
-      g.on('dragmove', function () { if (window.__exhibRouteMode) drawTourRoute(); drawViewSpots(); });
+      g.on('dragstart', function () { g.setAttr('stackKids', stackKids(g)); });   // #1793 what stands on it moves with it
+      g.on('dragmove', function () {
+        (g.getAttr('stackKids') || []).forEach(function (k) { k.n.position({ x: g.x() + k.dx, y: g.y() + k.dy }); });
+        if (window.__exhibRouteMode) drawTourRoute(); drawViewSpots();
+      });
       g.on('dragend', scheduleSave);
       g.on('transformend', scheduleSave);
       layer.add(g);
+      setStackBadge(g);
       return g;
     }
 
@@ -1095,6 +1166,7 @@
         }
         return;
       }
+      if (stackPick) { stackPick = null; setStackUi(selected); return; }   // #1793 cancel the pick
       if (e.target === stage) clearSelect();
     });
 
@@ -1128,6 +1200,8 @@
           fetch(URLS.onFloor, { method: 'POST', headers: hdrs, body: JSON.stringify({ placement_id: selected.getAttr('placementId'), on: fon }) });
           return;
         }
+        if (a === 'stackOn') { stackPick = selected; setStackUi(selected); return; }   // #1793 next click picks the base
+        if (a === 'unstack') { stackOn(selected, null); return; }
         if (a === 'surface') {   // #1793 toggle: stand on the furniture under it (no pedestal)
           var son = !selected.getAttr('onSurface'); selected.setAttr('onSurface', son);
           setSurfaceBtn(son);
@@ -1167,6 +1241,7 @@
         if (!d.ok) return;
         var node = nodeForPlacement(id);
         if (node) { if (selected === node) clearSelect(); node.destroy(); layer.draw(); }
+        layer.find('.placement').forEach(function (n) { if (String(n.getAttr('onPlacementId')) === String(id)) { n.setAttr('onPlacementId', null); setStackBadge(n); } });   // #1793
         if (row && row.parentNode) row.parentNode.removeChild(row);
         renderObjList();
       });

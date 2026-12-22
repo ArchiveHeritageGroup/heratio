@@ -25,12 +25,14 @@ use AhgExhibition\Services\Concerns\SpaceBuildingPlan;
 use AhgExhibition\Services\Concerns\SpaceSurfacesAndFurniture;
 use AhgExhibition\Services\Concerns\SpaceRoomGeometry;
 use AhgExhibition\Services\Concerns\SpacePlacements;
+use AhgExhibition\Services\Concerns\SpaceStacking;
 use AhgExhibition\Services\Concerns\SpaceObjectMedia;
 
 class ExhibitionSpaceService
 {
     use SpaceObjectMedia;
     use SpacePlacements;
+    use SpaceStacking;
     use SpaceRoomGeometry;
     use SpaceSurfacesAndFurniture;
     use SpaceBuildingPlan;

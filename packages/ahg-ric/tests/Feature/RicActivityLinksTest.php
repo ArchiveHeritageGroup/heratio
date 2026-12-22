@@ -75,4 +75,20 @@ class RicActivityLinksTest extends TestCase
         $this->assertSame('rico:Person', $json['rico:isOrWasPerformedBy'][0]['@type']);
         $this->assertStringEndsWith("/ricact-person-$u", $json['rico:isOrWasPerformedBy'][0]['@id']);
     }
+
+    public function test_function_lists_its_linked_activities(): void
+    {
+        $fn = $this->object('QubitFunctionObject');
+        DB::table('function_object')->insert(['id' => $fn, 'source_culture' => 'en']);
+        $linked = $this->object('RicActivity');
+        $other = $this->object('RicActivity');
+        foreach ([$linked, $other] as $a) {
+            DB::table('ric_activity')->insert(['id' => $a, 'type_id' => 'production', 'source_culture' => 'en']);
+        }
+        $this->link($linked, $fn, 'rico:isOrWasRegulatedBy');
+
+        $json = json_encode(app(RicSerializationService::class)->serializeFunction($fn), JSON_UNESCAPED_SLASHES);
+        $this->assertStringContainsString('/activity/'.$linked.'"', $json);
+        $this->assertStringNotContainsString('/activity/'.$other.'"', $json);
+    }
 }

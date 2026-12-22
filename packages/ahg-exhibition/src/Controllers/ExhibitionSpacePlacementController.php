@@ -274,6 +274,19 @@ class ExhibitionSpacePlacementController extends ExhibitionSpaceControllerBase
         return response()->json(['ok' => $ok]);
     }
 
+    /** AJAX (#1793): put an item on top of another item (base_id), or take it off (null). */
+    public function updateStackAjax(Request $request, string $slug)
+    {
+        $space = $this->service->getBySlug($slug);
+        if (! $space) {
+            return response()->json(['ok' => false], 404);
+        }
+        $data = $request->validate(['placement_id' => 'required|integer|min:1', 'base_id' => 'nullable|integer|min:1']);
+        $ok = $this->service->updatePlacementBase((int) $space->id, (int) $data['placement_id'], isset($data['base_id']) ? (int) $data['base_id'] : null);
+
+        return response()->json(['ok' => $ok]);
+    }
+
     /** AJAX: lay a picture flat (in its case, on a table, or on the floor). */
     public function updateLayFlatAjax(Request $request, string $slug)
     {

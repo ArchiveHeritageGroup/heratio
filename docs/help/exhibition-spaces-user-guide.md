@@ -69,6 +69,7 @@ Every space has a **Digital Twin Builder** (the **Digital Twin Builder** button 
 - **Floorplan** - upload a floorplan image (optionally with real-world width/height in metres); it becomes the canvas background and the floor of the 3D walkthrough.
 - **Size vs scale** - *Size (units)* is the **capacity footprint** (feeds the capacity meter); the **Smaller / Bigger** buttons set the **display scale** (how large the object appears, including in the 3D walkthrough). They are independent.
 - **3D orientation** - for a 3D object, a **Tilt X / Tilt Z** (degrees) panel appears. Leave blank for the automatic guess, or enter `0` / `90` / `-90` / `180` to stand a model upright. (Turning on the spot is the **Rotate** buttons.)
+- **Pictures on the plan** - each object shows its thumbnail. An object whose record has no picture (no image file, or a 3D model without a poster) shows a grey picture icon instead; attach an image to the record, or have a system administrator build the missing thumbnails (`php artisan ahg:regen-derivatives`, and `php artisan ahg:3d-derivatives` for 3D models, which renders a picture of the model), to show its own picture. The grey "FILE" tile older thumbnail runs made for 3D models is not used.
 - Changes **save automatically**.
 
 ## 3D Walkthrough (virtual gallery)
@@ -124,18 +125,28 @@ Deleting a space also deletes its live openings, their tickets and its furniture
 
 Select a picture or document in the builder and choose **Lay flat**. In the walkthrough it then lies on a table instead of hanging, under low glass if **Case** is also on, or on the floor if **On floor** is on (Case wins when both are set). The table and glass grow with the display scale. **Prop up the far edge** tilts the picture towards the visitor by up to 60 degrees; 15 to 30 reads best from eye height. 3D models keep their own orientation controls.
 
+## Putting an item on top of another item
+
+To put an item on another item placed in the room, for example a bowl on a museum table:
+
+1. In the builder, select the item that goes on top (the bowl).
+2. Choose **Add on top of**. A note asks you to click the item to put it on.
+3. Click the item underneath (the table). The bowl moves onto the table and gets a small dark triangle badge.
+
+Drag the bowl on the plan to slide it to another spot on the table. Drag the table and the bowl goes with it. To take the bowl off, select it and choose **Take off**; it then stands on its own pedestal again. To cancel before clicking the table, click an empty spot on the plan. If you remove the table, the bowl stands on its own again.
+
+In the walkthrough the bowl stands on the table's top at its spot, with no pedestal. If you slide it past the edge, it keeps the height of the table's top. Set the table itself to **On floor**, or it keeps its own pedestal and the bowl sits up there with it. An item cannot go on an item that already stands on it.
+
 ## Putting an object on a desk, table or other furniture
 
-To set an object on a piece of furniture, for example a desk you uploaded to the furniture library, a table or a display case:
+For furniture from **Furniture & fittings**, such as a desk uploaded to the furniture library, a table or a display case, use **On top** instead. It also works over a placed 3D item, but **Add on top of** lets you move the item around on it:
 
 1. In the builder, drag the object's tile over the furniture on the plan.
 2. Select the object and choose **On top**. The button turns dark when it is on.
 
-In the walkthrough the object then stands on the highest surface under its spot, with no pedestal. A 3D model stands on the furniture, a picture stands up on it, and a picture with **Lay flat** lies on it without its own table. If nothing is under the spot, the object stands on the floor. **Case** wins when both are set, because the case is its own furniture.
+In the walkthrough the object then stands on the highest surface under its spot, with no pedestal. A 3D model stands on the furniture, a picture stands up on it, and a picture with **Lay flat** lies on it without its own table. If nothing is under the spot, the object stands on the floor. **Case** wins when both are set, because the case is its own furniture. To take it off, choose **On top** again.
 
-To take an object off the furniture, choose **On top** again, or move it away and remove it as usual. Moving the furniture or the object on the plan is enough to change where it sits; the walkthrough works out the height each time it loads.
-
-Uploaded furniture loads in the background, so an object set **On top** of it can appear a moment after the room.
+Uploaded furniture and 3D items load in the background, so an item on top of them can appear a moment after the room.
 
 ## What this doesn't (yet) do
 

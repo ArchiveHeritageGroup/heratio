@@ -1174,7 +1174,9 @@
       var cx = rm.x_offset + rm.w / 2, cz = rm.z_offset + rm.d / 2;
       RH = rm.h || WALL_H;   // this room's wall height (per-room, not building-wide)
       _curRoom = rm;         // wallSeg/wallSegH add into this room's (possibly rotated) group
-      rm._surfaces = []; rm._surfPending = 0;   // #1793 rebuilt with the furniture below
+      // #1793 rebuilt with the furniture below; placed objects still in the room stay surfaces,
+      // and loads already counted keep their count (each one calls surfaceLoaded once).
+      rm._surfaces = (rm._surfaces || []).filter(function (o) { return o.userData && o.userData.stop && o.parent; });
       (rm.furniture || []).forEach(function (it) { addFurniturePiece(rm, it); });   // furniture & fittings (indoor + outdoor)
       surfaceLoaded(rm, true);
       // #1156 Photoreal capture: a room can be backed by an uploaded scan shell (glTF/OBJ/STL/PLY).
@@ -1875,9 +1877,10 @@
       scene.add(grp); pickables.push(grp);
     }
 
-    // #1793 "On top": an object stands on the highest furniture under its spot (a desk, table,
-    // case or uploaded model) instead of on a pedestal. Uploaded furniture loads in the
-    // background, so the object waits for the room's furniture (at most 15 s).
+    // #1793 "On top": an object stands on the highest furniture or placed 3D object under its
+    // spot (a desk, table, case, uploaded model or a museum object such as a table) instead of
+    // on a pedestal. Those load in the background, so the object waits for them (at most 15 s).
+    // ponytail: an On top object is not a surface for a third one stacked on it (no chains).
     function surfaceLoaded(rm, shellOnly) {
       if (!shellOnly) { rm._surfPending = Math.max(0, (rm._surfPending || 0) - 1); }
       if (rm._surfPending > 0 || !roomGroup(rm).shellBuilt) { return; }
@@ -1885,20 +1888,38 @@
       waiting.forEach(function (cb) { cb(); });
     }
     function whenSurfacesReady(rm, cb) {
-      if (!rm || (roomGroup(rm).shellBuilt && !(rm._surfPending > 0))) { cb(); return; }
       var once = false, run = function () { if (!once) { once = true; cb(); } };
-      (rm._surfWait = rm._surfWait || []).push(run);
-      setTimeout(run, 15000);
+      // Checked after the current loop, so the room's other objects have started loading first.
+      setTimeout(function () {
+        if (!rm || (roomGroup(rm).shellBuilt && !(rm._surfPending > 0))) { run(); return; }
+        (rm._surfWait = rm._surfWait || []).push(run);
+        setTimeout(run, 15000);
+      }, 0);
     }
     var _surfRay = new THREE.Raycaster();
-    // Height of the furniture top under room-local (x, z), in room-local metres; 0 when none.
-    function surfaceTopAt(rm, x, z) {
-      var list = (rm && rm._surfaces) || [];
+    // Height of the top of `list` (default: the room's furniture) under room-local (x, z), in
+    // room-local metres. When nothing is under the spot: the top of the list's bounding box if
+    // `boxTop` is set (an item slid past the edge of the item it stands on), else 0.
+    function surfaceTopAt(rm, x, z, list, boxTop) {
+      list = list || (rm && rm._surfaces) || [];
       if (!list.length) { return 0; }
       var rg = roomGroup(rm); rg.g.updateWorldMatrix(true, true);
       _surfRay.set(rg.g.localToWorld(new THREE.Vector3(x - rg.cx, 30, z - rg.cz)), new THREE.Vector3(0, -1, 0));
       var hit = _surfRay.intersectObjects(list, true)[0];
-      return hit ? Math.max(0, rg.g.worldToLocal(hit.point.clone()).y) : 0;
+      if (hit) { return Math.max(0, rg.g.worldToLocal(hit.point.clone()).y); }
+      if (!boxTop) { return 0; }
+      var box = new THREE.Box3(); list.forEach(function (o) { box.expandByObject(o); });
+      // A room is only lifted and turned about the vertical, so local height = world height - room height.
+      return box.isEmpty() ? 0 : Math.max(0, box.max.y - rg.g.getWorldPosition(new THREE.Vector3()).y);
+    }
+    // #1793 Add on top of: wait (at most 15 s) until the item underneath is in the scene.
+    function whenStopShown(base, cb) {
+      var t0 = Date.now();
+      (function poll() {
+        var objs = pickables.filter(function (o) { return o.userData && o.userData.stop === base; });
+        if (objs.length || Date.now() - t0 > 15000) { cb(objs); return; }
+        setTimeout(poll, 200);
+      })();
     }
     function addPedestal(x, z, h, rm) {
       var p = new THREE.Mesh(new THREE.BoxGeometry(0.7, h, 0.7), pedestalMat);
@@ -2204,6 +2225,19 @@
       s._built = true;
       pending++;              // count this object as in-flight (balanced by its doneOne)
       var wp = worldPos(s);
+      if (s.on_placement_id && !+s.display_case && s._surfaceY == null && !s._stackTried && s._room) {   // #1793 on another item
+        var base = null;
+        for (var bi = 0; bi < STOPS.length; bi++) { if (+STOPS[bi].id === +s.on_placement_id && STOPS[bi] !== s) { base = STOPS[bi]; } }
+        if (base) {
+          buildStop(base);   // make sure the item underneath is loading
+          whenStopShown(base, function (objs) {
+            s._stackTried = true;   // not shown in time: the item stands on its own instead
+            if (objs.length) { s._surfaceY = surfaceTopAt(s._room, wp.x, wp.z, objs, true); }
+            s._built = false; pending--; buildStop(s);
+          });
+          return;
+        }
+      }
       if (+s.on_surface && !+s.display_case && s._surfaceY == null && s._room) {   // #1793
         whenSurfacesReady(s._room, function () {
           s._surfaceY = surfaceTopAt(s._room, wp.x, wp.z);
@@ -2223,6 +2257,8 @@
         var inCase = !!s.display_case;
         // on_floor: stand the model straight on the floor (no pedestal). Case takes precedence if both set.
         var ph = inCase ? addDisplayCase(wp.x, wp.z, s._room) : (onTop ? s._surfaceY : (s.on_floor ? 0 : addPedestal(wp.x, wp.z, 0.6, s._room)));
+        var asSurface = !!s._room && !+s.on_surface;   // #1793 others may stand on this object
+        if (asSurface) { s._room._surfPending = (s._room._surfPending || 0) + 1; }
         loadModel(s.model_url, modelExt(s), function (obj) {
           // Per-object orientation (auto up-axis guess unless overridden in Builder).
           obj.rotation.x = effTiltX(s) * Math.PI / 180;
@@ -2247,8 +2283,10 @@
           pivot.traverse(function (n) { if (n.isMesh) { n.userData.stop = s; } });
           pivot.userData.stop = s;
           addToRoom(s._room, pivot); pickables.push(pivot); doneOne();
+          if (asSurface) { (s._room._surfaces = s._room._surfaces || []).push(pivot); surfaceLoaded(s._room); }
         }, function () {
           addPlaceholder(wp, s, ph); doneOne();
+          if (asSurface) { surfaceLoaded(s._room); }
         });
       } else if (s.image_url) {
         loadTex(s.image_url, function (tex) {

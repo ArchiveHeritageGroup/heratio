@@ -171,7 +171,7 @@ class CrossReferenceTest extends TestCase
         $rel = DB::table('relation as r')->join('ric_relation_meta as m', 'm.relation_id', '=', 'r.id')
             ->where('r.type_id', CrossReferenceService::RELATED_TYPE)->whereIn('r.subject_id', [$a, $b])->first();
         $this->assertNotNull($rel, 'the same-story link carries its RiC meaning');
-        $this->assertSame('rico:isAssociatedWith', $rel->rico_predicate);
+        $this->assertSame('rico:isRelatedTo', $rel->rico_predicate);
         $this->assertSame('probable', $rel->certainty);
         $this->assertFalse(DB::table('ahg_ner_entity')->where('object_id', $b)->where('entity_value', 'Pretoria')->exists(), 'a name not printed in the item is dropped');
 

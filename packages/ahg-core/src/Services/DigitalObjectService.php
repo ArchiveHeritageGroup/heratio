@@ -1463,9 +1463,32 @@ class DigitalObjectService
             self::generatePdfDerivatives($masterId, (int) $master->object_id, $preview['path'], $safeName, $webPath, $uploadDir, $mimeType);
             OfficeDisplayCopyService::store($masterId, $preview['path']); // heratio#1627, no-op unless office
             self::removePreviewTmp($preview['tmp']);
+        } elseif (self::render3DThumbnail($masterId, (string) $master->name)) {
+            // a 3D model gets a rendered picture, not the grey FILE placeholder
         } elseif (! self::queueMediaDerivatives($masterId, $mediaTypeId, $mimeType)) {
             self::generateGenericDerivatives($masterId, $master->object_id, $mimeType, $safeName, $webPath, $uploadDir);
         }
+    }
+
+    /** Render a 3D model's thumbnail and reference copy with Blender; false when not a 3D model or it fails. */
+    protected static function render3DThumbnail(int $masterId, string $name): bool
+    {
+        $cls = \Ahg3dModel\Services\ThreeDThumbnailService::class;
+        if (! class_exists($cls)) {
+            return false;
+        }
+        $svc = app($cls);
+
+        return $svc->is3DModel($name) && $svc->createDerivatives($masterId);
+    }
+
+    /**
+     * True for the grey placeholder derivatives generateGenericDerivatives() writes for
+     * files that are not pictures (thumbnail_<name>_file.png and the like).
+     */
+    public static function isGenericPlaceholder(?string $name): bool
+    {
+        return (bool) preg_match('/^(thumbnail|reference)_.+_(pdf|audio|video|doc|xls|ppt|txt|file)\.png$/', (string) $name);
     }
 
     /**

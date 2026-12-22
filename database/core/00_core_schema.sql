@@ -3141,10 +3141,12 @@ CREATE TABLE IF NOT EXISTS `ahg_exhibition_placement` (
   `display_case` tinyint(1) DEFAULT '0',
   `on_floor` tinyint(1) DEFAULT '0',
   `on_surface` tinyint(1) DEFAULT '0',
+  `on_placement_id` int DEFAULT NULL,
   `lay_flat` tinyint(1) DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `ix_exh_placement_space` (`exhibition_space_id`),
   KEY `ix_exh_placement_io` (`information_object_id`),
+  KEY `ix_exh_placement_on` (`on_placement_id`),
   KEY `ix_exh_placement_dates` (`starts_at`,`ends_at`),
   CONSTRAINT `fk_exh_io` FOREIGN KEY (`information_object_id`) REFERENCES `information_object` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_exh_sp` FOREIGN KEY (`exhibition_space_id`) REFERENCES `ahg_exhibition_space` (`id`) ON DELETE RESTRICT

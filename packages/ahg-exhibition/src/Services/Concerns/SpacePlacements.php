@@ -74,6 +74,9 @@ trait SpacePlacements
 
     public function removePlacement(int $placementId): bool
     {
+        // #1793 items standing on it go back on their own pedestals.
+        DB::table('ahg_exhibition_placement')->where('on_placement_id', $placementId)->update(['on_placement_id' => null]);
+
         return DB::table('ahg_exhibition_placement')->where('id', $placementId)->delete() > 0;
     }
 
@@ -218,7 +221,7 @@ trait SpacePlacements
                 'ep.id', 'ep.information_object_id',
                 'ep.pos_x', 'ep.pos_y', 'ep.rotation_deg', 'ep.scale', 'ep.z_order',
                 'ep.wall_or_zone', 'ep.label_visible', 'ep.size_units_used',
-                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor', 'ep.on_surface', 'ep.lay_flat',
+                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor', 'ep.on_surface', 'ep.on_placement_id', 'ep.lay_flat',
                 'ep.view_x', 'ep.view_y',
                 'ep.remote_peer_id', 'ep.remote_ref', 'ep.remote_payload',   // #1277 borrowed peer objects
                 'ioi.title as information_object_title'
@@ -255,7 +258,7 @@ trait SpacePlacements
                     'wall_u' => $r->wall_u !== null ? (float) $r->wall_u : null,
                     'wall_v' => $r->wall_v !== null ? (float) $r->wall_v : null,
                     'spotlight' => (int) ($r->spotlight ?? 0),
-                    'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'on_surface' => (int) ($r->on_surface ?? 0), 'lay_flat' => (int) ($r->lay_flat ?? 0),
+                    'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'on_surface' => (int) ($r->on_surface ?? 0), 'on_placement_id' => ! empty($r->on_placement_id) ? (int) $r->on_placement_id : null, 'lay_flat' => (int) ($r->lay_flat ?? 0),
                     'thumb_url' => $rp['image_url'] ?? null,
                     // F3 federation twin (heratio#1246): cryptographic-trust provenance
                     // so the builder badges a reloaded unverified borrowed object too.
@@ -288,7 +291,7 @@ trait SpacePlacements
                 'wall_u' => $r->wall_u !== null ? (float) $r->wall_u : null,
                 'wall_v' => $r->wall_v !== null ? (float) $r->wall_v : null,
                 'spotlight' => (int) ($r->spotlight ?? 0),
-                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'on_surface' => (int) ($r->on_surface ?? 0), 'lay_flat' => (int) ($r->lay_flat ?? 0),   // #1174
+                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'on_surface' => (int) ($r->on_surface ?? 0), 'on_placement_id' => ! empty($r->on_placement_id) ? (int) $r->on_placement_id : null, 'lay_flat' => (int) ($r->lay_flat ?? 0),   // #1174
                 'thumb_url' => $media['image_url'] ?? $this->thumbnailUrl((int) $r->information_object_id),
             ];
         })->all();
@@ -425,14 +428,6 @@ trait SpacePlacements
         return DB::table('ahg_exhibition_placement')
             ->where('id', $placementId)->where('exhibition_space_id', $exhibitionSpaceId)
             ->update(['on_floor' => $on ? 1 : 0, 'updated_at' => now()]) > 0;
-    }
-
-    /** #1793 Toggle whether an item stands on the furniture under it (no pedestal). */
-    public function updatePlacementOnSurface(int $exhibitionSpaceId, int $placementId, bool $on): bool
-    {
-        return DB::table('ahg_exhibition_placement')
-            ->where('id', $placementId)->where('exhibition_space_id', $exhibitionSpaceId)
-            ->update(['on_surface' => $on ? 1 : 0, 'updated_at' => now()]) > 0;
     }
 
     /**
