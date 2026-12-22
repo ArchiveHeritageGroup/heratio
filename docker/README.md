@@ -163,6 +163,17 @@ sudo bin/heratio-vm.sh   # provisions an Ubuntu 24.04 VM, installs Docker,
 
 See `bin/heratio-vm.sh` for the cloud-init / virt-install plumbing.
 
+## 3D model pictures (Blender)
+
+The image includes Blender 4.2 LTS (official build, checksum-verified), so 3D
+models (`.glb`, `.gltf`, `.obj`, `.stl`, `.ply`) get a rendered picture: on
+upload, and with `php artisan ahg:3d-derivatives` for models uploaded earlier.
+The container has no screen, so `/usr/local/bin/blender` runs Blender inside a
+virtual one (Xvfb) with software OpenGL; one picture takes about half a minute
+of CPU. Images built before v1.182.3 had no Blender, and every 3D render failed.
+Blender adds about 1.3 GB. To leave it out, build with
+`--build-arg INSTALL_BLENDER=0`; 3D items then show a grey picture icon.
+
 ## What's NOT inside the container
 
 These stay external on purpose:

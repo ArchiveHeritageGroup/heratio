@@ -24,6 +24,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         gosu \
     && rm -rf /var/lib/apt/lists/*
 
+# --- Blender for 3D model thumbnails (ahg:3d-derivatives, 3D uploads) ----------
+# The official 4.2 LTS build: Debian's Blender 3.4 cannot read glTF files with
+# WebP textures. A container has no screen, so /usr/local/bin/blender runs it
+# inside a virtual one (Xvfb) with software OpenGL. Adds about 1.3 GB; build
+# with --build-arg INSTALL_BLENDER=0 to leave it out (3D items then show the
+# builder's grey picture icon instead of a picture of the model).
+ARG INSTALL_BLENDER=1
+ARG BLENDER_VERSION=4.2.5
+ARG BLENDER_SHA256=cd28ab8164d88237c0c45a188ef7e4974bcb8c651de15fcbc3635166e584e4b3
+RUN if [ "$INSTALL_BLENDER" = "1" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends \
+          xz-utils xvfb xauth libgl1 libgl1-mesa-dri libegl1 libxi6 libxxf86vm1 \
+          libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 imagemagick \
+      && curl -fsSL -o /tmp/blender.tar.xz "https://download.blender.org/release/Blender${BLENDER_VERSION%.*}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+      && echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c - \
+      && tar -xJf /tmp/blender.tar.xz -C /opt && mv /opt/blender-${BLENDER_VERSION}-linux-x64 /opt/blender \
+      && rm -f /tmp/blender.tar.xz && rm -rf /var/lib/apt/lists/* \
+      && printf '%s\n' '#!/bin/sh' 'if [ -z "$DISPLAY" ]; then exec xvfb-run -a /opt/blender/blender "$@"; fi' 'exec /opt/blender/blender "$@"' > /usr/local/bin/blender \
+      && chmod 755 /usr/local/bin/blender; \
+    fi
+
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
  && docker-php-ext-install -j"$(nproc)" \
         pdo_mysql mysqli mbstring xml xsl zip gd intl bcmath opcache exif \
