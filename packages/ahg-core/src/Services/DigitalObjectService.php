@@ -478,6 +478,9 @@ class DigitalObjectService
             self::removePreviewTmp($preview['tmp']);
         } elseif (! self::queueMediaDerivatives($masterId, $mediaTypeId, $mimeType)) {
             self::generateGenericDerivatives($masterId, $objectId, $mimeType, $safeName, $webPath, $uploadDir);
+            // A 3D model: render its picture once the upload has been answered (Blender takes
+            // seconds); it replaces the placeholder above, which stays if rendering fails.
+            dispatch(fn () => self::render3DThumbnail($masterId, $originalName))->afterResponse();
         }
 
         return $masterId;
