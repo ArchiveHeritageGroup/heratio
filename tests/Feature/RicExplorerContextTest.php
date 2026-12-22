@@ -125,6 +125,16 @@ class RicExplorerContextTest extends TestCase
         $this->assertSame(['ctx.jpg'], array_column($box->json('instantiations'), 'name'));
     }
 
+    public function test_an_activity_without_a_typed_date_shows_its_years(): void
+    {
+        $when = fn (array $a) => \AhgRic\Services\ActivityPerformers::when((object) $a);
+        $this->assertSame('1908', $when(['date_display' => '1908', 'start_date' => '1900-01-01']));
+        $this->assertSame('1960-1980', $when(['start_date' => '1960-01-01', 'end_date' => '1980-12-31']));
+        $this->assertSame('2008', $when(['start_date' => '2008-01-01', 'end_date' => '2008-06-30']));
+        $this->assertSame('1998', $when(['start_date' => '1998-01-01']));
+        $this->assertNull($when(['date_display' => '', 'start_date' => null]));
+    }
+
     public function test_lists_write_catalogue_names_as_text(): void
     {
         foreach (['_ric-entities-panel', '_relation-editor', '_fk-autocomplete', 'entities/_hierarchy'] as $view) {

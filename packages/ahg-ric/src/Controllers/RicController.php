@@ -821,7 +821,7 @@ class RicController extends RicControllerBase
                 // Most activities are called "Creation" or "Accumulation": who
                 // carried them out, and when, tells them apart.
                 $name = $act->name ?: ucfirst($act->type_id ?? 'Activity');
-                $detail = implode(', ', array_filter([$act->performed_by, $act->date_display]));
+                $detail = implode(', ', array_filter([$act->performed_by, \AhgRic\Services\ActivityPerformers::when($act)]));
                 $nodes[] = [
                     'id'     => $actUri,
                     'label'  => $detail !== '' ? $name.' - '.$detail : ($act->name ?: 'Activity #'.$act->id),

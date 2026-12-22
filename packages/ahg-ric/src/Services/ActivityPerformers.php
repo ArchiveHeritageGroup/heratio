@@ -45,4 +45,21 @@ final class ActivityPerformers
             $activity->rico_predicate = $links->get($activity->id)?->rico_predicate;
         }
     }
+
+    /**
+     * When an activity took place, short enough for a graph label: the date
+     * as typed, else the years of its start and end dates ("1960-1980").
+     */
+    public static function when(object $activity): ?string
+    {
+        if (! empty($activity->date_display)) {
+            return $activity->date_display;
+        }
+        $years = array_unique(array_filter([
+            substr((string) ($activity->start_date ?? ''), 0, 4),
+            substr((string) ($activity->end_date ?? ''), 0, 4),
+        ]));
+
+        return $years ? implode('-', $years) : null;
+    }
 }

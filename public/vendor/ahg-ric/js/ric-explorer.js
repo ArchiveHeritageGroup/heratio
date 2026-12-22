@@ -358,7 +358,10 @@
                     animate: false,
                     concentric: function(n) { return n.data('central') ? 3 : (n.data('context') ? 1 : 2); },
                     levelWidth: function() { return 1; },
-                    minNodeSpacing: 18,
+                    // A small graph has small rings, where labels of two or
+                    // three lines touch: space them more. A large graph's
+                    // outer ring is already wide enough.
+                    minNodeSpacing: graphData.nodes.length <= 20 ? 34 : 18,
                     padding: options.padding || 20
                 } : {
                     name: 'cose',
@@ -374,6 +377,16 @@
 
             // The container may only just have been shown: size, then fit.
             cy.resize();
+            // Rings are round but the panel is wide: stretch them sideways to
+            // fill it, which keeps the labels below the shapes apart.
+            var centre = cy.nodes('[?central]');
+            var stretch = cy.height() > 0 ? cy.width() / cy.height() : 1;
+            if (centre.length && stretch > 1) {
+                var c = centre.position();
+                cy.nodes().positions(function(n) {
+                    return { x: c.x + (n.position('x') - c.x) * stretch, y: n.position('y') };
+                });
+            }
             cy.fit(undefined, 24);
 
             // A page that shows node details passes onNodeSelect; otherwise a

@@ -75,7 +75,7 @@ When you open a record, it sits in the middle of the graph with a white border. 
 
 On the outer ring are **other records that share the same creator, place, holder or year**. They are joined to the shared entity by a **dashed grey line**, labelled "Related through context" in the legend. Up to 4 records are shown for each shared entity, and 16 in all. Records you are not allowed to see are never shown.
 
-Activities show who carried them out and when, for example "Creation - Engelbrecht Family, 1908", so that several activities of the same kind can be told apart. A name you are not allowed to see is left out. On record pages the **RiC Context** box lists the same activities, files, places and rules as the graph.
+Activities show who carried them out and when, for example "Creation - Engelbrecht Family, 1908", so that several activities of the same kind can be told apart. Where no date was typed as text, the graph shows the years of the start and end dates, for example "1960-1980". A name you are not allowed to see is left out. On record pages the **RiC Context** box lists the same activities, files, places and rules as the graph.
 
 Below the graph, **Records sharing this context** lists those records with a thumbnail where the record has an image, a link to the record, and what it shares (for example "Shares: Africa").
 
