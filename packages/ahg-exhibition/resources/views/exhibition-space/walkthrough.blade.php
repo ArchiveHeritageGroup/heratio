@@ -1001,16 +1001,19 @@
       var isPillar = (it.kind === 'pillar-round' || it.kind === 'pillar-square');
       var noGroupScale = isPillar || !!it.asset_path;
       g.scale.set(noGroupScale ? 1 : sc, noGroupScale ? 1 : sc, noGroupScale ? 1 : sc);
+      (rm._surfaces = rm._surfaces || []).push(g);   // #1793 objects set "On top" sit on furniture
       // ---- Uploaded custom furniture (3D model or image from the library) ----
       if (it.asset_path) {
         var aext = (it.asset_ext || '').toLowerCase();
+        rm._surfPending = (rm._surfPending || 0) + 1;   // #1793 "On top" objects wait for it to load
         if (aext === 'jpg' || aext === 'jpeg' || aext === 'png' || aext === 'webp') {
           loadTex(it.asset_path, function (tex) {
             var aspect = (tex.image && tex.image.width ? tex.image.width : 1) / (tex.image && tex.image.height ? tex.image.height : 1);
             var hgt = 1.6 * sc, wid = hgt * aspect;
             var pm = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 });
             var pl = new THREE.Mesh(new THREE.PlaneGeometry(wid, hgt), pm); pl.position.y = hgt / 2; g.add(pl);
-          });
+            surfaceLoaded(rm);
+          }, undefined, function () { surfaceLoaded(rm); });
         } else {
           loadModel(it.asset_path, aext, function (obj) {
             var pivot = new THREE.Group(); pivot.add(obj);
@@ -1020,7 +1023,8 @@
             box = new THREE.Box3().setFromObject(pivot); var c = box.getCenter(new THREE.Vector3());
             pivot.position.x += -c.x; pivot.position.z += -c.z; pivot.position.y += -box.min.y;   // centre on floor
             g.add(pivot);
-          });
+            surfaceLoaded(rm);
+          }, function () { surfaceLoaded(rm); });
         }
         addToRoom(rm, g);
         return;
@@ -1170,7 +1174,9 @@
       var cx = rm.x_offset + rm.w / 2, cz = rm.z_offset + rm.d / 2;
       RH = rm.h || WALL_H;   // this room's wall height (per-room, not building-wide)
       _curRoom = rm;         // wallSeg/wallSegH add into this room's (possibly rotated) group
+      rm._surfaces = []; rm._surfPending = 0;   // #1793 rebuilt with the furniture below
       (rm.furniture || []).forEach(function (it) { addFurniturePiece(rm, it); });   // furniture & fittings (indoor + outdoor)
+      surfaceLoaded(rm, true);
       // #1156 Photoreal capture: a room can be backed by an uploaded scan shell (glTF/OBJ/STL/PLY).
       // It is loaded additively into the room group at the room's corner origin, scaled to fit; the
       // built floor/walls stay in place (collision + fallback) and object placements + the live
@@ -1791,7 +1797,7 @@
     }
     function loadSplat(s, wp, room) {
       // on_floor: stand the splat straight on the floor (no pedestal), like the model path; else pedestal.
-      var ph = s.on_floor ? 0 : addPedestal(wp.x, wp.z, 0.6, room);
+      var ph = (s._surfaceY != null && !+s.display_case) ? s._surfaceY : (s.on_floor ? 0 : addPedestal(wp.x, wp.z, 0.6, room));
       // Fit the splat to a real-world size from its sidecar bounding-sphere radius, so the native
       // (often huge) capture scale doesn't matter. Target = Builder "Size (units)" metres, else
       // ~0.8 m; curators tune Size/scale/tilt per object. Diameter (2*radius) maps to target.
@@ -1869,6 +1875,31 @@
       scene.add(grp); pickables.push(grp);
     }
 
+    // #1793 "On top": an object stands on the highest furniture under its spot (a desk, table,
+    // case or uploaded model) instead of on a pedestal. Uploaded furniture loads in the
+    // background, so the object waits for the room's furniture (at most 15 s).
+    function surfaceLoaded(rm, shellOnly) {
+      if (!shellOnly) { rm._surfPending = Math.max(0, (rm._surfPending || 0) - 1); }
+      if (rm._surfPending > 0 || !roomGroup(rm).shellBuilt) { return; }
+      var waiting = rm._surfWait || []; rm._surfWait = [];
+      waiting.forEach(function (cb) { cb(); });
+    }
+    function whenSurfacesReady(rm, cb) {
+      if (!rm || (roomGroup(rm).shellBuilt && !(rm._surfPending > 0))) { cb(); return; }
+      var once = false, run = function () { if (!once) { once = true; cb(); } };
+      (rm._surfWait = rm._surfWait || []).push(run);
+      setTimeout(run, 15000);
+    }
+    var _surfRay = new THREE.Raycaster();
+    // Height of the furniture top under room-local (x, z), in room-local metres; 0 when none.
+    function surfaceTopAt(rm, x, z) {
+      var list = (rm && rm._surfaces) || [];
+      if (!list.length) { return 0; }
+      var rg = roomGroup(rm); rg.g.updateWorldMatrix(true, true);
+      _surfRay.set(rg.g.localToWorld(new THREE.Vector3(x - rg.cx, 30, z - rg.cz)), new THREE.Vector3(0, -1, 0));
+      var hit = _surfRay.intersectObjects(list, true)[0];
+      return hit ? Math.max(0, rg.g.worldToLocal(hit.point.clone()).y) : 0;
+    }
     function addPedestal(x, z, h, rm) {
       var p = new THREE.Mesh(new THREE.BoxGeometry(0.7, h, 0.7), pedestalMat);
       p.position.set(x, h / 2, z); addToRoom(rm, p); return h;
@@ -1902,9 +1933,10 @@
       var size = (onFloor ? 1.5 : 0.8) * (s.scale || 1), a = aspect || 1;
       var w = a >= 1 ? size : size * a, d = a >= 1 ? size / a : size;
       var t = Math.max(0, Math.min(60, +s.tilt_x || 0)) * Math.PI / 180;
-      var rise = d * Math.sin(t), run = d * Math.cos(t), top = onFloor ? 0 : 0.78;
+      var onTop = s._surfaceY != null && !s.display_case;   // #1793 on the furniture under it
+      var rise = d * Math.sin(t), run = d * Math.cos(t), top = onTop ? s._surfaceY : (onFloor ? 0 : 0.78);
       var grp = new THREE.Group();
-      if (!onFloor) {
+      if (!onFloor && !onTop) {
         var table = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, top, run + 0.16), new THREE.MeshStandardMaterial({ color: 0x5a4634, roughness: 0.7 }));
         table.position.y = top / 2; grp.add(table);
       }
@@ -2172,17 +2204,25 @@
       s._built = true;
       pending++;              // count this object as in-flight (balanced by its doneOne)
       var wp = worldPos(s);
+      if (+s.on_surface && !+s.display_case && s._surfaceY == null && s._room) {   // #1793
+        whenSurfacesReady(s._room, function () {
+          s._surfaceY = surfaceTopAt(s._room, wp.x, wp.z);
+          s._built = false; pending--; buildStop(s);
+        });
+        return;
+      }
+      var onTop = s._surfaceY != null && !+s.display_case;
       // #1193 Object-scale splats render in-room; scene-scale captures (big bounding radius)
       // fall through to a thumbnail card that opens the standalone framed viewer. >15 = scene.
       if (s.splat_url && !(+s.splat_radius > 15)) { loadSplat(s, wp, s._room); return; }
       if (s.kind === '3d' && s.model_url && s.model_oversize) {
         // Model too large to parse in the browser (would freeze) - show a pedestal + placeholder instead.
-        var phO = addPedestal(wp.x, wp.z, 0.6, s._room);
+        var phO = onTop ? s._surfaceY : addPedestal(wp.x, wp.z, 0.6, s._room);
         addPlaceholder(wp, s, phO); doneOne();
       } else if (s.kind === '3d' && s.model_url) {
         var inCase = !!s.display_case;
         // on_floor: stand the model straight on the floor (no pedestal). Case takes precedence if both set.
-        var ph = inCase ? addDisplayCase(wp.x, wp.z, s._room) : (s.on_floor ? 0 : addPedestal(wp.x, wp.z, 0.6, s._room));
+        var ph = inCase ? addDisplayCase(wp.x, wp.z, s._room) : (onTop ? s._surfaceY : (s.on_floor ? 0 : addPedestal(wp.x, wp.z, 0.6, s._room)));
         loadModel(s.model_url, modelExt(s), function (obj) {
           // Per-object orientation (auto up-axis guess unless overridden in Builder).
           obj.rotation.x = effTiltX(s) * Math.PI / 180;
@@ -2215,17 +2255,20 @@
           var aspect = (tex.image && tex.image.width ? tex.image.width : 1) / (tex.image && tex.image.height ? tex.image.height : 1);
           if (s.lay_flat) { layFlatImage(s._room, wp.x, wp.z, s, tex, aspect); }
           else if (s.display_case) { var phc = addDisplayCase(wp.x, wp.z, s._room); addCaseImage(s._room, wp.x, wp.z, phc, s, tex, aspect); }   // item shown inside a glass case
+          else if (onTop) { addCaseImage(s._room, wp.x, wp.z, s._surfaceY, s, tex, aspect); }   // #1793 a small picture standing on the furniture
           else if (s.on_floor || (s._room && s._room.is_outdoor)) { freeStandImage(wp.x, wp.z, s, tex, aspect); }   // On floor / outdoor: stand the picture free on the ground instead of hanging it
           else { hangOnWall(wp, s, tex, aspect); }
           doneOne();
-        }, undefined, function () { addPlaceholder(wp, s, addPedestal(wp.x, wp.z, 0.4, s._room)); doneOne(); });
+        }, undefined, function () { addPlaceholder(wp, s, onTop ? s._surfaceY : addPedestal(wp.x, wp.z, 0.4, s._room)); doneOne(); });
       } else if (s.kind === 'pdf' && s.doc_url) {
         renderPdfTexture(s.doc_url, function (tex, aspect) {
-          if (s.lay_flat) { layFlatImage(s._room, wp.x, wp.z, s, tex, aspect); } else { hangOnWall(wp, s, tex, aspect); }
+          if (s.lay_flat) { layFlatImage(s._room, wp.x, wp.z, s, tex, aspect); }
+          else if (onTop) { addCaseImage(s._room, wp.x, wp.z, s._surfaceY, s, tex, aspect); }   // #1793
+          else { hangOnWall(wp, s, tex, aspect); }
           doneOne();
         }, function () { addPlaceholder(wp, s, addPedestal(wp.x, wp.z, 0.4, s._room)); doneOne(); });
       } else {
-        var ph3 = addPedestal(wp.x, wp.z, 0.4, s._room);
+        var ph3 = onTop ? s._surfaceY : addPedestal(wp.x, wp.z, 0.4, s._room);
         addPlaceholder(wp, s, ph3); doneOne();
       }
     }

@@ -317,6 +317,7 @@ class ExhibitionSpacesTickTest extends TestCase
             ['spotlight', ['mode' => 2], ['spotlight' => 2]], ['spotlight', ['mode' => 0], ['spotlight' => 0]],
             ['display-case', ['on' => true], ['display_case' => 1]], ['display-case', ['on' => false], ['display_case' => 0]],
             ['on-floor', ['on' => true], ['on_floor' => 1]], ['on-floor', ['on' => false], ['on_floor' => 0]],
+            ['on-surface', ['on' => true], ['on_surface' => 1]], ['on-surface', ['on' => false], ['on_surface' => 0]],   // #1793
             ['lay-flat', ['on' => true], ['lay_flat' => 1]], ['lay-flat', ['on' => false], ['lay_flat' => 0]],
             ['view-spot', ['view_x' => 0.3, 'view_y' => 0.8], ['view_x' => 0.3, 'view_y' => 0.8]],
             ['view-spot', ['view_x' => null, 'view_y' => null], ['view_x' => null, 'view_y' => null]],

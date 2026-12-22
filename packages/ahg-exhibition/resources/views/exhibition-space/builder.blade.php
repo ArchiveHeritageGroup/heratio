@@ -72,6 +72,7 @@
               <button type="button" class="btn btn-outline-warning" data-act="spot" id="spotBtn" title="{{ __('Spotlight: click to cycle off / light on approach / always-on. All modes dim the surroundings as you walk closer.') }}"><i class="fas fa-lightbulb me-1"></i>{{ __('Spot off') }}</button>
               <button type="button" class="btn btn-outline-info" data-act="case" id="caseBtn" title="{{ __('Show this item inside a glass display case on a plinth') }}"><i class="fas fa-box-open me-1"></i>{{ __('Case') }}</button>
               <button type="button" class="btn btn-outline-success" data-act="floor" id="floorBtn" title="{{ __('Stand this 3D model directly on the floor (no pedestal)') }}"><i class="fas fa-down-long me-1"></i>{{ __('On floor') }}</button>
+              <button type="button" class="btn btn-outline-dark" data-act="surface" id="surfaceBtn" aria-pressed="false" title="{{ __('On top: stand this item on the desk, table, case or other furniture under it (no pedestal). Drag it over the furniture on the plan.') }}"><i class="fas fa-table me-1"></i>{{ __('On top') }}</button>
               <button type="button" class="btn btn-outline-primary d-none" data-act="flat" id="flatBtn" aria-pressed="false" title="{{ __('Lay this picture flat: in its case, on a table, or on the floor when On floor is set') }}"><i class="fas fa-layer-group me-1"></i>{{ __('Lay flat') }}</button>
               <button type="button" class="btn btn-outline-secondary" data-act="front" title="{{ __('Bring to front') }}"><i class="fas fa-arrow-up"></i></button>
               <button type="button" class="btn btn-outline-secondary" data-act="back" title="{{ __('Send to back') }}"><i class="fas fa-arrow-down"></i></button>
@@ -469,6 +470,7 @@
       displayCase: '{{ route('exhibition-space.builder.display-case', ['slug' => $space->slug]) }}',
       layFlat: '{{ route('exhibition-space.builder.lay-flat', ['slug' => $space->slug]) }}',
       onFloor: '{{ route('exhibition-space.builder.on-floor', ['slug' => $space->slug]) }}',
+      onSurface: '{{ route('exhibition-space.builder.on-surface', ['slug' => $space->slug]) }}',
       viewSpot: '{{ route('exhibition-space.builder.view-spot', ['slug' => $space->slug]) }}',
       zorder: '{{ route('exhibition-space.builder.zorder', ['slug' => $space->slug]) }}',
       walls: '{{ route('exhibition-space.builder.walls', ['slug' => $space->slug]) }}',
@@ -678,6 +680,7 @@
       setSpotBtn((+g.getAttr('spotlight')) || 0);
       var cb = document.getElementById('caseBtn'); if (cb) { var con = !!g.getAttr('displayCase'); cb.classList.toggle('btn-info', con); cb.classList.toggle('btn-outline-info', !con); }
       var fb = document.getElementById('floorBtn'); if (fb) { var fon = !!g.getAttr('onFloor'); fb.classList.toggle('btn-success', fon); fb.classList.toggle('btn-outline-success', !fon); }
+      setSurfaceBtn(!!g.getAttr('onSurface'));
       setFlatBtn(g);
       layer.draw();
       if (typeof loadRecs === 'function') loadRecs();   // #1149 filter suggestions to this object
@@ -741,6 +744,11 @@
       sb.innerHTML = '<i class="fas fa-lightbulb me-1"></i>' + txt;
       sb.title = txt;
     }
+    function setSurfaceBtn(on) {   // #1793
+      var b = document.getElementById('surfaceBtn'); if (!b) return;
+      b.classList.toggle('btn-dark', on); b.classList.toggle('btn-outline-dark', !on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
     function clearSelect() {
       selected = null; tr.nodes([]);
       document.getElementById('selPanel').classList.remove('d-none');
@@ -769,6 +777,7 @@
       g.setAttr('spotlight', (+p.spotlight) || 0);
       g.setAttr('displayCase', (+p.display_case) || 0);
       g.setAttr('onFloor', (+p.on_floor) || 0);
+      g.setAttr('onSurface', (+p.on_surface) || 0);   // #1793 stands on the furniture under it
       g.setAttr('layFlat', (+p.lay_flat) || 0);
       g.setAttr('zOrder', p.z_order || 0);
       g.setAttr('viewX', (p.view_x === null || p.view_x === undefined) ? null : +p.view_x);
@@ -1117,6 +1126,12 @@
           var fon = !selected.getAttr('onFloor'); selected.setAttr('onFloor', fon);
           var fb = document.getElementById('floorBtn'); if (fb) { fb.classList.toggle('btn-success', fon); fb.classList.toggle('btn-outline-success', !fon); }
           fetch(URLS.onFloor, { method: 'POST', headers: hdrs, body: JSON.stringify({ placement_id: selected.getAttr('placementId'), on: fon }) });
+          return;
+        }
+        if (a === 'surface') {   // #1793 toggle: stand on the furniture under it (no pedestal)
+          var son = !selected.getAttr('onSurface'); selected.setAttr('onSurface', son);
+          setSurfaceBtn(son);
+          fetch(URLS.onSurface, { method: 'POST', headers: hdrs, body: JSON.stringify({ placement_id: selected.getAttr('placementId'), on: son }) });
           return;
         }
         if (a === 'flat') {   // toggle: the picture lies flat

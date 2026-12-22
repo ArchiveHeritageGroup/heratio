@@ -261,6 +261,19 @@ class ExhibitionSpacePlacementController extends ExhibitionSpaceControllerBase
         return response()->json(['ok' => $ok]);
     }
 
+    /** AJAX (#1793): stand an item on the furniture under it instead of on a pedestal. */
+    public function updateOnSurfaceAjax(Request $request, string $slug)
+    {
+        $space = $this->service->getBySlug($slug);
+        if (! $space) {
+            return response()->json(['ok' => false], 404);
+        }
+        $data = $request->validate(['placement_id' => 'required|integer|min:1', 'on' => 'required|boolean']);
+        $ok = $this->service->updatePlacementOnSurface((int) $space->id, (int) $data['placement_id'], (bool) $data['on']);
+
+        return response()->json(['ok' => $ok]);
+    }
+
     /** AJAX: lay a picture flat (in its case, on a table, or on the floor). */
     public function updateLayFlatAjax(Request $request, string $slug)
     {

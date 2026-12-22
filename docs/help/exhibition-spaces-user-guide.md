@@ -124,6 +124,19 @@ Deleting a space also deletes its live openings, their tickets and its furniture
 
 Select a picture or document in the builder and choose **Lay flat**. In the walkthrough it then lies on a table instead of hanging, under low glass if **Case** is also on, or on the floor if **On floor** is on (Case wins when both are set). The table and glass grow with the display scale. **Prop up the far edge** tilts the picture towards the visitor by up to 60 degrees; 15 to 30 reads best from eye height. 3D models keep their own orientation controls.
 
+## Putting an object on a desk, table or other furniture
+
+To set an object on a piece of furniture, for example a desk you uploaded to the furniture library, a table or a display case:
+
+1. In the builder, drag the object's tile over the furniture on the plan.
+2. Select the object and choose **On top**. The button turns dark when it is on.
+
+In the walkthrough the object then stands on the highest surface under its spot, with no pedestal. A 3D model stands on the furniture, a picture stands up on it, and a picture with **Lay flat** lies on it without its own table. If nothing is under the spot, the object stands on the floor. **Case** wins when both are set, because the case is its own furniture.
+
+To take an object off the furniture, choose **On top** again, or move it away and remove it as usual. Moving the furniture or the object on the plan is enough to change where it sits; the walkthrough works out the height each time it loads.
+
+Uploaded furniture loads in the background, so an object set **On top** of it can appear a moment after the room.
+
 ## What this doesn't (yet) do
 
 - **No best-fit allocator** - the system tells you when a placement won't fit, but doesn't suggest alternatives.
