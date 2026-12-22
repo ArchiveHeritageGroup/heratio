@@ -67,15 +67,15 @@
               <button type="button" class="btn btn-outline-secondary" data-act="rotR" title="{{ __('Rotate right') }}"><i class="fas fa-redo"></i></button>
               <button type="button" class="btn btn-outline-secondary" data-act="smaller" title="{{ __('Smaller') }}"><i class="fas fa-search-minus"></i></button>
               <button type="button" class="btn btn-outline-secondary" data-act="bigger" title="{{ __('Bigger') }}"><i class="fas fa-search-plus"></i></button>
+              <button type="button" class="btn btn-outline-secondary" data-act="front" title="{{ __('Bring to front') }}"><i class="fas fa-arrow-up"></i></button>
+              <button type="button" class="btn btn-outline-secondary" data-act="back" title="{{ __('Send to back') }}"><i class="fas fa-arrow-down"></i></button>
             </div>
-            <div class="btn-group btn-group-sm w-100 mb-2" role="group">
+            <div class="btn-group btn-group-sm w-100 mb-2 flex-wrap" role="group">
               <button type="button" class="btn btn-outline-warning" data-act="spot" id="spotBtn" title="{{ __('Spotlight: click to cycle off / light on approach / always-on. All modes dim the surroundings as you walk closer.') }}"><i class="fas fa-lightbulb me-1"></i>{{ __('Spot off') }}</button>
               <button type="button" class="btn btn-outline-info" data-act="case" id="caseBtn" title="{{ __('Show this item inside a glass display case on a plinth') }}"><i class="fas fa-box-open me-1"></i>{{ __('Case') }}</button>
               <button type="button" class="btn btn-outline-success" data-act="floor" id="floorBtn" title="{{ __('Stand this 3D model directly on the floor (no pedestal)') }}"><i class="fas fa-down-long me-1"></i>{{ __('On floor') }}</button>
               <button type="button" class="btn btn-outline-dark" data-act="surface" id="surfaceBtn" aria-pressed="false" title="{{ __('On top: stand this item on the furniture or 3D object under it, such as a desk or table (no pedestal). Drag it over that object on the plan.') }}"><i class="fas fa-table me-1"></i>{{ __('On top') }}</button>
               <button type="button" class="btn btn-outline-primary d-none" data-act="flat" id="flatBtn" aria-pressed="false" title="{{ __('Lay this picture flat: in its case, on a table, or on the floor when On floor is set') }}"><i class="fas fa-layer-group me-1"></i>{{ __('Lay flat') }}</button>
-              <button type="button" class="btn btn-outline-secondary" data-act="front" title="{{ __('Bring to front') }}"><i class="fas fa-arrow-up"></i></button>
-              <button type="button" class="btn btn-outline-secondary" data-act="back" title="{{ __('Send to back') }}"><i class="fas fa-arrow-down"></i></button>
             </div>
             {{-- #1793 put this item on top of another item (pick the base on the plan), or take it off --}}
             <div class="btn-group btn-group-sm w-100 mb-1" role="group">
