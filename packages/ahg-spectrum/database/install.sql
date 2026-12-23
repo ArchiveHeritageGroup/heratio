@@ -782,8 +782,8 @@ CREATE TABLE IF NOT EXISTS `spectrum_movement` (
   KEY `idx_movement_reference` (`movement_reference`),
   KEY `idx_wf_mov` (`workflow_state`),
   CONSTRAINT `spectrum_movement_ibfk_1` FOREIGN KEY (`object_id`) REFERENCES `information_object` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `spectrum_movement_ibfk_2` FOREIGN KEY (`location_from`) REFERENCES `spectrum_location` (`id`),
-  CONSTRAINT `spectrum_movement_ibfk_3` FOREIGN KEY (`location_to`) REFERENCES `spectrum_location` (`id`)
+  CONSTRAINT `spectrum_movement_location_from_fk` FOREIGN KEY (`location_from`) REFERENCES `spectrum_location` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `spectrum_movement_location_to_fk` FOREIGN KEY (`location_to`) REFERENCES `spectrum_location` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 

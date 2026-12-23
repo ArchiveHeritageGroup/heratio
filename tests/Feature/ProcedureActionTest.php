@@ -109,6 +109,22 @@ class ProcedureActionTest extends TestCase
         $this->get(route('ahgspectrum.report-movements'))->assertOk()->assertSee('Crate B')->assertSee('Storage Change');
     }
 
+    public function test_a_record_that_was_moved_can_still_be_deleted(): void
+    {
+        [$a, $b] = [$this->box('Crate A'), $this->box('Crate B')];
+        StorageService::linkRecordToBox($this->object, $a);
+        $this->submit('location_movement', 'move', ['to_container_id' => $b, 'planned_return_date' => ''])->assertSessionHasNoErrors();
+        $this->submit('location_movement', 'move', ['to_container_id' => $a, 'planned_return_date' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('spectrum_movement')->where('object_id', $this->object)->count());
+
+        // Used to fail with a 500: the movements pointed at location rows the delete removed.
+        $this->delete(route('informationobject.destroy', $this->slug))->assertRedirect();
+
+        $this->assertFalse(DB::table('information_object')->where('id', $this->object)->exists());
+        $this->assertSame(0, DB::table('spectrum_movement')->where('object_id', $this->object)->count());
+        $this->assertSame(0, DB::table('spectrum_location')->where('object_id', $this->object)->count());
+    }
+
     public function test_a_move_never_skips_the_authorisation_step(): void
     {
         $this->submit('location_movement', 'move', ['to_container_id' => $this->box('Crate A')])->assertSessionHasNoErrors();
