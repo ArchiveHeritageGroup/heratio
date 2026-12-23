@@ -57,7 +57,9 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
  # pinned, retried, and resolves a compatible version automatically.
  && curl -sSLf https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions -o /usr/local/bin/install-php-extensions \
  && chmod +x /usr/local/bin/install-php-extensions \
- && install-php-extensions redis
+ # Redis is pinned: 6.4.0 (December 2026) fails to configure here, wanting
+ # phpser headers the image does not have. Move the pin up deliberately.
+ && install-php-extensions redis-6.3.0
 
 # --- composer + node ---------------------------------------------------------
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

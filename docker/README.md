@@ -280,6 +280,10 @@ limit is now 90 minutes. To build a missing tag, run the workflow by hand from
 the Actions tab with that tag as `ref` (it is then published under a
 `branch-` name, not as `vX.Y.Z`).
 
+v1.182.4 also has no image, for a different reason: the redis PHP extension
+was not pinned, and redis 6.4.0 fails to build in this image. From v1.182.5
+the Dockerfile pins redis 6.3.0; raise the pin only after a test build.
+
 The Heratio Test Suite is different: it cancels a run on `main` when a newer
 push arrives (`cancel-in-progress`), so a quick run of releases shows
 cancelled runs that were replaced by the run for the newer commit. Check
