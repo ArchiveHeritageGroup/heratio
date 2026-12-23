@@ -6,7 +6,7 @@ His decisions of 23 December 2026, relayed by the production Heratio session, ar
 
 ## Progress - updated 23 December 2026
 
-Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.6.
+Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.7.
 
 ### Done (15 issues, plus one roadmap item)
 
@@ -36,7 +36,8 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | Authority records | #1802 | Repository form creates access point terms inline |
 | AI | #1808, #1809 | AI condition assessment clients and history screens (held: no AI work for now) |
 | AI | #1803, #1804, #1805 | AI opt-out, energy estimate per call, AI-derived fields marked on public pages (held: no AI work for now) |
-| Museum migration | roadmap | Museum import writers for `ahg:source-migrate`, a Mimsy XG mapping and a LIDO export (Mimsy choices wait on Dr Johan Pieterse) |
+| Museum migration | #1829 | Museum writers for `ahg:source-migrate` with Dublin Core and LIDO import, and a LIDO export |
+| Museum migration | #1830 | Mimsy XG mapping on the same writers (waits on #1829, a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) |
 | Showcase | #1806 | RiC Explorer graph from several entities (March) |
 | Showcase | #1793 | Exhibition builder: record inside a library display case (March) |
 | Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
@@ -87,8 +88,8 @@ Done when: all six procedure records save, reload and appear on the record, each
 
 ### February: museum migration and administration screens
 
-- Museum import writers for `ahg:source-migrate`: objects, accessions, locations and movements, loans, exhibitions, condition, valuation, disposal and media (document 04 of the Mimsy XG programme).
-- A Mimsy XG mapping file, proven on a synthetic sample until a real schema or export is available, and a LIDO export.
+- Museum import (#1829): museum writers for `ahg:source-migrate` (objects, accessions, locations and movements, loans, exhibitions, condition, valuation, disposal and media; document 04 of the Mimsy XG programme), fed from Dublin Core and LIDO exports, and a LIDO export.
+- Mimsy XG import (#1830): a Mimsy XG mapping on the same writers, proven on a synthetic sample until a real schema or export is available.
 - The audit screens: AI condition assessment clients and history (#1808, #1809), IIIF validation dashboard and media queue (#1810, #1811), job queue batches, browse and report (#1812 to #1814).
 - Authority records: link to museum objects (#1815), split one record into two (#1816); repository form creates access point terms inline (#1802).
 - AI transparency: AI opt-out per record and collection (#1803), energy estimate per inference (#1804), AI-derived fields marked on public pages (#1805).
@@ -104,7 +105,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ### Scope
 
-**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, the museum import writers, the Mimsy XG mapping and LIDO export, and removal of the deprecated rows.
+**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, #1829 (museum writers with Dublin Core and LIDO import, and a LIDO export), #1830 (Mimsy XG mapping), and removal of the deprecated rows.
 
 On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0** (due 31 March 2027), and stretch issues also carry the `stretch` label. Bugs and security issues get no milestone: they are fixed on `main` and merged forward.
 
