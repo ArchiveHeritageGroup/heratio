@@ -10,7 +10,7 @@ A modern, self-hostable alternative to legacy archival and museum software such 
 [![Clean install](https://github.com/ArchiveHeritageGroup/heratio/actions/workflows/build-install-artifact.yml/badge.svg)](https://github.com/ArchiveHeritageGroup/heratio/actions/workflows/build-install-artifact.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![PHP](https://img.shields.io/badge/PHP-8.3-purple)](https://php.net)
-[![Laravel](https://img.shields.io/badge/Laravel-12-red)](https://laravel.com)
+[![Laravel](https://img.shields.io/badge/Laravel-13-red)](https://laravel.com)
 
 ---
 
@@ -192,7 +192,7 @@ Every release tag is installed from scratch in CI on Ubuntu 24.04 with **PHP 8.3
 | Requirement | Version | Notes |
 |---|---|---|
 | PHP | 8.3 or higher | required for metal install |
-| Laravel | 12 | bundled in `composer.json` |
+| Laravel | 13 | bundled in `composer.json` |
 | MySQL / MariaDB | 8.0+ / 10.3+ | utf8mb4 |
 | Nginx | 1.18+ | Apache works too |
 | OpenSearch or Elasticsearch | OpenSearch 3.4 (recommended, tested) or Elasticsearch 7.x / 8.x | same API; index prefix `heratio_` |
