@@ -480,26 +480,56 @@ class WorkflowController extends Controller
      */
     public function addStep(Request $request, int $workflowId)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'step_type' => 'required|string|max:50',
-            'action_required' => 'required|string|max:50',
-        ]);
+        abort_unless($this->service->getWorkflow($workflowId), 404, 'Workflow not found');
+        $this->service->addStep($workflowId, $this->stepInput($request));
 
-        $data = $request->only([
-            'name', 'description', 'step_order', 'step_type', 'action_required',
-            'required_role_id', 'required_clearance_level', 'allowed_group_ids',
-            'allowed_user_ids', 'auto_assign_user_id', 'escalation_days',
-            'escalation_user_id', 'notification_template', 'instructions',
-            'checklist',
+        return redirect()->route('workflow.admin.edit', $workflowId)->with('success', __('Step added.'));
+    }
+
+    /**
+     * Admin: edit a step in place, keeping its id so task history stays linked (heratio#1818).
+     */
+    public function updateStep(Request $request, int $id)
+    {
+        $step = DB::table('ahg_workflow_step')->where('id', $id)->first();
+        abort_unless($step, 404, 'Step not found');
+
+        $data = $this->stepInput($request, $step);
+        $this->service->updateStep($id, $data);
+        \AhgCore\Support\AuditLog::captureMutation($id, 'ahg_workflow_step', 'update', ['data' => array_diff_assoc(array_map('strval', array_map(fn ($x) => $x ?? '', $data)), array_map('strval', array_map(fn ($x) => $x ?? '', (array) $step)))]);
+
+        return redirect()->route('workflow.admin.edit', $step->workflow_id)->with('success', __('Step updated.'));
+    }
+
+    /**
+     * Validated step fields from the add or edit form. A value no longer in the
+     * Dropdown Manager is still accepted when the step already holds it.
+     */
+    private function stepInput(Request $request, ?object $step = null): array
+    {
+        $types = array_keys(\AhgCore\Support\DropdownOptions::resolve('workflow_step_type', []));
+        $actions = array_keys(\AhgCore\Support\DropdownOptions::resolve('workflow_step_action_required', []));
+        if ($step) {
+            $types[] = $step->step_type;
+            $actions[] = $step->action_required;
+        }
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:5000',
+            'step_order' => 'nullable|integer|min:1|max:999',
+            'step_type' => ['required', 'string', 'max:50', \Illuminate\Validation\Rule::in($types)],
+            'action_required' => ['required', 'string', 'max:50', \Illuminate\Validation\Rule::in($actions)],
+            'escalation_days' => 'nullable|integer|min:0|max:365',
+            'instructions' => 'nullable|string|max:5000',
         ]);
+        if ($step && ($data['step_order'] ?? null) === null) {
+            unset($data['step_order']);
+        }
         $data['pool_enabled'] = $request->has('pool_enabled') ? 1 : 0;
         $data['is_optional'] = $request->has('is_optional') ? 1 : 0;
         $data['is_active'] = $request->has('is_active') ? 1 : 0;
 
-        $this->service->addStep($workflowId, $data);
-
-        return redirect()->route('workflow.admin.edit', $workflowId)->with('success', __('Step added.'));
+        return $data;
     }
 
     /**

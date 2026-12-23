@@ -62,6 +62,7 @@ Route::middleware('admin')->group(function () {
     // Admin: steps
     Route::post('/workflow/admin/{workflowId}/step/add', [WorkflowController::class, 'addStep'])->name('workflow.admin.step.add');
     Route::post('/workflow/admin/step/{id}/delete', [WorkflowController::class, 'deleteStep'])->name('workflow.admin.step.delete');
+    Route::post('/workflow/admin/step/{id}/update', [WorkflowController::class, 'updateStep'])->name('workflow.admin.step.update')->whereNumber('id');
 
     // Admin: publish gates
     Route::get('/workflow/admin/gates', [WorkflowController::class, 'gateAdmin'])->name('workflow.gates.admin');

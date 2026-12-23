@@ -145,69 +145,12 @@
     </div>
     <div class="card-body">
       {{-- Add Step Form (collapsed) --}}
-      <div class="collapse mb-4" id="addStepForm">
+      <div class="collapse mb-4 {{ old('_form') === 'step-new' ? 'show' : '' }}" id="addStepForm">
         <div class="card card-body bg-light">
           <h6>{{ __('Add New Step') }}</h6>
           <form action="{{ route('workflow.admin.step.add', $workflow->id) }}" method="POST">
             @csrf
-            <div class="row">
-              <div class="col-md-4 mb-3">
-                <label for="step_name" class="form-label">{{ __('Step Name') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
-                <input type="text" class="form-control" id="step_name" name="name" required maxlength="255">
-              </div>
-              <div class="col-md-4 mb-3">
-                <label for="step_type" class="form-label">{{ __('Step Type') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
-                <select class="form-select" id="step_type" name="step_type">
-                  @include('ahg-core::components.dropdown-options', ['options' => $stepTypeOptions, 'selected' => 'review'])
-                </select>
-              </div>
-              <div class="col-md-4 mb-3">
-                <label for="action_required" class="form-label">{{ __('Action Required') }} <span class="text-danger">*</span> <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
-                <select class="form-select" id="action_required" name="action_required">
-                  @include('ahg-core::components.dropdown-options', ['options' => $actionRequiredOptions, 'selected' => 'approve_reject'])
-                </select>
-              </div>
-            </div>
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="step_description" class="form-label">{{ __('Description') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <textarea class="form-control" id="step_description" name="description" rows="2"></textarea>
-              </div>
-              <div class="col-md-3 mb-3">
-                <label for="escalation_days" class="form-label">{{ __('Escalation Days') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="number" class="form-control" id="escalation_days" name="escalation_days">
-              </div>
-              <div class="col-md-3 mb-3">
-                <label for="step_order" class="form-label">{{ __('Step Order') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <input type="number" class="form-control" id="step_order" name="step_order" placeholder="{{ __('Auto') }}">
-              </div>
-            </div>
-            <div class="row">
-              <div class="col-md-12 mb-3">
-                <label for="step_instructions" class="form-label">{{ __('Instructions') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                <textarea class="form-control" id="step_instructions" name="instructions" rows="2"></textarea>
-              </div>
-            </div>
-            <div class="row">
-              <div class="col-md-3">
-                <div class="form-check mb-3">
-                  <input class="form-check-input" type="checkbox" id="step_pool_enabled" name="pool_enabled" checked>
-                  <label class="form-check-label" for="step_pool_enabled">{{ __('Pool Enabled') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                </div>
-              </div>
-              <div class="col-md-3">
-                <div class="form-check mb-3">
-                  <input class="form-check-input" type="checkbox" id="step_is_optional" name="is_optional">
-                  <label class="form-check-label" for="step_is_optional">{{ __('Optional') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                </div>
-              </div>
-              <div class="col-md-3">
-                <div class="form-check mb-3">
-                  <input class="form-check-input" type="checkbox" id="step_is_active" name="is_active" checked>
-                  <label class="form-check-label" for="step_is_active">{{ __('Active') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-                </div>
-              </div>
-            </div>
+            @include('ahg-workflow::_step-fields', ['s' => null, 'p' => 'step-new'])
             <button type="submit" class="btn atom-btn-outline-success"><i class="fas fa-plus"></i> {{ __('Add Step') }}</button>
           </form>
         </div>
@@ -258,10 +201,20 @@
                       <span class="badge bg-secondary">{{ __('Inactive') }}</span>
                     @endif
                   </td>
-                  <td>
+                  <td class="text-nowrap">
+                    <button type="button" class="btn btn-sm atom-btn-white" data-bs-toggle="collapse" data-bs-target="#step-{{ $step->id }}" aria-expanded="false" aria-controls="step-{{ $step->id }}" title="{{ __('Edit step') }}"><i class="fas fa-pencil-alt"></i><span class="visually-hidden">{{ __('Edit step') }}</span></button>
                     <form action="{{ route('workflow.admin.step.delete', $step->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this step?')">
                       @csrf
-                      <button type="submit" class="btn btn-sm atom-btn-outline-danger"><i class="fas fa-trash"></i></button>
+                      <button type="submit" class="btn btn-sm atom-btn-outline-danger" title="{{ __('Delete step') }}"><i class="fas fa-trash"></i><span class="visually-hidden">{{ __('Delete step') }}</span></button>
+                    </form>
+                  </td>
+                </tr>
+                <tr class="collapse {{ old('_form') === 'step-'.$step->id ? 'show' : '' }}" id="step-{{ $step->id }}">
+                  <td colspan="8" class="bg-light">
+                    <form action="{{ route('workflow.admin.step.update', $step->id) }}" method="POST">
+                      @csrf
+                      @include('ahg-workflow::_step-fields', ['s' => $step, 'p' => 'step-'.$step->id])
+                      <button type="submit" class="btn atom-btn-outline-success"><i class="fas fa-save"></i> {{ __('Save step') }}</button>
                     </form>
                   </td>
                 </tr>

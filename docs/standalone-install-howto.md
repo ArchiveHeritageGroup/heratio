@@ -166,7 +166,7 @@ example already in that file). Plugins can also be toggled any time after instal
 
 > **Do not disable the foundation set or the theme** - the platform requires them
 > (without them you get no admin UI, no styling, and broken auth):
-> `ahgCorePlugin`, `sfPropelPlugin`, `qbAclPlugin`, `sfPluginAdminPlugin`,
+> `ahgCorePlugin`, `qbAclPlugin`, `sfPluginAdminPlugin`,
 > `ahgSettingsPlugin`, `ahgSecurityClearancePlugin`, and the theme `ahgThemeB5Plugin`.
 > The seed's trailing `UPDATE` force-re-enables exactly these, so disabling them in the
 > INSERT block has no effect anyway.

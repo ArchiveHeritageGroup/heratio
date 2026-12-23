@@ -63,6 +63,14 @@ Release 1.172.46 moves Heratio from Laravel 12 to Laravel 13. Laravel 12 gets se
 - Docker images from 1.172.46 on carry Laravel 13. Nothing changes in `.env.docker`.
 - If you added your own routes that switch off the CSRF check with `withoutMiddleware([VerifyCsrfToken::class])`, change them to `PreventRequestForgery::class`. Otherwise the exemption stops working.
 
+## Moving to 2.0.0: removed switch rows
+
+Heratio 2.0.0 removes 13 rows from the plugins page that were carried over from the old Symfony platform: `sfDrupalPlugin`, `sfWebBrowserPlugin`, `sfThumbnailPlugin`, `sfPropelPlugin`, `sfHistoryPlugin`, `sfTranslatePlugin`, `qtSwordPlugin`, `arDominionPlugin`, `arDominionB5Plugin`, `arArchivesCanadaPlugin`, `arCasPlugin`, `arOidcPlugin` and `arOaiPlugin`.
+
+- None of them had any code behind it, so switching them on or off never changed anything. Nothing you use goes away.
+- OAI-PMH is served by `ahgOaiPlugin`, which stays.
+- The migration deletes the rows; their entries in the plugin audit history are kept.
+
 ## Going back
 
 Restore the database dump and uploads you took in step 1, then check out the previous tag (or set the previous image tag) and run step 2 or 3 again. Running an older release over a newer schema without restoring is not supported.

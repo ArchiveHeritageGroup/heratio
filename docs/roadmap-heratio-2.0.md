@@ -20,7 +20,7 @@ Heratio already has a per-site switch for every module: the `atom_plugin` table 
 - **Preview**: new work on `heratio-2.0` that is not finished by 2.0.0, off by default and switched on per site. No shipped module is Preview.
 - **Deprecated**: kept and working on 1.182.x, named in `docs/upgrade.md` as removed in 2.0.0, and removed on `heratio-2.0`.
 
-On `main` the only change is the upgrade notice for the deprecated rows. A visible "Preview" badge on the plugins page is a 2.0 item.
+On `main` the only change is the upgrade notice for the deprecated rows.
 
 ### The marks
 
@@ -43,7 +43,7 @@ Release target: **Heratio 2.0.0 on Wednesday 31 March 2027.** Nothing from `hera
 - Branch tooling in place and tested (section 4); a separate dev instance for `heratio-2.0` running.
 - Collections procedures records: insurance and indemnity form (#1822), conservation treatment form (#1823), emergency plan with salvage priorities (#1824), loss and damage report (#1825), documentation planning backlog (#1826), collections review record (#1827).
 - Workflow steps can be edited (#1818); storage location CSV import and export closed out (#1819).
-- Preview badge on the plugins page; the deprecated switch rows removed.
+- The deprecated switch rows removed.
 
 Done when: all six procedure records save, reload and appear on the record, each with a round-trip test; the 520-test register still passes.
 
@@ -66,7 +66,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ### Scope
 
-**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, the museum import writers, the Mimsy XG mapping and LIDO export, the Preview badge and removal of the deprecated rows.
+**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, the museum import writers, the Mimsy XG mapping and LIDO export, and removal of the deprecated rows.
 
 On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0** (due 31 March 2027), and stretch issues also carry the `stretch` label. Bugs and security issues get no milestone: they are fixed on `main` and merged forward.
 
