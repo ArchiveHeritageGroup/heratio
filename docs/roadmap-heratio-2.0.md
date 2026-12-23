@@ -68,6 +68,8 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 **In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, the museum import writers, the Mimsy XG mapping and LIDO export, the Preview badge and removal of the deprecated rows.
 
+On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0** (due 31 March 2027), and stretch issues also carry the `stretch` label. Bugs and security issues get no milestone: they are fixed on `main` and merged forward.
+
 **Stretch, only if January and February finish early:** #1800 (Request to Exhibit form and handover document), #1791 (research set relation graph), #1799 (Indonesian locale).
 
 **Out, after 2.0.0 or needing a separate decision:** #1531 single sign-on (needs protocol decisions), #1529 journal module (waits on SASA's requirements), #1407 SaaS, #1474 and #1475 library epics, #1518 QLever, #1584, #1783, #1789, #1790, #1792, #1798, #1448 Local Contexts Hub.
