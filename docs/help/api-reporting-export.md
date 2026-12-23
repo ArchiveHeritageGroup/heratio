@@ -175,7 +175,7 @@ Supported queries, returned fields and access rules are in the [GraphQL Query In
 
 ## 3. OAI-PMH & Federation
 
-### 3.1 Base Heratio OAI-PMH (arOaiPlugin)
+### 3.1 Base Heratio OAI-PMH (ahgOaiPlugin)
 
 **Endpoint:** `/index.php/;oai`
 
@@ -985,7 +985,7 @@ arTiffPdfMergeJob                   - Multi-TIFF to PDF conversion
 
 ### 11.4 OAI-PMH
 
-- Standard OAI-PMH via arOaiPlugin
+- Standard OAI-PMH via ahgOaiPlugin
 - Extended with `oai_heritage` format via ahgFederationPlugin
 - Peer harvesting for federated discovery
 
@@ -1047,7 +1047,7 @@ Admin → API → Webhooks. Configure target URL, events, and HMAC secret per we
 | REST API v2 | ahgAPIPlugin | Complete | 50+ endpoints |
 | GraphQL API | ahgGraphQLPlugin | Complete | 3 endpoints |
 | Webhooks | ahgAPIPlugin | Complete | 6 endpoints + CLI |
-| OAI-PMH | arOaiPlugin + ahgFederationPlugin | Complete | Standard verbs + federation |
+| OAI-PMH | ahgOaiPlugin + ahgFederationPlugin | Complete | Standard verbs + federation |
 | DOI Integration | ahgDoiPlugin | Complete | 22 endpoints + 5 CLI |
 | IIIF API | ahgIiifPlugin | Complete (stable) | 40+ endpoints (5 modules) |
 | Discovery Search | ahgDiscoveryPlugin | Complete | 5 endpoints |

@@ -25,7 +25,6 @@ INSERT IGNORE INTO `atom_plugin`
     (`name`, `class_name`, `version`, `description`, `category`, `is_enabled`, `is_core`, `is_locked`, `admin_only`, `status`, `load_order`, `created_at`, `updated_at`)
 VALUES
     ('ahgCorePlugin',              'ahgCorePluginConfiguration',              '1.0.0',  'Core utilities and shared services for AHG plugins',                                                  'core',  1, 1, 1, 0, 'enabled', 1,   NOW(), NOW()),
-    ('sfPropelPlugin',             'sfPropelPlugin',                          NULL,     'Propel ORM integration',                                                                              'core',  1, 1, 1, 0, 'enabled', 10,  NOW(), NOW()),
     ('qbAclPlugin',                'qbAclPlugin',                             NULL,     'Access Control List management',                                                                      'core',  1, 1, 1, 0, 'enabled', 20,  NOW(), NOW()),
     ('sfPluginAdminPlugin',        'sfPluginAdminPlugin',                     NULL,     'Legacy plugin-admin UI. Heratio uses /admin/ahgSettings/plugins instead.',                            'core',  1, 1, 1, 0, 'enabled', 40,  NOW(), NOW()),
     ('ahgSettingsPlugin',          'ahgSettingsPluginConfiguration',          '1.0.1',  'AHG Settings - central configuration UI for theme, branding, plugins, audit, integrity and per-plugin tunables.', 'admin', 1, 1, 0, 0, 'enabled', 50,  NOW(), NOW()),
@@ -150,7 +149,7 @@ VALUES
 UPDATE `atom_plugin`
 SET `is_enabled` = 1, `is_core` = 1, `status` = 'enabled'
 WHERE `name` IN (
-    'ahgCorePlugin', 'sfPropelPlugin', 'qbAclPlugin', 'sfPluginAdminPlugin',
+    'ahgCorePlugin', 'qbAclPlugin', 'sfPluginAdminPlugin',
     'ahgSettingsPlugin', 'ahgSecurityClearancePlugin', 'ahgThemeB5Plugin'
 );
 
