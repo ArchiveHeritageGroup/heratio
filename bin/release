@@ -50,9 +50,6 @@ for arg in "$@"; do
     fi
 done
 
-# Feature freeze gate (Dr Johan Pieterse, 23 November 2026): refuses before anything changes.
-G=/usr/share/nginx/workbench/bin/release-freeze-check
-if [ -x "$G" ]; then "$G" heratio "$TYPE" "$MSG" || exit 1; fi
 
 cd "$(dirname "$0")/.."
 REPO="ArchiveHeritageGroup/heratio"
@@ -69,6 +66,30 @@ else
     PUSH_TO=main
     if [[ -n "$PRE" ]]; then echo "RELEASE REFUSED: --pre is for the next branch only (on: $BRANCH)"; exit 1; fi
     if [[ "$TYPE" == "major" ]]; then echo "RELEASE REFUSED: a major release is made from next, not from $BRANCH"; exit 1; fi
+fi
+
+# Feature freeze gate (Dr Johan Pieterse, 23 November 2026): refuses before anything changes.
+# The branch is passed since 23 December 2026: main keeps the freeze rules; next must
+# name its roadmap item (an issue number or the word "roadmap").
+G=/usr/share/nginx/workbench/bin/release-freeze-check
+if [ -x "$G" ]; then "$G" heratio "$TYPE" "$MSG" "$PUSH_TO" || exit 1; fi
+
+# Heratio's own check on next: an issue number in the message must be on the
+# approved scope list (the "In scope" and "Stretch" lines of docs/roadmap-next.md).
+if [[ "$LINE" == "next" ]]; then
+    _CITED=$(printf '%s' "$MSG" | grep -oE '#[0-9]+' | tr -d '#' | sort -u)
+    if [[ -n "$_CITED" ]]; then
+        _SCOPE=$(grep -E '^\*\*(In scope|Stretch)' docs/roadmap-next.md 2>/dev/null | php -r '
+            $t = stream_get_contents(STDIN);
+            $t = preg_replace_callback("/#(\d+) to #(\d+)/", fn($m) => implode(" ", array_map(fn($n) => "#$n", range($m[1], $m[2]))), $t);
+            preg_match_all("/#(\d+)/", $t, $m); echo implode("\n", array_unique($m[1]));')
+        _HIT=$(comm -12 <(printf '%s\n' "$_CITED") <(printf '%s\n' "$_SCOPE" | sort -u))
+        if [[ -z "$_HIT" ]]; then
+            echo "RELEASE REFUSED: none of the issues named (#$(echo $_CITED | sed 's/ /, #/g')) is on the approved scope list in docs/roadmap-next.md."
+            echo "Anything outside the roadmap needs Dr Johan Pieterse's yes and a scope-list update first."
+            exit 1
+        fi
+    fi
 fi
 
 VERSION_FILE="version.json"
