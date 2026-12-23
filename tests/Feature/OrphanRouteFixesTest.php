@@ -86,9 +86,10 @@ class OrphanRouteFixesTest extends TestCase
     {
         foreach (['acl.security-audit-object-access', 'acl.compartment-access', 'acl.security-compliance',
             'admin.ai.condition.clients', 'admin.ai.condition.history', 'iiif.validation-dashboard',
-            'iiif.media-settings.queue', 'job.queue-batches', 'job.queue-browse', 'job.report',
-            'museum.authority-link', 'museum.authority-link-store', 'museum.authority-unlink',
-            'actor.split', 'actor.api.split.execute',
+            // job.queue-batches, job.queue-browse, job.report, museum.authority-link and
+            // actor.split were rebuilt with real data in Heratio 2.0 (heratio#1812 to #1816).
+            'iiif.media-settings.queue', 'museum.authority-link-store', 'museum.authority-unlink',
+            'actor.api.split.execute',
             'dam.edit-iptc', 'dam.index', 'dedupe.config', 'dedupe.dashboard', 'dedupe.function-browse',
             'dedupe.functions', 'dedupe.identifiers', 'dedupe.occupations', 'dedupe.workqueue',
             'donor.index', 'donor.view', 'researcher.browse', 'researcher.add', 'researcher.edit',

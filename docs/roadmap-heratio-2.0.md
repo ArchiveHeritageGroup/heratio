@@ -4,6 +4,44 @@ Proposal written 23 December 2026 by the heratio-dev session. **Status: approved
 
 His decisions of 23 December 2026, relayed by the production Heratio session, are the basis: the stable line stays on `main`; all new work goes on `heratio-2.0` and ships at the end of March 2027 as Heratio 2.0.0; shipped features are hidden, never removed, from the stable line; every fix on `main` is merged forward into `heratio-2.0`.
 
+## Progress - updated 23 December 2026
+
+Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.6.
+
+### Done (15 issues, plus one roadmap item)
+
+| Area | Issue | What it gives | Released |
+| --- | --- | --- | --- |
+| Collections procedures | #1822 | Insurance and indemnity form | alpha.1 |
+| Collections procedures | #1823 | Conservation treatment form, proposed from a condition check | alpha.2 |
+| Collections procedures | #1824 | Emergency plan, salvage priorities and printable salvage list | alpha.3 |
+| Collections procedures | #1825 | Loss and damage reports | alpha.3 |
+| Collections procedures | #1826 | Documentation planning backlog with progress per collection | alpha.3 |
+| Collections procedures | #1827 | Collections review, with a start on deaccession | alpha.3 |
+| Administration | #1818 | Workflow steps can be edited | alpha.4 and alpha.5 |
+| Storage | #1819 | Storage location CSV import and export (shipped in 1.178.0, confirmed) | alpha.4 |
+| Clean-up | roadmap | 13 old switch rows removed from the plugins page | alpha.4 |
+| Administration | #1810 | IIIF validation dashboard and `ahg:iiif-validate` | alpha.6 |
+| Administration | #1811 | Media processing queue | alpha.6 |
+| Administration | #1812 | Job queue batches | alpha.6 |
+| Administration | #1813 | Job queue, with retry and remove for failed jobs | alpha.6 |
+| Administration | #1814 | Jobs report | alpha.6 |
+| Authority records | #1815 | Link an authority record to museum objects | alpha.6 |
+| Authority records | #1816 | Split one authority record into two | alpha.6 |
+
+### Still to do
+
+| Area | Issue or item | Notes |
+| --- | --- | --- |
+| Authority records | #1802 | Repository form creates access point terms inline |
+| AI | #1808, #1809 | AI condition assessment clients and history screens (held: no AI work for now) |
+| AI | #1803, #1804, #1805 | AI opt-out, energy estimate per call, AI-derived fields marked on public pages (held: no AI work for now) |
+| Museum migration | roadmap | Museum import writers for `ahg:source-migrate`, a Mimsy XG mapping and a LIDO export (Mimsy choices wait on Dr Johan Pieterse) |
+| Showcase | #1806 | RiC Explorer graph from several entities (March) |
+| Showcase | #1793 | Exhibition builder: record inside a library display case (March) |
+| Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
+| Stretch | #1800, #1791, #1799 | Request to Exhibit form, research set relation graph, Indonesian locale: only if February ends early |
+
 ## 1. Stable line
 
 ### Version
