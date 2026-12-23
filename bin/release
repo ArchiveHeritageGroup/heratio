@@ -2,7 +2,15 @@
 #===============================================================================
 # Heratio - Release Script
 #===============================================================================
-# Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged]
+# Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged] [--pre alpha|beta|rc]
+#
+# Branches (Dr Johan Pieterse, 23 December 2026, docs/roadmap-next.md):
+#   next      - the road to 2.0.0. Releases are pre-releases v2.0.0-<pre>.N
+#               (default alpha), pushed to origin next, marked pre-release on
+#               GitHub and never "latest". patch|minor|major does not change
+#               the number there; it is still passed to the freeze check.
+#   any other - the 1.x stable line, as before: pushed to origin main. A 2.x
+#               or pre-release version, or a major release, is refused here.
 #
 # Examples:
 #   ./bin/release patch "Fix user browse GROUP_CONCAT"
@@ -23,6 +31,7 @@ MSG=${2:-"Bug fixes and improvements"}
 ISSUE_ARG=""
 INCLUDE_DRIFT=0
 STAGED_ONLY=0
+PRE=""
 
 # Parse --issue argument
 for arg in "$@"; do
@@ -30,6 +39,10 @@ for arg in "$@"; do
         ISSUE_ARG="next"
     elif [[ "$ISSUE_ARG" == "next" ]]; then
         ISSUE_ARG="$arg"
+    elif [[ "$arg" == "--pre" ]]; then
+        PRE="next"
+    elif [[ "$PRE" == "next" ]]; then
+        PRE="$arg"
     elif [[ "$arg" == "--include-drift" ]]; then
         INCLUDE_DRIFT=1
     elif [[ "$arg" == "--staged" ]]; then
@@ -43,6 +56,20 @@ if [ -x "$G" ]; then "$G" heratio "$TYPE" "$MSG" || exit 1; fi
 
 cd "$(dirname "$0")/.."
 REPO="ArchiveHeritageGroup/heratio"
+
+# Which line this release belongs to. Refuses before anything changes.
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+if [[ "$BRANCH" == "next" ]]; then
+    LINE=next
+    PUSH_TO=next
+    PRE=${PRE:-alpha}
+    case "$PRE" in alpha|beta|rc) ;; *) echo "RELEASE REFUSED: --pre must be alpha, beta or rc"; exit 1 ;; esac
+else
+    LINE=stable
+    PUSH_TO=main
+    if [[ -n "$PRE" ]]; then echo "RELEASE REFUSED: --pre is for the next branch only (on: $BRANCH)"; exit 1; fi
+    if [[ "$TYPE" == "major" ]]; then echo "RELEASE REFUSED: a major release is made from next, not from $BRANCH"; exit 1; fi
+fi
 
 VERSION_FILE="version.json"
 
@@ -104,6 +131,12 @@ NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
 DATE=$(date +%Y-%m-%d)
 TAG="v${NEW_VERSION}"
 
+if [[ "$LINE" == "stable" ]] && { [[ "$CURRENT" == *-* ]] || [[ "${CURRENT%%.*}" != "1" ]]; }; then
+    echo -e "${RED}RELEASE REFUSED: version.json says ${CURRENT}, which belongs to next, not to ${BRANCH}.${NC}"
+    echo "Merging next into main is only done at the 2.0.0 release."
+    exit 1
+fi
+
 # Do not release onto a tag that already exists.
 #
 # The next version used to be computed from version.json alone. That is only
@@ -139,6 +172,14 @@ if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
     echo -e "${YELLOW}  previous bump did not persist (check version.json ownership).${NC}"
 fi
 
+# next: the number comes from the tags already made, not from patch|minor|major.
+if [[ "$LINE" == "next" ]]; then
+    _LAST=$(git tag -l "v2.0.0-${PRE}.*" | sed 's/.*\.//' | grep -E '^[0-9]+$' | sort -n | tail -1)
+    NEW_VERSION="2.0.0-${PRE}.$(( ${_LAST:-0} + 1 ))"
+    TAG="v${NEW_VERSION}"
+fi
+
+echo -e "Branch:          ${BRANCH} (pushes to origin ${PUSH_TO})"
 echo -e "New version:     ${GREEN}${TAG}${NC}"
 echo -e "Message:         ${MSG}"
 [[ -n "$ISSUE_ARG" ]] && echo -e "Issues:          #${ISSUE_ARG}"
@@ -328,12 +369,13 @@ if [ -f artisan ]; then
 fi
 
 echo -e "${BLUE}[3/3] Pushing to origin...${NC}"
-# Push the CURRENT branch tip straight to remote main (fast-forwards from any
-# working branch). Using `HEAD:main` instead of `main` avoids the recurring
-# non-fast-forward rejection caused by a stale local `main` ref, which (under
-# `set -e`) also aborted the tag push. The lock re-arm no longer sits below
-# this - it runs above, so a push failure cannot strand it.
-git push origin HEAD:main
+# Push the CURRENT branch tip straight to its line's remote branch: main for
+# the stable line (fast-forwards from any working branch), next for next.
+# Using `HEAD:<branch>` avoids the recurring non-fast-forward rejection caused
+# by a stale local ref, which (under `set -e`) also aborted the tag push. The
+# lock re-arm no longer sits below this - it runs above, so a push failure
+# cannot strand it.
+git push origin "HEAD:${PUSH_TO}"
 git push origin "${TAG}"
 
 #===============================================================================
@@ -372,7 +414,9 @@ cp .env.example .env && php artisan key:generate
 \`\`\`
 "
 
-    gh release create "${TAG}" \
+    PRE_FLAGS=()
+    [[ "$LINE" == "next" ]] && PRE_FLAGS=(--prerelease --latest=false)
+    gh release create "${TAG}" "${PRE_FLAGS[@]}" \
         --repo "$REPO" \
         --title "Heratio ${TAG}" \
         --notes "${RELEASE_NOTES}" 2>/dev/null || echo "  Release may already exist"

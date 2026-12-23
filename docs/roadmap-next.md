@@ -1,6 +1,6 @@
 # Heratio stable line and the road to 2.0.0
 
-Proposal for Dr Johan Pieterse, written 23 December 2026 by the heratio-dev session. **Status: awaiting his approval.** The `next` branch is not created until he approves this document. Once approved, features listed under "In scope" below may be built on `next` without a separate yes for each; anything not listed still needs his yes.
+Proposal written 23 December 2026 by the heratio-dev session. **Status: approved by Dr Johan Pieterse on 23 December 2026, with the stable line at v1.182.7.** The `next` branch was created the same day from `main` at d2f87ca0e (v1.182.8). Features listed under "In scope" below may be built on `next` without a separate yes for each; anything not listed still needs his yes.
 
 His decisions of 23 December 2026, relayed by the production Heratio session, are the basis: the stable line stays on `main`; all new work goes on `next` and ships at the end of March 2027 as Heratio 2.0.0; shipped features are hidden, never removed, from the stable line; every fix on `main` is merged forward into `next`.
 
@@ -8,7 +8,7 @@ His decisions of 23 December 2026, relayed by the production Heratio session, ar
 
 ### Version
 
-The decision names v1.182.5 as Heratio's freeze point. Two defect releases followed later the same day under the existing freeze gate: v1.182.6 (a moved record can be deleted again) and v1.182.7 (the facet-cache and discovery-prune cron files match the live ones, CH-001203). Neither adds a feature, so the proposal is that **the stable line is 1.182.x, currently v1.182.7**, and that `next` branches from the `main` tip at the moment of approval. Dr Pieterse to confirm.
+The decision names v1.182.5 as Heratio's freeze point. Two defect releases followed later the same day under the existing freeze gate: v1.182.6 (a moved record can be deleted again) and v1.182.7 (the facet-cache and discovery-prune cron files match the live ones, CH-001203). Dr Pieterse confirmed on 23 December 2026 that **the stable line is v1.182.7** (1.182.x on `main`).
 
 `main` keeps the existing rules: patch releases only, defect, security, hardening and conformance work, through `bin/release` and `release-freeze-check`. Production, SASA, ANC and the Smuts House VM run `main` only. Translation files (`lang/*.json`) keep their standing exception on `main`.
 
@@ -110,7 +110,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ## 4. Tooling changes needed
 
-None of these are made before approval. The shared workbench tool needs Dr Pieterse's separate yes.
+The shared workbench tool needs Dr Pieterse's separate yes. Items 1 and 2 were made in `bin/release` on 23 December 2026 on his yes: on `next` it releases `v2.0.0-<alpha|beta|rc>.N` (choose with `--pre`), pushes to `origin next` and marks the GitHub release pre-release and not latest; on any other branch it pushes to `main` as before and refuses a major release, `--pre`, or a 2.x version in `version.json`. When `main` is merged into `next`, keep `next`'s `version.json`. Until item 4 is done, no release is made from `next`, because the image workflow would tag it `latest`.
 
 | # | Change | Where | Owner |
 | --- | --- | --- | --- |
