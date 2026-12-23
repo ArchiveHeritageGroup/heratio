@@ -5,12 +5,20 @@
 # Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged] [--pre alpha|beta|rc]
 #
 # Branches (Dr Johan Pieterse, 23 December 2026, docs/roadmap-next.md):
-#   next      - the road to 2.0.0. Releases are pre-releases v2.0.0-<pre>.N
-#               (default alpha), pushed to origin next, marked pre-release on
-#               GitHub and never "latest". patch|minor|major does not change
-#               the number there; it is still passed to the freeze check.
-#   any other - the 1.x stable line, as before: pushed to origin main. A 2.x
-#               or pre-release version, or a major release, is refused here.
+#   next      - the road to the next major (N = highest released major + 1;
+#               today 2.0.0). Releases are pre-releases vN.0.0-<pre>.K
+#               (--pre alpha|beta|rc, default alpha), pushed to origin next,
+#               marked pre-release on GitHub and never "latest".
+#               --pre final releases vN.0.0 itself (needs an rc before it), as a
+#               normal release; then merge next into main.
+#               patch|minor|major does not change the number on next; it is
+#               still passed to the freeze check.
+#   N.x       - maintenance of an older major after the next one ships (e.g.
+#               1.x for security fixes after 2.0.0): pushed to origin N.x;
+#               version.json must be N.y.z.
+#   any other - the stable line: pushed to origin main. version.json must be
+#               on the highest released major; a pre-release version, --pre or
+#               a major release is refused here.
 #
 # Examples:
 #   ./bin/release patch "Fix user browse GROUP_CONCAT"
@@ -60,7 +68,13 @@ if [[ "$BRANCH" == "next" ]]; then
     LINE=next
     PUSH_TO=next
     PRE=${PRE:-alpha}
-    case "$PRE" in alpha|beta|rc) ;; *) echo "RELEASE REFUSED: --pre must be alpha, beta or rc"; exit 1 ;; esac
+    case "$PRE" in alpha|beta|rc|final) ;; *) echo "RELEASE REFUSED: --pre must be alpha, beta, rc or final"; exit 1 ;; esac
+elif [[ "$BRANCH" =~ ^([0-9]+)\.x$ ]]; then
+    LINE=maint
+    PUSH_TO=$BRANCH
+    MAINT_MAJOR=${BASH_REMATCH[1]}
+    if [[ -n "$PRE" ]]; then echo "RELEASE REFUSED: --pre is for the next branch only (on: $BRANCH)"; exit 1; fi
+    if [[ "$TYPE" == "major" ]]; then echo "RELEASE REFUSED: a major release is made from next, not from $BRANCH"; exit 1; fi
 else
     LINE=stable
     PUSH_TO=main
@@ -152,12 +166,6 @@ NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
 DATE=$(date +%Y-%m-%d)
 TAG="v${NEW_VERSION}"
 
-if [[ "$LINE" == "stable" ]] && { [[ "$CURRENT" == *-* ]] || [[ "${CURRENT%%.*}" != "1" ]]; }; then
-    echo -e "${RED}RELEASE REFUSED: version.json says ${CURRENT}, which belongs to next, not to ${BRANCH}.${NC}"
-    echo "Merging next into main is only done at the 2.0.0 release."
-    exit 1
-fi
-
 # Do not release onto a tag that already exists.
 #
 # The next version used to be computed from version.json alone. That is only
@@ -193,10 +201,34 @@ if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
     echo -e "${YELLOW}  previous bump did not persist (check version.json ownership).${NC}"
 fi
 
+# Which major each line may release, judged from the tags (fetched above).
+# REL_MAJOR = highest major with a normal release tag; next works towards REL_MAJOR+1.
+REL_MAJOR=$(git tag -l 'v[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -E 's/^v([0-9]+)\..*/\1/' | sort -n | tail -1)
+REL_MAJOR=${REL_MAJOR:-1}
+CUR_MAJOR=${CURRENT%%.*}
+if [[ "$LINE" == "stable" ]] && { [[ "$CURRENT" == *-* ]] || [[ "$CUR_MAJOR" != "$REL_MAJOR" ]]; }; then
+    echo -e "${RED}RELEASE REFUSED: version.json says ${CURRENT}, but ${BRANCH} releases ${REL_MAJOR}.x.${NC}"
+    echo "next is merged into main only after its final release (bin/release --pre final on next)."
+    exit 1
+fi
+if [[ "$LINE" == "maint" ]] && { [[ "$CURRENT" == *-* ]] || [[ "$CUR_MAJOR" != "$MAINT_MAJOR" ]]; }; then
+    echo -e "${RED}RELEASE REFUSED: version.json says ${CURRENT}, but ${BRANCH} releases ${MAINT_MAJOR}.x.${NC}"
+    exit 1
+fi
+
 # next: the number comes from the tags already made, not from patch|minor|major.
 if [[ "$LINE" == "next" ]]; then
-    _LAST=$(git tag -l "v2.0.0-${PRE}.*" | sed 's/.*\.//' | grep -E '^[0-9]+$' | sort -n | tail -1)
-    NEW_VERSION="2.0.0-${PRE}.$(( ${_LAST:-0} + 1 ))"
+    TARGET="$(( REL_MAJOR + 1 )).0.0"
+    if [[ "$PRE" == "final" ]]; then
+        if [[ -z "$(git tag -l "v${TARGET}-rc.*")" ]]; then
+            echo -e "${RED}RELEASE REFUSED: no release candidate v${TARGET}-rc.N yet; release one (--pre rc) before the final.${NC}"
+            exit 1
+        fi
+        NEW_VERSION="${TARGET}"
+    else
+        _LAST=$(git tag -l "v${TARGET}-${PRE}.*" | sed 's/.*\.//' | grep -E '^[0-9]+$' | sort -n | tail -1)
+        NEW_VERSION="${TARGET}-${PRE}.$(( ${_LAST:-0} + 1 ))"
+    fi
     TAG="v${NEW_VERSION}"
 fi
 
@@ -436,7 +468,7 @@ cp .env.example .env && php artisan key:generate
 "
 
     PRE_FLAGS=()
-    [[ "$LINE" == "next" ]] && PRE_FLAGS=(--prerelease --latest=false)
+    [[ "$NEW_VERSION" == *-* ]] && PRE_FLAGS=(--prerelease --latest=false)
     gh release create "${TAG}" "${PRE_FLAGS[@]}" \
         --repo "$REPO" \
         --title "Heratio ${TAG}" \
