@@ -2,9 +2,9 @@ name: Heratio Test Suite
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, 'heratio-*']
   pull_request:
-    branches: [main, develop]
+    branches: [main, 'heratio-*']
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:

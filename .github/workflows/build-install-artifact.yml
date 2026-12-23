@@ -242,8 +242,8 @@ jobs:
           # non-existent release (HTML HttpError). Do it explicitly + idempotently:
           # create the Release for this tag if absent, then upload the install
           # artifacts. --clobber lets a re-run overwrite existing assets.
-          # A pre-release tag from the next branch (v2.0.0-alpha.N etc.,
-          # docs/roadmap-next.md) is marked pre-release and never Latest.
+          # A pre-release tag from a major branch (heratio-N.0: v2.0.0-alpha.N etc.,
+          # docs/roadmap-heratio-2.0.md) is marked pre-release and never Latest.
           PRE=()
           case "$TAG" in *-*) PRE=(--prerelease --latest=false) ;; esac
           if ! gh release view "$TAG" >/dev/null 2>&1; then

@@ -20,9 +20,9 @@ name: RiC Conformance
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, 'heratio-*']
   pull_request:
-    branches: [main, develop]
+    branches: [main, 'heratio-*']
   workflow_dispatch:
 
 jobs:

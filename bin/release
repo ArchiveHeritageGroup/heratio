@@ -4,15 +4,16 @@
 #===============================================================================
 # Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged] [--pre alpha|beta|rc]
 #
-# Branches (Dr Johan Pieterse, 23 December 2026, docs/roadmap-next.md):
-#   next      - the road to the next major (N = highest released major + 1;
-#               today 2.0.0). Releases are pre-releases vN.0.0-<pre>.K
-#               (--pre alpha|beta|rc, default alpha), pushed to origin next,
-#               marked pre-release on GitHub and never "latest".
-#               --pre final releases vN.0.0 itself (needs an rc before it), as a
-#               normal release; then merge next into main.
-#               patch|minor|major does not change the number on next; it is
-#               still passed to the freeze check.
+# Branches (Dr Johan Pieterse, 23 December 2026, docs/roadmap-heratio-2.0.md):
+#   heratio-N.0 - the major branch for N.0.0 (today heratio-2.0); N must be the
+#               highest released major + 1. Releases are pre-releases
+#               vN.0.0-<pre>.K (--pre alpha|beta|rc, default alpha), pushed to
+#               origin heratio-N.0, marked pre-release on GitHub and never
+#               "latest". --pre final releases vN.0.0 itself (needs an rc
+#               before it), as a normal release; then merge it into main.
+#               patch|minor|major does not change the number there; it is
+#               still passed to the freeze check, which knows this line as "next".
+#               The scope list is docs/roadmap-heratio-N.0.md.
 #   N.x       - maintenance of an older major after the next one ships (e.g.
 #               1.x for security fixes after 2.0.0): pushed to origin N.x;
 #               version.json must be N.y.z.
@@ -64,42 +65,46 @@ REPO="ArchiveHeritageGroup/heratio"
 
 # Which line this release belongs to. Refuses before anything changes.
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [[ "$BRANCH" == "next" ]]; then
+if [[ "$BRANCH" =~ ^heratio-([0-9]+)\.0$ ]]; then
     LINE=next
-    PUSH_TO=next
+    PUSH_TO=$BRANCH
+    LINE_MAJOR=${BASH_REMATCH[1]}
+    ROADMAP="docs/roadmap-heratio-${LINE_MAJOR}.0.md"
     PRE=${PRE:-alpha}
     case "$PRE" in alpha|beta|rc|final) ;; *) echo "RELEASE REFUSED: --pre must be alpha, beta, rc or final"; exit 1 ;; esac
 elif [[ "$BRANCH" =~ ^([0-9]+)\.x$ ]]; then
     LINE=maint
     PUSH_TO=$BRANCH
     MAINT_MAJOR=${BASH_REMATCH[1]}
-    if [[ -n "$PRE" ]]; then echo "RELEASE REFUSED: --pre is for the next branch only (on: $BRANCH)"; exit 1; fi
-    if [[ "$TYPE" == "major" ]]; then echo "RELEASE REFUSED: a major release is made from next, not from $BRANCH"; exit 1; fi
+    if [[ -n "$PRE" ]]; then echo "RELEASE REFUSED: --pre is for a major branch (heratio-N.0) only (on: $BRANCH)"; exit 1; fi
+    if [[ "$TYPE" == "major" ]]; then echo "RELEASE REFUSED: a major release is made from its major branch (heratio-N.0), not from $BRANCH"; exit 1; fi
 else
     LINE=stable
     PUSH_TO=main
-    if [[ -n "$PRE" ]]; then echo "RELEASE REFUSED: --pre is for the next branch only (on: $BRANCH)"; exit 1; fi
-    if [[ "$TYPE" == "major" ]]; then echo "RELEASE REFUSED: a major release is made from next, not from $BRANCH"; exit 1; fi
+    if [[ -n "$PRE" ]]; then echo "RELEASE REFUSED: --pre is for a major branch (heratio-N.0) only (on: $BRANCH)"; exit 1; fi
+    if [[ "$TYPE" == "major" ]]; then echo "RELEASE REFUSED: a major release is made from its major branch (heratio-N.0), not from $BRANCH"; exit 1; fi
 fi
 
 # Feature freeze gate (Dr Johan Pieterse, 23 November 2026): refuses before anything changes.
-# The branch is passed since 23 December 2026: main keeps the freeze rules; next must
-# name its roadmap item (an issue number or the word "roadmap").
+# The line is passed since 23 December 2026: main (and N.x) keep the freeze rules;
+# a major branch is passed as "next" and must name its roadmap item (an issue
+# number or the word "roadmap").
 G=/usr/share/nginx/workbench/bin/release-freeze-check
-if [ -x "$G" ]; then "$G" heratio "$TYPE" "$MSG" "$PUSH_TO" || exit 1; fi
+_GLINE=$PUSH_TO; [[ "$LINE" == "next" ]] && _GLINE=next
+if [ -x "$G" ]; then "$G" heratio "$TYPE" "$MSG" "$_GLINE" || exit 1; fi
 
-# Heratio's own check on next: an issue number in the message must be on the
-# approved scope list (the "In scope" and "Stretch" lines of docs/roadmap-next.md).
+# Heratio's own check on a major branch: an issue number in the message must be on
+# the approved scope list (the "In scope" and "Stretch" lines of its roadmap).
 if [[ "$LINE" == "next" ]]; then
     _CITED=$(printf '%s' "$MSG" | grep -oE '#[0-9]+' | tr -d '#' | sort -u)
     if [[ -n "$_CITED" ]]; then
-        _SCOPE=$(grep -E '^\*\*(In scope|Stretch)' docs/roadmap-next.md 2>/dev/null | php -r '
+        _SCOPE=$(grep -E '^\*\*(In scope|Stretch)' "$ROADMAP" 2>/dev/null | php -r '
             $t = stream_get_contents(STDIN);
             $t = preg_replace_callback("/#(\d+) to #(\d+)/", fn($m) => implode(" ", array_map(fn($n) => "#$n", range($m[1], $m[2]))), $t);
             preg_match_all("/#(\d+)/", $t, $m); echo implode("\n", array_unique($m[1]));')
         _HIT=$(comm -12 <(printf '%s\n' "$_CITED") <(printf '%s\n' "$_SCOPE" | sort -u))
         if [[ -z "$_HIT" ]]; then
-            echo "RELEASE REFUSED: none of the issues named (#$(echo $_CITED | sed 's/ /, #/g')) is on the approved scope list in docs/roadmap-next.md."
+            echo "RELEASE REFUSED: none of the issues named (#$(echo $_CITED | sed 's/ /, #/g')) is on the approved scope list in ${ROADMAP}."
             echo "Anything outside the roadmap needs Dr Johan Pieterse's yes and a scope-list update first."
             exit 1
         fi
@@ -202,13 +207,13 @@ if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
 fi
 
 # Which major each line may release, judged from the tags (fetched above).
-# REL_MAJOR = highest major with a normal release tag; next works towards REL_MAJOR+1.
+# REL_MAJOR = highest major with a normal release tag; the major branch works towards REL_MAJOR+1.
 REL_MAJOR=$(git tag -l 'v[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -E 's/^v([0-9]+)\..*/\1/' | sort -n | tail -1)
 REL_MAJOR=${REL_MAJOR:-1}
 CUR_MAJOR=${CURRENT%%.*}
 if [[ "$LINE" == "stable" ]] && { [[ "$CURRENT" == *-* ]] || [[ "$CUR_MAJOR" != "$REL_MAJOR" ]]; }; then
     echo -e "${RED}RELEASE REFUSED: version.json says ${CURRENT}, but ${BRANCH} releases ${REL_MAJOR}.x.${NC}"
-    echo "next is merged into main only after its final release (bin/release --pre final on next)."
+    echo "A major branch is merged into main only after its final release (bin/release --pre final on heratio-N.0)."
     exit 1
 fi
 if [[ "$LINE" == "maint" ]] && { [[ "$CURRENT" == *-* ]] || [[ "$CUR_MAJOR" != "$MAINT_MAJOR" ]]; }; then
@@ -219,6 +224,10 @@ fi
 # next: the number comes from the tags already made, not from patch|minor|major.
 if [[ "$LINE" == "next" ]]; then
     TARGET="$(( REL_MAJOR + 1 )).0.0"
+    if [[ "$LINE_MAJOR" != "$(( REL_MAJOR + 1 ))" ]]; then
+        echo -e "${RED}RELEASE REFUSED: ${BRANCH} is not the next major; the last released major is ${REL_MAJOR}, so the major branch is heratio-$(( REL_MAJOR + 1 )).0.${NC}"
+        exit 1
+    fi
     if [[ "$PRE" == "final" ]]; then
         if [[ -z "$(git tag -l "v${TARGET}-rc.*")" ]]; then
             echo -e "${RED}RELEASE REFUSED: no release candidate v${TARGET}-rc.N yet; release one (--pre rc) before the final.${NC}"

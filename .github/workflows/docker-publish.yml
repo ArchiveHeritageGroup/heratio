@@ -3,8 +3,8 @@
 # Registry on every `v*` tag.
 #
 # Result: ghcr.io/archiveheritagegroup/heratio:{latest,vX.Y.Z,X.Y}
-# A pre-release tag (v2.0.0-alpha.N etc., from the next branch) gets only
-# :<tag> and :next - never :latest or :X.Y.
+# A pre-release tag (v2.0.0-alpha.N etc., from the major branch heratio-2.0)
+# gets only :<tag> and :2.0-preview - never :latest or :X.Y.
 # Multi-arch: linux/amd64 + linux/arm64 (so it runs on Apple Silicon clients).
 #
 # Public image. Heratio source is fully open. AI is REMOTE-ONLY - the image
@@ -60,14 +60,15 @@ jobs:
           echo "owner=${OWNER}" >> "$GITHUB_OUTPUT"
           REF="${{ github.ref }}"
           if [[ "$REF" == refs/tags/v*-* ]]; then
-              # Pre-release from the next branch (v2.0.0-alpha.N, -beta.N, -rc.N;
-              # docs/roadmap-next.md): the exact tag and :next only. Never
-              # :latest or :X.Y, so a quickstart never pulls unreleased 2.0 code.
+              # Pre-release from a major branch (heratio-N.0: vN.0.0-alpha.K, -beta.K,
+              # -rc.K; docs/roadmap-heratio-N.0.md): the exact tag and :N.0-preview
+              # only. Never :latest or :X.Y, so a quickstart never pulls unreleased code.
               VER="${REF#refs/tags/}"
+              BASE="${VER#v}"; BASE="${BASE%%-*}"; PREVIEW="${BASE%.*}-preview"
               {
                   echo "tags<<EOF"
                   echo "ghcr.io/${OWNER}/heratio:${VER}"
-                  echo "ghcr.io/${OWNER}/heratio:next"
+                  echo "ghcr.io/${OWNER}/heratio:${PREVIEW}"
                   echo "EOF"
               } >> "$GITHUB_OUTPUT"
           elif [[ "$REF" == refs/tags/v* ]]; then

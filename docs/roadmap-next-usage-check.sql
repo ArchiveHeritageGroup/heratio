@@ -1,5 +1,5 @@
 -- Heratio stable-line usage check (read-only). Run on each site's own database
--- before a module is marked Preview or Deprecated in docs/roadmap-next.md.
+-- before a module is marked Preview or Deprecated in docs/roadmap-heratio-2.0.md.
 -- Only SELECT statements. A table missing on a site raises an error for that
 -- line only when run with mysql --force; a missing table means "not used".
 --
