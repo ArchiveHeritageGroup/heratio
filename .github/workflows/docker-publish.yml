@@ -31,7 +31,10 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # The arm64 half builds under emulation. Builds took 30-44 minutes in
+    # December 2026 and four runs (v1.180.1, v1.180.2, v1.182.0, v1.182.1)
+    # were cut off at the old 45-minute limit, leaving those tags without an image.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:

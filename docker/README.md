@@ -174,6 +174,10 @@ of CPU. Images built before v1.182.3 had no Blender, and every 3D render failed.
 Blender adds about 1.3 GB. To leave it out, build with
 `--build-arg INSTALL_BLENDER=0`; 3D items then show a grey picture icon.
 
+Blender publishes this build for x86-64 only, so the arm64 image (for example on
+Apple Silicon) has no Blender and shows the grey picture icon for 3D items.
+The arm64 images of v1.182.3 included an x86-64 Blender that could not run there.
+
 ## What's NOT inside the container
 
 These stay external on purpose:
@@ -264,6 +268,22 @@ A `v*` git tag (i.e. anything `bin/release` produces) triggers
 (amd64 + arm64) image and pushes three tags to GitHub Container
 Registry: `vX.Y.Z`, `X.Y`, and `latest`. No extra secret is needed -
 the workflow uses `GITHUB_TOKEN` to authenticate against ghcr.io.
+
+### When a tag has no image
+
+The arm64 half builds under emulation and takes most of the time: 30 to 44
+minutes per build in December 2026. Until v1.182.4 the job stopped at 45
+minutes, and the runs for v1.180.1, v1.180.2, v1.182.0 and v1.182.1 show as
+cancelled for that reason only, with nothing failing. Those tags have no image
+of their own; `latest` and `X.Y` moved on with the next tag that built. The
+limit is now 90 minutes. To build a missing tag, run the workflow by hand from
+the Actions tab with that tag as `ref` (it is then published under a
+`branch-` name, not as `vX.Y.Z`).
+
+The Heratio Test Suite is different: it cancels a run on `main` when a newer
+push arrives (`cancel-in-progress`), so a quick run of releases shows
+cancelled runs that were replaced by the run for the newer commit. Check
+that the newest run passed.
 
 ### One-time setup: flip the package to public
 

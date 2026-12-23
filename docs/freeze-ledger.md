@@ -2,9 +2,11 @@
 
 The feature freeze began on 23 November 2026. Only defect, security, hardening and conformance work may be released, unless Dr Johan Pieterse agrees to an exception. Only Dr Pieterse can lift the freeze.
 
-This list covers every release from 1.167.0 to 1.178.1: 194 releases, of which 172 are repairs, 14 are features and 8 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
+This list covers every release from 1.167.0 to 1.182.3: 208 releases, of which 182 are repairs, 18 are features and 8 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
 
 The kind follows the label of each release. Releases labelled as a repair were not read again to see whether they also contain something new.
+
+From 1.179.0 on, every feature release message names who agreed the exception and on what date, in the form "freeze exception approved by Dr Johan Pieterse, <date>". A feature release without that wording should not be made.
 
 ## Features and their exceptions
 
@@ -26,6 +28,10 @@ The kind follows the label of each release. Releases labelled as a repair were n
 | 1.176.0 | 2026-12-21 | collections procedures carry out the work - object moves, object entry with a printable receipt, object exit and dispatch, and inventory checks are ... | Yes - Dr Johan Pieterse, 21 December |
 | 1.177.0 | 2026-12-21 | training accounts limited to one repository can carry out the collections procedures on their own objects; Collections Procedure links on a record ... | Yes - Dr Johan Pieterse, 21 December |
 | 1.178.0 | 2026-12-21 | storage locations can be imported from and exported to a CSV file, with a sample file to download; saving many locations is faster; locations whose ... | Confirmed afterwards - Dr Johan Pieterse, 21 December |
+| 1.179.0 | 2026-12-21 | the graph in the RiC Explorer moves, with light travelling along its relations, a button to pause it, and no movement for people who ask their device for less | Yes - Dr Johan Pieterse, 21 December |
+| 1.180.0 | 2026-12-21 | the RiC graph on record pages has the same shapes, legend, relation names and movement as the RiC Explorer, with an icon for each entity type and an octagon for the holder | Yes - Dr Johan Pieterse, 21 December |
+| 1.181.0 | 2026-12-22 | exhibition builder: an object can be set On top, so in the walkthrough it stands on the furniture under it (heratio#1793) | Yes - Dr Johan Pieterse, 22 December |
+| 1.182.0 | 2026-12-22 | exhibition builder: an item can be put on top of another item, moved on it and taken off again; also fixes to 3D thumbnails and a RiC function page (heratio#1793) | Yes - Dr Johan Pieterse, 22 December |
 
 ## All releases
 
@@ -225,3 +231,17 @@ The kind follows the label of each release. Releases labelled as a repair were n
 | 1.177.1 | 2026-12-21 | Repair | accounts limited to one repository can create top-level records in their own repository again; the photo metadata scan no longer reports a browser ... |
 | 1.178.0 | 2026-12-21 | Feature | storage locations can be imported from and exported to a CSV file, with a sample file to download; saving many locations is faster; locations whose ... |
 | 1.178.1 | 2026-12-21 | Repair | accounts limited to one repository see the Collections Procedure link on their own objects; people who may edit an object can move its procedure ... |
+| 1.178.2 | 2026-12-21 | Repair | accounts limited to one repository no longer see the task bell and task links that lead to a closed page; the evidence count on procedure pages is readable; this ledger |
+| 1.178.3 | 2026-12-21 | Repair | RiC data follows RiC-O 1.1 and OpenRiC 0.63.0 for creator types, mandates and repository access conditions, and names digital objects, file types and places |
+| 1.178.4 | 2026-12-21 | Repair | storage locations accept shelves and cubic meters as capacity units, so CSV files that use them import (heratio#1819); suggestion lists on museum forms are styled again |
+| 1.179.0 | 2026-12-21 | Feature | the graph in the RiC Explorer moves, with light travelling along its relations, a button to pause it, and no movement for people who ask their device for less |
+| 1.179.1 | 2026-12-21 | Repair | name searches, the site search and the agents of the RiC API return authority records and repositories only; graph labels show as plain text |
+| 1.180.0 | 2026-12-21 | Feature | the RiC graph on record pages has the same shapes, legend, relation names and movement as the RiC Explorer |
+| 1.180.1 | 2026-12-21 | Repair | activities on the RiC graph show who carried them out and when; the RiC Context box lists the same activities, files, places and rules as the graph; names in RiC lists show as plain text |
+| 1.180.2 | 2026-12-22 | Repair | activities on the RiC graph show the years of their start and end dates when no date was typed as text; labels on small RiC graphs no longer run into each other |
+| 1.180.3 | 2026-12-22 | Repair | conformance: RiC data uses RiC-O 1.1 and OpenRiC names; activities say what they resulted in and who carried them out; rules carry an OpenRiC rule type |
+| 1.181.0 | 2026-12-22 | Feature | exhibition builder: an object can be set On top, so in the walkthrough it stands on the furniture under it (heratio#1793) |
+| 1.182.0 | 2026-12-22 | Feature | exhibition builder: an item can be put on top of another item; 3D thumbnails render instead of FILE tiles; a RiC function page no longer fails (heratio#1793) |
+| 1.182.1 | 2026-12-22 | Repair | an uploaded 3D model gets a rendered picture a few seconds after the upload instead of a grey FILE tile |
+| 1.182.2 | 2026-12-22 | Repair | exhibition builder Bring to front and Send to back buttons no longer run under the room plan |
+| 1.182.3 | 2026-12-22 | Repair | Docker installs render pictures of 3D models; the image includes Blender 4.2 LTS run in a virtual screen |

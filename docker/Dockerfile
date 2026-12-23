@@ -30,10 +30,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # inside a virtual one (Xvfb) with software OpenGL. Adds about 1.3 GB; build
 # with --build-arg INSTALL_BLENDER=0 to leave it out (3D items then show the
 # builder's grey picture icon instead of a picture of the model).
+# Blender publishes this build for x86-64 only, so an arm64 image leaves it out
+# and behaves as if built with INSTALL_BLENDER=0.
+ARG TARGETARCH
 ARG INSTALL_BLENDER=1
 ARG BLENDER_VERSION=4.2.5
 ARG BLENDER_SHA256=cd28ab8164d88237c0c45a188ef7e4974bcb8c651de15fcbc3635166e584e4b3
-RUN if [ "$INSTALL_BLENDER" = "1" ]; then \
+RUN if [ "$INSTALL_BLENDER" = "1" ] && [ "${TARGETARCH:-amd64}" = "amd64" ]; then \
       apt-get update && apt-get install -y --no-install-recommends \
           xz-utils xvfb xauth libgl1 libgl1-mesa-dri libegl1 libxi6 libxxf86vm1 \
           libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 imagemagick \
