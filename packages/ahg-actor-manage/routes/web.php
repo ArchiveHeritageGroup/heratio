@@ -69,6 +69,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/actor/authority/merge/{id}', [ActorController::class, 'merge'])->name('actor.merge');
     Route::post('/api/authority/merge/preview', [ActorController::class, 'apiMergePreview'])->name('actor.api.merge.preview')->middleware('acl:update');
     Route::post('/api/authority/merge/execute', [ActorController::class, 'apiMergeExecute'])->name('actor.api.merge.execute')->middleware('acl:update');
+    Route::get('/actor/authority/split/{id}', [ActorController::class, 'split'])->name('actor.split')->whereNumber('id');
+    Route::post('/actor/authority/split/{id}', [ActorController::class, 'splitStore'])->name('actor.split.store')->middleware('acl:update')->whereNumber('id');
 
     // =========================================================================
     // Occupations

@@ -18,24 +18,22 @@ This feature is part of the Heratio framework v2.8.2 by The Archive and Heritage
 - **seeAlso**: Links back to the Heratio archival description page
 - **Thumbnail Dimensions**: Explicit width/height on thumbnail resources (200px scaled)
 
-### IIIF Validation Service
-- **Structural Checks**: Validates manifest label, canvases, annotations, and context
-- **Rights Presence**: Checks if rights statements are assigned (for manifest `rights` field)
-- **Required Statement**: Verifies institution attribution is available
-- **Image Service Health**: Probes Cantaloupe for availability
-- **Derivative Verification**: Checks that digital object files exist on disk
-- **Batch Validation**: Validate multiple objects with summary statistics
+### IIIF Validation
+- **Seven checks per record**: image files on disk, manifest label, canvases with images, thumbnail, rights statement, attribution and the image server (see the table below)
+- **Stored results**: the latest result of each check is kept per record
+- **Batch runs**: check the records with image files that were never checked, from the dashboard (50 at a time) or with `php artisan ahg:iiif-validate`
 
 ### Validation Dashboard
-- **QC Overview**: Card-based statistics showing passed, failed, and warning counts
-- **Recent Failures**: Table of recent validation failures with details
-- **Quick Validate**: One-click validation for any object with digital objects
-- **Real-Time Results**: AJAX validation with inline result display
+Open **IIIF Validation** on the central dashboard, or `/admin/iiif-validation`.
+- **Overview**: how many records were checked, and how many passed, have warnings or failed; when the last check ran and how many records with image files are not checked yet
+- **Check one record**: enter an identifier, slug or object ID and click **Validate**; the result of each check is shown at the top
+- **Validate the next 50**: checks records with image files that were never checked
+- **Checks**: failures and warnings per check
+- **Recent problems**: the records with failed or warning checks, failures first, with the details
 
-### Publish Gate Integration
-- **IIIF Ready Rule**: The `iiif_ready` gate rule type delegates to the IIIF Validation Service
-- **Automatic Fallback**: If the IIIF plugin isn't installed, basic derivative checks are used
-- **Gate Status**: Failed IIIF checks appear in the publish readiness dashboard
+A failed **required** check means viewers cannot show the record properly. A **recommended** or **health** check that fails is a warning. The image server check asks the image server for the first image; a slow first answer can show as a warning, so check again before acting on it.
+
+For every record without a check yet: `php artisan ahg:iiif-validate` (default 500 per run, `--limit=` to change). For one record with the results printed: `php artisan ahg:iiif-validate --object=<object ID>`.
 
 ## Validation Checks
 
@@ -55,14 +53,16 @@ This feature is part of the Heratio framework v2.8.2 by The Archive and Heritage
 - `iiif_validation_result` - Stores validation results per object per check
 
 ### Services
-- `IiifValidationService` - Manifest validation, derivative checking, batch QC
-- `IiifManifestV3Service` - Enhanced with rights, provider, seeAlso, ImageService3
+- `IiifValidationService` - runs the checks, stores the results, dashboard figures
+- `IiifCollectionService` - builds the manifest the viewer uses, which the checks read
 
 ### Access Points
 | URL | Purpose |
 |-----|---------|
 | `/iiif/manifest/:slug` | Default manifest endpoint (v3 since M2, ?format=2 for v2.1 fallback) |
 | `/iiif/compare` | Side-by-side comparison viewer (Mirador mosaic) |
+| `/admin/iiif-validation` | Validation dashboard |
+| `/admin/iiif-media/queue` | Media processing queue: derivative jobs waiting, running and failed, and derivative files made in the last 7 days |
 
 ## Sample Manifest Output (New Fields)
 

@@ -103,6 +103,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/iiif-settings', fn () => redirect('/admin/ahgSettings/carousel')); // legacy redirect
 
     // IIIF Validation
+    Route::get('/admin/iiif-validation', [IiifCollectionController::class, 'validationDashboard'])->name('iiif.validation');
+    Route::post('/admin/iiif-validation/validate', [IiifCollectionController::class, 'validationRun'])->name('iiif.validation.run')->middleware('acl:update');
+    Route::post('/admin/iiif-validation/unchecked', [IiifCollectionController::class, 'validationUnchecked'])->name('iiif.validation.unchecked')->middleware('acl:update');
+    Route::get('/admin/iiif-media/queue', [IiifCollectionController::class, 'mediaQueue'])->name('iiif.media-queue');
 
     // Media Settings
     Route::get('/admin/iiif-media/test', [IiifCollectionController::class, 'mediaTest'])->name('iiif.media-settings.test');

@@ -588,7 +588,7 @@
   </section>
 
   {{-- ===== Creator ===== --}}
-  @if(!empty($museum->creator_actor) || $museum->creator_identity || $museum->creator_role || $museum->creator_extent || $museum->creator_qualifier || $museum->creator_attribution)
+  @if(!empty($authorityLinks) || !empty($museum->creator_actor) || $museum->creator_identity || $museum->creator_role || $museum->creator_extent || $museum->creator_qualifier || $museum->creator_attribution)
     <section id="creatorArea" class="border-bottom">
       <h2 class="h6 mb-0 py-2 px-3" style="background-color:var(--ahg-card-header-bg, #005837);color:var(--ahg-card-header-text, #fff);">
         <a class="text-decoration-none text-white" href="#creator-collapse">
@@ -611,6 +611,19 @@
             @else
               {{ $museum->creator_actor['name'] }}
             @endif
+          </div>
+        </div>
+      @endif
+
+      @if(!empty($authorityLinks))
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Linked authority records') }}</h3>
+          <div class="p-2">
+            <ul class="list-unstyled mb-0">
+              @foreach($authorityLinks as $al)
+                <li>@if($al->slug)<a href="{{ url('/actor/'.$al->slug) }}">{{ $al->name }}</a>@else{{ $al->name }}@endif @if($al->role)<span class="text-muted">({{ $al->role }})</span>@endif</li>
+              @endforeach
+            </ul>
           </div>
         </div>
       @endif

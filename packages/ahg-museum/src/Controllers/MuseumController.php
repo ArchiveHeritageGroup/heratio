@@ -27,6 +27,8 @@
 
 namespace AhgMuseum\Controllers;
 
+use AhgMuseum\Services\MuseumAuthorityLinkService;
+
 use AhgCore\Support\CcoFields;
 use AhgCore\Services\CcoTemplateService;
 use AhgCore\Pagination\SimplePager;
@@ -290,6 +292,7 @@ class MuseumController extends Controller
             'provenanceEntries' => \AhgCore\Support\ProvenanceChain::for((int) $museum->id),
             'itemLocation' => MuseumObjectExtras::locationForShow((int) $museum->id, $culture),
             'museum' => $museum,
+            'authorityLinks' => MuseumAuthorityLinkService::linksForObject((int) $museum->id),
             'digitalObjects' => $digitalObjects,
             'repository' => $repository,
             'childThumbnails' => $childThumbnails,
@@ -573,6 +576,39 @@ class MuseumController extends Controller
             \Log::warning('[ahg-museum] report: '.$e->getMessage());
         }
         return view('ahg-museum::reports.objects', compact('objects') + ['conditionLabels' => $this->conditionLabels()]);
+    }
+
+    /** Link an authority record to museum objects (heratio#1815). */
+    public function authorityLink(string $slug)
+    {
+        $actor = MuseumAuthorityLinkService::actorBySlug($slug) ?? abort(404);
+
+        return view('ahg-museum::museum.authority-link', [
+            'actor' => $actor,
+            'links' => MuseumAuthorityLinkService::linksForActor((int) $actor->id),
+            'roles' => MuseumAuthorityLinkService::roles(),
+        ]);
+    }
+
+    public function authorityLinkStore(Request $request, string $slug)
+    {
+        $actor = MuseumAuthorityLinkService::actorBySlug($slug) ?? abort(404);
+        $data = $request->validate([
+            'identifiers' => 'required|string|max:5000',
+            'role' => ['required', 'integer', \Illuminate\Validation\Rule::in(array_keys(MuseumAuthorityLinkService::roles()))],
+        ]);
+        $made = MuseumAuthorityLinkService::link((int) $actor->id, $data['identifiers'], (int) $data['role'], (int) auth()->id());
+
+        return redirect()->route('museum.authority-link', $slug)
+            ->with('success', $made ? trans_choice(':count museum object linked.|:count museum objects linked.', $made) : __('Those objects were already linked in that role.'));
+    }
+
+    public function authorityUnlink(string $slug, int $event)
+    {
+        $actor = MuseumAuthorityLinkService::actorBySlug($slug) ?? abort(404);
+        abort_unless(MuseumAuthorityLinkService::unlink((int) $actor->id, $event), 404);
+
+        return redirect()->route('museum.authority-link', $slug)->with('success', __('Link removed.'));
     }
 
     public function reportCreators()

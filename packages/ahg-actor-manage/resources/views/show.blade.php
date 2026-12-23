@@ -672,6 +672,10 @@
       @endif
       @if($canUpdate)
         <li><a class="btn atom-btn-outline-light" href="{{ route('actor.rename', $actor->slug) }}"><i class="fas fa-i-cursor me-1"></i>{{ __('Rename') }}</a></li>
+        <li><a class="btn atom-btn-outline-light" href="{{ route('actor.split', $actor->id) }}"><i class="fas fa-code-branch me-1"></i>{{ __('Split') }}</a></li>
+        @if(Route::has('museum.authority-link'))
+          <li><a class="btn atom-btn-outline-light" href="{{ route('museum.authority-link', $actor->slug) }}"><i class="fas fa-link me-1"></i>{{ __('Link museum objects') }}</a></li>
+        @endif
         {{-- Guard on `digitalObjects['master']` - show() passes `digitalObjects`
              (plural); the old `$digitalObject` was never defined, so the item
              always rendered and always pointed at AtoM's /{slug}/linkDigitalObject,

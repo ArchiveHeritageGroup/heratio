@@ -82,9 +82,26 @@ Each row shows the job name, a colour-coded status badge (green Completed, red E
 1. Click **Export CSV** in the button row (route `/admin/jobs/export-csv`).
 2. A file named `jobs-export.csv` downloads, containing one row per job with the columns Name, Status, User, Created, and Completed.
 
-### Additional queue views
+### Jobs report
 
-The package also registers a queue detail screen at `/admin/jobs/queue/{id}`, which shows the same job as its main job page. The main job list described above is where jobs are monitored.
+**Jobs report** (button on the job list, or **Jobs Report** on the central dashboard) opens `/admin/jobs/report`. It shows the total number of jobs, how many completed, failed and are still active, the average run time and the longest run, overall and per job name. Pick **Started from** and **Started to** dates to report on a period. Run time is counted from when a job started to when it completed, so jobs still running or failed do not count towards it.
+
+### Queue
+
+Some work runs in the background on a queue, for example making thumbnails and reference images after an upload. **Queue** (`/admin/jobs/queue-browse`) lists queue jobs waiting for a worker, running now, and failed, with the record a job works on where its details say so and the first line of the error for failed jobs.
+
+- **Retry** puts a failed job back on its queue to run again.
+- **Remove** deletes a failed job without running it. You are asked to confirm.
+
+A job only leaves **Waiting** when a queue worker is running on the server.
+
+### Queue batches
+
+**Queue batches** (`/admin/jobs/queue-batches`) lists groups of queue jobs started together, with a progress bar, how many are done and how many failed. It stays empty until a feature starts a batch.
+
+### Queue detail
+
+`/admin/jobs/queue/{id}` shows the same job as its main job page.
 
 ---
 

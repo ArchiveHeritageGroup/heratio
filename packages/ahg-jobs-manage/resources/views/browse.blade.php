@@ -92,6 +92,9 @@
         <i class="fas fa-sync"></i> {{ __('Auto refresh:') }} <span id="auto-refresh-label">{{ __('off') }}</span>
       </button>
       @if(Route::has('job.export-csv'))
+        <a href="{{ route('job.report') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-chart-bar me-1"></i>{{ __('Jobs report') }}</a>
+        <a href="{{ route('job.queue-browse') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-stream me-1"></i>{{ __('Queue') }}</a>
+        <a href="{{ route('job.queue-batches') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-layer-group me-1"></i>{{ __('Queue batches') }}</a>
         <a href="{{ route('job.export-csv') }}" class="btn btn-outline-secondary btn-sm" title="{{ __('Export CSV') }}">
           <i class="fas fa-download"></i> {{ __('Export CSV') }}
         </a>

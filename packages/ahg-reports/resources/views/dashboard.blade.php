@@ -209,6 +209,8 @@
             @if($hasDam)<li class="list-group-item"><a href="{{ route('dam.reports') }}"><i class="fas fa-images me-2 text-muted"></i>{{ __('DAM Reports') }}</a></li>@endif
             @if($hasMuseum)<li class="list-group-item"><a href="{{ route('museum.reports') }}"><i class="fas fa-landmark me-2 text-muted"></i>{{ __('Museum Reports') }}</a></li>@endif
             @if($has3D)<li class="list-group-item"><a href="{{ route('iiif.three-d-reports.index') }}"><i class="fas fa-cube me-2 text-muted"></i>{{ __('3D Object Reports') }}</a></li>@endif
+            @if(Route::has('iiif.validation'))<li class="list-group-item"><a href="{{ route('iiif.validation') }}"><i class="fas fa-check-double me-2 text-muted"></i>{{ __('IIIF Validation') }}</a></li>@endif
+            @if(Route::has('iiif.media-queue'))<li class="list-group-item"><a href="{{ route('iiif.media-queue') }}"><i class="fas fa-photo-video me-2 text-muted"></i>{{ __('Media Processing Queue') }}</a></li>@endif
             @if($hasSpectrum)<li class="list-group-item"><a href="{{ route('ahgspectrum.reports') }}"><i class="fas fa-clipboard-list me-2 text-muted"></i>{{ __('Collections Procedure Reports') }}</a></li>@endif
           @endif
         </ul>
@@ -815,6 +817,8 @@
           <li class="list-group-item"><a href="{{ Route::has('backup.index') ? route('backup.index') : url('/admin/backup') }}"><i class="fas fa-download me-2 text-muted"></i>{{ __('Backup Dashboard') }}</a></li>
           <li class="list-group-item"><a href="{{ Route::has('backup.restore') ? route('backup.restore') : url('/admin/backup/restore') }}"><i class="fas fa-undo-alt me-2 text-muted"></i>{{ __('Restore') }}</a></li>
           <li class="list-group-item"><a href="{{ Route::has('job.browse') ? route('job.browse') : url('/admin/jobs') }}"><i class="fas fa-tasks me-2 text-muted"></i>{{ __('Background Jobs') }}</a></li>
+          @if(Route::has('job.queue-browse'))<li class="list-group-item"><a href="{{ route('job.queue-browse') }}"><i class="fas fa-stream me-2 text-muted"></i>{{ __('Job Queue') }}</a></li>@endif
+          @if(Route::has('job.report'))<li class="list-group-item"><a href="{{ route('job.report') }}"><i class="fas fa-chart-bar me-2 text-muted"></i>{{ __('Jobs Report') }}</a></li>@endif
         </ul>
       </div>
     </div>

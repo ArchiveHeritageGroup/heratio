@@ -26,6 +26,7 @@
 namespace AhgJobsManage\Controllers;
 
 use AhgCore\Pagination\SimplePager;
+use AhgCore\Services\QueueMonitorService;
 use AhgCore\Services\SettingHelper;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -245,5 +246,71 @@ class JobController extends Controller
         $record = DB::table('job')->where('id', $id)->first();
 
         return view('ahg-jobs-manage::queue-detail', ['record' => $record ?? (object) []]);
+    }
+
+    /** Queue browse (heratio#1813): waiting, running and failed queue jobs. */
+    public function queueBrowse()
+    {
+        return view('ahg-jobs-manage::queue-browse', [
+            'counts' => QueueMonitorService::counts(),
+            'waiting' => QueueMonitorService::waiting(),
+            'failed' => QueueMonitorService::failed(),
+        ]);
+    }
+
+    /** Puts a failed queue job back on its queue. */
+    public function queueRetry(string $uuid)
+    {
+        $ok = QueueMonitorService::retry($uuid);
+        if ($ok) {
+            \AhgCore\Support\AuditLog::captureMutation(0, 'failed_jobs', 'retry', ['data' => ['uuid' => $uuid]]);
+        }
+
+        return back()->with($ok ? 'notice' : 'error', $ok ? __('The job is back on its queue.') : __('That failed job no longer exists.'));
+    }
+
+    /** Removes a failed queue job without running it. */
+    public function queueForget(string $uuid)
+    {
+        $ok = QueueMonitorService::forget($uuid);
+        if ($ok) {
+            \AhgCore\Support\AuditLog::captureMutation(0, 'failed_jobs', 'delete', ['data' => ['uuid' => $uuid]]);
+        }
+
+        return back()->with($ok ? 'notice' : 'error', $ok ? __('Failed job removed.') : __('That failed job no longer exists.'));
+    }
+
+    /** Queue batches (heratio#1812): job batches with their progress. */
+    public function queueBatches()
+    {
+        return view('ahg-jobs-manage::queue-batches', ['batches' => QueueMonitorService::batches()]);
+    }
+
+    /**
+     * Jobs report (heratio#1814): totals, completed and failed counts and the
+     * average run time from the job table, overall and per job name.
+     */
+    public function report(Request $request)
+    {
+        $data = $request->validate([
+            'from' => 'nullable|date',
+            'to' => 'nullable|date|after_or_equal:from',
+        ]);
+        $base = fn () => DB::table('job')->join('object', 'job.id', '=', 'object.id')
+            ->when($data['from'] ?? null, fn ($q, $d) => $q->where('object.created_at', '>=', $d.' 00:00:00'))
+            ->when($data['to'] ?? null, fn ($q, $d) => $q->where('object.created_at', '<=', $d.' 23:59:59'));
+        $cols = 'COUNT(*) total,
+            SUM(job.status_id = 184) completed,
+            SUM(job.status_id = 185) failed,
+            SUM(job.completed_at IS NULL AND COALESCE(job.status_id, 0) NOT IN (184, 185)) running,
+            AVG(CASE WHEN job.status_id = 184 AND job.completed_at >= object.created_at THEN TIMESTAMPDIFF(SECOND, object.created_at, job.completed_at) END) avg_seconds,
+            MAX(CASE WHEN job.status_id = 184 AND job.completed_at >= object.created_at THEN TIMESTAMPDIFF(SECOND, object.created_at, job.completed_at) END) max_seconds';
+
+        return view('ahg-jobs-manage::report', [
+            'totals' => $base()->selectRaw($cols)->first(),
+            'byName' => $base()->selectRaw('job.name, '.$cols)->groupBy('job.name')->orderByDesc('total')->get(),
+            'from' => $data['from'] ?? null,
+            'to' => $data['to'] ?? null,
+        ]);
     }
 }

@@ -71,6 +71,17 @@ Authority data accumulates duplicates over time - typo variants, naming conventi
 
 > **Audit trail**: every merge writes a row in `ahg_audit_log` with the from/to ids and the editor's user id (when `ahgAuditTrailPlugin` is enabled).
 
+### Splitting one record into two
+
+The opposite of a merge: use it when one authority record describes two people, families or bodies, for example a family and the company that shared its name.
+
+1. Open the authority record and click **Split** in the button bar at the bottom (you need edit rights).
+2. Enter the new record's authorized form of name and entity type, and its dates of existence if known. Add the reason if you want it kept.
+3. Tick what moves to the new record: other names, relations to other authority records, and links to descriptions and objects (creator and other event links, name access points and similar links).
+4. Click **Split** and confirm. The new record opens. Everything you did not tick stays on the original record.
+
+The split is kept in the record's merge and split history and in the audit log, with what was moved.
+
 ### Bulk import from CSV
 
 For migrations, load authority records with **Import > CSV** (`/informationobject/import/csv`), type **Authority record**, then their links with type **Authority record relationship**; or load an EAC-CPF file with **Import > XML**. The archival description guide lists what each type reads.

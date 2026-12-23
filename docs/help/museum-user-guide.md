@@ -131,6 +131,16 @@ Browse, the reports and the data-quality dashboard read what you enter on the fo
 - Multi-file upload: `/museum/{slug}/multi-upload`
 - Object comparison: put two or more museum objects on the clipboard, open the clipboard and choose **Compare**. It shows the first four side by side. You must be signed in.
 
+### Linking an authority record to museum objects
+
+To record that a person, family or organisation made, owned, collected or is otherwise linked to museum objects:
+
+1. Open the authority record and click **Link museum objects** in the button bar at the bottom.
+2. Enter the objects' identifiers, separated by commas or one per line, and choose a **Role**. The roles are the event types, which an administrator edits in the taxonomies.
+3. Click **Link**. Identifiers that are not museum objects, or that you may not edit, are refused and nothing is linked.
+
+The page lists the linked objects; **Remove** takes a link away. Each linked authority record shows on the object's page under **Creator**, as **Linked authority records** with its role, and the objects show on the authority record. External identifiers such as ULAN, Wikidata and VIAF are kept on the authority record's identifiers page, linked from the same screen.
+
 ### CIDOC-CRM export
 
 - Go to `/museum/cidoc-export`, choose a format (RDF/XML, Turtle, or JSON-LD), and download.

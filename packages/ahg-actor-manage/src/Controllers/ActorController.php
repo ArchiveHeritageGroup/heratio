@@ -36,6 +36,7 @@ use AhgActorManage\Services\AuthorityLookupService;
 use AhgActorManage\Services\AuthorityMergeService;
 use AhgActorManage\Services\AuthorityNerPipelineService;
 use AhgActorManage\Services\AuthorityOccupationService;
+use AhgActorManage\Services\AuthoritySplitService;
 use AhgCore\Constants\TermId;
 use AhgCore\Pagination\SimplePager;
 use AhgCore\Services\SettingHelper;
@@ -1257,6 +1258,38 @@ class ActorController extends Controller
         );
 
         return response()->json(['success' => true, 'merge_id' => $mergeId]);
+    }
+
+    /** Split one authority record into two (heratio#1816). */
+    public function split(int $id, AuthoritySplitService $splitter)
+    {
+        $actor = $this->getActorById($id) ?? abort(404);
+        abort_unless(\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', $id), 403);
+
+        return view('ahg-actor-manage::authority.split', [
+            'actor' => $actor,
+            'parts' => $splitter->parts($id),
+            'entityTypes' => $this->service->getFormChoices()['entityTypes'],
+        ]);
+    }
+
+    public function splitStore(Request $request, int $id, AuthoritySplitService $splitter)
+    {
+        $actor = $this->getActorById($id) ?? abort(404);
+        abort_unless(\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', $id), 403);
+        $data = $request->validate([
+            'authorized_form_of_name' => 'required|string|max:1024',
+            'entity_type_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('term', 'id')->where('taxonomy_id', 32)],
+            'dates_of_existence' => 'nullable|string|max:1024',
+            'notes' => 'nullable|string|max:5000',
+            'names' => 'array', 'names.*' => 'integer',
+            'relations' => 'array', 'relations.*' => 'integer',
+            'links' => 'array', 'links.*' => ['string', 'regex:/^(event|relation):\d+$/'],
+        ]);
+        $newId = $splitter->split($id, $data, (int) auth()->id());
+        $slug = DB::table('slug')->where('object_id', $newId)->value('slug');
+
+        return redirect()->route('actor.show', $slug)->with('success', __('Split from :name. Check both records.', ['name' => $actor->name]));
     }
 
     // =========================================================================

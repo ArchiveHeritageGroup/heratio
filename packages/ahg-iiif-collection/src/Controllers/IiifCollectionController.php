@@ -29,6 +29,7 @@ namespace AhgIiifCollection\Controllers;
 
 use App\Http\Controllers\Controller;
 use AhgIiifCollection\Services\IiifCollectionService;
+use AhgIiifCollection\Services\IiifValidationService;
 use AhgIiifCollection\Services\MediaTestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -396,6 +397,51 @@ class IiifCollectionController extends Controller
     }
 
     /** Media processing test form. */
+    /** IIIF validation dashboard (heratio#1810). */
+    public function validationDashboard(IiifValidationService $validator)
+    {
+        return view('ahg-iiif-collection::validation', ['summary' => $validator->summary(), 'checks' => IiifValidationService::CHECKS]);
+    }
+
+    /** Validates one record, named by identifier, slug or object ID. */
+    public function validationRun(Request $request, IiifValidationService $validator)
+    {
+        $ref = trim((string) $request->validate(['record' => 'required|string|max:255'])['record']);
+        $id = (int) (DB::table('slug')->where('slug', $ref)->value('object_id')
+            ?: DB::table('information_object')->where('identifier', $ref)->orderBy('id')->value('id')
+            ?: (ctype_digit($ref) ? DB::table('information_object')->where('id', (int) $ref)->value('id') : 0));
+        if ($id <= 1) {
+            return back()->withInput()->withErrors(['record' => __('No record has that identifier, slug or ID.')]);
+        }
+        abort_unless(\AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'update', $id), 403);
+        $result = $validator->validate($id, (int) auth()->id());
+
+        return redirect()->route('iiif.validation')->with('validated', ['object_id' => $id, 'slug' => DB::table('slug')->where('object_id', $id)->value('slug'), 'ref' => $ref] + $result);
+    }
+
+    /** Validates up to 50 records with image files that were never checked. */
+    public function validationUnchecked(IiifValidationService $validator)
+    {
+        $r = $validator->validateUnchecked(50, (int) auth()->id());
+
+        return redirect()->route('iiif.validation')->with('notice', __(':checked records checked: :passed passed, :warning with warnings, :failed failed.', $r));
+    }
+
+    /** Media processing queue (heratio#1811): derivative jobs waiting, running, failed and recently finished. */
+    public function mediaQueue()
+    {
+        $classes = \AhgCore\Services\QueueMonitorService::MEDIA_JOBS;
+        $since = now()->subDays(7);
+
+        return view('ahg-iiif-collection::media-queue', [
+            'counts' => \AhgCore\Services\QueueMonitorService::counts($classes),
+            'waiting' => \AhgCore\Services\QueueMonitorService::waiting($classes),
+            'failed' => \AhgCore\Services\QueueMonitorService::failed($classes),
+            'finished' => DB::table('digital_object as d')->join('object as o', 'o.id', '=', 'd.id')
+                ->whereNotNull('d.parent_id')->where('o.created_at', '>=', $since)->count(),
+        ]);
+    }
+
     public function mediaTest() { return view('ahg-iiif-collection::mediaSettings.test'); }
 
     public function mediaTestRun(Request $request, MediaTestService $tester)
