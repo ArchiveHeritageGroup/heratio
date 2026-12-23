@@ -388,6 +388,8 @@ Stretch, only if time allows:
 
 ### Earlier goals
 
+Now also on the Heratio 2.0.0 milestone, each with its own issue.
+
 - [x] Full NER pipeline integration with human-in-the-loop review
 - [x] RiC Explorer with 2D/3D graph visualization
 - [x] Fuseki triplestore sync and SPARQL endpoint
@@ -395,10 +397,10 @@ Stretch, only if time allows:
 - [x] RiC dual-view on all major entity pages
 - [x] Relation-aware editing widgets
 - [x] SHACL and semantic validation in admin workflows
-- [ ] PostgreSQL Heratio-native domains (workflow, audit, enrichment)
-- [ ] Multi-language NER support (including isiZulu, Sesotho, Afrikaans)
-- [ ] Bulk shared drive ingestion agent with automated classification
-- [ ] Document Management (DM) - versioned digital-document workflows, check-in/check-out, redaction, watermarking, derivative chains
+- [ ] [#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831) PostgreSQL Heratio-native domains (workflow, audit, enrichment)
+- [ ] [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) Multi-language NER support (including isiZulu, Sesotho, Afrikaans) (AI, held)
+- [ ] [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) Bulk shared drive ingestion agent with automated classification (classification is AI, held)
+- [ ] [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) Document Management (DM) - versioned digital-document workflows, check-in/check-out, redaction, watermarking, derivative chains
 - [x] Records Management (RM) - file plans, retention schedules, disposal workflows (recommend / approve / execute / reject / legal hold), audit event log (`ahg-records-manage`)
 
 ---

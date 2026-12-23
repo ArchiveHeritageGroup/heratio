@@ -41,6 +41,10 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | Showcase | [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) | RiC Explorer graph from several entities (March) |
 | Showcase | [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) | Exhibition builder: record inside a library display case (March) |
 | Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
+| Earlier goals | [#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831) | PostgreSQL for workflow, audit and enrichment; decide first whether it fits 2.0.0 (it changes install and backup) |
+| Earlier goals | [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) | Multi-language NER (held: AI work) |
+| Earlier goals | [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) | Shared drive crawl, report, review and ingest; the classification part is AI and held |
+| Earlier goals | [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) | Document management: versions, check-in/check-out, content redaction, watermarking, derivative chains |
 | Stretch | [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800), [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791), [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Request to Exhibit form, research set relation graph, Indonesian locale: only if February ends early |
 
 ## 1. Stable line
@@ -105,7 +109,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ### Scope
 
-**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, #1829 (museum writers with Dublin Core and LIDO import, and a LIDO export), #1830 (Mimsy XG mapping), and removal of the deprecated rows.
+**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, #1829 (museum writers with Dublin Core and LIDO import, and a LIDO export), #1830 (Mimsy XG mapping), #1831 to #1834 (the README's earlier goals, added 23 December 2026), and removal of the deprecated rows.
 
 On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0** (due 31 March 2027), and stretch issues also carry the `stretch` label. Bugs and security issues get no milestone: they are fixed on `main` and merged forward.
 
