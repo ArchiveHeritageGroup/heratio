@@ -1,0 +1,61 @@
+name: Wish list - request a new feature
+description: Ask for something Heratio does not do yet. Wishes are read and sorted into the roadmap; nothing is promised.
+title: "Wish: "
+labels: ["wishlist"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Every wish is read. Wishes that fit go into the roadmap for the next major version (see docs/wishlist.md); the rest stay on the list.
+        Please do not report security problems here - use the private reporting described in SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like Heratio to do?
+      description: Describe the result you want, not how to build it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why do you need it?
+      description: The task or problem behind the wish, and how you handle it today.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which area?
+      options:
+        - Archives
+        - Museums and collections procedures
+        - Galleries
+        - Libraries
+        - Digital assets and preservation
+        - Research and public access
+        - Records in Contexts (RiC)
+        - AI tools
+        - Administration and settings
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: need
+    attributes:
+      label: How much does it matter to you?
+      options:
+        - Nice to have
+        - Important
+        - We cannot use Heratio without it
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Institution or country (optional)
+      description: Helps us see which markets need it. Leave empty if you prefer.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else (optional)
+      description: Examples, standards, screenshots or links to how another system does it.

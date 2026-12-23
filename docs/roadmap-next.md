@@ -82,7 +82,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 4. **One dev instance.** `heratio-dev` must stay on `main`, because fixes are verified there before production. `next` needs its own checkout, database and port.
 5. **Unknown client versions.** ANC is offline; SASA and Smuts House were last checked on 15 and 22 December. The upgrade rehearsal needs their real versions.
 6. **Unknown installs.** Anyone may run Heratio, so no shipped module is hidden or removed unless it has no code at all.
-7. **Scope pull.** A request outside the scope list comes to Dr Pieterse for a yes; it does not slide into `next`.
+7. **Scope pull.** A request outside the scope list comes to Dr Pieterse for a yes; it does not slide into `next` New requests go on the wish list (`docs/wishlist.md`, issues labelled `wishlist`), from which he chooses.
 
 ## 3. Merging `main` into `next`
 
