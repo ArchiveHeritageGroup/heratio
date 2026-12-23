@@ -12,36 +12,36 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 
 | Area | Issue | What it gives | Released |
 | --- | --- | --- | --- |
-| Collections procedures | #1822 | Insurance and indemnity form | alpha.1 |
-| Collections procedures | #1823 | Conservation treatment form, proposed from a condition check | alpha.2 |
-| Collections procedures | #1824 | Emergency plan, salvage priorities and printable salvage list | alpha.3 |
-| Collections procedures | #1825 | Loss and damage reports | alpha.3 |
-| Collections procedures | #1826 | Documentation planning backlog with progress per collection | alpha.3 |
-| Collections procedures | #1827 | Collections review, with a start on deaccession | alpha.3 |
-| Administration | #1818 | Workflow steps can be edited | alpha.4 and alpha.5 |
-| Storage | #1819 | Storage location CSV import and export (shipped in 1.178.0, confirmed) | alpha.4 |
+| Collections procedures | [#1822](https://github.com/ArchiveHeritageGroup/heratio/issues/1822) | Insurance and indemnity form | alpha.1 |
+| Collections procedures | [#1823](https://github.com/ArchiveHeritageGroup/heratio/issues/1823) | Conservation treatment form, proposed from a condition check | alpha.2 |
+| Collections procedures | [#1824](https://github.com/ArchiveHeritageGroup/heratio/issues/1824) | Emergency plan, salvage priorities and printable salvage list | alpha.3 |
+| Collections procedures | [#1825](https://github.com/ArchiveHeritageGroup/heratio/issues/1825) | Loss and damage reports | alpha.3 |
+| Collections procedures | [#1826](https://github.com/ArchiveHeritageGroup/heratio/issues/1826) | Documentation planning backlog with progress per collection | alpha.3 |
+| Collections procedures | [#1827](https://github.com/ArchiveHeritageGroup/heratio/issues/1827) | Collections review, with a start on deaccession | alpha.3 |
+| Administration | [#1818](https://github.com/ArchiveHeritageGroup/heratio/issues/1818) | Workflow steps can be edited | alpha.4 and alpha.5 |
+| Storage | [#1819](https://github.com/ArchiveHeritageGroup/heratio/issues/1819) | Storage location CSV import and export (shipped in 1.178.0, confirmed) | alpha.4 |
 | Clean-up | roadmap | 13 old switch rows removed from the plugins page | alpha.4 |
-| Administration | #1810 | IIIF validation dashboard and `ahg:iiif-validate` | alpha.6 |
-| Administration | #1811 | Media processing queue | alpha.6 |
-| Administration | #1812 | Job queue batches | alpha.6 |
-| Administration | #1813 | Job queue, with retry and remove for failed jobs | alpha.6 |
-| Administration | #1814 | Jobs report | alpha.6 |
-| Authority records | #1815 | Link an authority record to museum objects | alpha.6 |
-| Authority records | #1816 | Split one authority record into two | alpha.6 |
+| Administration | [#1810](https://github.com/ArchiveHeritageGroup/heratio/issues/1810) | IIIF validation dashboard and `ahg:iiif-validate` | alpha.6 |
+| Administration | [#1811](https://github.com/ArchiveHeritageGroup/heratio/issues/1811) | Media processing queue | alpha.6 |
+| Administration | [#1812](https://github.com/ArchiveHeritageGroup/heratio/issues/1812) | Job queue batches | alpha.6 |
+| Administration | [#1813](https://github.com/ArchiveHeritageGroup/heratio/issues/1813) | Job queue, with retry and remove for failed jobs | alpha.6 |
+| Administration | [#1814](https://github.com/ArchiveHeritageGroup/heratio/issues/1814) | Jobs report | alpha.6 |
+| Authority records | [#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815) | Link an authority record to museum objects | alpha.6 |
+| Authority records | [#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816) | Split one authority record into two | alpha.6 |
 
 ### Still to do
 
 | Area | Issue or item | Notes |
 | --- | --- | --- |
-| Authority records | #1802 | Repository form creates access point terms inline |
-| AI | #1808, #1809 | AI condition assessment clients and history screens (held: no AI work for now) |
-| AI | #1803, #1804, #1805 | AI opt-out, energy estimate per call, AI-derived fields marked on public pages (held: no AI work for now) |
-| Museum migration | #1829 | Museum writers for `ahg:source-migrate` with Dublin Core and LIDO import, and a LIDO export |
-| Museum migration | #1830 | Mimsy XG mapping on the same writers (waits on #1829, a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) |
-| Showcase | #1806 | RiC Explorer graph from several entities (March) |
-| Showcase | #1793 | Exhibition builder: record inside a library display case (March) |
+| Authority records | [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) | Repository form creates access point terms inline |
+| AI | [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808), [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) | AI condition assessment clients and history screens (held: no AI work for now) |
+| AI | [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803), [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804), [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) | AI opt-out, energy estimate per call, AI-derived fields marked on public pages (held: no AI work for now) |
+| Museum migration | [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) | Museum writers for `ahg:source-migrate` with Dublin Core and LIDO import, and a LIDO export |
+| Museum migration | [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) | Mimsy XG mapping on the same writers (waits on [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829), a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) |
+| Showcase | [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) | RiC Explorer graph from several entities (March) |
+| Showcase | [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) | Exhibition builder: record inside a library display case (March) |
 | Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
-| Stretch | #1800, #1791, #1799 | Request to Exhibit form, research set relation graph, Indonesian locale: only if February ends early |
+| Stretch | [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800), [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791), [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Request to Exhibit form, research set relation graph, Indonesian locale: only if February ends early |
 
 ## 1. Stable line
 
@@ -71,7 +71,7 @@ On `main` the only change is the upgrade notice for the deprecated rows.
 
 `sfDrupalPlugin`, `sfWebBrowserPlugin`, `sfThumbnailPlugin`, `sfPropelPlugin`, `sfHistoryPlugin`, `sfTranslatePlugin`, `qtSwordPlugin`, `arDominionPlugin`, `arDominionB5Plugin`, `arArchivesCanadaPlugin`, `arCasPlugin`, `arOidcPlugin`, `arOaiPlugin`.
 
-Removing them in 2.0.0 means a migration that deletes the rows. OAI-PMH is served by `ahgOaiPlugin`, which stays. Single sign-on is not lost: there is none behind `arCasPlugin` and `arOidcPlugin` today; a real one is #1531.
+Removing them in 2.0.0 means a migration that deletes the rows. OAI-PMH is served by `ahgOaiPlugin`, which stays. Single sign-on is not lost: there is none behind `arCasPlugin` and `arOidcPlugin` today; a real one is [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531).
 
 ## 2. Roadmap for `heratio-2.0`, January to March 2027
 
@@ -80,25 +80,25 @@ Release target: **Heratio 2.0.0 on Wednesday 31 March 2027.** Nothing from `hera
 ### January: foundations and collections records
 
 - Branch tooling in place and tested (section 4); a separate dev instance for `heratio-2.0` running.
-- Collections procedures records: insurance and indemnity form (#1822), conservation treatment form (#1823), emergency plan with salvage priorities (#1824), loss and damage report (#1825), documentation planning backlog (#1826), collections review record (#1827).
-- Workflow steps can be edited (#1818); storage location CSV import and export closed out (#1819).
+- Collections procedures records: insurance and indemnity form ([#1822](https://github.com/ArchiveHeritageGroup/heratio/issues/1822)), conservation treatment form ([#1823](https://github.com/ArchiveHeritageGroup/heratio/issues/1823)), emergency plan with salvage priorities ([#1824](https://github.com/ArchiveHeritageGroup/heratio/issues/1824)), loss and damage report ([#1825](https://github.com/ArchiveHeritageGroup/heratio/issues/1825)), documentation planning backlog ([#1826](https://github.com/ArchiveHeritageGroup/heratio/issues/1826)), collections review record ([#1827](https://github.com/ArchiveHeritageGroup/heratio/issues/1827)).
+- Workflow steps can be edited ([#1818](https://github.com/ArchiveHeritageGroup/heratio/issues/1818)); storage location CSV import and export closed out ([#1819](https://github.com/ArchiveHeritageGroup/heratio/issues/1819)).
 - The deprecated switch rows removed.
 
 Done when: all six procedure records save, reload and appear on the record, each with a round-trip test; the 520-test register still passes.
 
 ### February: museum migration and administration screens
 
-- Museum import (#1829): museum writers for `ahg:source-migrate` (objects, accessions, locations and movements, loans, exhibitions, condition, valuation, disposal and media; document 04 of the Mimsy XG programme), fed from Dublin Core and LIDO exports, and a LIDO export.
-- Mimsy XG import (#1830): a Mimsy XG mapping on the same writers, proven on a synthetic sample until a real schema or export is available.
-- The audit screens: AI condition assessment clients and history (#1808, #1809), IIIF validation dashboard and media queue (#1810, #1811), job queue batches, browse and report (#1812 to #1814).
-- Authority records: link to museum objects (#1815), split one record into two (#1816); repository form creates access point terms inline (#1802).
-- AI transparency: AI opt-out per record and collection (#1803), energy estimate per inference (#1804), AI-derived fields marked on public pages (#1805).
+- Museum import ([#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829)): museum writers for `ahg:source-migrate` (objects, accessions, locations and movements, loans, exhibitions, condition, valuation, disposal and media; document 04 of the Mimsy XG programme), fed from Dublin Core and LIDO exports, and a LIDO export.
+- Mimsy XG import ([#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830)): a Mimsy XG mapping on the same writers, proven on a synthetic sample until a real schema or export is available.
+- The audit screens: AI condition assessment clients and history ([#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808), [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809)), IIIF validation dashboard and media queue ([#1810](https://github.com/ArchiveHeritageGroup/heratio/issues/1810), [#1811](https://github.com/ArchiveHeritageGroup/heratio/issues/1811)), job queue batches, browse and report ([#1812](https://github.com/ArchiveHeritageGroup/heratio/issues/1812) to [#1814](https://github.com/ArchiveHeritageGroup/heratio/issues/1814)).
+- Authority records: link to museum objects ([#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815)), split one record into two ([#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816)); repository form creates access point terms inline ([#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802)).
+- AI transparency: AI opt-out per record and collection ([#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803)), energy estimate per inference ([#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804)), AI-derived fields marked on public pages ([#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805)).
 
 Done when: a sample museum export migrates with a signed data-loss register and reconciled counts; each screen has a test.
 
 ### March: showcase features, then release
 
-- 1 to 14 March: RiC Explorer multi-entity graph (#1806); exhibition builder library display case (#1793).
+- 1 to 14 March: RiC Explorer multi-entity graph ([#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806)); exhibition builder library display case ([#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793)).
 - **15 March: feature cut-off.** After it only fixes go into `heratio-2.0`.
 - 15 to 31 March: beta and release candidates; the upgrade from 1.182.x to 2.0.0 rehearsed on copies of the dev, production and SASA databases; `docs/upgrade.md` written; help updated for every changed screen.
 - 31 March: 2.0.0 released; `heratio-2.0` merged into `main`; production and clients upgraded only on Dr Pieterse's word, one site at a time.
@@ -111,9 +111,9 @@ On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0**
 
 **Stretch, only if January and February finish early:** #1800 (Request to Exhibit form and handover document), #1791 (research set relation graph), #1799 (Indonesian locale).
 
-**Out, after 2.0.0 or needing a separate decision:** #1531 single sign-on (needs protocol decisions), #1529 journal module (waits on SASA's requirements), #1407 SaaS, #1474 and #1475 library epics, #1518 QLever, #1584, #1783, #1789, #1790, #1792, #1798, #1448 Local Contexts Hub.
+**Out, after 2.0.0 or needing a separate decision:** [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) single sign-on (needs protocol decisions), [#1529](https://github.com/ArchiveHeritageGroup/heratio/issues/1529) journal module (waits on SASA's requirements), [#1407](https://github.com/ArchiveHeritageGroup/heratio/issues/1407) SaaS, [#1474](https://github.com/ArchiveHeritageGroup/heratio/issues/1474) and [#1475](https://github.com/ArchiveHeritageGroup/heratio/issues/1475) library epics, [#1518](https://github.com/ArchiveHeritageGroup/heratio/issues/1518) QLever, [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584), [#1783](https://github.com/ArchiveHeritageGroup/heratio/issues/1783), [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789), [#1790](https://github.com/ArchiveHeritageGroup/heratio/issues/1790), [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792), [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798), [#1448](https://github.com/ArchiveHeritageGroup/heratio/issues/1448) Local Contexts Hub.
 
-**Stays on `main`, not `heratio-2.0`:** #1788 accessibility failures (a defect), translations (#1416, #1444, #1510), secret rotation (#1405), #1490.
+**Stays on `main`, not `heratio-2.0`:** [#1788](https://github.com/ArchiveHeritageGroup/heratio/issues/1788) accessibility failures (a defect), translations ([#1416](https://github.com/ArchiveHeritageGroup/heratio/issues/1416), [#1444](https://github.com/ArchiveHeritageGroup/heratio/issues/1444), [#1510](https://github.com/ArchiveHeritageGroup/heratio/issues/1510)), secret rotation ([#1405](https://github.com/ArchiveHeritageGroup/heratio/issues/1405)), [#1490](https://github.com/ArchiveHeritageGroup/heratio/issues/1490).
 
 ### Risks
 

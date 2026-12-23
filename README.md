@@ -349,6 +349,45 @@ Institutions are responsible for configuring the system appropriately for their 
 
 ## Roadmap
 
+### Heratio 2.0.0 (due 31 March 2027)
+
+Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`). Each item links to its issue, where the requirements are. Full plan and progress: [docs/roadmap-heratio-2.0.md](https://github.com/ArchiveHeritageGroup/heratio/blob/heratio-2.0/docs/roadmap-heratio-2.0.md); milestone: [Heratio 2.0.0](https://github.com/ArchiveHeritageGroup/heratio/milestone/2).
+
+- [x] [#1822](https://github.com/ArchiveHeritageGroup/heratio/issues/1822) Insurance and indemnity form
+- [x] [#1823](https://github.com/ArchiveHeritageGroup/heratio/issues/1823) Conservation treatment form
+- [x] [#1824](https://github.com/ArchiveHeritageGroup/heratio/issues/1824) Emergency plan with salvage priorities
+- [x] [#1825](https://github.com/ArchiveHeritageGroup/heratio/issues/1825) Loss and damage report
+- [x] [#1826](https://github.com/ArchiveHeritageGroup/heratio/issues/1826) Documentation planning backlog
+- [x] [#1827](https://github.com/ArchiveHeritageGroup/heratio/issues/1827) Collections review record
+- [x] [#1818](https://github.com/ArchiveHeritageGroup/heratio/issues/1818) Edit workflow steps
+- [x] [#1819](https://github.com/ArchiveHeritageGroup/heratio/issues/1819) Storage location CSV import and export
+- [x] [#1810](https://github.com/ArchiveHeritageGroup/heratio/issues/1810) IIIF validation dashboard
+- [x] [#1811](https://github.com/ArchiveHeritageGroup/heratio/issues/1811) Media processing queue
+- [x] [#1812](https://github.com/ArchiveHeritageGroup/heratio/issues/1812) Job queue batches
+- [x] [#1813](https://github.com/ArchiveHeritageGroup/heratio/issues/1813) Job queue browse
+- [x] [#1814](https://github.com/ArchiveHeritageGroup/heratio/issues/1814) Jobs report
+- [x] [#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815) Link an authority record to museum objects
+- [x] [#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816) Split an authority record into two
+- [x] Old switch rows removed from the plugins page
+- [ ] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
+- [ ] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: museum writers with Dublin Core and LIDO import
+- [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping
+- [ ] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
+- [ ] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: record inside a library display case
+- [ ] [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) AI opt-out per record and collection (held)
+- [ ] [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804) Energy estimate per AI call (held)
+- [ ] [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) AI-derived fields marked on public pages (held)
+- [ ] [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) AI condition assessment clients (held)
+- [ ] [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) AI condition assessment history (held)
+
+Stretch, only if time allows:
+
+- [ ] [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800) Request to Exhibit form and handover document
+- [ ] [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791) Research set relation graph
+- [ ] [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) Indonesian interface language
+
+### Earlier goals
+
 - [x] Full NER pipeline integration with human-in-the-loop review
 - [x] RiC Explorer with 2D/3D graph visualization
 - [x] Fuseki triplestore sync and SPARQL endpoint
