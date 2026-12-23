@@ -104,6 +104,11 @@
               @else
                 <div id="repository_type_ids" class="form-text">{{ __('There are no repository types yet.') }} <a href="{{ url('/taxonomy/38') }}">{{ __('Open the taxonomy') }}</a></div>
               @endif
+              <div class="mt-2">
+                <label for="new_terms_repository_type_ids" class="form-label small mb-1">{{ __('New terms') }}</label>
+                <input type="text" name="new_terms[repository_type_ids]" id="new_terms_repository_type_ids" class="form-control form-control-sm" value="{{ old('new_terms.repository_type_ids') }}" aria-describedby="new_terms_repository_type_ids-hint">
+                <div id="new_terms_repository_type_ids-hint" class="form-text">{{ __('Type terms that are not in the list, separated by semicolons. They are added to the taxonomy and to this record; a term that already exists is reused.') }}</div>
+              </div>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('Record the type of the institution. (ISDIAH 5.1.5) Select as many types as desired from the drop-down menu; these values are drawn from the Repository Types taxonomy.') }}"><i class="fas fa-question-circle"></i></button>
             </div>
           </div>
@@ -561,6 +566,11 @@
               @else
                 <div id="thematic_area_ids" class="form-text">{{ __('There are no thematic area terms yet.') }} <a href="{{ url('/taxonomy/72') }}">{{ __('Open the taxonomy') }}</a></div>
               @endif
+              <div class="mt-2">
+                <label for="new_terms_thematic_area_ids" class="form-label small mb-1">{{ __('New terms') }}</label>
+                <input type="text" name="new_terms[thematic_area_ids]" id="new_terms_thematic_area_ids" class="form-control form-control-sm" value="{{ old('new_terms.thematic_area_ids') }}" aria-describedby="new_terms_thematic_area_ids-hint">
+                <div id="new_terms_thematic_area_ids-hint" class="form-text">{{ __('Type terms that are not in the list, separated by semicolons. They are added to the taxonomy and to this record; a term that already exists is reused.') }}</div>
+              </div>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('Select one or more terms from the Thematic Areas taxonomy. This should be used to identify major collecting areas.') }}"><i class="fas fa-question-circle"></i></button>
             </div>
 
@@ -578,6 +588,11 @@
               @else
                 <div id="geographic_subregion_ids" class="form-text">{{ __('There are no geographic subregion terms yet.') }} <a href="{{ url('/taxonomy/73') }}">{{ __('Open the taxonomy') }}</a></div>
               @endif
+              <div class="mt-2">
+                <label for="new_terms_geographic_subregion_ids" class="form-label small mb-1">{{ __('New terms') }}</label>
+                <input type="text" name="new_terms[geographic_subregion_ids]" id="new_terms_geographic_subregion_ids" class="form-control form-control-sm" value="{{ old('new_terms.geographic_subregion_ids') }}" aria-describedby="new_terms_geographic_subregion_ids-hint">
+                <div id="new_terms_geographic_subregion_ids-hint" class="form-text">{{ __('Type terms that are not in the list, separated by semicolons. They are added to the taxonomy and to this record; a term that already exists is reused.') }}</div>
+              </div>
               <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-muted ahg-field-help" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="auto" data-bs-content="{{ __('Select one or more terms from the Geographic Subregion taxonomy.') }}"><i class="fas fa-question-circle"></i></button>
             </div>
           </div>

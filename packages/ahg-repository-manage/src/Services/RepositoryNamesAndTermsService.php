@@ -90,11 +90,35 @@ class RepositoryNamesAndTermsService
      */
     public function syncTermFields(int $repoId, array $data): void
     {
-        foreach (['repository_type_ids' => 38, 'thematic_area_ids' => 72, 'geographic_subregion_ids' => 73] as $field => $taxonomyId) {
-            if (array_key_exists($field, $data)) {
-                $this->syncTermRelations($repoId, $taxonomyId, (array) $data[$field]);
+        foreach (self::TERM_FIELDS as $field => $taxonomyId) {
+            $new = $this->newTermIds($taxonomyId, $data['new_terms'][$field] ?? null);
+            if (array_key_exists($field, $data) || $new) {
+                $this->syncTermRelations($repoId, $taxonomyId, array_merge((array) ($data[$field] ?? []), $new));
             }
         }
+    }
+
+    /** Form field => taxonomy (Repository Types, Thematic Area, Geographic Subregion). */
+    public const TERM_FIELDS = ['repository_type_ids' => 38, 'thematic_area_ids' => 72, 'geographic_subregion_ids' => 73];
+
+    /**
+     * heratio#1802: terms typed in a field's "New terms" box, separated by
+     * semicolons (place names contain commas). An existing term of the same
+     * name (any case, spaces tidied) is reused; otherwise the term is created
+     * in that taxonomy. Repository-scoped accounts may not add to the shared
+     * vocabularies (heratio#1776), so their new names are skipped.
+     */
+    public function newTermIds(int $taxonomyId, ?string $typed): array
+    {
+        $ids = [];
+        foreach (explode(';', (string) $typed) as $name) {
+            $name = trim(preg_replace('/\s+/u', ' ', $name));
+            if ($name !== '' && mb_strlen($name) <= 1024) {
+                $ids[] = \AhgCore\Services\SubjectAccessPointService::findOrCreateTerm($name, $taxonomyId, $this->culture);
+            }
+        }
+
+        return array_values(array_filter($ids));
     }
 
     /**

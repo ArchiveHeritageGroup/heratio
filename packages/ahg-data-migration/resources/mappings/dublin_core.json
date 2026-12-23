@@ -1,0 +1,25 @@
+{
+  "source": "dublin_core",
+  "label": "Dublin Core (museum objects)",
+  "version": 1,
+  "kind": "museum",
+  "format": "dublin_core",
+  "reference_field": "dc:identifier",
+  "fields": {
+    "dc:identifier": { "target": "identifier", "transforms": [{ "op": "first" }] },
+    "dc:title": { "target": "title", "transforms": [{ "op": "first" }] },
+    "dc:creator": { "target": "actor_creator" },
+    "dc:contributor": { "target": "actor_name" },
+    "dc:subject": { "target": "term_subject" },
+    "dc:description": { "target": "scope_and_content" },
+    "dc:date": { "target": "event_date", "transforms": [{ "op": "first" }] },
+    "dc:type": { "target": "museum.object_type" },
+    "dc:format": { "target": "extent_and_medium" },
+    "dc:rights": { "target": "reproduction_conditions" },
+    "dc:publisher": { "target": "note_general", "loss": "flattened", "reason": "Dublin Core does not say what the publisher did for an object, so it is kept as a note." },
+    "dc:source": { "target": "note_general", "loss": "flattened", "reason": "Kept as a note: Dublin Core source is free text, not a link to a record." },
+    "dc:relation": { "target": "note_general", "loss": "flattened", "reason": "Kept as a note: related resources are free text, not links to records." },
+    "dc:language": { "target": "note_general", "loss": "flattened", "reason": "Kept as a language note: values are not always ISO codes." },
+    "dc:coverage": { "target": "note_general", "loss": "flattened", "reason": "Coverage mixes places and periods that cannot be told apart, so it is kept as a note rather than as place terms." }
+  }
+}

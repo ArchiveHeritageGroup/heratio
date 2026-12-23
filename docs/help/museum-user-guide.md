@@ -141,6 +141,12 @@ To record that a person, family or organisation made, owned, collected or is oth
 
 The page lists the linked objects; **Remove** takes a link away. Each linked authority record shows on the object's page under **Creator**, as **Linked authority records** with its role, and the objects show on the authority record. External identifiers such as ULAN, Wikidata and VIAF are kept on the authority record's identifiers page, linked from the same screen.
 
+### LIDO export
+
+Signed-in staff can download a museum object as a LIDO 1.1 record: open the object and choose **Export LIDO** under Collections Management, or go to `/museum/{slug}/lido`. The file carries the title, object type, classification, number, repository, description, measurements, the makers with the production date, place and materials, subjects, places, name access points, rights and image links. It is the same set of elements the LIDO import reads, so the record can be migrated into another system or another Heratio.
+
+To bring objects in from Dublin Core or LIDO, see the Source Migration guide.
+
 ### CIDOC-CRM export
 
 - Go to `/museum/cidoc-export`, choose a format (RDF/XML, Turtle, or JSON-LD), and download.

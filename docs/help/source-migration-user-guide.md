@@ -6,7 +6,13 @@
 
 Source migration brings a catalogue exported from another archival system into Heratio, and tells you exactly what will be lost or altered before a single record is written. It reads the export, rebuilds the hierarchy from the reference numbers, and produces a data-loss register. A person reviews that register and answers any open questions. Only then can the import run.
 
-Axiell Calm is the one source system with a mapping today. The mapping has been tested with sample files rather than a real Calm export, so always run a preflight on a copy of your own data and read the register closely before committing.
+Three mappings are shipped:
+
+- **Axiell Calm** (`calm`): archival descriptions from a CSV or Excel export. Tested with sample files rather than a real Calm export.
+- **Dublin Core** (`dublin_core`): museum objects from Dublin Core XML, such as an OAI-PMH `oai_dc` harvest. See "Museum objects from Dublin Core and LIDO" below.
+- **LIDO** (`lido`): museum objects from a LIDO 1.0 or 1.1 XML file.
+
+Always run a preflight on a copy of your own data and read the register closely before committing.
 
 There is no screen for this yet. An administrator with server access runs it from the command line.
 
@@ -92,9 +98,36 @@ Before writing, Heratio re-reads the file and rebuilds the register. If the file
 
 When it finishes, review the new Draft records and publish them in the normal way. Any hierarchy level the export implied but did not contain is created for you and carries a general note saying so.
 
+## Museum objects from Dublin Core and LIDO
+
+Many collections systems publish their objects as Dublin Core or LIDO, often through OAI-PMH. Save the harvest as an `.xml` file; `detect` tells Dublin Core and LIDO apart by their namespaces, so the steps above work unchanged:
+
+```bash
+sudo -u www-data php artisan ahg:source-migrate preflight --file=/path/to/objects.xml --mapping=lido --repository=123
+```
+
+Each record becomes a Draft museum object at the top level (or under `--parent`). The object's number comes from `dc:identifier` or the LIDO `workID`; a record without one, the same number twice in the file, or a number already on a museum object stops the run.
+
+What goes where:
+
+- Title, description and alternate titles; object type, classification, inscriptions, measurements, edition and state; repository and location; rights type, holder and credit line.
+- Makers (`dc:creator`, LIDO production actors) are linked as creators, with the production date, place, culture, period, materials and technique. Dates are normalised where they can be ("c. 1890" becomes 1890-01-01 to 1890-12-31), and the date as written is kept.
+- Subjects and subject places become subject and place access points; contributors and subject actors become name access points. Authority records are matched by name, as for archival imports.
+- LIDO acquisition events are kept as provenance text, and exhibition events as notes. Image links are kept on the object as links: the files are not downloaded.
+
+The register lists every LIDO element the reader does not read, under **Not read by the LIDO reader**, and counts events of other kinds (for example use or restoration) as not imported. Read these before acknowledging: nothing in them is imported.
+
+The museum mappings import objects only. Loans, valuations, condition checks, disposals and movement history are not in Dublin Core or LIDO, so they come with the Mimsy XG mapping.
+
+To send an object the other way, use **Export LIDO** on the object page (see the Museum Cataloguing guide).
+
 ## Troubleshooting
 
-"No known source matches this file" means the required columns were not found. Check the headings, or pass `--mapping=calm`.
+"No known source matches this file" means the required columns were not found. Check the headings, or pass `--mapping=calm`. For an XML file it means it has neither the Dublin Core nor the LIDO namespace.
+
+"The file is not well-formed XML" names the first line that could not be read. Fix the file and run the preflight again.
+
+"value_too_long" means a value is longer than the Heratio field it maps to (for example a long measurement statement). Shorten it in the source.
 
 "The file, mapping or catalogue changed since the register was acknowledged" is a safeguard working as designed. Run a new preflight, review it and acknowledge the new run.
 

@@ -6,9 +6,9 @@ His decisions of 23 December 2026, relayed by the production Heratio session, ar
 
 ## Progress - updated 23 December 2026
 
-Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.7.
+Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.10.
 
-### Done (15 issues, plus one roadmap item)
+### Done (17 issues, plus one roadmap item)
 
 | Area | Issue | What it gives | Released |
 | --- | --- | --- | --- |
@@ -28,15 +28,15 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | Administration | [#1814](https://github.com/ArchiveHeritageGroup/heratio/issues/1814) | Jobs report | alpha.6 |
 | Authority records | [#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815) | Link an authority record to museum objects | alpha.6 |
 | Authority records | [#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816) | Split one authority record into two | alpha.6 |
+| Authority records | [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) | New access point terms typed on the repository form | alpha.10 |
+| Museum migration | [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) | Museum objects from Dublin Core and LIDO through `ahg:source-migrate`; LIDO 1.1 export | alpha.10 |
 
 ### Still to do
 
 | Area | Issue or item | Notes |
 | --- | --- | --- |
-| Authority records | [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) | Repository form creates access point terms inline |
 | AI | [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808), [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) | AI condition assessment clients and history screens (held: no AI work for now) |
 | AI | [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803), [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804), [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) | AI opt-out, energy estimate per call, AI-derived fields marked on public pages (held: no AI work for now) |
-| Museum migration | [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) | Museum writers for `ahg:source-migrate` with Dublin Core and LIDO import, and a LIDO export |
 | Museum migration | [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) | Mimsy XG mapping on the same writers (waits on [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829), a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) |
 | Showcase | [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) | RiC Explorer graph from several entities (March) |
 | Showcase | [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) | Exhibition builder: record inside a library display case (March) |
@@ -88,8 +88,8 @@ Done when: all six procedure records save, reload and appear on the record, each
 
 ### February: museum migration and administration screens
 
-- Museum import ([#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829)): museum writers for `ahg:source-migrate` (objects, accessions, locations and movements, loans, exhibitions, condition, valuation, disposal and media; document 04 of the Mimsy XG programme), fed from Dublin Core and LIDO exports, and a LIDO export.
-- Mimsy XG import ([#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830)): a Mimsy XG mapping on the same writers, proven on a synthetic sample until a real schema or export is available.
+- Museum import ([#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829)): museum objects from Dublin Core and LIDO exports through `ahg:source-migrate`, with the data-loss register, and a LIDO 1.1 export.
+- Mimsy XG import ([#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830)): a Mimsy XG mapping, with the structured writers Mimsy needs and Dublin Core and LIDO do not carry (accessions, storage locations and movements, loans, exhibitions, condition, valuation, disposal), proven on a synthetic sample until a real schema or export is available.
 - The audit screens: AI condition assessment clients and history ([#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808), [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809)), IIIF validation dashboard and media queue ([#1810](https://github.com/ArchiveHeritageGroup/heratio/issues/1810), [#1811](https://github.com/ArchiveHeritageGroup/heratio/issues/1811)), job queue batches, browse and report ([#1812](https://github.com/ArchiveHeritageGroup/heratio/issues/1812) to [#1814](https://github.com/ArchiveHeritageGroup/heratio/issues/1814)).
 - Authority records: link to museum objects ([#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815)), split one record into two ([#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816)); repository form creates access point terms inline ([#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802)).
 - AI transparency: AI opt-out per record and collection ([#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803)), energy estimate per inference ([#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804)), AI-derived fields marked on public pages ([#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805)).

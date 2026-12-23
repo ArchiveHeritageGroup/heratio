@@ -69,6 +69,9 @@
         <a href="{{ route('io.provenance', $museum->slug) }}" class="list-group-item list-group-item-action small">
           <i class="fas fa-project-diagram me-1"></i> {{ __('Provenance') }}
         </a>
+        <a href="{{ route('museum.lido', $museum->slug) }}" class="list-group-item list-group-item-action small">
+          <i class="fas fa-file-code me-1"></i> {{ __('Export LIDO') }}
+        </a>
         @if(\AhgCore\Services\MenuTreeReader::isPluginEnabled('ahgConditionPlugin'))
         @include('ahg-condition::partials._condition-link', ['slug' => $museum->slug, 'objectId' => $museum->id])
         @endif

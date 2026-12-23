@@ -369,8 +369,8 @@ Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`
 - [x] [#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815) Link an authority record to museum objects
 - [x] [#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816) Split an authority record into two
 - [x] Old switch rows removed from the plugins page
-- [ ] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
-- [ ] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: museum writers with Dublin Core and LIDO import
+- [x] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
+- [x] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: Dublin Core and LIDO import, LIDO export
 - [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping
 - [ ] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
 - [ ] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: record inside a library display case

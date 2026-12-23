@@ -163,7 +163,7 @@ class SubjectAccessPointService
      * InformationObjectController::findOrCreateTerm so this service has no
      * cross-package dependency on the IO-manage package.
      */
-    private static function findOrCreateTerm(string $name, int $taxonomyId, string $culture): int
+    public static function findOrCreateTerm(string $name, int $taxonomyId, string $culture): int
     {
         $name = trim($name);
         if ($name === '') {

@@ -94,7 +94,9 @@ class SourceMigrationRunner
         try {
             // The run state commits with the records: a crash cannot leave a loaded tree that a new preflight would pass.
             $count = DB::transaction(function () use ($runId, $analysis, $mapping, $options, $run) {
-                $count = $this->write($runId, $analysis, $mapping, $options, json_decode((string) $run->decisions_json, true) ?: []);
+                $count = MappingFile::isMuseum($mapping)
+                    ? (new MuseumMigration($this->preflight))->write($runId, $analysis, $options, $this)
+                    : $this->write($runId, $analysis, $mapping, $options, json_decode((string) $run->decisions_json, true) ?: []);
                 $done = DB::table('ahg_source_migration_run')->where('id', $runId)->where('status', 'running')->update([
                     'status' => 'committed', 'records_created' => $count, 'committed_at' => now(), 'updated_at' => now(),
                 ]);
@@ -259,7 +261,7 @@ class SourceMigrationRunner
     }
 
     /** Reads the closure table itself: an lft fallback would hide the failure this guards against. */
-    private function assertInClosure(int $target, array $ids): void
+    public function assertInClosure(int $target, array $ids): void
     {
         foreach (array_chunk($ids, 500) as $chunk) {
             $inTree = DB::table('information_object_closure')->where('ancestor', $target)->whereIn('descendant', $chunk)->count();
@@ -274,21 +276,21 @@ class SourceMigrationRunner
         return (int) DB::table('object')->insertGetId(['class_name' => $class, 'created_at' => now(), 'updated_at' => now()]);
     }
 
-    private function note(int $objectId, int $typeId, string $content, string $culture): void
+    public function note(int $objectId, int $typeId, string $content, string $culture): void
     {
         $id = $this->newObject('QubitNote');
         DB::table('note')->insert(['id' => $id, 'object_id' => $objectId, 'type_id' => $typeId, 'source_culture' => $culture]);
         DB::table('note_i18n')->insert(['id' => $id, 'culture' => $culture, 'content' => $content]);
     }
 
-    private function property(int $objectId, string $name, string $value, string $culture): void
+    public function property(int $objectId, string $name, string $value, string $culture): void
     {
         $id = $this->newObject('QubitProperty');
         DB::table('property')->insert(['id' => $id, 'object_id' => $objectId, 'name' => $name, 'source_culture' => $culture]);
         DB::table('property_i18n')->insert(['id' => $id, 'culture' => $culture, 'value' => $value]);
     }
 
-    private function event(int $objectId, ?int $actorId, ?array $date, ?string $policy, string $culture): void
+    public function event(int $objectId, ?int $actorId, ?array $date, ?string $policy, string $culture): void
     {
         $normalise = $date !== null && $policy === 'keep_both';
         $id = $this->newObject('QubitEvent');
@@ -304,7 +306,7 @@ class SourceMigrationRunner
         DB::table('event_i18n')->insert(['id' => $id, 'culture' => $culture, 'date' => $date['display'] ?? null]);
     }
 
-    private function relate(int $objectId, int $actorId, string $culture): void
+    public function relate(int $objectId, int $actorId, string $culture): void
     {
         $exists = DB::table('relation')->where('subject_id', $objectId)->where('object_id', $actorId)
             ->where('type_id', TermId::RELATION_NAME_ACCESS_POINT)->exists();
@@ -320,7 +322,7 @@ class SourceMigrationRunner
         ]);
     }
 
-    private function termLink(int $objectId, string $name, int $taxonomy, string $culture): void
+    public function termLink(int $objectId, string $name, int $taxonomy, string $culture): void
     {
         $termId = InformationObjectController::findOrCreateTerm($name, $taxonomy, $culture);
         if (! $termId) {

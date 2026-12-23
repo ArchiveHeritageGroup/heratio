@@ -62,6 +62,9 @@ class SourceMigrationPreflight
         if (! is_file($file) || ! is_readable($file)) {
             throw new \InvalidArgumentException('Source file cannot be read.');
         }
+        if (MappingFile::isMuseum($mapping)) {
+            return (new MuseumMigration($this))->analyse($file, $mapping, $options);
+        }
         $culture = (string) ($options['culture'] ?? app()->getLocale());
         [$headers, $rows] = $this->readTable($file);
 
@@ -181,12 +184,12 @@ class SourceMigrationPreflight
      *
      * @return array<string,int> nameKey => the type its typed column establishes
      */
-    private function planAuthorities(array $prepared, string $culture, array &$blockers): array
+    public function planAuthorities(array $prepared, string $culture, array &$blockers): array
     {
         $spellings = [];
         $typed = [];
         foreach ($prepared as $record) {
-            foreach (['actor_creator' => null, 'actor_person' => TermId::ACTOR_ENTITY_PERSON, 'actor_corporate' => TermId::ACTOR_ENTITY_CORPORATE_BODY] as $target => $type) {
+            foreach (['actor_creator' => null, 'actor_name' => null, 'actor_person' => TermId::ACTOR_ENTITY_PERSON, 'actor_corporate' => TermId::ACTOR_ENTITY_CORPORATE_BODY] as $target => $type) {
                 foreach ($record['links'][$target] ?? [] as $name) {
                     $key = AuthorityResolver::nameKey($name);
                     $spellings[$key] ??= $name;
@@ -409,7 +412,7 @@ class SourceMigrationPreflight
             ->orderBy('sort_order')->pluck('code')->all();
     }
 
-    private function checkPlacement(array $options, array &$blockers): void
+    public function checkPlacement(array $options, array &$blockers): void
     {
         $parent = (int) ($options['parent_id'] ?? 1);
         if (! DB::table('information_object_closure')->where('ancestor', $parent)->where('descendant', $parent)->exists()) {
@@ -420,7 +423,7 @@ class SourceMigrationPreflight
         }
     }
 
-    private function checkAlreadyImported(string $source, array $refs, array &$blockers): void
+    public function checkAlreadyImported(string $source, array $refs, array &$blockers): void
     {
         foreach (array_chunk($refs, 500) as $chunk) {
             $found = DB::table('ahg_source_migration_record as r')

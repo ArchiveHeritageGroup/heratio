@@ -9,6 +9,7 @@
 namespace AhgDataMigration\Console;
 
 use AhgDataMigration\SourceMigration\MappingFile;
+use AhgDataMigration\SourceMigration\MuseumSourceReader;
 use AhgDataMigration\SourceMigration\SourceDetector;
 use AhgDataMigration\SourceMigration\SourceMigrationPreflight;
 use AhgDataMigration\SourceMigration\SourceMigrationRunner;
@@ -126,6 +127,18 @@ class SourceMigrateCommand extends Command
         $file = (string) $this->option('file');
         if (! is_file($file)) {
             throw new \InvalidArgumentException('Source file cannot be read.');
+        }
+        // heratio#1829: Dublin Core and LIDO are told apart by their namespaces.
+        if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) === 'xml') {
+            $format = MuseumSourceReader::detect($file);
+            foreach (MappingFile::available() as $name) {
+                $mapping = MappingFile::load($name);
+                if ($format !== null && MappingFile::isMuseum($mapping) && $mapping['format'] === $format) {
+                    return ['source' => $mapping['source'], 'label' => $mapping['label'] ?? $mapping['source'], 'confidence' => 1.0];
+                }
+            }
+
+            return null;
         }
         if (in_array(strtolower(pathinfo($file, PATHINFO_EXTENSION)), ['xls', 'xlsx'], true)) {
             return (new SourceDetector)->detect((new SourceMigrationPreflight)->headers($file));

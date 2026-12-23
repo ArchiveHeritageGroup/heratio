@@ -334,6 +334,8 @@ class RepositoryController extends Controller
             'thematic_area_ids.*' => 'nullable|integer',
             'geographic_subregion_ids' => 'nullable|array',
             'geographic_subregion_ids.*' => 'nullable|integer',
+            'new_terms' => 'nullable|array:repository_type_ids,thematic_area_ids,geographic_subregion_ids',
+            'new_terms.*' => 'nullable|string|max:4000',
         ]);
         \AhgCustomFields\Services\CustomFieldService::validateRequest($request, 'repository'); // heratio#1548
 
@@ -368,6 +370,8 @@ class RepositoryController extends Controller
             'thematic_area_ids.*' => 'nullable|integer',
             'geographic_subregion_ids' => 'nullable|array',
             'geographic_subregion_ids.*' => 'nullable|integer',
+            'new_terms' => 'nullable|array:repository_type_ids,thematic_area_ids,geographic_subregion_ids',
+            'new_terms.*' => 'nullable|string|max:4000',
         ]);
         \AhgCustomFields\Services\CustomFieldService::validateRequest($request, 'repository'); // heratio#1548
 
@@ -560,7 +564,7 @@ class RepositoryController extends Controller
             // Special fields (stored in other_name / note tables)
             'parallel_name', 'other_name', 'maintenance_notes',
             // Terms (object_term_relation): Type, Thematic area, Geographic subregion
-            'repository_type_ids', 'thematic_area_ids', 'geographic_subregion_ids',
+            'repository_type_ids', 'thematic_area_ids', 'geographic_subregion_ids', 'new_terms',
             // Contacts
             'contacts',
             // ICIP cultural-sensitivity URI (issue #36 Phase 2b) - persisted to actor.icip_sensitivity.

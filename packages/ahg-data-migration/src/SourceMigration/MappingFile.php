@@ -27,7 +27,32 @@ class MappingFile
 
     public const SPECIAL_TARGETS = ['identifier', 'hierarchy', 'level', 'event_date', 'alternative_identifier'];
 
-    private const TOP_KEYS = ['source', 'label', 'version', 'signature', 'reference_field', 'parent_field', 'delimiter', 'record_type', 'fields'];
+    /**
+     * heratio#1829: targets of a museum mapping ("kind": "museum"). Records are
+     * flat museum objects written through MuseumService; "museum.<column>"
+     * targets a museum_metadata column from MUSEUM_COLUMNS.
+     */
+    public const MUSEUM_TARGETS = [
+        'identifier', 'title', 'alternate_title', 'scope_and_content', 'extent_and_medium',
+        'physical_characteristics', 'access_conditions', 'reproduction_conditions',
+        'actor_creator', 'actor_name', 'term_subject', 'term_place', 'event_date',
+        'date_earliest', 'date_latest', 'note_general', 'media_url',
+    ];
+
+    public const MUSEUM_COLUMNS = [
+        'work_type', 'object_type', 'classification', 'materials', 'techniques', 'measurements',
+        'dimensions', 'inscription', 'inscriptions', 'provenance_text', 'ownership_history',
+        'style_period', 'period', 'style', 'cultural_context', 'cultural_group',
+        'current_location', 'current_location_repository', 'current_location_ref_number',
+        'edition_description', 'state_description', 'creation_place', 'discovery_place',
+        'creator_role', 'creation_date_display', 'rights_type', 'rights_holder', 'rights_remarks',
+        'legal_status', 'condition_description', 'cataloging_institution', 'record_type', 'color', 'shape',
+    ];
+
+    /** heratio#1829: XML formats MuseumSourceReader reads. */
+    public const FORMATS = ['dublin_core', 'lido'];
+
+    private const TOP_KEYS = ['source', 'label', 'version', 'kind', 'format', 'signature', 'reference_field', 'parent_field', 'delimiter', 'record_type', 'fields'];
 
     private const FIELD_KEYS = ['target', 'transforms', 'loss', 'reason'];
 
@@ -64,7 +89,14 @@ class MappingFile
             throw new \InvalidArgumentException('Mapping must be an object.');
         }
         self::onlyKeys($m, self::TOP_KEYS, 'mapping');
-        foreach (['source', 'reference_field', 'delimiter'] as $key) {
+        $museum = self::isMuseum($m);
+        if (isset($m['kind']) && ! in_array($m['kind'], ['archival', 'museum'], true)) {
+            throw new \InvalidArgumentException('Mapping kind must be archival or museum.');
+        }
+        if ($museum && ! in_array($m['format'] ?? null, self::FORMATS, true)) {
+            throw new \InvalidArgumentException('A museum mapping needs a format: '.implode(', ', self::FORMATS).'.');
+        }
+        foreach ($museum ? ['source', 'reference_field'] : ['source', 'reference_field', 'delimiter'] as $key) {
             if (! is_string($m[$key] ?? null) || $m[$key] === '') {
                 throw new \InvalidArgumentException("Mapping needs {$key}.");
             }
@@ -75,7 +107,9 @@ class MappingFile
         if (isset($m['record_type'])) {
             self::onlyKeys($m['record_type'], ['field', 'taxonomy'], 'record_type');
         }
-        $targets = array_merge(self::SCALAR_TARGETS, self::NOTE_TARGETS, self::LINK_TARGETS, self::SPECIAL_TARGETS);
+        $targets = $museum
+            ? array_merge(self::MUSEUM_TARGETS, array_map(fn ($c) => "museum.{$c}", self::MUSEUM_COLUMNS))
+            : array_merge(self::SCALAR_TARGETS, self::NOTE_TARGETS, self::LINK_TARGETS, self::SPECIAL_TARGETS);
         foreach ($m['fields'] as $name => $field) {
             if (! is_array($field)) {
                 throw new \InvalidArgumentException("Field {$name} must be an object.");
@@ -95,6 +129,11 @@ class MappingFile
                 self::validateTransform($transform, (string) $name);
             }
         }
+    }
+
+    public static function isMuseum(array $mapping): bool
+    {
+        return ($mapping['kind'] ?? 'archival') === 'museum';
     }
 
     private static function validateTransform(mixed $t, string $field): void

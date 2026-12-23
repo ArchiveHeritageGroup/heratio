@@ -20,6 +20,8 @@ class TransformVocabulary
     /** op => the parameters it requires. */
     public const OPS = [
         'identity' => [],
+        // heratio#1829: keep only a repeating field's first value (museum mappings).
+        'first' => [],
         'parse_date' => [],
         'split' => ['separator'],
         'lookup' => ['taxonomy'],
@@ -40,7 +42,7 @@ class TransformVocabulary
     {
         foreach ($transforms as $transform) {
             $value = match ($transform['op'] ?? null) {
-                'identity' => $value,
+                'identity', 'first' => $value,
                 'parse_date' => $this->parseDate((string) $value),
                 'split' => $this->split((string) $value, (string) $transform['separator']),
                 'lookup' => $this->lookup((string) $transform['taxonomy'], (string) $value),

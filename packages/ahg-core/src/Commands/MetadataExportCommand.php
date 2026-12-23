@@ -6,7 +6,8 @@
  * Writes one file per record per format through the same serializers the
  * record page, the admin export pages and OAI-PMH use (see render()), so
  * the command's output is the web output. LIDO and BIBFRAME were dropped:
- * Heratio has no real LIDO serializer, and its BIBFRAME serializer covers
+ * LIDO is written per museum object only (LidoExportService, heratio#1829),
+ * not for archival descriptions, and the BIBFRAME serializer covers
  * library works, not archival descriptions. The command used to write
  * title-only placeholders for both.
  *
@@ -38,7 +39,7 @@ class MetadataExportCommand extends Command
 
     /** Formats this command used to offer as placeholders, and where to go instead. */
     protected array $withdrawn = [
-        'lido' => 'Heratio has no LIDO serializer, so the command no longer writes a title-only placeholder. For museum exchange use CIDOC-CRM (/admin/metadata-export) or EDM.',
+        'lido' => 'This command does not write LIDO. LIDO is written for museum objects: download one from the object page (Export LIDO, /museum/{slug}/lido). For whole collections use CIDOC-CRM (/admin/metadata-export) or EDM.',
         'bibframe' => 'BIBFRAME export covers library works and lives at /bibframe; archival descriptions have no BIBFRAME serializer.',
     ];
 

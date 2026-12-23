@@ -114,4 +114,49 @@ class RepositoryFormTermsAndNamesTest extends TestCase
         $this->assertStringContainsString('Depok, West Java', $show);
         $this->assertStringContainsString('Test thematic area', $show);
     }
+
+    /** heratio#1802: terms typed in a field's New terms box are created once and linked. */
+    public function test_new_terms_typed_on_the_form_are_created_and_reused(): void
+    {
+        $this->actingAs($this->admin());
+        $existing = $this->term(72, 'Maritime history');
+        $tag = bin2hex(random_bytes(3));
+
+        $this->post('/repository/add', [
+            'authorized_form_of_name' => 'New terms test repository '.$tag,
+            'geographic_subregion_ids' => [''],
+            'thematic_area_ids' => [''],
+            'new_terms' => [
+                'geographic_subregion_ids' => "Depok,   West Java {$tag}; ;Bogor {$tag}",
+                'thematic_area_ids' => 'maritime HISTORY',
+            ],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $repo = (int) DB::table('actor_i18n')->where('authorized_form_of_name', 'New terms test repository '.$tag)->value('id');
+        $regions = DB::table('term_i18n')->whereIn('id', $this->terms($repo, 73))->orderBy('id')->pluck('name')->all();
+        $this->assertSame(["Depok, West Java {$tag}", "Bogor {$tag}"], $regions, 'spaces tidied, empty entries skipped');
+        $this->assertSame([$existing], $this->terms($repo, 72), 'an existing term is reused whatever its case');
+        $this->assertSame(1, DB::table('term')->join('term_i18n', 'term_i18n.id', '=', 'term.id')->where('term.taxonomy_id', 72)->whereRaw('LOWER(term_i18n.name) = ?', ['maritime history'])->count());
+
+        // The new terms are now ordinary choices on the edit form, and a second
+        // save that types the same name again adds no duplicate.
+        $slug = DB::table('slug')->where('object_id', $repo)->value('slug');
+        $html = $this->get("/repository/{$slug}/edit")->assertOk()->getContent();
+        $this->assertStringContainsString("Bogor {$tag}</option>", $html);
+        $this->assertStringContainsString('name="new_terms[geographic_subregion_ids]"', $html);
+        $bogor = (int) DB::table('term_i18n')->where('name', "Bogor {$tag}")->value('id');
+        $this->post("/repository/{$slug}/edit", [
+            'authorized_form_of_name' => 'New terms test repository '.$tag,
+            'geographic_subregion_ids' => ['', $bogor],
+            'new_terms' => ['geographic_subregion_ids' => "bogor {$tag}"],
+        ])->assertRedirect();
+        $this->assertSame([$bogor], $this->terms($repo, 73));
+        $this->assertSame(1, DB::table('term_i18n')->whereRaw('LOWER(name) = ?', ["bogor {$tag}"])->count());
+
+        // Only the three fields may receive new terms.
+        $this->post("/repository/{$slug}/edit", [
+            'authorized_form_of_name' => 'New terms test repository '.$tag,
+            'new_terms' => ['subject_ids' => 'Something'],
+        ])->assertSessionHasErrors('new_terms');
+    }
 }
