@@ -62,6 +62,16 @@ class ProcedureActionService
             'propose' => ['identify_conservation_need', 'assess_treatment_options'],
             'treat' => ['carry_out_care_conservation_action', 'record_methods_and_materials_used'],
         ],
+        'emergency_planning' => [
+            'salvage' => ['identify_risks', 'assess_impact_and_priorities', 'create_emergency_plan_and_salvage_priorities'],
+            'contacts' => ['assign_roles_and_contacts'],
+        ],
+        'loss_damage' => [
+            'report' => ['detect_incident', 'secure_area_object', 'record_damage_loss_details'],
+            'close' => ['investigate_and_notify_relevant_parties', 'recover_stabilise_or_conserve', 'update_records_claims_and_follow_up_actions'],
+        ],
+        'documentation_planning' => ['backlog' => ['assess_documentation_strengths_and_gaps', 'set_priorities', 'define_projects_actions', 'allocate_resources_and_timescales']],
+        'collections_review' => ['review' => ['define_review_scope_and_methodology', 'assess_collection_group', 'record_findings', 'identify_actions_or_recommendations']],
     ];
 
     /** Two saves taking the next number can deadlock; the loser simply runs again. */
@@ -336,7 +346,16 @@ class ProcedureActionService
      */
     public function completeSteps(int $objectId, string $procedureType, string $action, int $userId): int
     {
-        $covered = self::COVERS[$procedureType][$action] ?? [];
+        return $this->completeTheseSteps($objectId, $procedureType, self::COVERS[$procedureType][$action] ?? [], 'procedure_action:'.$action, $userId);
+    }
+
+    /**
+     * Complete the listed steps in order from where the procedure stands, as
+     * far as they reach. Used by the forms above and by hand-overs from one
+     * procedure to another (a collections review starting a deaccession).
+     */
+    public function completeTheseSteps(int $objectId, string $procedureType, array $covered, string $triggeredBy, int $userId): int
+    {
         $config = json_decode((string) DB::table('spectrum_workflow_config')->where('procedure_type', $procedureType)->where('is_active', 1)->value('config_json'), true) ?: [];
         $row = DB::table('spectrum_workflow_state')->where('record_id', $objectId)->where('procedure_type', $procedureType)->first();
         $state = $row->current_state ?? $config['initial_state'] ?? 'pending';
@@ -358,7 +377,7 @@ class ProcedureActionService
             $to = $config['transitions'][$key]['to'];
             DB::table('spectrum_workflow_history')->insert([
                 'procedure_type' => $procedureType, 'record_id' => $objectId, 'from_state' => $state, 'to_state' => $to, 'transition_key' => $key,
-                'user_id' => $userId, 'assigned_to' => $assignee, 'triggered_by' => 'procedure_action:'.$action, 'created_at' => now(),
+                'user_id' => $userId, 'assigned_to' => $assignee, 'triggered_by' => $triggeredBy, 'created_at' => now(),
             ]);
             $state = $to;
             $done++;

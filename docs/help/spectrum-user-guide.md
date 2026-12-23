@@ -179,6 +179,45 @@ Dispatching ends the storage link and sets the object's location to "Out" with t
 
 An object that was not found shows a warning on this page until a later check finds it. The **Inventory** report, under Collections Procedure Reports, lists the latest check of every object with missing objects first. A check does not move the object: if it was found somewhere else, record a move.
 
+## Emergency Planning and Salvage Priorities
+
+Open an object's collections procedures page and choose **Emergency planning for collections**. Under **Carry out this procedure**, set the object's **Salvage priority** (first, second, third or last) and a handling note for the salvage team, such as "two people, carry flat". If the object is in a storage location, you can also give that location a priority here; a location's priority covers every object in it, and an object's own priority comes first.
+
+The **Emergency plan** part is the same for the whole institution: the plan's title, a link to the plan document and its next review date, and the **Emergency contacts** with their role, phone and email. Accounts limited to one repository do not see this part.
+
+**Printable salvage list** (also under Collections Procedure Reports) opens the list for the team: the contacts at the top, then each location, most urgent first, with its objects in priority order, their place on the shelf and the handling note. Print it and keep copies where the team can reach them.
+
+## Loss and Damage Reports
+
+Choose **Damage and loss** on the object's collections procedures page.
+
+1. Choose **What happened**: damage, loss or theft
+2. Enter the date it happened (if known), the **Date discovered**, who reported it and a description
+3. List any **Other objects affected** by their identifiers, separated by commas. The report then shows on each of their pages too
+4. For damage, link the **Condition check** that records it
+5. Add the **Police reference** and, if the object is insured, choose the **Insurance cover** and enter the claim reference
+6. Click **Record report**. It gets a reference such as LD-2026-0001
+
+To close a report, click **Update**, set the status to **Closed** and give the **Outcome** and the **Date closed**. A report can only be changed on the object it was opened on.
+
+## Documentation Planning Backlog
+
+Choose **Documentation planning** on the collections procedures page of a collection or fonds. Add what is not yet documented well enough: what needs doing, the kind of gap, where it is, how many items it covers, the target date and who it is assigned to. Update an item as work goes on, and set it to **Done** when it is finished.
+
+The progress bar counts this record's items and those of every record below it: backlog items done, and items documented out of the items estimated. **All collections** (also under Collections Procedure Reports, **Documentation backlog**) lists every collection that has backlog items with its progress and next target.
+
+## Collections Review
+
+Choose **Collections review** on the collections procedures page, usually of a collection.
+
+1. Enter a title, the **Criteria**, the reviewer and the date
+2. List the **Objects to review** by identifier, one per line or separated by commas. Tick **Include this record** to review the record itself too
+3. Click **Start review**. It gets a reference such as CR-2026-0001
+
+In the review, give each object a **Score** from 1 (low) to 5 (high), a **Recommended action** (retain, transfer, deaccession or further research) and a note, then click **Save review**. You can add more objects at any time, write a findings summary and close the review when it is done.
+
+Each object's own page shows its outcome. An object marked for deaccession gets **Start deaccession**, which starts that object's deaccession procedure (the step "identify object for review") and opens its deaccession page.
+
 ## Completing Workflow Steps
 
 Each of these forms has a tick box, **Also complete the workflow steps this carries out**. Leave it ticked and the steps you have just done are completed for you. Approval steps, condition checks and the final step always stay with a person. If an approval before them is still open, no step is completed, but your record is saved.

@@ -14,6 +14,8 @@
     <li><a href="{{ route('ahgspectrum.report-conditions') }}"><i class="fas fa-heartbeat me-2"></i>{{ __('Condition Checks') }}</a></li>
     <li><a href="{{ route('ahgspectrum.report-conservation') }}"><i class="fas fa-tools me-2"></i>{{ __('Conservation') }}</a></li>
     <li><a href="{{ route('ahgspectrum.report-valuations') }}"><i class="fas fa-dollar-sign me-2"></i>{{ __('Valuations') }}</a></li>
+    <li><a href="{{ route('ahgspectrum.documentation-backlog') }}"><i class="fas fa-list-check me-2"></i>{{ __('Documentation backlog') }}</a></li>
+    <li><a href="{{ route('ahgspectrum.salvage-list') }}" target="_blank" rel="noopener"><i class="fas fa-fire-extinguisher me-2"></i>{{ __('Salvage priority list') }}</a></li>
   </ul>
   <hr>
   <a href="{{ route('reports.dashboard') }}" class="btn btn-outline-primary btn-sm w-100"><i class="fas fa-arrow-left me-2"></i>{{ __('Back to Dashboard') }}</a>

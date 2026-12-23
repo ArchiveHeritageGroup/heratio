@@ -249,12 +249,12 @@ class ProcedureActionController extends Controller
         ]);
     }
 
-    private static function in(array $options)
+    protected static function in(array $options)
     {
         return Rule::in(array_map('strval', array_keys($options)));
     }
 
-    private function objectId(string $slug): int
+    protected function objectId(string $slug): int
     {
         $id = DB::table('slug')->join('information_object', 'information_object.id', '=', 'slug.object_id')
             ->where('slug.slug', $slug)->where('information_object.id', '>', 1)->value('information_object.id');
@@ -264,7 +264,7 @@ class ProcedureActionController extends Controller
     }
 
     /** Back to the workflow page; the tick box also completes the steps just carried out. */
-    private function done(Request $request, string $slug, int $id, string $type, string $action, string $message): RedirectResponse
+    protected function done(Request $request, string $slug, int $id, string $type, string $action, string $message): RedirectResponse
     {
         $steps = $request->boolean('complete_steps') ? $this->service->completeSteps($id, $type, $action, (int) auth()->id()) : 0;
         if ($request->boolean('complete_steps')) {

@@ -387,6 +387,14 @@
                 </tbody>
             </table></div>
             @endif
+        @elseif ($procedureType === 'emergency_planning')
+            @include('spectrum::_panel-emergency')
+        @elseif ($procedureType === 'loss_damage')
+            @include('spectrum::_panel-loss-damage')
+        @elseif ($procedureType === 'documentation_planning')
+            @include('spectrum::_panel-backlog')
+        @elseif ($procedureType === 'collections_review')
+            @include('spectrum::_panel-review')
         @endif
     </div>
 </div>

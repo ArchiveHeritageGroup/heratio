@@ -198,3 +198,36 @@
     @endif
   </section>
 @endif
+@if($historyStaff && ($historyCare['salvage'] || $historyCare['reports']->isNotEmpty() || $historyCare['reviews']->isNotEmpty()))
+  <section class="border-bottom" id="careRecordsArea">
+    <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Emergency, loss and review') }}</div></h2>
+    <div class="field-list">
+      @if($historyCare['salvage'])
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Salvage priority') }}</h3>
+          <div class="col-9 p-2"><strong>{{ __($historyCare['salvage']->label) }}</strong>@if($historyCare['salvage']->handling_note) - {{ $historyCare['salvage']->handling_note }}@endif</div>
+        </div>
+      @endif
+      @if($historyCare['reports']->isNotEmpty())
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Loss and damage') }}</h3>
+          <div class="col-9 p-2"><ul class="list-unstyled mb-0">
+            @foreach($historyCare['reports'] as $r)
+              <li>{{ $r->report_reference }}: {{ __($r->kind_label) }}, {{ __('discovered :date', ['date' => $r->discovered_date]) }} <span class="badge bg-light text-dark border">{{ __($r->status_label) }}</span>@if($r->police_reference) <span class="small text-muted">{{ __('Police :ref', ['ref' => $r->police_reference]) }}</span>@endif @if($r->insurance_claim_reference) <span class="small text-muted">{{ __('Claim :ref', ['ref' => $r->insurance_claim_reference]) }}</span>@endif</li>
+            @endforeach
+          </ul></div>
+        </div>
+      @endif
+      @if($historyCare['reviews']->isNotEmpty())
+        <div class="field text-break row g-0">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Collections review') }}</h3>
+          <div class="col-9 p-2"><ul class="list-unstyled mb-0">
+            @foreach($historyCare['reviews'] as $o)
+              <li>{{ $o->review_reference }} ({{ $o->review_date }}): {{ $o->score ? __('score :s of :max', ['s' => $o->score, 'max' => 5]) : __('not scored yet') }}@if($o->action_label) - <strong>{{ __($o->action_label) }}</strong>@endif @if($o->deaccession_started_at)<span class="badge bg-warning text-dark">{{ __('Deaccession started') }}</span>@endif</li>
+            @endforeach
+          </ul></div>
+        </div>
+      @endif
+    </div>
+  </section>
+@endif

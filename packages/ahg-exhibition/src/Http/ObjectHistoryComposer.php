@@ -39,6 +39,7 @@ class ObjectHistoryComposer
             'historyInsuranceUrl' => $objectId && $staff ? $this->history->insuranceUrl($objectId) : null,
             'historyTreatments' => $objectId && $staff ? $this->history->treatmentsFor($objectId) : collect(),
             'historyConservationUrl' => $objectId && $staff ? $this->history->procedureUrl($objectId, 'conservation') : null,
+            'historyCare' => $objectId && $staff ? $this->history->careRecordsFor($objectId) : ['salvage' => null, 'reports' => collect(), 'reviews' => collect()],
             'historyValuations' => $objectId && $staff
                 ? $this->history->valuationsFor($objectId)
                 : ['current' => null, 'history' => collect()],

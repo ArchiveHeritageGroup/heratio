@@ -44,6 +44,22 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
         Route::post('/treatment', 'treatment')->name('ahgspectrum.action.treatment');
         Route::post('/treatment/{treatment}', 'treatmentUpdate')->whereNumber('treatment')->name('ahgspectrum.action.treatment.update');
     });
+    // heratio#1824 to #1827: emergency planning, loss and damage, documentation planning, collections review.
+    Route::controller(\AhgSpectrum\Controllers\ProcedureRecordController::class)->prefix('procedure/{slug}')->middleware('acl:update')->group(function () {
+        Route::post('/salvage', 'salvage')->name('ahgspectrum.action.salvage');
+        Route::post('/emergency-plan', 'plan')->name('ahgspectrum.action.emergency-plan');
+        Route::post('/emergency-contact', 'contact')->name('ahgspectrum.action.emergency-contact');
+        Route::post('/emergency-contact/{contact}/remove', 'contactRemove')->whereNumber('contact')->name('ahgspectrum.action.emergency-contact.remove');
+        Route::post('/loss-damage', 'lossDamage')->name('ahgspectrum.action.loss-damage');
+        Route::post('/loss-damage/{report}', 'lossDamageUpdate')->whereNumber('report')->name('ahgspectrum.action.loss-damage.update');
+        Route::post('/backlog', 'backlog')->name('ahgspectrum.action.backlog');
+        Route::post('/backlog/{item}', 'backlogUpdate')->whereNumber('item')->name('ahgspectrum.action.backlog.update');
+        Route::post('/review', 'review')->name('ahgspectrum.action.review');
+        Route::post('/review/{review}', 'reviewFindings')->whereNumber('review')->name('ahgspectrum.action.review.findings');
+        Route::post('/review/{review}/item/{item}/deaccession', 'reviewDeaccession')->whereNumber('review')->whereNumber('item')->name('ahgspectrum.action.review.deaccession');
+    });
+    Route::get('/salvage-list', [\AhgSpectrum\Controllers\ProcedureRecordController::class, 'salvageList'])->name('ahgspectrum.salvage-list')->middleware('staff');
+    Route::get('/documentation-backlog', [\AhgSpectrum\Controllers\ProcedureRecordController::class, 'backlogOverview'])->name('ahgspectrum.documentation-backlog')->middleware('staff');
 
     // #1460: generic per-procedure documented evidence (upload / link / download / delete).
     Route::post('/evidence/upload', [\AhgSpectrum\Controllers\ProcedureEvidenceController::class, 'upload'])->name('ahgspectrum.evidence.upload')->middleware('acl:update');

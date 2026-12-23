@@ -164,6 +164,42 @@ class ObjectHistoryService
         });
     }
 
+    /**
+     * Salvage priority, loss and damage reports and collections review outcomes
+     * of the object (heratio#1824, #1825, #1827). Empty when that module is absent.
+     *
+     * @return array{salvage: ?object, reports: Collection, reviews: Collection}
+     */
+    public function careRecordsFor(int $objectId): array
+    {
+        $none = ['salvage' => null, 'reports' => collect(), 'reviews' => collect()];
+        if (! class_exists(\AhgSpectrum\Services\EmergencyPlanService::class) || ! Schema::hasTable('spectrum_salvage_priority')) {
+            return $none;
+        }
+        $salvage = \AhgSpectrum\Services\EmergencyPlanService::forObject($objectId);
+        if ($salvage) {
+            $salvage->label = \AhgSpectrum\Services\EmergencyPlanService::priorities()[$salvage->priority] ?? $salvage->priority;
+        }
+        $kinds = \AhgSpectrum\Services\LossDamageService::kinds();
+        $statuses = \AhgSpectrum\Services\LossDamageService::statuses();
+        $actions = \AhgSpectrum\Services\CollectionReviewService::actions();
+
+        return [
+            'salvage' => $salvage,
+            'reports' => \AhgSpectrum\Services\LossDamageService::forObject($objectId)->map(function ($r) use ($kinds, $statuses) {
+                $r->kind_label = $kinds[$r->incident_kind] ?? self::humanise($r->incident_kind);
+                $r->status_label = $statuses[$r->status] ?? self::humanise($r->status);
+
+                return $r;
+            }),
+            'reviews' => \AhgSpectrum\Services\CollectionReviewService::outcomesFor($objectId)->map(function ($o) use ($actions) {
+                $o->action_label = $o->recommended_action ? ($actions[$o->recommended_action] ?? self::humanise($o->recommended_action)) : '';
+
+                return $o;
+            }),
+        ];
+    }
+
     /** Address of one of the object's procedure pages, or null. */
     public function procedureUrl(int $objectId, string $procedureType): ?string
     {
