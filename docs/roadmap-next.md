@@ -110,7 +110,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ## 4. Tooling changes needed
 
-The shared workbench tool needs Dr Pieterse's separate yes. Items 1 and 2 were made in `bin/release` on 23 December 2026 on his yes: on `next` it releases `v2.0.0-<alpha|beta|rc>.N` (choose with `--pre`), pushes to `origin next` and marks the GitHub release pre-release and not latest; on any other branch it pushes to `main` as before and refuses a major release, `--pre`, or a 2.x version in `version.json`. When `main` is merged into `next`, keep `next`'s `version.json`. Until item 4 is done, no release is made from `next`, because the image workflow would tag it `latest`.
+The shared workbench tool needs Dr Pieterse's separate yes. Items 1 and 2 were made in `bin/release` on 23 December 2026 on his yes: on `next` it releases `v2.0.0-<alpha|beta|rc>.N` (choose with `--pre`), pushes to `origin next` and marks the GitHub release pre-release and not latest; on any other branch it pushes to `main` as before and refuses a major release, `--pre`, or a 2.x version in `version.json`. When `main` is merged into `next`, keep `next`'s `version.json`. Items 4 and 5 were made on 23 December 2026: a pre-release tag gets only the `:<tag>` and `:next` images, and the install-artifact workflow marks its GitHub release pre-release and not Latest.
 
 | # | Change | Where | Owner |
 | --- | --- | --- | --- |

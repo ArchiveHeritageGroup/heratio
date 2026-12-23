@@ -3,6 +3,8 @@
 # Registry on every `v*` tag.
 #
 # Result: ghcr.io/archiveheritagegroup/heratio:{latest,vX.Y.Z,X.Y}
+# A pre-release tag (v2.0.0-alpha.N etc., from the next branch) gets only
+# :<tag> and :next - never :latest or :X.Y.
 # Multi-arch: linux/amd64 + linux/arm64 (so it runs on Apple Silicon clients).
 #
 # Public image. Heratio source is fully open. AI is REMOTE-ONLY - the image
@@ -57,7 +59,18 @@ jobs:
           OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
           echo "owner=${OWNER}" >> "$GITHUB_OUTPUT"
           REF="${{ github.ref }}"
-          if [[ "$REF" == refs/tags/v* ]]; then
+          if [[ "$REF" == refs/tags/v*-* ]]; then
+              # Pre-release from the next branch (v2.0.0-alpha.N, -beta.N, -rc.N;
+              # docs/roadmap-next.md): the exact tag and :next only. Never
+              # :latest or :X.Y, so a quickstart never pulls unreleased 2.0 code.
+              VER="${REF#refs/tags/}"
+              {
+                  echo "tags<<EOF"
+                  echo "ghcr.io/${OWNER}/heratio:${VER}"
+                  echo "ghcr.io/${OWNER}/heratio:next"
+                  echo "EOF"
+              } >> "$GITHUB_OUTPUT"
+          elif [[ "$REF" == refs/tags/v* ]]; then
               VER="${REF#refs/tags/}"          # vX.Y.Z
               BARE="${VER#v}"                  # X.Y.Z
               MM="${BARE%.*}"                  # X.Y
