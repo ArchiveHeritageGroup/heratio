@@ -189,6 +189,23 @@ Acquisition, deaccession, rights and reproduction have buttons that open the acc
 
 The dashboard alerts you when renewals are due.
 
+### Recording Insurance and Indemnity
+
+Each object can carry its own covers: an insurance policy, or an indemnity, such as a government indemnity for a loan. Open the object's collections procedures page and choose **Insurance and indemnity**. Under **Carry out this procedure**:
+
+1. Choose the **Kind of cover**: insurance policy or indemnity
+2. Enter the **Policy or indemnity reference** and the **Insurer or indemnifier**
+3. Check the **Insured value**. It starts from the object's current valuation, which is shown above the form; change it if the cover is for a different amount
+4. Enter when the cover starts and ends, and the renewal date if there is one
+5. For an indemnity, choose the **Loan covered**. Only loans out that include this object are offered
+6. Click **Record cover**
+
+The list under the form shows every cover with its status: **In force**, **Not in force on this date** (it has not started yet or has run out), or **No longer in force**. A renewal within the next 30 days is marked **due**. If there is a cover in force but none reaches the current valuation, a warning says so.
+
+Click **Edit** on a row to change a cover. **End cover** marks it as no longer in force; the record stays in the list. The object's own page shows the same list under **Insurance and indemnity**, below its valuations, for staff only.
+
+The kinds of cover, the policy types and the currencies are lists in the Dropdown Manager (**Insurance cover kind**, **Insurance policy type** and **Loan currency**). New covers start in the default currency set in the collections procedure settings.
+
 ---
 
 ## Quick Tips

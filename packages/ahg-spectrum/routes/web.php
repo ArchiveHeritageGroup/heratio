@@ -36,6 +36,10 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
         Route::post('/exit', 'exit')->name('ahgspectrum.action.exit');
         Route::post('/dispatch', 'dispatchExit')->name('ahgspectrum.action.dispatch');
         Route::post('/inventory-check', 'check')->name('ahgspectrum.action.check');
+        // heratio#1822: insurance policies and indemnities for the object.
+        Route::post('/insurance', 'insurance')->name('ahgspectrum.action.insurance');
+        Route::post('/insurance/{cover}', 'insuranceUpdate')->whereNumber('cover')->name('ahgspectrum.action.insurance.update');
+        Route::post('/insurance/{cover}/expire', 'insuranceExpire')->whereNumber('cover')->name('ahgspectrum.action.insurance.expire');
     });
 
     // #1460: generic per-procedure documented evidence (upload / link / download / delete).

@@ -35,6 +35,8 @@ class ObjectHistoryComposer
             'historyLoggedIn' => $user !== null,
             'historyExhibitions' => $objectId ? $this->history->exhibitionsFor($objectId, $staff) : collect(),
             'historyLoans' => $objectId && $staff ? $this->history->loansFor($objectId) : collect(),
+            'historyInsurance' => $objectId && $staff ? $this->history->insuranceFor($objectId) : collect(),
+            'historyInsuranceUrl' => $objectId && $staff ? $this->history->insuranceUrl($objectId) : null,
             'historyValuations' => $objectId && $staff
                 ? $this->history->valuationsFor($objectId)
                 : ['current' => null, 'history' => collect()],

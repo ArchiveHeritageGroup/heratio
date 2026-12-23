@@ -280,6 +280,60 @@
                 <tbody>@foreach ($checks as $c)<tr><td>{{ $c->completed_date }}</td><td>{{ __($results[$c->status_to] ?? $c->status_to) }}</td><td>{{ $c->expected_location ?? '-' }}</td><td>{{ $c->location ?? '-' }}</td><td>{{ $c->username ?? '-' }}</td><td>{{ $c->notes ?? '-' }}</td></tr>@endforeach</tbody>
             </table></div>
             @endif
+        @elseif ($procedureType === 'insurance')
+            @php
+                $I = \AhgSpectrum\Services\SpectrumInsuranceService::class;
+                $covers = $I::listForObject($oid);
+                $kinds = $I::coverKinds();
+                $types = $I::policyTypes();
+                $currencies = $I::currencies();
+                $defaultCurrency = $I::defaultCurrency();
+                $loans = $I::loansOutForObject($oid);
+                $valuation = $I::currentValuation($oid);
+                $editing = (string) old('_form');
+            @endphp
+            <p class="mb-2"><strong>{{ __('Current valuation') }}:</strong>
+                @if ($valuation)
+                    {{ $valuation->currency }} {{ number_format((float) $valuation->amount, 2) }}
+                    <span class="text-muted small">({{ $valuation->date ?? __('no date') }}{{ $valuation->source === 'gallery' ? ', '.__('gallery valuation') : '' }})</span>
+                @else
+                    {{ __('None recorded.') }}
+                    <a class="small" href="{{ route('ahgspectrum.workflow', ['slug' => $resource->slug, 'procedure_type' => 'valuation']) }}">{{ __('Record a valuation') }}</a>
+                @endif
+            </p>
+            @if ($valuation && $covers->firstWhere('is_current', true) && ! $covers->first(fn ($c) => $c->is_current && (float) $c->coverage_amount >= (float) $valuation->amount))
+                <div class="alert alert-warning py-2"><i class="fas fa-exclamation-triangle me-1"></i>{{ __('No cover in force reaches the current valuation.') }}</div>
+            @endif
+            @include('spectrum::_insurance-form', ['cover' => null, 'key' => 'new'])
+            @if ($covers->isNotEmpty())
+            <h6 class="mt-4">{{ __('Insurance and indemnity') }}</h6>
+            <div class="table-responsive"><table class="table table-sm mb-0" id="insurance-covers">
+                <thead><tr><th>{{ __('Kind') }}</th><th>{{ __('Reference') }}</th><th>{{ __('Insurer or indemnifier') }}</th><th>{{ __('Insured value') }}</th><th>{{ __('Cover period') }}</th><th>{{ __('Renewal') }}</th><th>{{ __('Loan') }}</th><th>{{ __('Status') }}</th><th></th></tr></thead>
+                <tbody>
+                @foreach ($covers as $c)
+                    <tr>
+                        <td>{{ __($kinds[$c->cover_kind] ?? $c->cover_kind) }}</td>
+                        <td>{{ $c->policy_number }}</td>
+                        <td>{{ $c->insurer }}</td>
+                        <td>{{ $c->coverage_amount !== null ? $c->currency.' '.number_format((float) $c->coverage_amount, 2) : '-' }}</td>
+                        <td>{{ $c->start_date }} - {{ $c->end_date }}</td>
+                        <td>{{ $c->renewal_date ?? '-' }}@if ($c->renewal_due) <span class="badge bg-warning text-dark">{{ __('due') }}</span>@endif</td>
+                        <td>{{ $c->loan_number ?? ($c->loan_id ? '#'.$c->loan_id : '-') }}</td>
+                        <td>@if (! $c->is_active)<span class="badge bg-secondary">{{ __('No longer in force') }}</span>@elseif ($c->is_current)<span class="badge bg-success">{{ __('In force') }}</span>@else<span class="badge bg-light text-dark">{{ __('Not in force on this date') }}</span>@endif</td>
+                        <td class="text-nowrap">
+                            <a class="small me-2" data-bs-toggle="collapse" href="#cover-{{ $c->id }}" role="button" aria-expanded="{{ $editing === 'cover-'.$c->id ? 'true' : 'false' }}" aria-controls="cover-{{ $c->id }}">{{ __('Edit') }}</a>
+                            @if ($c->is_active)
+                            <form method="post" action="{{ route('ahgspectrum.action.insurance.expire', [$resource->slug, $c->id]) }}" class="d-inline" onsubmit="return confirm(@js(__('Mark this cover as no longer in force?')))">@csrf<button type="submit" class="btn btn-outline-danger btn-sm py-0">{{ __('End cover') }}</button></form>
+                            @endif
+                        </td>
+                    </tr>
+                    <tr class="collapse {{ $editing === 'cover-'.$c->id ? 'show' : '' }}" id="cover-{{ $c->id }}"><td colspan="9" class="bg-light">
+                        @include('spectrum::_insurance-form', ['cover' => $c, 'key' => 'cover-'.$c->id])
+                    </td></tr>
+                @endforeach
+                </tbody>
+            </table></div>
+            @endif
         @endif
     </div>
 </div>

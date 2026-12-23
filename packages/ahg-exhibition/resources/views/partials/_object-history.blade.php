@@ -141,3 +141,32 @@
     </div>
   </section>
 @endif
+@if($historyStaff && ($historyInsurance->isNotEmpty() || $historyInsuranceUrl))
+  <section class="border-bottom" id="insuranceArea">
+    <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Insurance and indemnity') }}</div></h2>
+    @if($historyInsuranceUrl)
+      <div class="px-3 pt-2"><a href="{{ $historyInsuranceUrl }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-shield-alt me-1"></i>{{ __('Record insurance or indemnity') }}</a></div>
+    @endif
+    @if($historyInsurance->isEmpty())
+      <p class="px-3 py-2 mb-0 text-muted small">{{ __('No insurance or indemnity recorded.') }}</p>
+    @else
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">{{ __('Kind') }}</th><th scope="col">{{ __('Reference') }}</th><th scope="col">{{ __('Insurer or indemnifier') }}</th><th scope="col">{{ __('Insured value') }}</th><th scope="col">{{ __('Cover period') }}</th><th scope="col">{{ __('Status') }}</th></tr></thead>
+        <tbody>
+          @foreach($historyInsurance as $cover)
+            <tr>
+              <td>{{ __($cover->kind_label) }}@if($cover->loan_number)<div class="small text-muted">{{ __('Loan :number', ['number' => $cover->loan_number]) }}</div>@endif</td>
+              <td>{{ $cover->policy_number }}</td>
+              <td>{{ $cover->insurer }}</td>
+              <td class="text-nowrap">{{ $cover->coverage_amount !== null ? $cover->currency.' '.number_format((float) $cover->coverage_amount, 2) : '-' }}</td>
+              <td class="text-nowrap">{{ $cover->start_date }} - {{ $cover->end_date }}@if($cover->renewal_date)<div class="small text-muted">{{ __('Renewal :date', ['date' => $cover->renewal_date]) }}</div>@endif</td>
+              <td>@if(! $cover->is_active)<span class="badge bg-secondary">{{ __('No longer in force') }}</span>@elseif($cover->is_current)<span class="badge bg-success">{{ __('In force') }}</span>@else<span class="badge bg-light text-dark border">{{ __('Not in force on this date') }}</span>@endif</td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+    @endif
+  </section>
+@endif

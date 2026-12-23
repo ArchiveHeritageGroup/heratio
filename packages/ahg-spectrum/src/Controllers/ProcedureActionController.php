@@ -27,6 +27,7 @@ namespace AhgSpectrum\Controllers;
 
 use AhgCore\Support\I18nFallback;
 use AhgSpectrum\Services\ProcedureActionService;
+use AhgSpectrum\Services\SpectrumInsuranceService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -137,6 +138,60 @@ class ProcedureActionController extends Controller
     public function inventoryReport()
     {
         return view('spectrum::reports.inventory', ['items' => $this->service->latestChecks(), 'results' => ProcedureActionService::inventoryResults()]);
+    }
+
+    /** Record an insurance policy or an indemnity for the object (heratio#1822). */
+    public function insurance(Request $request, string $slug): RedirectResponse
+    {
+        $id = $this->objectId($slug);
+        $data = $this->validateCover($request, $id);
+        SpectrumInsuranceService::recordPolicy($id, $data, (int) auth()->id());
+        $kind = SpectrumInsuranceService::coverKinds()[$data['cover_kind']] ?? $data['cover_kind'];
+
+        return $this->done($request, $slug, $id, 'insurance', 'insurance', __(':kind :reference recorded.', ['kind' => __($kind), 'reference' => $data['policy_number']]));
+    }
+
+    public function insuranceUpdate(Request $request, string $slug, int $cover): RedirectResponse
+    {
+        $id = $this->objectId($slug);
+        abort_unless(SpectrumInsuranceService::find($id, $cover), 404);
+        $data = $this->validateCover($request, $id);
+        SpectrumInsuranceService::updatePolicy($id, $cover, $data, (int) auth()->id());
+
+        return $this->done($request, $slug, $id, 'insurance', 'insurance', __('Cover :reference updated.', ['reference' => $data['policy_number']]));
+    }
+
+    /** Mark a cover as no longer in force; the record stays in the list. */
+    public function insuranceExpire(Request $request, string $slug, int $cover): RedirectResponse
+    {
+        $id = $this->objectId($slug);
+        $row = SpectrumInsuranceService::find($id, $cover);
+        abort_unless($row, 404);
+        SpectrumInsuranceService::expirePolicy($cover, (int) auth()->id());
+
+        return redirect()->to(route('ahgspectrum.workflow', ['slug' => $slug, 'procedure_type' => 'insurance']).'#procedure-action')
+            ->with('success', __('Cover :reference marked as no longer in force.', ['reference' => $row->policy_number]));
+    }
+
+    private function validateCover(Request $request, int $objectId): array
+    {
+        return $request->validate([
+            'cover_kind' => ['required', self::in(SpectrumInsuranceService::coverKinds())],
+            'loan_id' => ['nullable', 'integer', self::in(SpectrumInsuranceService::loansOutForObject($objectId))],
+            'policy_number' => 'required|string|max:100',
+            'insurer' => 'required|string|max:255',
+            'policy_type' => ['nullable', self::in(SpectrumInsuranceService::policyTypes())],
+            'coverage_amount' => 'nullable|numeric|min:0|max:9999999999999',
+            'currency' => ['required', self::in(SpectrumInsuranceService::currencies())],
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'renewal_date' => 'nullable|date',
+            'notes' => 'nullable|string|max:5000',
+        ], [], [
+            'cover_kind' => __('Kind of cover'), 'loan_id' => __('Loan covered'), 'policy_number' => __('Policy or indemnity reference'),
+            'insurer' => __('Insurer or indemnifier'), 'policy_type' => __('Policy type'), 'coverage_amount' => __('Insured value'),
+            'currency' => __('Currency'), 'start_date' => __('Cover starts'), 'end_date' => __('Cover ends'), 'renewal_date' => __('Renewal date'),
+        ]);
     }
 
     private static function in(array $options)

@@ -128,6 +128,35 @@ class ObjectHistoryService
         return ['current' => $current, 'history' => $history];
     }
 
+    /**
+     * Insurance policies and indemnities of the object, newest first, from the
+     * collections procedure (heratio#1822). Empty when that module is absent.
+     */
+    public function insuranceFor(int $objectId): Collection
+    {
+        if (! class_exists(\AhgSpectrum\Services\SpectrumInsuranceService::class) || ! Schema::hasTable('spectrum_object_insurance')) {
+            return collect();
+        }
+        $kinds = \AhgSpectrum\Services\SpectrumInsuranceService::coverKinds();
+
+        return \AhgSpectrum\Services\SpectrumInsuranceService::listForObject($objectId)->map(function ($r) use ($kinds) {
+            $r->kind_label = $kinds[$r->cover_kind] ?? self::humanise($r->cover_kind);
+
+            return $r;
+        });
+    }
+
+    /** Address of the object's insurance and indemnity procedure page, or null. */
+    public function insuranceUrl(int $objectId): ?string
+    {
+        if (! \Illuminate\Support\Facades\Route::has('ahgspectrum.workflow')) {
+            return null;
+        }
+        $slug = DB::table('slug')->where('object_id', $objectId)->value('slug');
+
+        return $slug ? route('ahgspectrum.workflow', ['slug' => $slug, 'procedure_type' => 'insurance']).'#procedure-action' : null;
+    }
+
     private static function humanise(?string $code): string
     {
         return $code === null || $code === '' ? '' : ucfirst(str_replace('_', ' ', $code));
