@@ -17,32 +17,16 @@ The decision names v1.182.5 as Heratio's freeze point. Two defect releases follo
 Heratio already has a per-site switch for every module: the `atom_plugin` table (`is_enabled`), enforced by `PluginAccessMiddleware` and the menu reader. No new mechanism is needed on the stable line.
 
 - **Stable**: on, as today.
-- **Preview**: off by default on a **new** install (the install seed sets `is_enabled = 0`); an administrator switches it on per site. A site where it is already switched on, or holds any of its records, keeps it on.
+- **Preview**: new work on `next` that is not finished by 2.0.0, off by default and switched on per site. No shipped module is Preview.
 - **Deprecated**: kept and working on 1.182.x, named in `docs/upgrade.md` as removed in 2.0.0, and removed on `next`.
 
-On `main` the only change is the install seed default and the upgrade notice. A visible "Preview" badge on the plugins page is a 2.0 item.
+On `main` the only change is the upgrade notice for the deprecated rows. A visible "Preview" badge on the plugins page is a 2.0 item.
 
 ### The marks
 
-**Stable: every module not listed below**, 140 of the 157 switches, including everything in the browse, manage, descriptive-standard, metadata, search, research, preservation, export and ingest categories, and all of the museum, gallery, library, DAM, exhibition, collections procedures, heritage accounting, RiC, IIIF, 3D, AI, privacy, rights, marketplace and SharePoint modules. Modules that heratio.org shows as features (marketplace listings, reliability coding projects, the 3D models) stay Stable because records exist.
+**Stable: every module except the 13 deprecated rows below**, 144 of the 157 switches.
 
-**Preview candidates (5).** Usage checked read-only on the dev database `heratio_dev` on 23 December 2026 with `docs/roadmap-next-usage-check.sql`:
-
-| Module | Switch on dev | Records on dev | Why Preview |
-| --- | --- | --- | --- |
-| Multi-tenant (`ahgMultiTenantPlugin`) | off | 1 tenant, the seeded "Default"; 0 tenant users | SaaS offering held (#1407) |
-| Federation (`ahgFederationPlugin`) | off | 1 peer, the seeded "Local archive"; 0 members, harvests or union records | No federation partner yet |
-| ICIP (`ahgICIPPlugin`) | on | 0 communities, consents, notices, label assignments, hub projects (seed config and route logs only) | Local Contexts Hub connection is a stub (#1448) |
-| Metadata extraction (`ahgMetadataExtractionPlugin`) | off | 0 runs | Not in use |
-| Reliability coding (`ahgReliabilityCodingPlugin`) | off | **3 projects, 54 codings** | **Withdrawn: records exist, stays Stable** |
-
-That leaves **four Preview marks**, each conditional. The dev database is a copy of demo data, not a client site. Each mark stands only after the same script returns zero records on production (heratio.org), SASA, ANC (offline since 2 December, so checked when it is next started) and the Smuts House VM. Those databases are reached through Dr Pieterse, so the check is his to run, one line per site:
-
-```
-mysql --force <database> < docs/roadmap-next-usage-check.sql
-```
-
-ICIP is switched on at dev. If any site has it switched on, it stays on there whatever the counts say.
+**No Preview marks (decided by Dr Pieterse, 23 December 2026).** Heratio is open source and installed internationally by people we do not know, so no check can show that a module is unused everywhere. Four modules were proposed as Preview on dev evidence (multi-tenant, federation, ICIP and metadata extraction); they stay Stable and on. The Preview category exists for new 2.0 work that is not yet finished, never for shipped modules. The read-only script `docs/roadmap-next-usage-check.sql` stays in the repository for anyone who wants to see what their own site uses.
 
 **Deprecated (13).** These are switch rows carried over from the old Symfony platform. Each has no package in `packages/` and no reference anywhere in the PHP or Blade code (checked by search on 23 December 2026), so no site can be using them, even where the row says "on":
 
@@ -97,7 +81,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 3. **The release tooling assumes `main`.** `bin/release` pushes `HEAD:main` unconditionally and the image workflow tags every `v*` tag as `latest`. Until section 4 is done, a release from `next` would land on `main` and on every Docker quickstart. No `next` release before those changes.
 4. **One dev instance.** `heratio-dev` must stay on `main`, because fixes are verified there before production. `next` needs its own checkout, database and port.
 5. **Unknown client versions.** ANC is offline; SASA and Smuts House were last checked on 15 and 22 December. The upgrade rehearsal needs their real versions.
-6. **Usage check incomplete.** The Preview marks rest on dev data until the script runs on each site.
+6. **Unknown installs.** Anyone may run Heratio, so no shipped module is hidden or removed unless it has no code at all.
 7. **Scope pull.** A request outside the scope list comes to Dr Pieterse for a yes; it does not slide into `next`.
 
 ## 3. Merging `main` into `next`
@@ -110,7 +94,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ## 4. Tooling changes needed
 
-The shared workbench tool needs Dr Pieterse's separate yes. Items 1 and 2 were made in `bin/release` on 23 December 2026 on his yes: on `next` it releases `v2.0.0-<alpha|beta|rc>.N` (choose with `--pre`), pushes to `origin next` and marks the GitHub release pre-release and not latest; on any other branch it pushes to `main` as before and refuses a major release, `--pre`, or a 2.x version in `version.json`. When `main` is merged into `next`, keep `next`'s `version.json`. Items 4 and 5 were made on 23 December 2026: a pre-release tag gets only the `:<tag>` and `:next` images, and the install-artifact workflow marks its GitHub release pre-release and not Latest.
+The shared workbench tool needs Dr Pieterse's separate yes. Items 1 and 2 were made in `bin/release` on 23 December 2026 on his yes: on `next` it releases `v2.0.0-<alpha|beta|rc>.N` (choose with `--pre`), pushes to `origin next` and marks the GitHub release pre-release and not latest; on any other branch it pushes to `main` as before and refuses a major release, `--pre`, or a 2.x version in `version.json`. When `main` is merged into `next`, keep `next`'s `version.json`. Items 4 and 5 were made on 23 December 2026: a pre-release tag gets only the `:<tag>` and `:next` images, and the install-artifact workflow marks its GitHub release pre-release and not Latest. Item 7 was made the same day: GitHub ruleset "next: changes by pull request" matches `main`'s (pull request with one approval, no force push or deletion; the deploy key and admins may bypass). Dr Pieterse approved items 3 and 8 on 23 December 2026.
 
 | # | Change | Where | Owner |
 | --- | --- | --- | --- |
