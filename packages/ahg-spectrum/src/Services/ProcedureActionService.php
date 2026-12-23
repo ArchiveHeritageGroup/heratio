@@ -58,6 +58,10 @@ class ProcedureActionService
         ],
         'inventory_control' => ['check' => ['identify_location_or_collection_to_inventory', 'check_objects_physically_present', 'in_progress', 'counted']],
         'insurance' => ['insurance' => ['gather_valuation_and_object_details', 'arrange_cover', 'record_cover_terms_and_evidence']],
+        'conservation' => [
+            'propose' => ['identify_conservation_need', 'assess_treatment_options'],
+            'treat' => ['carry_out_care_conservation_action', 'record_methods_and_materials_used'],
+        ],
     ];
 
     /** Two saves taking the next number can deadlock; the loser simply runs again. */

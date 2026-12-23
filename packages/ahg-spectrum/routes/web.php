@@ -40,6 +40,9 @@ Route::prefix('admin/spectrum')->middleware(['web', 'auth', EnsureSpectrumEnable
         Route::post('/insurance', 'insurance')->name('ahgspectrum.action.insurance');
         Route::post('/insurance/{cover}', 'insuranceUpdate')->whereNumber('cover')->name('ahgspectrum.action.insurance.update');
         Route::post('/insurance/{cover}/expire', 'insuranceExpire')->whereNumber('cover')->name('ahgspectrum.action.insurance.expire');
+        // heratio#1823: conservation treatments, proposed, carried out and completed.
+        Route::post('/treatment', 'treatment')->name('ahgspectrum.action.treatment');
+        Route::post('/treatment/{treatment}', 'treatmentUpdate')->whereNumber('treatment')->name('ahgspectrum.action.treatment.update');
     });
 
     // #1460: generic per-procedure documented evidence (upload / link / download / delete).

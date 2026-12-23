@@ -401,6 +401,7 @@ CREATE TABLE IF NOT EXISTS `spectrum_condition_template_section` (
 CREATE TABLE IF NOT EXISTS `spectrum_conservation` (
   `id` int NOT NULL AUTO_INCREMENT,
   `object_id` int NOT NULL,
+  `condition_check_id` int DEFAULT NULL,
   `conservation_reference` varchar(50) DEFAULT NULL,
   `treatment_date` date NOT NULL,
   `treatment_end_date` date DEFAULT NULL,

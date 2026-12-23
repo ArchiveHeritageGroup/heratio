@@ -26,6 +26,7 @@
 namespace AhgSpectrum\Controllers;
 
 use AhgCore\Support\I18nFallback;
+use AhgSpectrum\Services\ConservationTreatmentService;
 use AhgSpectrum\Services\ProcedureActionService;
 use AhgSpectrum\Services\SpectrumInsuranceService;
 use App\Http\Controllers\Controller;
@@ -171,6 +172,60 @@ class ProcedureActionController extends Controller
 
         return redirect()->to(route('ahgspectrum.workflow', ['slug' => $slug, 'procedure_type' => 'insurance']).'#procedure-action')
             ->with('success', __('Cover :reference marked as no longer in force.', ['reference' => $row->policy_number]));
+    }
+
+    /** Propose or record a conservation treatment (heratio#1823). */
+    public function treatment(Request $request, string $slug): RedirectResponse
+    {
+        $id = $this->objectId($slug);
+        $data = $this->validateTreatment($request, $id);
+        $reference = ConservationTreatmentService::record($id, $data, (int) auth()->id());
+
+        return $this->done($request, $slug, $id, 'conservation', ConservationTreatmentService::action($data['workflow_state']), $data['workflow_state'] === ConservationTreatmentService::PROPOSED
+            ? __('Treatment :reference proposed.', ['reference' => $reference])
+            : __('Treatment :reference recorded.', ['reference' => $reference]));
+    }
+
+    public function treatmentUpdate(Request $request, string $slug, int $treatment): RedirectResponse
+    {
+        $id = $this->objectId($slug);
+        abort_unless(ConservationTreatmentService::find($id, $treatment), 404);
+        $data = $this->validateTreatment($request, $id);
+        $reference = ConservationTreatmentService::update($id, $treatment, $data, (int) auth()->id());
+
+        return $this->done($request, $slug, $id, 'conservation', ConservationTreatmentService::action($data['workflow_state']), __('Treatment :reference updated.', ['reference' => $reference]));
+    }
+
+    /** A completed treatment says what was done, when it ended and how the object came out of it. */
+    private function validateTreatment(Request $request, int $objectId): array
+    {
+        $completed = 'required_if:workflow_state,'.ConservationTreatmentService::COMPLETED;
+
+        return $request->validate([
+            'workflow_state' => ['required', self::in(ConservationTreatmentService::statuses())],
+            'treatment_type' => ['nullable', self::in(ConservationTreatmentService::types())],
+            'condition_check_id' => ['nullable', 'integer', Rule::in(ConservationTreatmentService::conditionChecks($objectId)->pluck('id')->map(fn ($v) => (string) $v)->all())],
+            'treatment_date' => 'required|date',
+            'treatment_end_date' => ['nullable', $completed, 'date', 'after_or_equal:treatment_date'],
+            'conservator_name' => 'required|string|max:255',
+            'conservator_organization' => 'nullable|string|max:255',
+            'condition_before' => 'nullable|string|max:20000',
+            'treatment_proposal' => 'required|string|max:20000',
+            'treatment_performed' => ['nullable', $completed, 'string', 'max:20000'],
+            'materials_used' => 'nullable|string|max:20000',
+            'condition_after' => ['nullable', $completed, 'string', 'max:20000'],
+            'recommendations' => 'nullable|string|max:20000',
+            'next_treatment_date' => 'nullable|date',
+            'treatment_cost' => 'nullable|numeric|min:0|max:9999999999999',
+            'cost_currency' => ['nullable', self::in(SpectrumInsuranceService::currencies())],
+            'report_reference' => 'nullable|string|max:100',
+            'treatment_note' => 'nullable|string|max:5000',
+        ], [], [
+            'workflow_state' => __('Status'), 'treatment_type' => __('Treatment type'), 'condition_check_id' => __('Condition check'),
+            'treatment_date' => __('Treatment date'), 'treatment_end_date' => __('Date completed'), 'conservator_name' => __('Conservator'),
+            'condition_before' => __('Condition before'), 'treatment_proposal' => __('Proposed treatment'), 'treatment_performed' => __('Treatment carried out'),
+            'materials_used' => __('Materials and methods'), 'condition_after' => __('Outcome'), 'recommendations' => __('Future care'),
+        ]);
     }
 
     private function validateCover(Request $request, int $objectId): array

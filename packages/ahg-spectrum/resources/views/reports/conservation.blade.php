@@ -6,7 +6,8 @@
 @section('content')
 <div class="alert alert-info">{{ __(':count conservation treatments found', ['count' => count($items)]) }}</div>
 <div class="table-responsive"><table class="table table-striped table-hover"><thead class="table-dark"><tr><th>{{ __('Object') }}</th><th>{{ __('Date') }}</th><th>{{ __('Treatment') }}</th><th>{{ __('Conservator') }}</th><th>{{ __('Status') }}</th></tr></thead><tbody>
-@forelse($items as $c)<tr><td><strong>{{ $c->object_title ?? '-' }}</strong></td><td>{{ $c->treatment_date ? date('d M Y', strtotime($c->treatment_date)) : '-' }}</td><td>{{ $c->treatment ?? '-' }}</td><td>{{ $c->conservator ?? '-' }}</td><td><span class="badge bg-{{ ($c->status ?? '') === 'complete' ? 'success' : 'warning' }}">{{ ucfirst($c->status ?? '-') }}</span></td></tr>
+@php $__types = \AhgSpectrum\Services\ConservationTreatmentService::types(); $__statuses = \AhgSpectrum\Services\ConservationTreatmentService::statuses(); @endphp
+@forelse($items as $c)<tr><td><strong>{{ $c->object_title ?? '-' }}</strong></td><td>{{ $c->treatment_date ? date('d M Y', strtotime($c->treatment_date)) : '-' }}</td><td>{{ $c->treatment_type ? __($__types[$c->treatment_type] ?? $c->treatment_type) : '-' }}</td><td>{{ $c->conservator_name ?? '-' }}</td><td><span class="badge bg-{{ ($c->workflow_state ?? '') === 'completed' ? 'success' : 'warning' }}">{{ __($__statuses[$c->workflow_state] ?? ($c->workflow_state ?? '-')) }}</span></td></tr>
 @empty<tr><td colspan="5" class="text-muted text-center py-4">{{ __('No conservation treatments found.') }}</td></tr>@endforelse
 </tbody></table></div>
 @endsection

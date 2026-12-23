@@ -334,6 +334,59 @@
                 </tbody>
             </table></div>
             @endif
+        @elseif ($procedureType === 'conservation')
+            @php
+                $T = \AhgSpectrum\Services\ConservationTreatmentService::class;
+                $treatments = $T::listForObject($oid);
+                $statuses = $T::statuses();
+                $types = $T::types();
+                $checks = $T::conditionChecks($oid);
+                $currencies = \AhgSpectrum\Services\SpectrumInsuranceService::currencies();
+                $defaultCurrency = \AhgSpectrum\Services\SpectrumInsuranceService::defaultCurrency();
+                $fromCheck = (int) request('from_check');
+                $prefill = $fromCheck ? $T::prefillFromCheck($oid, $fromCheck) : [];
+                $waiting = $checks->filter(fn ($c) => $c->recommendation !== '' && ! $c->has_treatment);
+                $editing = (string) old('_form');
+                $statusClass = [$T::PROPOSED => 'bg-warning text-dark', $T::IN_PROGRESS => 'bg-info text-dark', $T::COMPLETED => 'bg-success'];
+            @endphp
+            @if ($waiting->isNotEmpty() && ! $prefill)
+            <div class="alert alert-info py-2">
+                <strong>{{ __('Condition checks recommending treatment') }}</strong>
+                <ul class="mb-0 mt-1">
+                @foreach ($waiting as $c)
+                    <li>{{ $c->label }}: {{ \Illuminate\Support\Str::limit($c->recommendation, 140) }}@if ($c->treatment_priority) <span class="badge bg-light text-dark border">{{ $c->treatment_priority }}</span>@endif
+                        <a class="ms-1" href="{{ route('ahgspectrum.workflow', ['slug' => $resource->slug, 'procedure_type' => 'conservation', 'from_check' => $c->id]) }}#procedure-action">{{ __('Start a treatment from this check') }}</a></li>
+                @endforeach
+                </ul>
+            </div>
+            @endif
+            @if ($prefill)
+                <div class="alert alert-secondary py-2">{{ __('This treatment starts from the condition check and its recommendation. Check the proposal before saving.') }}</div>
+            @endif
+            @include('spectrum::_treatment-form', ['treatment' => null, 'key' => 'new'])
+            @if ($treatments->isNotEmpty())
+            <h6 class="mt-4">{{ __('Conservation treatments') }}</h6>
+            <div class="table-responsive"><table class="table table-sm mb-0" id="conservation-treatments">
+                <thead><tr><th>{{ __('Reference') }}</th><th>{{ __('Status') }}</th><th>{{ __('Type') }}</th><th>{{ __('Dates') }}</th><th>{{ __('Conservator') }}</th><th>{{ __('Condition check') }}</th><th>{{ __('Treatment') }}</th><th></th></tr></thead>
+                <tbody>
+                @foreach ($treatments as $t)
+                    <tr>
+                        <td class="text-nowrap">{{ $t->conservation_reference }}</td>
+                        <td><span class="badge {{ $statusClass[$t->workflow_state] ?? 'bg-secondary' }}">{{ __($statuses[$t->workflow_state] ?? $t->workflow_state) }}</span></td>
+                        <td>{{ __($types[$t->treatment_type] ?? ($t->treatment_type ?? '-')) }}</td>
+                        <td class="text-nowrap">{{ $t->treatment_date }}@if ($t->treatment_end_date) - {{ $t->treatment_end_date }}@endif</td>
+                        <td>{{ $t->conservator_name }}@if ($t->conservator_organization)<div class="small text-muted">{{ $t->conservator_organization }}</div>@endif</td>
+                        <td>{{ $t->check_reference ?? ($t->condition_check_id ? '#'.$t->condition_check_id : '-') }}</td>
+                        <td>{{ \Illuminate\Support\Str::limit($t->treatment_performed ?: $t->treatment_proposal, 120) }}</td>
+                        <td><a class="small" data-bs-toggle="collapse" href="#treatment-{{ $t->id }}" role="button" aria-expanded="{{ $editing === 'treatment-'.$t->id ? 'true' : 'false' }}" aria-controls="treatment-{{ $t->id }}">{{ $t->workflow_state === $T::COMPLETED ? __('Edit') : __('Update') }}</a></td>
+                    </tr>
+                    <tr class="collapse {{ $editing === 'treatment-'.$t->id ? 'show' : '' }}" id="treatment-{{ $t->id }}"><td colspan="8" class="bg-light">
+                        @include('spectrum::_treatment-form', ['treatment' => $t, 'key' => 'treatment-'.$t->id, 'prefill' => []])
+                    </td></tr>
+                @endforeach
+                </tbody>
+            </table></div>
+            @endif
         @endif
     </div>
 </div>

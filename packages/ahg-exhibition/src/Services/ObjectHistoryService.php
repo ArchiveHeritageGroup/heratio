@@ -146,15 +146,39 @@ class ObjectHistoryService
         });
     }
 
-    /** Address of the object's insurance and indemnity procedure page, or null. */
-    public function insuranceUrl(int $objectId): ?string
+    /** Conservation treatments of the object, newest first (heratio#1823). Empty when that module is absent. */
+    public function treatmentsFor(int $objectId): Collection
+    {
+        if (! class_exists(\AhgSpectrum\Services\ConservationTreatmentService::class)) {
+            return collect();
+        }
+        $T = \AhgSpectrum\Services\ConservationTreatmentService::class;
+        $statuses = $T::statuses();
+        $types = $T::types();
+
+        return $T::listForObject($objectId)->map(function ($r) use ($statuses, $types) {
+            $r->status_label = $statuses[$r->workflow_state] ?? self::humanise($r->workflow_state);
+            $r->type_label = $r->treatment_type ? ($types[$r->treatment_type] ?? self::humanise($r->treatment_type)) : '';
+
+            return $r;
+        });
+    }
+
+    /** Address of one of the object's procedure pages, or null. */
+    public function procedureUrl(int $objectId, string $procedureType): ?string
     {
         if (! \Illuminate\Support\Facades\Route::has('ahgspectrum.workflow')) {
             return null;
         }
         $slug = DB::table('slug')->where('object_id', $objectId)->value('slug');
 
-        return $slug ? route('ahgspectrum.workflow', ['slug' => $slug, 'procedure_type' => 'insurance']).'#procedure-action' : null;
+        return $slug ? route('ahgspectrum.workflow', ['slug' => $slug, 'procedure_type' => $procedureType]).'#procedure-action' : null;
+    }
+
+    /** Address of the object's insurance and indemnity procedure page, or null. */
+    public function insuranceUrl(int $objectId): ?string
+    {
+        return $this->procedureUrl($objectId, 'insurance');
     }
 
     private static function humanise(?string $code): string

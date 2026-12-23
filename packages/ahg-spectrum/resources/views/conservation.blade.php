@@ -22,13 +22,14 @@
             <table class="table table-striped">
                 <thead class="table-dark"><tr><th>{{ __('Object') }}</th><th>{{ __('Date') }}</th><th>{{ __('Treatment') }}</th><th>{{ __('Conservator') }}</th><th>{{ __('Status') }}</th></tr></thead>
                 <tbody>
-                @foreach($treatments as $t)
+                @php $__types = \AhgSpectrum\Services\ConservationTreatmentService::types(); $__statuses = \AhgSpectrum\Services\ConservationTreatmentService::statuses(); @endphp
+@foreach($treatments as $t)
                 <tr>
-                    <td>@if($t->slug)<a href="/{{ $t->slug }}">{{ $t->title ?? 'Untitled' }}</a>@else - @endif</td>
+                    <td>@if($t->slug)<a href="/{{ $t->slug }}">{{ $t->object_title ?? __('Untitled') }}</a>@else - @endif</td>
                     <td>{{ $t->treatment_date ?? $t->created_at ?? '-' }}</td>
-                    <td>{{ $t->treatment_type ?? '-' }}</td>
-                    <td>{{ $t->conservator ?? '-' }}</td>
-                    <td><span class="badge bg-info">{{ $t->status ?? 'Complete' }}</span></td>
+                    <td>{{ $t->treatment_type ? __($__types[$t->treatment_type] ?? $t->treatment_type) : '-' }}</td>
+                    <td>{{ $t->conservator_name ?? '-' }}</td>
+                    <td><span class="badge bg-info">{{ __($__statuses[$t->workflow_state] ?? ($t->workflow_state ?? '-')) }}</span></td>
                 </tr>
                 @endforeach
                 </tbody>

@@ -122,6 +122,22 @@ The dashboard shows overdue items in red. Click on any overdue loan to:
    - When to check again?
 4. Click **Add Photos** to document what you see
 
+### Recording a Conservation Treatment
+
+Open the object's collections procedures page and choose **Collections care and conservation**. If a condition check of this object recommends treatment and no treatment follows from it yet, the page lists it at the top. Click **Start a treatment from this check** and the form opens linked to that check, with the condition before treatment and the proposed treatment filled in from it.
+
+1. Choose the **Status**: proposed, in progress or completed
+2. Choose the **Treatment type** and, if it was not filled in already, the **Condition check** it follows from
+3. Enter the **Treatment date** (planned or started) and the **Conservator**
+4. Describe the **Proposed treatment**
+5. Click **Save treatment**. The treatment gets a reference such as CT-2026-0001
+
+When the work is done, click **Update** on the treatment's row, set the status to **Completed**, and fill in the **Treatment carried out**, the **Materials and methods**, the **Date completed** and the **Outcome** (the object's condition after treatment). A completed treatment cannot be saved without the treatment carried out, the date completed and the outcome. **Future care**, the next treatment or review date, the cost and the treatment report reference are optional.
+
+With the tick box left on, proposing completes the steps "identify conservation need" and "assess treatment options", and completing a treatment completes "carry out care and conservation action" and "record methods and materials used". Approving the treatment and reviewing the result stay with a person.
+
+The object's own page lists its treatments under **Conservation treatments**, for staff only. The treatment statuses and types are lists in the Dropdown Manager (**Conservation treatment status** and **Conservation treatment type**).
+
 ---
 
 ## Tracking Locations

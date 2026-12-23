@@ -170,3 +170,31 @@
     @endif
   </section>
 @endif
+@if($historyStaff && ($historyTreatments->isNotEmpty() || $historyConservationUrl))
+  <section class="border-bottom" id="conservationArea">
+    <h2 class="h5 mb-0 atom-section-header"><div class="d-flex p-3 border-bottom text-primary">{{ __('Conservation treatments') }}</div></h2>
+    @if($historyConservationUrl)
+      <div class="px-3 pt-2"><a href="{{ $historyConservationUrl }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-hand-holding-medical me-1"></i>{{ __('Record a treatment') }}</a></div>
+    @endif
+    @if($historyTreatments->isEmpty())
+      <p class="px-3 py-2 mb-0 text-muted small">{{ __('No conservation treatment recorded.') }}</p>
+    @else
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th scope="col">{{ __('Reference') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Treatment') }}</th><th scope="col">{{ __('Dates') }}</th><th scope="col">{{ __('Conservator') }}</th></tr></thead>
+        <tbody>
+          @foreach($historyTreatments as $t)
+            <tr>
+              <td class="text-nowrap">{{ $t->conservation_reference }}@if($t->check_reference)<div class="small text-muted">{{ __('From check :reference', ['reference' => $t->check_reference]) }}</div>@endif</td>
+              <td><span class="badge bg-secondary">{{ __($t->status_label) }}</span></td>
+              <td>@if($t->type_label)<strong>{{ __($t->type_label) }}</strong><br>@endif{{ \Illuminate\Support\Str::limit($t->treatment_performed ?: $t->treatment_proposal, 160) }}@if($t->condition_after)<div class="small text-muted">{{ __('Outcome') }}: {{ \Illuminate\Support\Str::limit($t->condition_after, 120) }}</div>@endif</td>
+              <td class="text-nowrap">{{ $t->treatment_date }}@if($t->treatment_end_date) - {{ $t->treatment_end_date }}@endif</td>
+              <td>{{ $t->conservator_name }}</td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+    @endif
+  </section>
+@endif
