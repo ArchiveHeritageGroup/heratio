@@ -13,6 +13,7 @@
 
 namespace AhgArtworkRequest\Controllers;
 
+use AhgArtworkRequest\Services\ArtworkRequestDeleteService;
 use AhgArtworkRequest\Services\ArtworkRequestService as Requests;
 use AhgCore\Services\AclService;
 use App\Http\Controllers\Controller;
@@ -306,7 +307,30 @@ class ArtworkRequestController extends Controller
             $w->conflict_note = Requests::conflictNoteFor($w->conflict_note, $fullNotes);
         }
 
-        return view('ahg-artwork-request::view', compact('requestRow', 'works', 'log', 'canReview'));
+        $canDelete = ArtworkRequestDeleteService::deleteBlocker($requestRow, auth()->id(), AclService::isAdministrator()) === null;
+
+        return view('ahg-artwork-request::view', compact('requestRow', 'works', 'log', 'canReview', 'canDelete'));
+    }
+
+    /**
+     * Delete or withdraw a request (heratio#1840). Who may, and when, is decided
+     * by ArtworkRequestDeleteService::deleteBlocker; anyone who may not see the
+     * request gets the same 404 as for one that does not exist.
+     */
+    public function destroy(int $id)
+    {
+        $requestRow = Requests::get($id);
+        if (! $requestRow || ! Requests::canView($requestRow, auth()->id())) {
+            abort(404, 'No such request');
+        }
+        $blocker = ArtworkRequestDeleteService::deleteBlocker($requestRow, auth()->id(), AclService::isAdministrator());
+        if ($blocker !== null) {
+            return redirect()->route('artwork-request.view', ['id' => $id])->with('error', $blocker);
+        }
+        ArtworkRequestDeleteService::delete($requestRow);
+
+        return redirect()->route('artwork-request.index')
+            ->with('success', __('Request :number deleted.', ['number' => $requestRow->request_number]));
     }
 
     /**

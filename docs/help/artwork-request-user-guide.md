@@ -131,6 +131,21 @@ to the **loans module** from the request. This creates the loan record with the
 work and dates carried across, and it is always an explicit action. Nothing is
 converted behind your back.
 
+## Deleting or withdrawing a request
+
+Open the request and press **Delete request**. You are asked to confirm, because
+the request, its list of works and its history are removed for good. The deletion
+itself is written to the audit trail, with the request number and dates.
+
+- **You can withdraw your own request** while it is still waiting for a decision.
+  Once it has been approved or declined, ask an administrator.
+- **Administrators** can delete any request.
+- A request that has become a **loan record** is kept: close or delete the loan
+  instead. A request with works still **handed over** is also kept until they are
+  marked returned.
+
+When the button is missing, one of these rules applies; trying anyway shows the reason.
+
 ## Permissions
 
 - **Any signed-in user** may make a request and see their own. A request belongs
@@ -139,7 +154,8 @@ converted behind your back.
 - **Approvers** on the approver list can open any request.
 - **Editors and administrators** review, decide, see placements, and mark works
   handed over and returned.
-- **Administrators** additionally manage the approver list.
+- **Administrators** additionally manage the approver list and can delete any
+  request (see above).
 
 ## When something is not working
 

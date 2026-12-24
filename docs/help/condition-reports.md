@@ -151,6 +151,15 @@ Every condition report is retained as part of the item's condition history. The 
 
 Access condition history from the object record under **More > Condition History** or at `/condition/{slug}/history`.
 
+### Deleting a report
+
+A report entered by mistake can be removed from its page with **Delete report**.
+After you confirm, the report goes together with its damage records and its photos,
+and you return to the record's condition list. An AI assessment made from the
+report is kept; it just no longer points at a report. The deletion is written to
+the audit trail with a copy of the report's fields. Loan condition reports are kept
+by the loans module and are not affected.
+
 ---
 
 ## Museum Condition Checks
@@ -195,6 +204,7 @@ Condition reports, checks and photos follow the record they are about.
 | Add a report or a photo, run the AI scan | People who may add to that record |
 | Mark a photo | People who may change that record |
 | Delete a photo | People who may delete on that record |
+| Delete a report | People who may delete on that record |
 | See checks synced from ConAss | Administrators and editors |
 
 Anyone else gets "page not found". Reports of a deleted record stay readable for staff.

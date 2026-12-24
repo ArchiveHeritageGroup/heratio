@@ -98,7 +98,7 @@ class DiscoverySimulatedQueryService
 
         // Sample non-trivial titles - exclude the bulk-loaded BOX/FLR/ITEM
         // identifier-style titles which are essentially identifier strings.
-        $rows = DB::connection('atom')->select(
+        $rows = DB::connection()->select(
             "SELECT i.id, i18n.title
              FROM information_object i
              JOIN information_object_i18n i18n ON i18n.id=i.id AND i18n.culture='en'
@@ -143,7 +143,7 @@ class DiscoverySimulatedQueryService
             return [];
         }
 
-        $rows = DB::connection('atom')->select(
+        $rows = DB::connection()->select(
             "SELECT otr.term_id, ti.name, COUNT(*) AS uses
              FROM object_term_relation otr
              JOIN term t       ON t.id = otr.term_id AND t.taxonomy_id = 35
@@ -161,7 +161,7 @@ class DiscoverySimulatedQueryService
         shuffle($rows);
         $out = [];
         foreach (array_slice($rows, 0, $n) as $r) {
-            $tagged = DB::connection('atom')
+            $tagged = DB::connection()
                 ->table('object_term_relation')
                 ->where('term_id', (int) $r->term_id)
                 ->limit(50)   // cap ground-truth set per query
@@ -187,7 +187,7 @@ class DiscoverySimulatedQueryService
             return [];
         }
 
-        $rows = DB::connection('atom')->select(
+        $rows = DB::connection()->select(
             "SELECT i.id, i18n.scope_and_content AS scope
              FROM information_object i
              JOIN information_object_i18n i18n ON i18n.id=i.id AND i18n.culture='en'
@@ -278,7 +278,7 @@ class DiscoverySimulatedQueryService
             // pervasive in scope text). Capped to 50 to keep recall@100
             // meaningful and to bound the cost of the LIKE on the larger
             // scope_and_content column.
-            $expected = DB::connection('atom')
+            $expected = DB::connection()
                 ->table('information_object_i18n')
                 ->where('culture', 'en')
                 ->where(function ($q) use ($canonical) {

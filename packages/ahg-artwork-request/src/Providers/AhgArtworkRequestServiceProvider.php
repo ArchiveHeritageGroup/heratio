@@ -55,6 +55,10 @@ class AhgArtworkRequestServiceProvider extends ServiceProvider
                     ->name('artwork-request.approvers');
 
                 // Loan hand-off for an approved request.
+                // heratio#1840: delete or withdraw; who may is checked in the controller.
+                $router->post('/{id}/delete', [ArtworkRequestController::class, 'destroy'])
+                    ->whereNumber('id')->name('artwork-request.destroy');
+
                 $router->post('/{id}/create-loan', [ArtworkRequestController::class, 'createLoan'])
                     ->whereNumber('id')->middleware('acl:update')->name('artwork-request.create-loan');
 
