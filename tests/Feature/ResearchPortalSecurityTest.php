@@ -94,6 +94,29 @@ class ResearchPortalSecurityTest extends TestCase
         $this->actingAs($stranger)->get(route('research.collabPoll', $pid))->assertForbidden();
     }
 
+    /** Removing a collaborator (405 on 18 December 2026): the owner can, a collaborator cannot, the owner row stays. */
+    public function test_the_owner_removes_a_collaborator_and_nobody_else_can(): void
+    {
+        [$owner, $ownerRid] = $this->researcher();
+        [$member, $memberRid] = $this->researcher();
+        [, $otherRid] = $this->researcher();
+        $pid = $this->project($ownerRid);
+        foreach ([$memberRid, $otherRid] as $rid) {
+            DB::table('research_project_collaborator')->insert(['project_id' => $pid, 'researcher_id' => $rid, 'role' => 'contributor', 'status' => 'accepted']);
+        }
+        $remove = fn ($rid) => ['form_action' => 'remove_collaborator', 'collaborator_researcher_id' => $rid];
+        $rows = fn ($rid) => DB::table('research_project_collaborator')->where('project_id', $pid)->where('researcher_id', $rid)->count();
+
+        $this->actingAs($member)->post(route('research.viewProject', $pid), $remove($otherRid))->assertOk();
+        $this->assertSame(1, $rows($otherRid), 'a collaborator cannot remove another');
+
+        $this->actingAs($owner)->post(route('research.viewProject', $pid), $remove($otherRid))->assertRedirect(route('research.viewProject', $pid));
+        $this->assertSame(0, $rows($otherRid));
+
+        $this->actingAs($owner)->post(route('research.viewProject', $pid), $remove($ownerRid));
+        $this->assertSame(1, $rows($ownerRid), 'the owner row is never removed');
+    }
+
     public function test_a_report_cannot_edit_or_delete_another_reports_sections(): void
     {
         [$me, $myRid] = $this->researcher();
