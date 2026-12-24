@@ -60,6 +60,20 @@ class AhgProvenanceAiServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../../routes/web.php');
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'ahg-provenance-ai');
 
+        // heratio#1805: the AI-assisted field marker gets its state here, not in Blade.
+        \Illuminate\Support\Facades\View::composer('ahg-provenance-ai::_ai-assisted', function ($view) {
+            $d = $view->getData();
+            $marker = null;
+            try {
+                if (\AhgProvenanceAi\Services\AiAssistedFieldService::publicEnabled() || \AhgCore\Services\MediaProtection::isStaff()) {
+                    $marker = \AhgProvenanceAi\Services\AiAssistedFieldService::marker((int) ($d['objectId'] ?? 0), (string) ($d['field'] ?? ''), isset($d['value']) ? (string) $d['value'] : null);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[ai-assisted] '.$e->getMessage());
+            }
+            $view->with('aiMarker', $marker);
+        });
+
         // #62 Fuseki replay command + 5-min schedule. The command itself
         // is a no-op when there are no NULL-URI rows queued, so the
         // schedule fires harmlessly when the pool is healthy. Schedule

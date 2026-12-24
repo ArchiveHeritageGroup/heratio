@@ -1353,6 +1353,10 @@ class DigitalObjectService
                         DB::table('object')->whereIn('id', $old)->delete();
                     }
                 }
+                // heratio#1834: record which master version the new copies came from.
+                if (class_exists(\AhgMediaProcessing\Services\DerivativeLineageService::class)) {
+                    \AhgMediaProcessing\Services\DerivativeLineageService::recordCurrentDerivatives($masterId);
+                }
             } elseif (MediaProtection::isAudioVideo($master)) {
                 // Clean copies from the new file: old HLS and keys removed, no duplicate rows.
                 \AhgCore\Jobs\RegenerateMediaJob::dispatch($masterId);

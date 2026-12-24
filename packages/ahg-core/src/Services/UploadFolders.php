@@ -40,6 +40,7 @@ class UploadFolders
         'sharepoint-inbox', 'redaction-cache', 'portable-export-staging', 'portable-releases', 'pdf-combine-trash',
         'pii_redacted', 'preservation', 'archivematica-work', 'tmp', 'cache',
         'loans', // loan agreements and insurance papers: checked route loan.document only
+        'document-copies', // issued redacted and watermarked copies: checked, logged route only (heratio#1834)
     ];
 
     /** @param string $plain the decoded path nginx will serve, without a leading slash */

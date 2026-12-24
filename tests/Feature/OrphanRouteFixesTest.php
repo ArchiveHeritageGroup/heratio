@@ -85,9 +85,10 @@ class OrphanRouteFixesTest extends TestCase
     public function test_retired_empty_screens_are_gone(): void
     {
         foreach (['acl.security-audit-object-access', 'acl.compartment-access', 'acl.security-compliance',
-            'admin.ai.condition.clients', 'admin.ai.condition.history', 'iiif.validation-dashboard',
+            'iiif.validation-dashboard',
             // job.queue-batches, job.queue-browse, job.report, museum.authority-link and
-            // actor.split were rebuilt with real data in Heratio 2.0 (heratio#1812 to #1816).
+            // actor.split were rebuilt with real data in Heratio 2.0 (heratio#1812 to #1816),
+            // and admin.ai.condition.clients / .history (heratio#1808, heratio#1809).
             'iiif.media-settings.queue', 'museum.authority-link-store', 'museum.authority-unlink',
             'actor.api.split.execute',
             'dam.edit-iptc', 'dam.index', 'dedupe.config', 'dedupe.dashboard', 'dedupe.function-browse',

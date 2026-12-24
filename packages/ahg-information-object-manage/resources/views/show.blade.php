@@ -355,6 +355,7 @@
   {{-- #1731 cultural notices, TK/BC labels, staff restriction note --}}
   @include('icip::partials.record-notices', ['ioId' => (int) $io->id])
   @includeIf('ahg-records::partials._disposed-notice', ['ioId' => (int) $io->id])
+  @includeIf('ahg-core::ai-optout._panel', ['objectId' => (int) $io->id]) {{-- heratio#1803 --}}
 
   {{-- OCAP® overlay badges (rendered only if overlay enabled and the IO has ICIP signal) --}}
   @if(view()->exists('icip::partials.ocap-badges'))

@@ -86,6 +86,12 @@ class SuggestedConnectionsController extends Controller
 
         $id1 = (int) $data['object_id_1'];
         $id2 = (int) $data['object_id_2'];
+        // heratio#1803: no AI explanation that reads a record whose AI processing is switched off.
+        foreach ([$id1, $id2] as $id) {
+            if (\AhgCore\Services\AiOptOutService::isExcluded($id)) {
+                return response()->json(['success' => false, 'error' => \AhgCore\Services\AiOptOutService::message($id), 'fence' => 'ai_optout'], 403);
+            }
+        }
 
         // Rebuild the pair from authoritative data - never trust client titles.
         $meta = DB::table('information_object as io')

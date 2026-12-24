@@ -109,6 +109,8 @@ class PageClassifier
         $window = max(0, (int) AhgSettingsService::get('ai_page_window_words', '0'));
         $units = self::units($pages, $window);
         $withDoctype ??= self::gpuHours();
+        // heratio#1803: with AI processing switched off only the rule-based privacy screen runs, never the model.
+        $withDoctype = $withDoctype && ! \AhgCore\Services\AiOptOutService::isExcluded($ioId);
         // The type list on first use, not on every boot.
         if (\Illuminate\Support\Facades\Schema::hasTable('ahg_dropdown') && ! DB::table('ahg_dropdown')->where('taxonomy', self::TAXONOMY)->exists()) {
             DB::unprepared((string) file_get_contents(__DIR__.'/../../database/seed_page_document_type.sql'));

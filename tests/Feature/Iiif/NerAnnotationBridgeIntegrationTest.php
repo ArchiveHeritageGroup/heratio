@@ -200,7 +200,7 @@ class NerAnnotationBridgeIntegrationTest extends TestCase
             // parameter was added there and this stub was not updated, which
             // made the class declaration fatal and took the whole Feature
             // suite down with it.
-            public function extract(string $text, ?int $digitalObjectId = null): array
+            public function extract(string $text, ?int $digitalObjectId = null, ?string $language = null, ?int $objectId = null): array
             {
                 return $this->payload;
             }

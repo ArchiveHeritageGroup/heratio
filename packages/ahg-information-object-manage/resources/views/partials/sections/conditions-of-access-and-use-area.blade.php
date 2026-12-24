@@ -16,14 +16,14 @@
       @if($io->access_conditions)
         <div class="field text-break row g-0">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Conditions governing access') }}</h3>
-          <div class="col-9 p-2">{!! \AhgCore\Support\RichText::render($io->access_conditions) !!}</div>
+          <div class="col-9 p-2">{!! \AhgCore\Support\RichText::render($io->access_conditions) !!}@include('ahg-provenance-ai::_ai-assisted', ['objectId' => $io->id, 'field' => 'access_conditions', 'value' => $io->access_conditions])</div>
         </div>
       @endif
 
       @if($io->reproduction_conditions)
         <div class="field text-break row g-0">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Conditions governing reproduction') }}</h3>
-          <div class="col-9 p-2">{!! \AhgCore\Support\RichText::render($io->reproduction_conditions) !!}</div>
+          <div class="col-9 p-2">{!! \AhgCore\Support\RichText::render($io->reproduction_conditions) !!}@include('ahg-provenance-ai::_ai-assisted', ['objectId' => $io->id, 'field' => 'reproduction_conditions', 'value' => $io->reproduction_conditions])</div>
         </div>
       @endif
 

@@ -205,21 +205,32 @@
 </div>
 @endif
 
-{{-- Estimated energy (#1804): logged call time x an operator-set watts figure --}}
+{{-- Estimated energy (#1804): GPU time (or call time) x operator-set watts figures --}}
 @if(! empty($energy) && $energy['calls'] > 0)
 <div class="card mt-4">
   <div class="card-header"><h3 class="h6 mb-0">{{ __('Estimated energy') }}</h3></div>
   <div class="card-body">
-    <p class="mb-2"><span class="h5">{{ number_format($energy['total_wh'] / 1000, 3) }} kWh</span>
-      <span class="text-muted small">{{ __('over :calls AI calls in the last 12 months', ['calls' => number_format($energy['calls'])]) }}</span></p>
-    <p class="text-muted small">{{ __('An estimate, not a measurement: the logged time of each AI call multiplied by :watts W, the figure an administrator sets on the AI cost dashboard. The time includes network and queue time, and the figure covers the graphics card only.', ['watts' => number_format($energy['watts'])]) }}</p>
+    @if($energy['total_wh'] === null)
+      <p class="mb-2">{{ __('Not estimated: no watts figure has been set for the models used. An administrator sets them on the AI cost dashboard.') }}</p>
+    @else
+      <p class="mb-2"><span class="h5">{{ number_format($energy['total_wh'] / 1000, 3) }} kWh</span>
+        <span class="text-muted small">{{ __('for :estimated of :calls AI calls in the last 12 months', ['estimated' => number_format($energy['estimated_calls']), 'calls' => number_format($energy['calls'])]) }}</span></p>
+    @endif
+    <p class="text-muted small">{{ __('An estimate, not a measurement: a watts figure an administrator sets on the AI cost dashboard, times the time of each call. Where the AI gateway reported the GPU time of a call, that is used; otherwise the logged call duration, which includes queueing and network time and so overstates GPU time. The figure covers the graphics card only.') }}
+      @if($energy['estimated_calls'] > 0)
+        {{ __(':duration of the estimated calls used the call duration.', ['duration' => number_format($energy['duration_basis_calls'])]) }}
+      @endif
+      @if($energy['not_estimated_calls'] > 0)
+        {{ trans_choice(':count call is not estimated.|:count calls are not estimated.', $energy['not_estimated_calls']) }}
+      @endif
+    </p>
     <div class="row">
       <div class="col-md-6">
         <table class="table table-sm mb-0">
           <thead><tr><th>{{ __('Service') }}</th><th class="text-end">{{ __('kWh (estimate)') }}</th></tr></thead>
           <tbody>
-          @foreach($energy['by_service'] as $svc => $wh)
-            <tr><td><code>{{ $svc }}</code></td><td class="text-end">{{ number_format($wh / 1000, 3) }}</td></tr>
+          @foreach($energy['by_service'] as $svc => $row)
+            <tr><td><code>{{ $svc }}</code></td><td class="text-end">{{ $row['wh'] === null ? __('Not estimated') : number_format($row['wh'] / 1000, 3) }}</td></tr>
           @endforeach
           </tbody>
         </table>
@@ -229,7 +240,7 @@
           <thead><tr><th>{{ __('Model') }}</th><th class="text-end">{{ __('kWh (estimate)') }}</th></tr></thead>
           <tbody>
           @foreach($energy['by_model'] as $m)
-            <tr><td class="font-monospace small">{{ $m['model_id'] }}</td><td class="text-end">{{ number_format($m['energy_wh'] / 1000, 3) }}</td></tr>
+            <tr><td class="font-monospace small">{{ $m['model_id'] }}</td><td class="text-end">{{ $m['energy_wh'] === null ? __('Not estimated') : number_format($m['energy_wh'] / 1000, 3) }}</td></tr>
           @endforeach
           </tbody>
         </table>

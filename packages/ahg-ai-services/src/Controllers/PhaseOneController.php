@@ -98,34 +98,34 @@ final class PhaseOneController extends Controller
             'overall'         => $overall,
             'recent'          => $recent,
             'pricing'         => $pricing,
-            'byModel'         => $this->costService->byModel($tenantId, $since),
+            'energy'          => $energy = app(\AhgAiServices\Services\EnergyEstimateService::class)->estimate($tenantId, $since),
+            'byModel'         => $energy['by_model'],
             'energyWatts'     => $this->costService->energyWatts(),
+            'modelWatts'      => app(\AhgAiServices\Services\EnergyEstimateService::class)->modelWatts(),
         ]);
     }
 
     /**
-     * POST /admin/ai/services/cost/energy - set the watts figure behind the
-     * energy estimate (#1804). Stored in ahg_settings, group ai_services.
+     * POST /admin/ai/services/cost/energy - the watts figures behind the energy
+     * estimate (#1804): a site-wide figure and one per model. Empty or 0 clears
+     * a figure; a model with neither is shown as not estimated.
      */
     public function energySave(Request $request)
     {
+        $max = (int) CostService::MAX_ENERGY_WATTS;
         $data = $request->validate([
-            'watts' => 'required|numeric|gt:0|max:' . (int) CostService::MAX_ENERGY_WATTS,
+            'watts'           => 'nullable|numeric|min:0|max:'.$max,
+            'models'          => 'nullable|array|max:500',
+            'models.*.model'  => 'required|string|max:128',
+            'models.*.watts'  => 'nullable|numeric|min:0|max:'.$max,
         ]);
-
-        DB::table('ahg_settings')->updateOrInsert(
-            ['setting_key' => CostService::ENERGY_WATTS_KEY],
-            [
-                'setting_value' => (string) (float) $data['watts'],
-                'setting_type'  => 'float',
-                'setting_group' => 'ai_services',
-                'description'   => 'Watts assumed per AI call for the energy estimate on the AI cost dashboard and AI usage report (#1804)',
-                'updated_by'    => auth()->id(),
-                'updated_at'    => now(),
-            ],
+        app(\AhgAiServices\Services\EnergyEstimateService::class)->save(
+            isset($data['watts']) ? (float) $data['watts'] : null,
+            array_values($data['models'] ?? []),
+            auth()->id() !== null ? (int) auth()->id() : null,
         );
 
-        return redirect()->route('admin.ai-services.cost')->with('status', __('Energy estimate figure saved.'));
+        return redirect()->route('admin.ai-services.cost')->with('status', __('Energy estimate figures saved.'));
     }
 
     /**

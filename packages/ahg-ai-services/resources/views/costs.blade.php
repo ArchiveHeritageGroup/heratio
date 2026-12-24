@@ -74,8 +74,13 @@
     <div class="card shadow-sm h-100">
       <div class="card-body">
         <div class="text-muted small text-uppercase">{{ __('Energy (estimate)') }}</div>
-        <div class="h3 mb-0">{{ number_format((float) ($overall['energy_wh'] ?? 0), 1) }} Wh</div>
-        <div class="text-muted small">{{ __('estimated, not measured - see below') }}</div>
+        @if($overall['energy_wh'] === null)
+          <div class="h3 mb-0">{{ __('Not estimated') }}</div>
+          <div class="text-muted small">{{ __('no watts figure set - see below') }}</div>
+        @else
+          <div class="h3 mb-0">{{ number_format($overall['energy_wh'] / 1000, 3) }} kWh</div>
+          <div class="text-muted small">{{ __('estimated, not measured - see below') }}</div>
+        @endif
       </div>
     </div>
   </div>
@@ -92,7 +97,7 @@
           <th class="text-end">{{ __('Tokens in') }}</th>
           <th class="text-end">{{ __('Tokens out') }}</th>
           <th class="text-end">{{ __('Cost (USD)') }}</th>
-          <th class="text-end">{{ __('Energy, Wh (estimate)') }}</th>
+          <th class="text-end">{{ __('Energy, kWh (estimate)') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -103,7 +108,7 @@
           <td class="text-end">{{ number_format((int) ($t['tokens_in'] ?? 0)) }}</td>
           <td class="text-end">{{ number_format((int) ($t['tokens_out'] ?? 0)) }}</td>
           <td class="text-end">${{ number_format((float) ($t['total_usd'] ?? 0), 4) }}</td>
-          <td class="text-end">{{ number_format((float) ($t['energy_wh'] ?? 0), 2) }}</td>
+          <td class="text-end">{{ $t['energy_wh'] === null ? (($t['calls'] ?? 0) > 0 ? __('Not estimated') : '-') : number_format($t['energy_wh'] / 1000, 4) }}</td>
         </tr>
         @endforeach
       </tbody>
@@ -119,9 +124,11 @@
         <tr>
           <th>{{ __('Model') }}</th>
           <th class="text-end">{{ __('Calls') }}</th>
-          <th class="text-end">{{ __('Total time (s)') }}</th>
+          <th class="text-end">{{ __('Call time (s)') }}</th>
+          <th class="text-end">{{ __('GPU time (s)') }}</th>
           <th class="text-end">{{ __('Cost (USD)') }}</th>
-          <th class="text-end">{{ __('Energy, Wh (estimate)') }}</th>
+          <th class="text-end">{{ __('Watts') }}</th>
+          <th class="text-end">{{ __('Energy, kWh (estimate)') }}</th>
           <th class="text-end">{{ __('Wh per call') }}</th>
         </tr>
       </thead>
@@ -131,26 +138,54 @@
           <td><code class="small">{{ $m['model_id'] }}</code></td>
           <td class="text-end">{{ number_format($m['calls']) }}</td>
           <td class="text-end">{{ number_format($m['duration_ms'] / 1000, 1) }}</td>
+          <td class="text-end">{{ $m['gpu_calls'] > 0 ? number_format($m['gpu_ms'] / 1000, 1).' ('.trans_choice(':count call|:count calls', $m['gpu_calls']).')' : '-' }}</td>
           <td class="text-end">${{ number_format($m['total_usd'], 4) }}</td>
-          <td class="text-end">{{ number_format($m['energy_wh'], 2) }}</td>
-          <td class="text-end">{{ $m['calls'] > 0 ? number_format($m['energy_wh'] / $m['calls'], 3) : '-' }}</td>
+          <td class="text-end">{{ $m['watts'] !== null ? number_format($m['watts']) : '-' }}</td>
+          <td class="text-end">{{ $m['energy_wh'] === null ? __('Not estimated') : number_format($m['energy_wh'] / 1000, 4) }}</td>
+          <td class="text-end">{{ $m['energy_wh'] !== null && $m['calls'] > 0 ? number_format($m['energy_wh'] / $m['calls'], 3) : '-' }}</td>
         </tr>
         @empty
-        <tr><td colspan="6" class="text-center text-muted py-3">{{ __('No inference calls recorded in this window.') }}</td></tr>
+        <tr><td colspan="8" class="text-center text-muted py-3">{{ __('No inference calls recorded in this window.') }}</td></tr>
         @endforelse
       </tbody>
     </table>
   </div>
   <div class="card-body border-top small">
-    <p class="mb-2">{{ __('Energy is an estimate: the logged time of each call multiplied by the watts figure below. It is not measured. The time includes network and queue time, and the figure covers the graphics card only, not the rest of the server or cooling. Use it to compare services and models, not as a meter reading.') }}</p>
-    <form method="post" action="{{ route('admin.ai-services.cost.energy') }}" class="row g-2 align-items-center">
+    <p class="mb-2">{{ __('Energy is an estimate, not a measurement: a watts figure times the time of each call. Where the AI gateway reported the GPU time of a call, that time is used; otherwise the logged duration of the call is used, which includes queueing and network time and so overstates the GPU time. The watts figure covers the graphics card only, not the rest of the server or cooling. Use it to compare services and models, not as a meter reading.') }}</p>
+    @if($energy['estimated_calls'] > 0)
+      <p class="mb-2">{{ __(':duration of :estimated estimated calls in this window used the call duration, because the gateway did not report GPU time for them.', ['duration' => number_format($energy['duration_basis_calls']), 'estimated' => number_format($energy['estimated_calls'])]) }}</p>
+    @endif
+    @if($energy['not_estimated_calls'] > 0)
+      <p class="mb-2">{{ trans_choice(':count call is not estimated: its model has no watts figure, or no time was logged.|:count calls are not estimated: their model has no watts figure, or no time was logged.', $energy['not_estimated_calls']) }}</p>
+    @endif
+    <form method="post" action="{{ route('admin.ai-services.cost.energy') }}">
       @csrf
-      <div class="col-auto"><label for="watts" class="col-form-label">{{ __('Watts assumed per call') }}</label></div>
-      <div class="col-auto"><input id="watts" name="watts" type="number" step="1" min="1" max="5000" value="{{ (int) round($energyWatts) }}" class="form-control form-control-sm" required></div>
-      <div class="col-auto"><button type="submit" class="btn btn-sm btn-primary">{{ __('Save') }}</button></div>
-      <div class="col-auto text-muted">{{ __('Default 350 W, the rated board power of the strongest GPU in the AI gateway pool.') }}</div>
+      <div class="row g-2 align-items-center mb-2">
+        <div class="col-auto"><label for="watts" class="col-form-label">{{ __('Site-wide watts figure') }}</label></div>
+        <div class="col-auto"><input id="watts" name="watts" type="number" step="1" min="0" max="5000" value="{{ $energyWatts !== null ? (int) round($energyWatts) : '' }}" class="form-control form-control-sm" placeholder="{{ __('not set') }}"></div>
+        <div class="col-auto text-muted">{{ __('Used for any model without its own figure. Leave empty for none: those calls are then shown as not estimated.') }}</div>
+      </div>
+      @php
+        $wattModels = collect($byModel)->pluck('model_id')->merge(array_keys($modelWatts))->unique()->values();
+      @endphp
+      @if($wattModels->isNotEmpty())
+        <table class="table table-sm mb-2 w-auto">
+          <thead><tr><th>{{ __('Model') }}</th><th>{{ __('Watts for this model') }}</th></tr></thead>
+          <tbody>
+          @foreach($wattModels as $i => $model)
+            <tr>
+              <td><code class="small">{{ $model }}</code><input type="hidden" name="models[{{ $i }}][model]" value="{{ $model }}"></td>
+              <td><label class="visually-hidden" for="mw-{{ $i }}">{{ __('Watts for :model', ['model' => $model]) }}</label>
+                <input id="mw-{{ $i }}" name="models[{{ $i }}][watts]" type="number" step="1" min="0" max="5000" value="{{ isset($modelWatts[$model]) ? (int) round($modelWatts[$model]) : '' }}" class="form-control form-control-sm" placeholder="{{ __('site-wide') }}"></td>
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      @endif
+      <button type="submit" class="btn btn-sm btn-primary">{{ __('Save') }}</button>
     </form>
     @error('watts')<div class="text-danger mt-1">{{ $message }}</div>@enderror
+    @foreach($errors->get('models.*') as $msgs)<div class="text-danger mt-1">{{ implode(' ', $msgs) }}</div>@endforeach
     @if(session('status'))<div class="text-success mt-1">{{ session('status') }}</div>@endif
   </div>
 </div>

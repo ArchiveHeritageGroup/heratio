@@ -72,6 +72,10 @@ class AhgAiServicesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // #1804: GPU node and GPU time from AI gateway response headers, for
+        // the energy estimate. Reads headers only; applies to gateway calls only.
+        \Illuminate\Support\Facades\Http::globalMiddleware(\AhgAiServices\Support\GatewayUsage::middleware());
+
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__ . '/../../routes/web.php');
         // AI condition training: consent records + dataset packages.
@@ -99,6 +103,7 @@ class AhgAiServicesServiceProvider extends ServiceProvider
             $this->commands([
                 \AhgAiServices\Commands\AiNerExtractCommand::class,
                 \AhgAiServices\Commands\AiNerScoreCommand::class, // heratio#1501
+                \AhgAiServices\Commands\NerEvaluateCommand::class, // heratio#1832
                 \AhgAiServices\Commands\AiClassifyPagesCommand::class, // heratio#1584
                 \AhgAiServices\Commands\CrossReferenceCommand::class, // heratio#1524
                 \AhgAiServices\Commands\GazetteerLoadCommand::class, // heratio#1524

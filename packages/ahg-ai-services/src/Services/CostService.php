@@ -12,14 +12,11 @@
  * Cross-links to the inference-receipt chain via the same X-Request-Id
  * header used by AhgAiCompliance\Services\InferenceLogger.
  *
- * Energy (#1804, AI4LAM principle 9): an ESTIMATE in watt-hours, worked out
- * at report time as logged duration x an operator-set watts figure
- * (ahg_settings.ai_energy_watts, default 350 W = the board power of an
- * RTX 3090, the strongest GPU node). It is never measured: duration is the
- * wall-clock time of the call (network and queue included) and the watts
- * figure is a ceiling for the GPU alone, not the host or cooling.
- * ponytail: one site-wide figure; per-node figures need the gateway to
- * report which node served each call.
+ * Energy (#1804, AI4LAM principle 9): an ESTIMATE, worked out at report time
+ * by EnergyEstimateService from the GPU time the gateway reports (gpu_ms,
+ * captured by Support\GatewayUsage) or else the logged duration, times a
+ * watts figure an operator sets per model or site-wide. With no figure the
+ * calls are "not estimated"; no assumed number is used.
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -45,8 +42,10 @@ use Throwable;
 final class CostService
 {
     public const ENERGY_WATTS_KEY = 'ai_energy_watts';
-    public const DEFAULT_ENERGY_WATTS = 350.0;
-    public const MAX_ENERGY_WATTS = 5000.0;
+    public const MAX_ENERGY_WATTS = EnergyEstimateService::MAX_WATTS;
+
+    /** Whether ahg_ai_call_cost has the gpu_node / gpu_ms columns (#1804). */
+    private static ?bool $gpuColumns = null;
 
     public function __construct(private QuotaService $quotaService)
     {
@@ -55,7 +54,10 @@ final class CostService
     /**
      * Record one inference call.
      *
-     * @param array{tokens_in?:int,tokens_out?:int,duration_ms?:int,request_id?:string|null,tenant_id?:int} $meta
+     * gpu_node / gpu_ms come from $meta when the call site has them, else from
+     * the latest AI gateway response headers (Support\GatewayUsage).
+     *
+     * @param array{tokens_in?:int,tokens_out?:int,duration_ms?:int,request_id?:string|null,tenant_id?:int,gpu_node?:string|null,gpu_ms?:int|null} $meta
      */
     public function record(string $service, string $modelId, array $meta = []): void
     {
@@ -69,8 +71,16 @@ final class CostService
             $tenantId  = (int) ($meta['tenant_id']  ?? $this->quotaService->resolveTenantId());
 
             $cost = $this->lookupCost($modelId, $tokensIn, $tokensOut);
+            $gateway = \AhgAiServices\Support\GatewayUsage::take();
+            $gpu = [];
+            if (self::$gpuColumns ??= Schema::hasColumn('ahg_ai_call_cost', 'gpu_ms')) {
+                $gpu = [
+                    'gpu_node' => $meta['gpu_node'] ?? $gateway['gpu_node'],
+                    'gpu_ms' => isset($meta['gpu_ms']) ? (int) $meta['gpu_ms'] : $gateway['gpu_ms'],
+                ];
+            }
 
-            DB::table('ahg_ai_call_cost')->insert([
+            DB::table('ahg_ai_call_cost')->insert($gpu + [
                 'tenant_id'   => $tenantId,
                 'service'     => $service,
                 'model_id'    => $modelId,
@@ -90,11 +100,13 @@ final class CostService
     /**
      * Sum cost over a window. Used by the admin dashboard.
      *
-     * @return array{total_usd:float,calls:int,tokens_in:int,tokens_out:int,duration_ms:int,timed_calls:int,energy_wh:float}
+     * energy_wh is null when no call in the window could be estimated (#1804).
+     *
+     * @return array{total_usd:float,calls:int,tokens_in:int,tokens_out:int,duration_ms:int,timed_calls:int,energy_wh:?float,estimated_calls:int,duration_basis_calls:int}
      */
     public function totals(?int $tenantId = null, ?string $service = null, ?string $since = null): array
     {
-        $empty = ['total_usd' => 0.0, 'calls' => 0, 'tokens_in' => 0, 'tokens_out' => 0, 'duration_ms' => 0, 'timed_calls' => 0, 'energy_wh' => 0.0];
+        $empty = ['total_usd' => 0.0, 'calls' => 0, 'tokens_in' => 0, 'tokens_out' => 0, 'duration_ms' => 0, 'timed_calls' => 0, 'energy_wh' => null, 'estimated_calls' => 0, 'duration_basis_calls' => 0];
         try {
             if (!Schema::hasTable('ahg_ai_call_cost')) {
                 return $empty;
@@ -112,6 +124,7 @@ final class CostService
                 COUNT(duration_ms) AS timed_calls
             ')->first();
             $ms = (int) ($row->duration_ms ?? 0);
+            $energy = app(EnergyEstimateService::class)->estimate($tenantId, $since, $service);
             return [
                 'total_usd'   => (float) ($row->total_usd ?? 0),
                 'calls'       => (int) ($row->calls ?? 0),
@@ -119,7 +132,9 @@ final class CostService
                 'tokens_out'  => (int) ($row->tokens_out ?? 0),
                 'duration_ms' => $ms,
                 'timed_calls' => (int) ($row->timed_calls ?? 0),
-                'energy_wh'   => self::energyWh($ms, $this->energyWatts()),
+                'energy_wh'   => $energy['total_wh'],
+                'estimated_calls' => $energy['estimated_calls'],
+                'duration_basis_calls' => $energy['duration_basis_calls'],
             ];
         } catch (Throwable) {
             return $empty;
@@ -127,56 +142,26 @@ final class CostService
     }
 
     /**
-     * Calls, duration, cost and estimated energy per model over a window,
-     * most energy first. Used by the cost dashboard.
+     * Calls, time, cost and estimated energy per model over a window, most
+     * energy first; energy_wh is null for a model with no watts figure.
      *
-     * @return list<array{model_id:string,calls:int,duration_ms:int,total_usd:float,energy_wh:float}>
+     * @return list<array<string,mixed>>
      */
     public function byModel(?int $tenantId = null, ?string $since = null): array
     {
-        try {
-            if (!Schema::hasTable('ahg_ai_call_cost')) {
-                return [];
-            }
-            $watts = $this->energyWatts();
-            return DB::table('ahg_ai_call_cost')
-                ->when($tenantId !== null, fn ($q) => $q->where('tenant_id', $tenantId))
-                ->when($since !== null, fn ($q) => $q->where('called_at', '>=', $since))
-                ->selectRaw('model_id, COUNT(*) AS calls, COALESCE(SUM(duration_ms),0) AS duration_ms, COALESCE(SUM(cost_usd),0) AS total_usd')
-                ->groupBy('model_id')
-                ->orderByDesc('duration_ms')
-                ->get()
-                ->map(fn ($r) => [
-                    'model_id'    => (string) $r->model_id,
-                    'calls'       => (int) $r->calls,
-                    'duration_ms' => (int) $r->duration_ms,
-                    'total_usd'   => (float) $r->total_usd,
-                    'energy_wh'   => self::energyWh((int) $r->duration_ms, $watts),
-                ])
-                ->all();
-        } catch (Throwable) {
-            return [];
-        }
+        return app(EnergyEstimateService::class)->estimate($tenantId, $since)['by_model'];
     }
 
-    /** The operator-set watts figure, or the default when unset or out of range. */
-    public function energyWatts(): float
+    /** The site-wide watts figure, or null when no operator has set one. */
+    public function energyWatts(): ?float
     {
-        try {
-            $v = DB::table('ahg_settings')->where('setting_key', self::ENERGY_WATTS_KEY)->value('setting_value');
-            if (is_numeric($v) && (float) $v > 0 && (float) $v <= self::MAX_ENERGY_WATTS) {
-                return (float) $v;
-            }
-        } catch (Throwable) {
-            // fall through to the default
-        }
-        return self::DEFAULT_ENERGY_WATTS;
+        return app(EnergyEstimateService::class)->defaultWatts();
     }
 
-    /** Estimated watt-hours for a duration at a power draw: ms / 3,600,000 x W. */
+    /** Estimated watt-hours for a time at a power draw: ms / 3,600,000 x W. */
     public static function energyWh(int $durationMs, float $watts): float
     {
-        return round(max(0, $durationMs) / 3_600_000 * max(0.0, $watts), 4);
+        return EnergyEstimateService::wh($durationMs, $watts);
     }
 
     /**

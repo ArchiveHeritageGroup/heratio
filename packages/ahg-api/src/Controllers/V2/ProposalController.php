@@ -81,6 +81,11 @@ class ProposalController extends BaseApiController
         if (! $user || ! AclService::check((object) ['id' => $objectId], 'update', $user)) {
             return $this->error('Forbidden', 'Not authorised to edit this description', 403);
         }
+        // heratio#1803: machine proposals (the AHG Archives MCP) are refused for a
+        // record whose AI processing is switched off.
+        if (\AhgCore\Services\AiOptOutService::isExcluded($objectId)) {
+            return $this->error('Forbidden', \AhgCore\Services\AiOptOutService::message($objectId), 403);
+        }
 
         $entities = is_array($request->input('entities')) ? $request->input('entities') : [];
         $fields = is_array($request->input('fields')) ? $request->input('fields') : [];

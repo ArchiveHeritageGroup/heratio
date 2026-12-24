@@ -722,12 +722,25 @@ CREATE TABLE IF NOT EXISTS ahg_ai_call_cost (
     tokens_out INT NOT NULL DEFAULT 0,
     cost_usd DECIMAL(10,4) NULL,
     duration_ms INT NULL,
+    gpu_node VARCHAR(100) NULL,
+    gpu_ms INT UNSIGNED NULL,
     request_id VARCHAR(64) NULL,
     called_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_call_cost_tenant (tenant_id),
     INDEX idx_call_cost_service (service),
     INDEX idx_call_cost_called_at (called_at),
     INDEX idx_call_cost_request (request_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Watts figure per model for the energy estimate (#1804). No row and no
+-- site-wide figure = that model's calls are shown as not estimated.
+CREATE TABLE IF NOT EXISTS ahg_ai_energy_watts (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    model_id VARCHAR(128) NOT NULL,
+    watts DECIMAL(7,1) NOT NULL,
+    updated_by INT UNSIGNED NULL,
+    updated_at TIMESTAMP NULL,
+    UNIQUE KEY uq_energy_watts_model (model_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Per-model pricing reference. Tokens-per-1k convention matches OpenAI /

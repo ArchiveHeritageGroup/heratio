@@ -33,6 +33,7 @@ use AhgCore\Support\I18nFallback;
 class Ead4Serializer
 {
     use Concerns\EmitsCustomFields; // heratio#1548
+    use Concerns\EmitsAiAssistedNote; // heratio#1805
 
     /**
      * EAD 4 namespace URI (draft).
@@ -451,6 +452,17 @@ class Ead4Serializer
             }
 
             $archdesc->appendChild($daoset);
+        }
+
+        // heratio#1805: fields whose value still carries an accepted AI suggestion.
+        if ($ai = $this->aiAssistedStatements((int) $io->id, $culture)) {
+            $pi = $this->el('processinfo');
+            $pi->setAttribute('localtype', 'ai-assisted');
+            $pi->appendChild($this->el('head', __('AI-assisted fields')));
+            foreach ($ai as $line) {
+                $pi->appendChild($this->el('p', $line));
+            }
+            $archdesc->appendChild($pi);
         }
 
         // <dsc> with child components via nested set

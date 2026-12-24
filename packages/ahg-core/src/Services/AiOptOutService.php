@@ -40,7 +40,7 @@ class AiOptOutService
 
     public const MESSAGE = 'AI processing is switched off for this record or its collection.';
 
-    /** @var array<int, ?string> per-request memo: object id => reason ('' when flagged without one), null when not flagged */
+    /** @var array<int, ?object> per-request memo: object id => governing flag (object_id, reason), null when not flagged */
     private static array $memo = [];
 
     private static ?bool $hasTable = null;
@@ -55,7 +55,7 @@ class AiOptOutService
 
     public static function isExcluded(int $objectId): bool
     {
-        return self::reason($objectId) !== null;
+        return self::governing($objectId) !== null;
     }
 
     /**
@@ -63,6 +63,17 @@ class AiOptOutService
      * given), or null when AI processing is allowed.
      */
     public static function reason(int $objectId): ?string
+    {
+        $row = self::governing($objectId);
+
+        return $row ? (string) ($row->reason ?? '') : null;
+    }
+
+    /**
+     * The flag that covers this object - its own, else the nearest flagged
+     * record above it, else its repository's - or null when AI is allowed.
+     */
+    public static function governing(int $objectId): ?object
     {
         if ($objectId <= 0 || ! self::available()) {
             return null;
@@ -80,38 +91,72 @@ class AiOptOutService
             $ioId = (int) (DB::table('digital_object')->where('id', $objectId)->value('object_id') ?? $objectId);
         }
 
-        $candidates = [$objectId, $ioId];
+        // Candidates in order of precedence: the object, its record, the records
+        // above it (nearest first), then the repositories that hold them.
+        $records = [$objectId, $ioId];
+        $repos = [];
         $io = DB::table('information_object')->where('id', $ioId)->first(['lft', 'rgt', 'repository_id']);
         if ($io && $io->repository_id) {
-            $candidates[] = (int) $io->repository_id;
+            $repos[] = (int) $io->repository_id;
         }
         // A record without nested-set values has no ancestors to walk.
         if ($io && $io->lft !== null && $io->rgt !== null) {
             $chain = DB::table('information_object')
                 ->where('lft', '<=', $io->lft)->where('rgt', '>=', $io->rgt)
-                ->get(['id', 'repository_id']);
+                ->orderByDesc('lft')->get(['id', 'repository_id']);
             foreach ($chain as $a) {
-                $candidates[] = (int) $a->id;
+                $records[] = (int) $a->id;
                 if ($a->repository_id) {
-                    $candidates[] = (int) $a->repository_id;
+                    $repos[] = (int) $a->repository_id;
                 }
             }
         }
+        $order = array_values(array_unique(array_merge($records, $repos)));
+        $rows = DB::table(self::TABLE)->whereIn('object_id', $order)->get(['object_id', 'reason'])->keyBy('object_id');
+        $found = null;
+        foreach ($order as $id) {
+            if (isset($rows[$id])) {
+                $found = $rows[$id];
+                break;
+            }
+        }
 
-        $row = DB::table(self::TABLE)->whereIn('object_id', array_unique($candidates))->first(['reason']);
-
-        return self::$memo[$objectId] = $row ? (string) ($row->reason ?? '') : null;
+        return self::$memo[$objectId] = $found;
     }
 
-    /** The refusal text, with the reason when one was given. */
+    /** Where the covering flag was set, in words: this record, a collection above it, or its repository. */
+    public static function where(int $objectId): ?string
+    {
+        $row = self::governing($objectId);
+        if (! $row) {
+            return null;
+        }
+        $flagged = (int) $row->object_id;
+        $ioId = DB::table('information_object')->where('id', $objectId)->exists()
+            ? $objectId
+            : (int) (DB::table('digital_object')->where('id', $objectId)->value('object_id') ?? $objectId);
+        if ($flagged === $objectId || $flagged === $ioId) {
+            return __('Set on this record.');
+        }
+        if (DB::table('object')->where('id', $flagged)->value('class_name') === 'QubitRepository') {
+            $name = DB::table('actor_i18n')->where('id', $flagged)->orderByRaw("culture = 'en' DESC")->value('authorized_form_of_name');
+
+            return __('Set on the repository ":name".', ['name' => $name ?: '#'.$flagged]);
+        }
+        $title = DB::table('information_object_i18n')->where('id', $flagged)->orderByRaw("culture = 'en' DESC")->value('title');
+
+        return __('Set on the collection ":title" above this record.', ['title' => $title ?: '#'.$flagged]);
+    }
+
+    /** The refusal text: the reason when one was given, and where the flag was set. */
     public static function message(int $objectId): string
     {
         $reason = trim((string) self::reason($objectId));
+        $where = (string) self::where($objectId);
 
-        return self::MESSAGE.($reason !== '' ? ' Reason: '.$reason : '');
+        return trim(self::MESSAGE.($reason !== '' ? ' Reason: '.$reason : '').' '.$where);
     }
 
-    /** The flag set directly on this object (not inherited), or null. */
     public static function ownFlag(int $objectId): ?object
     {
         if (! self::available()) {
@@ -129,16 +174,23 @@ class AiOptOutService
         }
         self::$memo = [];
         self::$anyFlag = null;
+        $type = DB::table('object')->where('id', $objectId)->value('class_name') === 'QubitRepository' ? 'repository' : 'information_object';
         if (! $excluded) {
+            $before = DB::table(self::TABLE)->where('object_id', $objectId)->first();
             DB::table(self::TABLE)->where('object_id', $objectId)->delete();
+            if ($before) {
+                \AhgCore\Support\AuditLog::captureSecondaryMutation($objectId, $type, 'ai_optout_cleared', ['before' => (array) $before, 'user_id' => $userId]);
+            }
 
             return;
         }
         $reason = trim((string) $reason);
+        $reason = $reason !== '' ? mb_substr($reason, 0, 1000) : null;
         DB::table(self::TABLE)->updateOrInsert(
             ['object_id' => $objectId],
-            ['reason' => $reason !== '' ? mb_substr($reason, 0, 1000) : null, 'set_by' => $userId, 'updated_at' => now()]
+            ['reason' => $reason, 'set_by' => $userId, 'updated_at' => now()]
         );
+        \AhgCore\Support\AuditLog::captureSecondaryMutation($objectId, $type, 'ai_optout_set', ['after' => ['reason' => $reason], 'user_id' => $userId]); // heratio#1803
     }
 
     /** Number of records and repositories flagged directly (for the AI usage report). */

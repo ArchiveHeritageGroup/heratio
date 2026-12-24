@@ -94,6 +94,9 @@ class AiController extends Controller
             'pending' => $pending,
             'filterObjectId' => $objectId,
             'filterIo' => $filterIo,
+            // heratio#1832: the language each record's latest NER run assumed.
+            'runLanguages' => class_exists(\AhgAiServices\Services\NerLanguageService::class)
+                ? \AhgAiServices\Services\NerLanguageService::latestForObjects($pending->pluck('id')->all()) : [],
         ]);
     }
 

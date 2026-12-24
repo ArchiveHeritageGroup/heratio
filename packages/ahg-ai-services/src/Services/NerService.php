@@ -105,7 +105,7 @@ class NerService
      *
      * @return array ['persons' => [], 'organizations' => [], 'places' => [], 'dates' => []]
      */
-    public function extract(string $text, ?int $digitalObjectId = null): array
+    public function extract(string $text, ?int $digitalObjectId = null, ?string $language = null, ?int $objectId = null): array
     {
         $default = ['persons' => [], 'organizations' => [], 'places' => [], 'dates' => []];
 
@@ -120,6 +120,10 @@ class NerService
 
         // Gate: check if NER is enabled in AI Services settings
         if ($this->loadSetting('ner_enabled', '1') !== '1') {
+            return $default;
+        }
+        // heratio#1803: no NER on a record whose AI processing is switched off.
+        if ($digitalObjectId && \AhgCore\Services\AiOptOutService::isExcluded($digitalObjectId)) {
             return $default;
         }
 
@@ -149,13 +153,13 @@ class NerService
             'detailed' => [],
         ];
         try {
-            $gazetteer = app(\AhgAiServices\Services\NerGazetteerService::class)->scan($text);
+            $gazetteer = app(\AhgAiServices\Services\NerGazetteerService::class)->scan($text, NerLanguageService::resolve($text, $language, $digitalObjectId, $objectId)['code']); // #1832
         } catch (\Throwable $e) {
             Log::warning('[ahg-ai] NER gazetteer pre-pass failed: ' . $e->getMessage());
         }
 
         // Try the dedicated AI API first
-        $apiResult = $this->extractViaApi($text);
+        $apiResult = $this->extractViaApi($text, NerLanguageService::lastCode());
 
         if ($apiResult !== null) {
             $this->captureDetailedEntities($apiResult);
@@ -184,7 +188,7 @@ class NerService
                 $apiResult['model_version'] ?? null,
                 $text,
                 (string) json_encode($merged, JSON_UNESCAPED_UNICODE),
-                [],
+                NerLanguageService::receiptExtra(),
             );
             try {
                 app(\AhgAiServices\Services\CostService::class)->record('ner', $modelId, [
@@ -395,7 +399,7 @@ class NerService
     {
         $t0 = microtime(true);
         $this->lastApiModel = null;
-        $entities = $this->extract($text, $digitalObjectId);
+        $entities = $this->extract($text, $digitalObjectId, null, $informationObjectId);
         $elapsedMs = (int) round((microtime(true) - $t0) * 1000);
 
         try {
@@ -409,7 +413,7 @@ class NerService
                 $version = $this->lastApiModel[1] ?? $version;
             }
 
-            $svc->record(new \AhgProvenanceAi\DTO\InferenceRecord(
+            NerLanguageService::stampInference($svc->record(new \AhgProvenanceAi\DTO\InferenceRecord(
                 serviceName:      'NER',
                 modelName:        $model,
                 modelVersion:     $version,
@@ -425,7 +429,7 @@ class NerService
                 outputExcerpt:    $outExc,
                 elapsedMs:        $elapsedMs,
                 userId:           $userId,
-            ));
+            )));
         } catch (\Throwable $e) {
             // Defence in depth: provenance failure must never break the
             // user-visible NER flow. Log + continue with the entities.
@@ -826,7 +830,7 @@ class NerService
     /**
      * Extract entities via the dedicated AI API.
      */
-    private function extractViaApi(string $text): ?array
+    private function extractViaApi(string $text, ?string $language = null): ?array
     {
         try {
             $response = Http::timeout($this->timeout)
@@ -836,7 +840,7 @@ class NerService
                 ])
                 ->post($this->apiUrl . '/ner/extract', [
                     'text'  => $text,
-                    'clean' => true,
+                    'clean' => true, 'language' => $language, // #1832: the gateway may ignore it today
                 ]);
 
             if ($response->successful()) {

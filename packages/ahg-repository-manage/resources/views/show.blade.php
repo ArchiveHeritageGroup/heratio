@@ -21,6 +21,7 @@
 
   {{-- Upload limit widget --}}
   @include('ahg-repository-manage::_upload-limit', ['resource' => $repository])
+  @includeIf('ahg-core::ai-optout._panel', ['objectId' => (int) $repository->id]) {{-- heratio#1803 --}}
 
   {{-- Maintained actors list --}}
   @if(isset($maintainedActorsList) && $maintainedActorsList)

@@ -54,6 +54,7 @@ class GovernanceController extends Controller
             'stats' => $this->stats(),
             'models' => $this->modelRows(),
             'inferences' => $this->inferenceRows(self::RECENT_LIMIT),
+            'aiMarker' => AiAssistedMarkerController::current(), // heratio#1805
         ]);
     }
 

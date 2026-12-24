@@ -137,8 +137,9 @@ class QdrantImageIndexCommand extends Command
             foreach ($rows as $row) {
                 $bar->advance();
 
-                // #1406 P3 - skip images of community-restricted records.
-                if (isset($restrictedSet[(int) $row->object_id])) {
+                // #1406 P3 - skip images of community-restricted records, and
+                // records whose AI processing is switched off (heratio#1803).
+                if (isset($restrictedSet[(int) $row->object_id]) || \AhgCore\Services\AiOptOutService::isExcluded((int) $row->object_id)) {
                     $skipped++;
                     continue;
                 }

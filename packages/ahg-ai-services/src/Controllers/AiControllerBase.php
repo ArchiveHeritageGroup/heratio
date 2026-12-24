@@ -82,6 +82,10 @@ abstract class AiControllerBase extends Controller
                 'fence'   => 'community_protocol',
             ], 403);
         }
+        // heratio#1803: "No AI processing" on the record, a collection above it or its repository.
+        if (\AhgCore\Services\AiOptOutService::isExcluded($id)) {
+            return response()->json(['success' => false, 'error' => \AhgCore\Services\AiOptOutService::message($id), 'fence' => 'ai_optout'], 403);
+        }
 
         return null;
     }

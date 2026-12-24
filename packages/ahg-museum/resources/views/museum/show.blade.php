@@ -573,7 +573,7 @@
 
     <div class="field text-break row g-0">
       <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Title') }}</h3>
-      <div>{{ $museum->title ?: '[Untitled]' }}@include('ahg-translation::components.badge', ['source' => $translationSources['title'] ?? null])</div>
+      <div>{{ $museum->title ?: '[Untitled]' }}@include('ahg-translation::components.badge', ['source' => $translationSources['title'] ?? null])@include('ahg-provenance-ai::_ai-assisted', ['objectId' => $museum->id, 'field' => 'title', 'value' => $museum->title])</div>
     </div>
 
     @if($museum->alternate_title)
@@ -897,7 +897,7 @@
       @if($museum->extent_and_medium)
         <div class="field text-break row g-0">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Extent and medium') }}</h3>
-          <div>{!! nl2br(e($museum->extent_and_medium)) !!}</div>
+          <div>{!! nl2br(e($museum->extent_and_medium)) !!}@include('ahg-provenance-ai::_ai-assisted', ['objectId' => $museum->id, 'field' => 'extent_and_medium', 'value' => $museum->extent_and_medium])</div>
         </div>
       @endif
       </div>
@@ -922,7 +922,7 @@
       @if($museum->scope_and_content)
         <div class="field text-break row g-0">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Scope and content') }}</h3>
-          <div>{!! nl2br(e($museum->scope_and_content)) !!}@include('ahg-translation::components.badge', ['source' => $translationSources['scope_and_content'] ?? null])</div>
+          <div>{!! nl2br(e($museum->scope_and_content)) !!}@include('ahg-translation::components.badge', ['source' => $translationSources['scope_and_content'] ?? null])@include('ahg-provenance-ai::_ai-assisted', ['objectId' => $museum->id, 'field' => 'scope_and_content', 'value' => $museum->scope_and_content])</div>
         </div>
       @endif
 

@@ -27,6 +27,26 @@ When you edit an AI-suggested field via any entity edit form (IO, museum, librar
 
 You don't see this happen; it's a side effect of saving. No separate "approve AI suggestion" UI to learn.
 
+## The AI-assisted marker on record pages
+
+When a person accepts an AI suggestion for a catalogue field, the record page shows a small **AI-assisted** marker next to that field. Point at it, or tab to it, to read which model made the suggestion and the date it was accepted. Screen readers read the same sentence.
+
+The marker follows the text, not the history:
+
+| The field now holds | The marker shows |
+| --- | --- |
+| The suggested text, unchanged (spacing, capitals and markup are ignored) | AI-assisted |
+| Text still close to the suggestion (at or above the similarity threshold, 0.8 by default) | AI-assisted, edited by a person |
+| Text a person has rewritten (below the threshold) | No marker |
+
+: When the AI-assisted marker shows
+
+It covers suggestions accepted from the description suggestions queue (title, scope and content, archival history, extent and medium, arrangement, conditions of access and reproduction) and the older summary suggestions. Machine translations keep their own *auto-translated* badge. The marker appears on archival description pages and on museum and gallery object pages.
+
+EAD 2002, EAD3 and EAD4 exports add a processing-information note (`<processinfo>`, `localtype="ai-assisted"` in EAD3 and EAD4) listing the marked fields. RiC-O exports already carry the AI provenance.
+
+**Settings.** Administrators find *AI-assisted marker on record pages* on the AI Inventory and Governance page (`/admin/governance`): show or hide the marker for visitors (staff always see it), the similarity threshold (0.5 to 0.99), and the wording. To word it in another language, enter the language code (for example `af`) with the wording; an empty code sets the default wording.
+
 ## Confidence threshold review queue
 
 When confidence is below the per-service threshold configured in `ahg_settings.ai_provenance.<service>.confidence_review_threshold`, the inference auto-queues as a workflow review task. Reviewers see these in the standard workflow queue.

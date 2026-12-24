@@ -21,8 +21,11 @@
         <a href="{{ route('scan.folders.index') }}" class="btn btn-outline-secondary me-2">
             <i class="fas fa-folder-open me-1"></i>{{ __('Watched folders') }}
         </a>
-        <a href="{{ route('scan.inbox.index') }}" class="btn btn-outline-secondary">
+        <a href="{{ route('scan.inbox.index') }}" class="btn btn-outline-secondary me-2">
             <i class="fas fa-inbox me-1"></i>{{ __('Inbox') }}
+        </a>
+        <a href="{{ route('scan.drive.index') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-hdd me-1"></i>{{ __('Shared drives') }}
         </a>
     </div>
 </div>

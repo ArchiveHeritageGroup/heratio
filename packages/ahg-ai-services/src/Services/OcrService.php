@@ -185,6 +185,14 @@ class OcrService
         $oem  = (int) ($opts['oem'] ?? (int) $this->setting('ocr_default_oem', (string) self::DEFAULT_OEM));
         $ioId = isset($opts['io_id']) ? (int) $opts['io_id'] : null;
         $doId = isset($opts['digital_object_id']) ? (int) $opts['digital_object_id'] : null;
+        // heratio#1803: no OCR for a record whose AI processing is switched off.
+        foreach ([$ioId, $doId] as $id) {
+            if ($id && \AhgCore\Services\AiOptOutService::isExcluded($id)) {
+                $result['error'] = 'ai_optout: '.\AhgCore\Services\AiOptOutService::message($id);
+
+                return $result;
+            }
+        }
         $lang = $this->resolveLanguages($ioId, $opts['lang'] ?? null);
         $result['language'] = $lang;
 

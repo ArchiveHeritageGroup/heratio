@@ -7,6 +7,9 @@
 
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1><i class="fas fa-brain me-2"></i>{{ __('NER Review Dashboard') }}</h1>
+    @if(auth()->user()?->isAdministrator() && \Illuminate\Support\Facades\Route::has('admin.ai.ner.evaluations'))
+      <a href="{{ route('admin.ai.ner.evaluations') }}" class="btn btn-sm atom-btn-white">{{ __('NER quality per language') }}</a>
+    @endif
   </div>
 
   @if($filterObjectId ?? null)
@@ -50,6 +53,7 @@
             <th>{{ __('Object') }}</th>
             <th class="text-center" style="width: 120px">{{ __('Pending') }}</th>
             <th class="text-center" style="width: 120px">{{ __('Approved') }}</th>
+            <th style="width: 230px">{{ __('Language') }}</th>
             <th style="width: 220px">{{ __('Actions') }}</th>
           </tr>
         </thead>
@@ -72,6 +76,7 @@
                     <span class="badge bg-secondary">0</span>
                   @endif
                 </td>
+                <td>@include('ahg-ai-services::ner._run-language', ['run' => ($runLanguages ?? [])[$obj->id] ?? null])</td>
                 <td>
                   <div class="btn-group btn-group-sm">
                     <a href="{{ route('auth-res.queue', ['object_id' => $obj->id]) }}" class="btn atom-btn-white" title="{{ __('Review pending entities (authority resolution)') }}">
@@ -89,7 +94,7 @@
             @endforeach
           @else
             <tr>
-              <td colspan="4" class="text-center text-muted py-4">
+              <td colspan="5" class="text-center text-muted py-4">
                 {{ __('No pending entities to review') }}
               </td>
             </tr>

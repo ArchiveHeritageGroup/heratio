@@ -36,6 +36,8 @@
     @endforeach
   </div>
 
+  @include('ahg-provenance-ai::governance._ai-assisted-settings')
+
   {{-- LLM configurations --}}
   <div class="card mb-4">
     <div class="card-header fw-bold d-flex justify-content-between align-items-center">

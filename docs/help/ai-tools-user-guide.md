@@ -32,10 +32,14 @@ Powerful AI-powered tools for archival records: Named Entity Recognition (NER), 
 Some material should never be used with AI - for example where a community has asked that images or records depicting them are not processed, or where a depositor agreement says so. Open **No AI processing** from the AI section of the Admin menu (`/admin/ai-optout`), enter the record's or repository's address, slug or id, give a reason, and choose **Switch AI off**.
 
 - A flag on a record covers that record and every record below it. A flag on a repository covers every record it holds.
-- While it is set, the AI tools on the record (entity extraction, HTR, summary, translation, description suggestions, document fields and page classification) refuse with the message "AI processing is switched off for this record or its collection", followed by the reason.
+- You can also do it on the record's own page, or the repository's page: staff with edit rights see a line **AI processing: allowed** under the title. Open it, give a reason if you like, and choose **Switch off AI processing**. While a flag covers the page, it shows a **No AI processing** badge saying where it was set: on this record, on a collection above it (named), or on the repository (named). **Allow AI processing again** appears there when the flag was set on this page itself.
+- While it is set, the AI tools on the record (entity extraction, HTR, summary, translation, description suggestions, document fields, page classification, condition assessment and the explanation of a suggested connection) refuse with the message "AI processing is switched off for this record or its collection", followed by the reason and where the flag was set.
+- Machine translation from the record's translation panel, OCR of its files, the AI page index (Discovery), and proposals sent by the AHG Archives MCP are refused in the same way.
+- Page classification still runs its rule-based privacy screen on a flagged record; only the model's document-type pass is switched off.
 - Queued ingest AI steps for the record are skipped, it is not machine-translated for readers, faces are not detected in its images, its images are taken out of the image search index, and the chatbot does not use it as a source.
 - Running an AI command for one named record (`--object`) stops with the same message.
-- A bulk AI command (entity extraction, spellcheck, summary, translation, description suggestions, HTR, pending NER jobs and the search index build) skips every flagged record and carries on with the rest.
+- A bulk AI command (entity extraction, spellcheck, summary, translation, description suggestions, HTR, pending NER jobs, the text and image search index builds, and cross-referencing with `--entities`) skips every flagged record and carries on with the rest. An AI batch (Admin - AI - Batches) marks a flagged record **skipped**, with the reason, rather than failed.
+- Every flag set or cleared is written to the audit log (actions `ai_optout_set` and `ai_optout_cleared`).
 - The AI usage transparency report (`/admin/ai-usage`) shows how many records, collections and repositories are flagged.
 - To undo it, choose **Allow AI again** next to the entry. A record stays covered while a parent record or its repository is still flagged.
 

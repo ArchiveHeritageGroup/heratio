@@ -163,5 +163,7 @@ class NerExtractionLedger
         } catch (\Throwable $e) {
             Log::warning('NerExtractionLedger::finish failed: '.$e->getMessage());
         }
+        // heratio#1832: the language this run assumed, and how it knew.
+        \AhgAiServices\Services\NerLanguageService::stampExtraction($id);
     }
 }

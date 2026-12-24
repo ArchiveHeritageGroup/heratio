@@ -30,6 +30,8 @@ The plugin **does not auto-publish**. Every AI-generated report waits for human 
 | Per-IO trigger | "Run AI condition scan" button in the IO show-page **AI Tools** sidebar (`/<slug>` → AI Tools panel) |
 | Bulk run dashboard | `/admin/ai/condition` |
 | Per-report show | `/<slug>/condition/<report-id>` |
+| Assessment history | `/admin/ai/condition/history` |
+| API clients | `/admin/ai/condition/clients` |
 | Settings | `/admin/settings/ahg/ai-condition` |
 
 The plugin is gated behind `ahgAIPlugin` and `ahgConditionPlugin` - both must be enabled. AI Tools sidebar disappears when the parent AI plugin is off.
@@ -98,6 +100,16 @@ The rules a package follows:
 - Images go in only when the consent covers images and the file is inside the uploads or storage folders.
 
 **Starting a training run is not available from Heratio.** The AI gateway has no training endpoint for the condition model, so the Model Training page has no Start Training button and no model information panel. Download a package and train the model elsewhere; the Start Training control will come back once the gateway offers that endpoint.
+
+### Looking back: assessment history and API clients
+
+**Assessment history** (`/admin/ai/condition/history`, also linked from the condition dashboard and the review list) lists every AI condition assessment, newest first. Each row shows the record, the date, the score, grade and number of damages found, the model version, the review status, who ran it, who confirmed it and when, and which API client asked for it ("In the app" when someone used Heratio directly). Buttons open the assessment, the record's condition page when the assessment belongs to a condition report, and the damage overlay where one was saved.
+
+Narrow the list by date range, grade, review status, source, client or the person who ran it. **Export CSV** downloads the rows you are looking at, filters included. Cells that start like a spreadsheet formula are prefixed with a quote, so opening the file in a spreadsheet runs nothing.
+
+**API clients** (`/admin/ai/condition/clients`) shows, for each client that has used condition assessment, how many assessments it asked for, how many of those were confirmed (and the share), and the first and last date. Work done inside Heratio appears as one row, "In the app (no client)". **View** opens the history filtered to that client.
+
+Both screens are for administrators and editors. An assessment of a record you may not read (a record rule, a repository rule or another tenant's collection) is left out of the list, the CSV and the client counts, so the counts you see are counts of what you may see. Assessments not tied to a record are shown as "Standalone".
 
 ## Permissions
 

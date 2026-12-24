@@ -277,6 +277,10 @@ class TranslationController extends Controller
         if (!$objectId) {
             return response()->json(['ok' => false, 'error' => 'Record not found'], 404);
         }
+        // heratio#1803: no machine translation of a record whose AI processing is switched off.
+        if (\AhgCore\Services\AiOptOutService::isExcluded((int) $objectId)) {
+            return response()->json(['ok' => false, 'error' => \AhgCore\Services\AiOptOutService::message((int) $objectId), 'fence' => 'ai_optout'], 403);
+        }
 
         $fieldKey = (string) $request->input('field');
         $targetFieldKey = (string) $request->input('targetField', $fieldKey);

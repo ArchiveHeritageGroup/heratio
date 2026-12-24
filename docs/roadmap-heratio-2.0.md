@@ -6,9 +6,9 @@ His decisions of 23 December 2026, relayed by the production Heratio session, ar
 
 ## Progress - updated 23 December 2026
 
-Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.12.
+Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.13.
 
-### Done (24 issues, plus one roadmap item)
+### Done (32 issues, plus one roadmap item)
 
 | Area | Issue | What it gives | Released |
 | --- | --- | --- | --- |
@@ -35,21 +35,22 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | Provenance | [#1790](https://github.com/ArchiveHeritageGroup/heratio/issues/1790) | Depositor-supplied PROV-O history imported from an upload or a BagIt bag | alpha.12 |
 | Library | [#1783](https://github.com/ArchiveHeritageGroup/heratio/issues/1783) | Shelf scan: catalogue drafts from photos of a bookshelf, with a review queue | alpha.12, and main |
 | Accessibility | [#1788](https://github.com/ArchiveHeritageGroup/heratio/issues/1788) | WCAG 2.1 AA failures fixed, one accessibility statement, nightly scan covers walkthrough and video | main (1.182.x) |
+| Earlier goals | [#1835](https://github.com/ArchiveHeritageGroup/heratio/issues/1835) | Decision record ADR-0004: no PostgreSQL in 2.0.0; audit only, later, if a trigger is met | alpha.13 |
+| Document management | [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) | Document page: versions, check-out, compare, restore, lock breaking, document states, derivative lineage, issued redacted and watermarked copies | alpha.13 |
+| Ingest | [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) | Shared drive crawl, report, review and resumable ingest, with rule and model classification proposals | alpha.13 |
+| AI | [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) | AI opt-out: refusals name where the flag was set, audited, staff panel, more entry points guarded (extends 1.173.0) | alpha.13 |
+| AI | [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804) | AI energy estimate in kWh, per-model watts, no hidden default, ready for gateway GPU time (extends 1.173.0) | alpha.13 |
+| AI | [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) | AI-assisted marker on public record pages and in EAD exports | alpha.13 |
+| AI | [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) | AI condition assessment API clients screen | alpha.13 |
+| AI | [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) | AI condition assessment history screen with CSV | alpha.13 |
 
 ### Still to do
 
 | Area | Issue or item | Notes |
 | --- | --- | --- |
-| AI | [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808), [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) | AI condition assessment clients and history screens (held: no AI work for now) |
-| AI | [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803), [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804), [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) | AI opt-out, energy estimate per call, AI-derived fields marked on public pages (held: no AI work for now) |
 | Museum migration | [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) | Mimsy XG mapping on the same writers (waits on [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829), a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) |
-| Showcase | [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) | RiC Explorer graph from several entities (March) |
-| Showcase | [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) | Exhibition builder: record inside a library display case (March) |
 | Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
-| Earlier goals | [#1835](https://github.com/ArchiveHeritageGroup/heratio/issues/1835) | Decision record only for PostgreSQL in workflow, audit and enrichment; the build ([#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831)) moved to a later major on 23 December 2026 |
-| Earlier goals | [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) | Multi-language NER (held: AI work) |
-| Earlier goals | [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) | Shared drive crawl, report, review and ingest; the classification part is AI and held |
-| Earlier goals | [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) | Document management: versions, check-in/check-out, content redaction, watermarking, derivative chains |
+| AI | [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) | Multi-language NER: groundwork in alpha.13 (language recorded per run, reviewer correction, evaluation command); still needs annotated sentences, an annotator and gateway routing by language |
 | Stretch | [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Indonesian locale: only if February ends early |
 
 ## 1. Stable line

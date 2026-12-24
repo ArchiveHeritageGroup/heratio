@@ -64,6 +64,7 @@ class AiOptOutController extends Controller
         $data = $request->validate([
             'target' => 'required|string|max:255',
             'reason' => 'nullable|string|max:1000',
+            'return' => 'nullable|in:back',
         ]);
         $id = $this->targetId(trim($data['target']));
         if (! $id) {
@@ -71,16 +72,18 @@ class AiOptOutController extends Controller
         }
         abort_unless(AclService::hasPermission((int) auth()->id(), 'update', $id), 403);
         AiOptOutService::save($id, true, $data['reason'] ?? null, (int) auth()->id());
+        $notice = __('AI processing is now switched off for it and everything below it.');
 
-        return redirect()->route('ai-optout.index')->with('notice', __('AI processing is now switched off for it and everything below it.'));
+        return ($data['return'] ?? null) === 'back' ? back()->with('notice', $notice) : redirect()->route('ai-optout.index')->with('notice', $notice);
     }
 
-    public function destroy(int $id)
+    public function destroy(Request $request, int $id)
     {
         abort_unless(AclService::hasPermission((int) auth()->id(), 'update', $id), 403);
         AiOptOutService::save($id, false, null, (int) auth()->id());
+        $notice = __('AI processing is allowed again (unless a parent record or the repository is switched off).');
 
-        return redirect()->route('ai-optout.index')->with('notice', __('AI processing is allowed again (unless a parent record or the repository is switched off).'));
+        return $request->input('return') === 'back' ? back()->with('notice', $notice) : redirect()->route('ai-optout.index')->with('notice', $notice);
     }
 
     /** A record or repository, given by slug, full record address or numeric id. */

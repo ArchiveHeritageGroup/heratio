@@ -427,7 +427,7 @@
         @if($artwork->scope_and_content)
           <div class="field text-break row g-0">
             <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Description') }}</h3>
-            <div class="col-9 p-2">{!! nl2br(e($artwork->scope_and_content)) !!}</div>
+            <div class="col-9 p-2">{!! nl2br(e($artwork->scope_and_content)) !!}@include('ahg-provenance-ai::_ai-assisted', ['objectId' => $artwork->id, 'field' => 'scope_and_content', 'value' => $artwork->scope_and_content])</div>
           </div>
         @endif
         @include('ahg-gallery::gallery._cco-rows', ['rows' => $ccoRows['subject']])

@@ -374,11 +374,11 @@ Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`
 - [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping
 - [x] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
 - [x] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: record inside a library display case
-- [ ] [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) AI opt-out per record and collection (held)
-- [ ] [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804) Energy estimate per AI call (held)
-- [ ] [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) AI-derived fields marked on public pages (held)
-- [ ] [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) AI condition assessment clients (held)
-- [ ] [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) AI condition assessment history (held)
+- [x] [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) AI opt-out per record and collection (held)
+- [x] [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804) Energy estimate per AI call (held)
+- [x] [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) AI-derived fields marked on public pages (held)
+- [x] [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) AI condition assessment clients (held)
+- [x] [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) AI condition assessment history (held)
 
 Stretch, only if time allows:
 
@@ -399,8 +399,8 @@ Now also on the Heratio 2.0.0 milestone, each with its own issue.
 - [x] SHACL and semantic validation in admin workflows
 - [ ] [#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831) PostgreSQL Heratio-native domains (workflow, audit, enrichment)
 - [ ] [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) Multi-language NER support (including isiZulu, Sesotho, Afrikaans) (AI, held)
-- [ ] [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) Bulk shared drive ingestion agent with automated classification (classification is AI, held)
-- [ ] [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) Document Management (DM) - versioned digital-document workflows, check-in/check-out, redaction, watermarking, derivative chains
+- [x] [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) Bulk shared drive ingestion agent with automated classification (classification is AI, held)
+- [x] [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) Document Management (DM) - versioned digital-document workflows, check-in/check-out, redaction, watermarking, derivative chains
 - [x] Records Management (RM) - file plans, retention schedules, disposal workflows (recommend / approve / execute / reject / legal hold), audit event log (`ahg-records-manage`)
 
 ---

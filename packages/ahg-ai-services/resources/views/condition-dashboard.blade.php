@@ -27,6 +27,12 @@
             <a href="{{ route('admin.ai.condition.browse') }}" class="btn btn-outline-secondary btn-sm w-100 mb-2">
                 <i class="fas fa-list me-1"></i>{{ __('Browse Assessments') }}
             </a>
+            <a href="{{ route('admin.ai.condition.history') }}" class="btn btn-outline-secondary btn-sm w-100 mb-2">
+                <i class="fas fa-history me-1" aria-hidden="true"></i>{{ __('Assessment history') }}
+            </a>
+            <a href="{{ route('admin.ai.condition.clients') }}" class="btn btn-outline-secondary btn-sm w-100 mb-2">
+                <i class="fas fa-plug me-1" aria-hidden="true"></i>{{ __('API clients') }}
+            </a>
             <a href="{{ route('admin.ai.condition.training') }}" class="btn btn-outline-info btn-sm w-100 mb-2">
                 <i class="fas fa-brain me-1"></i>{{ __('Model Training') }}
             </a>

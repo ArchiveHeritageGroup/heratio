@@ -54,6 +54,7 @@ class AhgScanServiceProvider extends ServiceProvider
                 \AhgScan\Console\ScanInstallCommand::class,
                 \AhgScan\Console\ScanRetryFailedCommand::class,
                 \AhgScan\Console\WebCaptureCommand::class,
+                \AhgScan\Console\DriveCrawlCommand::class,
             ]);
         }
 

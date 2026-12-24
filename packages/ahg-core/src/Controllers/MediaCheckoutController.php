@@ -119,8 +119,11 @@ class MediaCheckoutController extends Controller
         if ($status !== 302 && request()->expectsJson()) {
             return response()->json(['error' => $message], $status);
         }
-        $to = request()->input('return') === 'admin' && AclService::isAdministrator(auth()->user())
-            ? route('admin.media-checkout') : route('io.digitalobject.show', $id);
+        $to = match (true) {
+            request()->input('return') === 'admin' && AclService::isAdministrator(auth()->user()) => route('admin.media-checkout'),
+            request()->input('return') === 'document' && \Illuminate\Support\Facades\Route::has('media.document') => route('media.document', $id), // heratio#1834
+            default => route('io.digitalobject.show', $id),
+        };
 
         return redirect($to)->with($kind, $message);
     }

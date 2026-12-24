@@ -37,7 +37,7 @@ use Illuminate\Routing\Route;
  */
 class AiOptOutGuard
 {
-    /** Route name => the parameter naming the record ('id' = record id, 'slug' = record slug). */
+    /** Route name => what names the record: 'id' (route parameter), 'slug' (route parameter) or 'input:<field>' (a request field). */
     public const ROUTES = [
         'admin.ai.ner.extract' => 'id',
         'admin.ai.htr.object' => 'id',
@@ -47,6 +47,7 @@ class AiOptOutGuard
         'admin.ai.suggest.preview' => 'id',
         'admin.ai.document-fields.extract' => 'slug',
         'admin.ai.pages.run' => 'slug',
+        'ahgdiscovery.build.store' => 'input:object_id', // AI page index (heratio#1803)
     ];
 
     public static function appliesTo(Route $route): bool
@@ -58,7 +59,7 @@ class AiOptOutGuard
     {
         $route = $request->route();
         $param = self::ROUTES[(string) $route->getName()] ?? null;
-        $value = $param ? $route->parameter($param) : null;
+        $value = $param === null ? null : (str_starts_with($param, 'input:') ? $request->input(substr($param, 6)) : $route->parameter($param));
         $id = $param === 'slug' ? (int) Slug::idFor((string) $value) : (int) $value;
 
         if ($id <= 0 || ! AiOptOutService::isExcluded($id)) {

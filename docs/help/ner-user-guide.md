@@ -17,6 +17,7 @@
 7. [NER Review Dashboard](#ner-review-dashboard)
 8. [Batch Processing](#batch-processing)
 9. [Troubleshooting](#troubleshooting)
+10. [Languages](#languages)
 
 ---
 
@@ -437,6 +438,58 @@ For ingest sessions (the wizard at `/admin/ingest/...`), every per-session `proc
 
 Turning a master gate off silently disables the step across every ingest session, regardless of per-session settings. Useful for cost control and emergency disable.
 
----
+## Languages
 
-*Part of the Heratio platform | Updated May 2026*
+NER no longer assumes every text is English. Each run now works out which language the text is in, sends that language to the AI gateway with the text, and records it.
+
+**Measured quality, stated plainly.** Quality for isiZulu and Sesotho has not been measured yet, and neither has any other language. The current gateway model (`ahg-ner-v1`, a spaCy model) was tried on a few sentences on 24 December 2026. It found names, places and dates in English and Afrikaans, a person and a place in a Sesotho sentence (it also tagged a place, Thaba Bosiu, as a person), one name in one isiZulu sentence (as "UNelson Mandela", with the isiZulu prefix still attached) and nothing at all in a second. A handful of sentences proves nothing either way. Treat NER results on text in South African languages other than English and Afrikaans as unreliable until a measurement says otherwise. The **NER quality per language** page lists what has been measured.
+
+### How the language is worked out
+
+In this order, the first answer wins:
+
+1. A language the calling feature gives explicitly.
+2. The language set on the digital object.
+3. The record's language of material (the first one listed).
+4. A guess from the text itself. This is done on the server from common words and spellings, with no AI call. It tells English, Afrikaans, isiZulu, isiXhosa, Sesotho and Setswana apart, but only roughly: close pairs (isiZulu and isiXhosa, Sesotho and Setswana) differ in few words, and a short passage or one made mostly of names may come back as "could not tell".
+
+The gateway does not use the language yet: today it runs the same model whatever language it is sent. Recording the language now means every run from here on can be checked later, and the gateway can start routing by language without any change in Heratio.
+
+### Where it is recorded
+
+Each run on the ledger (`ahg_ner_extraction`) and each provenance row (`ahg_ai_inference`) carries the language code, how it was known (given, from the file, from the record, detected, could not tell, corrected) and, for a guess, a confidence. The signed inference receipt carries the same three fields. Runs made before this change show "not recorded".
+
+### Correcting the language
+
+On the **NER Review Dashboard** (`/ai/ner/review`) the **Language** column shows the language of each record's latest run and how it was known. Anyone who may edit the record can type a different code (for example `zu`, `st`, `af`, or a three-letter code such as `zul`) and choose **Set**. The first assumption is kept, the run is marked "corrected", and the change goes into the audit trail. Correcting the language does not re-run NER.
+
+### Gazetteer entries per language
+
+Custom entities (the gazetteer at **AI Services > NER entities**) now have an optional language. An entry with no language is used for every text, as before. An entry with a language is used only when the run's language matches. When no language is known, every entry is used.
+
+Six place names are included as a start: eThekwini, eGoli and iNingizimu Afrika (isiZulu), Afrika Borwa (Sesotho), and Kaapstad and Suid-Afrika (Afrikaans). Real lists need someone who reads each language. The language can be set on new entries in the database today; the entry screen does not offer it yet.
+
+### Measuring quality: `ahg:ner-evaluate`
+
+The command measures the live NER service against sentences that a person has annotated, and stores the result:
+
+```
+php artisan ahg:ner-evaluate --lang=zu --file=/path/to/zulu-sentences.jsonl
+```
+
+It prints precision, recall and F1 for each entity type and overall, and saves the run. Administrators see the latest result for each language at **NER quality per language** (`/admin/ai/ner/evaluations`, also linked from the review dashboard), with the model, the number of sentences and entities, and who ran it.
+
+The command makes real calls through the AI gateway, one per sentence, so it runs only inside the allowed hours: the setting `ner_evaluate_hours` (default `6-18`), read in the time zone in `ner_evaluate_timezone` (default `Africa/Johannesburg`, the GPU nodes' clock). Outside those hours it stops before sending anything.
+
+**File format.** One sentence per line, in JSON:
+
+```
+{"text": "UNelson Mandela wazalelwa eMvezo ngo-1918.", "entities": [{"text": "Nelson Mandela", "type": "person"}, {"text": "eMvezo", "type": "place"}, {"text": "1918", "type": "date"}]}
+```
+
+- `type` is one of `person`, `organization`, `place` or `date` (spaCy labels such as `PERSON`, `ORG`, `GPE` and `LOC` are accepted too).
+- A found entity counts as correct when its type matches and its text matches, ignoring case and extra spaces. Positions in the sentence are not compared.
+- Use sentences from your own collections only where you have permission, and have them annotated by someone who reads the language. Heratio ships no evaluation data.
+- A few hundred annotated sentences per language give a usable first figure; a handful does not.
+
+*Part of the Heratio platform | Updated December 2026*

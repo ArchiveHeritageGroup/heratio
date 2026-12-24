@@ -148,6 +148,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
     Route::get('/condition/api/object-search', [ConditionAiController::class, 'conditionApiObjectSearch'])->name('admin.ai.condition.api.object-search');
     Route::post('/condition/api/submit', [ConditionAiController::class, 'conditionApiSubmit'])->name('admin.ai.condition.api.submit');
     Route::post('/condition/api/confirm', [ConditionAiController::class, 'conditionApiConfirm'])->name('admin.ai.condition.api.confirm');
+    // heratio#1808, heratio#1809: rebuilt on real data (retired empty screens in v1.172.30).
+    Route::get('/condition/history', [\AhgAiServices\Controllers\ConditionAiReportController::class, 'history'])->name('admin.ai.condition.history');
+    Route::get('/condition/clients', [\AhgAiServices\Controllers\ConditionAiReportController::class, 'clients'])->name('admin.ai.condition.clients');
     Route::get('/condition/{id}', [ConditionAiController::class, 'conditionView'])->name('admin.ai.condition.view')->whereNumber('id');
     Route::post('/condition/{id}/decision', [ConditionAiController::class, 'conditionDecision'])->name('admin.ai.condition.decision')->whereNumber('id');
 
@@ -336,4 +339,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/ai/batch/{id}/progress', [AiBatchController::class, 'batchProgress'])->whereNumber('id');
     Route::post('/ai/batch/{id}/action', [AiBatchController::class, 'batchAction'])->whereNumber('id')->middleware('admin');
     Route::post('/ai/batch/{id}/process', [AiBatchController::class, 'batchProcess'])->whereNumber('id')->middleware('admin');
+});
+
+// heratio#1832: NER language per run (correction) and measured quality per language.
+Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
+    Route::get('/ner/evaluations', [\AhgAiServices\Controllers\NerLanguageController::class, 'evaluations'])->name('admin.ai.ner.evaluations');
+});
+Route::middleware(['auth'])->group(function () {
+    Route::post('/admin/ai/ner/run/{extraction}/language', [\AhgAiServices\Controllers\NerLanguageController::class, 'correct'])
+        ->name('admin.ai.ner.language.correct')->whereNumber('extraction');
 });

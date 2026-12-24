@@ -38,4 +38,5 @@ Route::middleware(['web', 'auth', 'admin'])->prefix('admin/governance')->group(f
     Route::get('/', [GovernanceController::class, 'index'])->name('admin.governance.index');
     Route::get('/models', [GovernanceController::class, 'models'])->name('admin.governance.models');
     Route::get('/inferences', [GovernanceController::class, 'inferences'])->name('admin.governance.inferences');
+    Route::post('/ai-assisted-marker', [\AhgProvenanceAi\Controllers\AiAssistedMarkerController::class, 'save'])->name('admin.governance.ai-assisted-marker'); // heratio#1805
 });

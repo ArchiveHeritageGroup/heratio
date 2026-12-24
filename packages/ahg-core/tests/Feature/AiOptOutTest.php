@@ -95,7 +95,7 @@ class AiOptOutTest extends TestCase
         $this->actingAs($admin)->getJson(route('admin.ai.summarize.object', $io))
             ->assertStatus(403)->assertJson(['fence' => 'ai_optout']);
         $this->actingAs($admin)->post(route('admin.ai.document-fields.extract', 'ai-optout-test-'.$io))
-            ->assertRedirect()->assertSessionHas('error', AiOptOutService::MESSAGE);
+            ->assertRedirect()->assertSessionHas('error', AiOptOutService::message($io));
     }
 
     public function test_queued_ai_work_on_a_flagged_record_is_dropped(): void

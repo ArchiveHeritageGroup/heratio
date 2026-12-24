@@ -78,14 +78,15 @@ class AiEnergyEstimateTest extends TestCase
         $this->assertSame(0.0, CostService::energyWh(-5, 350.0));
     }
 
-    public function test_the_watts_figure_falls_back_to_the_default_when_unset_or_invalid(): void
+    /** heratio#1804 (2.0): no assumed figure - unset or invalid means "not estimated". */
+    public function test_the_watts_figure_is_null_when_unset_or_invalid(): void
     {
         $this->setWatts(null);
-        $this->assertSame(CostService::DEFAULT_ENERGY_WATTS, $this->cost()->energyWatts());
+        $this->assertNull($this->cost()->energyWatts());
         $this->setWatts('abc');
-        $this->assertSame(CostService::DEFAULT_ENERGY_WATTS, $this->cost()->energyWatts());
+        $this->assertNull($this->cost()->energyWatts());
         $this->setWatts('0');
-        $this->assertSame(CostService::DEFAULT_ENERGY_WATTS, $this->cost()->energyWatts());
+        $this->assertNull($this->cost()->energyWatts());
         $this->setWatts('220');
         $this->assertSame(220.0, $this->cost()->energyWatts());
     }
@@ -116,7 +117,7 @@ class AiEnergyEstimateTest extends TestCase
         $this->logCall('llm', 'zz-energy-model-a', 36_000);
         $admin = $this->makeAdmin();
 
-        $this->actingAs($admin)->post(route('admin.ai-services.cost.energy'), ['watts' => 0])
+        $this->actingAs($admin)->post(route('admin.ai-services.cost.energy'), ['watts' => -1])
             ->assertSessionHasErrors('watts');
         $this->actingAs($admin)->post(route('admin.ai-services.cost.energy'), ['watts' => 250])
             ->assertRedirect(route('admin.ai-services.cost'));
@@ -126,7 +127,7 @@ class AiEnergyEstimateTest extends TestCase
             ->assertOk()
             ->assertSee('Energy (estimate)')
             ->assertSee('zz-energy-model-a')
-            ->assertSee('It is not measured.');
+            ->assertSee('not a measurement');
     }
 
     public function test_the_ai_usage_report_shows_the_estimate_when_calls_are_logged(): void

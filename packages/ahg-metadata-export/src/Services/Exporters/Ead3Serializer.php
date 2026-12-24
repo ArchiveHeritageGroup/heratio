@@ -26,6 +26,7 @@ class Ead3Serializer
 {
     use InformationObjectFetcher;
     use Concerns\EmitsCustomFields; // heratio#1548
+    use Concerns\EmitsAiAssistedNote; // heratio#1805
 
     public function getFormat(): string
     {
@@ -219,6 +220,7 @@ class Ead3Serializer
         // heratio#1548: admin-defined custom fields for this record and its components
         $cf = $this->customFields(array_merge([(int) $io->id], $includeChildren ? $children->pluck('id')->all() : []));
         $xml .= $this->customFieldsOdd($cf[(int) $io->id] ?? [], '  ', true);
+        $xml .= $this->aiAssistedProcessinfo((int) $io->id, $culture, '  ', true);
 
         if ($subjects->isNotEmpty() || $places->isNotEmpty() || $genres->isNotEmpty()) {
             $xml .= "  <controlaccess>\n";

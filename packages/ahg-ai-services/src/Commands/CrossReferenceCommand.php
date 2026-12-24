@@ -84,8 +84,15 @@ class CrossReferenceCommand extends Command
 
         if ($this->option('entities') && ! $this->option('dry-run')) {
             $bar = $this->output->createProgressBar(count($texts));
-            $kept = $queued = 0;
+            $kept = $queued = $noAi = 0;
             foreach ($texts as $id => $text) {
+                // heratio#1803: no model call for a record whose AI processing is switched off.
+                if (\AhgCore\Services\AiOptOutService::isExcluded((int) $id)) {
+                    $noAi++;
+                    $bar->advance();
+
+                    continue;
+                }
                 $names = $svc->entities($id, $text);
                 $kept += count($names);
                 $queued += $svc->promoteToAuthorityQueue($id, $text, $names);
@@ -94,6 +101,9 @@ class CrossReferenceCommand extends Command
             $bar->finish();
             $this->newLine();
             $this->info("{$kept} grounded entit(ies) kept for review (NER review queue); {$queued} new authority candidate(s) queued.");
+            if ($noAi) {
+                $this->line("{$noAi} item(s) skipped: AI processing is switched off for them.");
+            }
         }
 
         if ($path = $this->option('places')) {

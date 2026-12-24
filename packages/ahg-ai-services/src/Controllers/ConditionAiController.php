@@ -107,6 +107,10 @@ class ConditionAiController extends AiControllerBase
         if ($objectId <= 0) {
             return response()->json(['success' => false, 'error' => 'Please select an archival description']);
         }
+        // heratio#1803: no condition scan of a record whose AI processing is switched off.
+        if (\AhgCore\Services\AiOptOutService::isExcluded($objectId)) {
+            return response()->json(['success' => false, 'error' => \AhgCore\Services\AiOptOutService::message($objectId), 'fence' => 'ai_optout'], 403);
+        }
 
         return response()->json([
             'success' => false,

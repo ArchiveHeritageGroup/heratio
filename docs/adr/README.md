@@ -37,3 +37,6 @@ ADR. The PR description carries that context.
 | # | Title | Status |
 | --- | --- | --- |
 | 0001 | [AtoM base schema is read-only; performance work uses AHG sidecar tables](0001-atom-base-schema-readonly-sidecar-pattern.md) | Accepted |
+| 0002 | [Provenance discipline baseline](0002-provenance-discipline-baseline.md) | Accepted |
+| 0003 | [RiC graph projection manifest](0003-ric-graph-projection-manifest.md) | Accepted |
+| 0004 | [PostgreSQL for workflow, audit and enrichment](0004-postgresql-for-workflow-audit-enrichment.md) | Accepted |

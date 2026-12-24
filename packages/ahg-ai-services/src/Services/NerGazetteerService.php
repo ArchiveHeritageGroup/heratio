@@ -61,7 +61,12 @@ final class NerGazetteerService
      *     detailed: list<array{value:string,type:string,offset_start:int,offset_end:int,score:null,source:string,uri:?string}>
      * }
      */
-    public function scan(string $text): array
+    /**
+     * heratio#1832: with a language, entries in that language are used as well
+     * as the general ones (language NULL); entries in other languages are not.
+     * Without a language every active entry is used, as before.
+     */
+    public function scan(string $text, ?string $language = null): array
     {
         $empty = [
             'buckets' => [
@@ -82,7 +87,10 @@ final class NerGazetteerService
             if (!Schema::hasTable('ahg_ner_custom_entity')) {
                 return $empty;
             }
-            $rows = DB::table('ahg_ner_custom_entity')->where('is_active', 1)->get();
+            $rows = DB::table('ahg_ner_custom_entity')->where('is_active', 1)
+                ->when($language !== null && Schema::hasColumn('ahg_ner_custom_entity', 'language'),
+                    fn ($q) => $q->where(fn ($w) => $w->whereNull('language')->orWhere('language', $language)))
+                ->get();
             if ($rows->isEmpty()) {
                 return $empty;
             }

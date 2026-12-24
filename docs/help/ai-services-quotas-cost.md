@@ -47,9 +47,9 @@ When a limit is hit, the AI service throws `QuotaExceededException` rather than 
 
 On `/admin/ai/services/cost`:
 
-- The four summary cards show total USD spent, total calls, total tokens (in + out) and the estimated energy in watt-hours over the selected window.
+- The four summary cards show total USD spent, total calls, total tokens (in + out) and the estimated energy in kWh over the selected window, or "Not estimated" when no watts figure is set.
 - The **By service** table breaks the totals down per service, energy included.
-- The **By model, with estimated energy** table shows each model's calls, total time, cost, estimated energy and energy per call. Use it to see which model does a job for the least energy.
+- The **By model, with estimated energy** table shows each model's calls, call time, GPU time (where the gateway reported it), cost, the watts figure used, estimated energy and energy per call. Use it to see which model does a job for the least energy.
 - The **Recent calls** table shows the 100 most recent dispatches with model, tokens, duration, cost, and request ID.
 - The **Model pricing reference** table at the bottom is the source of truth for the per-call USD figure.
 
@@ -57,12 +57,14 @@ Filter by tenant ID and by a "since" timestamp using the form at the top.
 
 ### Estimated energy
 
-Heratio estimates the energy of each AI call as its logged time multiplied by a watts figure: one hour at 350 W is 350 Wh. It is an estimate, never a measurement, and the page says so.
+Heratio estimates the energy of each AI call as a watts figure multiplied by the time of the call: one hour at 350 W is 350 Wh, or 0.35 kWh. It is an estimate, never a measurement, and the page says so.
 
-- **The watts figure** is set under the By model table (**Watts assumed per call**, 1 to 5000). The default is 350 W, the rated board power of an RTX 3090, the strongest GPU in the AI gateway pool. Set it to the board power of the card your gateway mostly uses.
-- **The time** is the wall-clock time Heratio waited for the call, so it includes network and queue time. A call that waited in a queue is counted as if the card worked the whole time.
-- **What it leaves out:** the rest of the server (processor, memory, disks), cooling, and idle power between calls. It also uses one figure for every call, because Heratio does not know which GPU node the gateway picked.
-- Calls logged without a time count as calls but add no energy.
+- **The watts figures** are set under the By model table. **Site-wide watts figure** applies to every model without its own figure; each model seen in the window can also have its own (**Watts for this model**), from 1 to 5000. Use the board power of the card that serves that model. Leave a field empty, or enter 0, to clear it.
+- **No figure, no estimate.** A call whose model has no figure, and with no site-wide figure set, is shown as **Not estimated**. Heratio does not fill in an assumed number. (Before Heratio 2.0 a default of 350 W was used when nothing was set; an install that relied on that default now shows "Not estimated" until a figure is entered.)
+- **The time** is the GPU time the AI gateway reported for the call, when it reports one. Otherwise it is the wall-clock time Heratio waited for the call, which includes network and queue time and so overstates GPU time: a call that waited in a queue counts as if the card worked the whole time. The page says how many estimated calls used call duration.
+- **Ready for the gateway:** when the gateway answers with the headers `X-AHG-GPU-Node` and `X-AHG-GPU-Ms`, Heratio stores the node and GPU time with the call and uses the GPU time. The gateway does not send them yet, so for now every estimate uses call duration.
+- **What it leaves out:** the rest of the server (processor, memory, disks), cooling, and idle power between calls.
+- Calls logged without a time count as calls but add no energy, and are counted as not estimated.
 
 Treat the figures as a way to compare services and models over time, not as a meter reading. The same estimate appears in the AI usage transparency report.
 

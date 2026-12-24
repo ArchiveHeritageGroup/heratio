@@ -145,6 +145,9 @@
                         @endphp
                         <hr>
                         <h6><i class="fas fa-file-export me-1" aria-hidden="true"></i>{{ __('Check out for editing') }}</h6>
+                        @if(\Illuminate\Support\Facades\Route::has('media.document'))
+                            <p class="small mb-2"><a href="{{ route('media.document', $do->id) }}"><i class="fas fa-file-alt me-1" aria-hidden="true"></i>{{ __('Document view: versions, compare, state and copies') }}</a></p>
+                        @endif
                         @if(! $checkout)
                             <p class="form-text mt-0">{{ __('Check the master out to edit it in another program. Nobody else can replace it until you check the edited file back in or cancel.') }}</p>
                             <div class="input-group input-group-sm">

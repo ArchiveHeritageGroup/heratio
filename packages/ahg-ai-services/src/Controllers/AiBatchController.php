@@ -260,6 +260,12 @@ class AiBatchController extends AiControllerBase
 
         $processed = 0;
         foreach ($jobs as $job) {
+            // heratio#1803: a record whose AI processing is switched off is skipped, with the reason, not failed.
+            if (\AhgCore\Services\AiOptOutService::isExcluded((int) $job->object_id)) {
+                DB::table('ahg_ai_job')->where('id', $job->id)->update(['status' => 'skipped', 'error_message' => \AhgCore\Services\AiOptOutService::message((int) $job->object_id), 'completed_at' => now()]);
+
+                continue;
+            }
             try {
                 DB::table('ahg_ai_job')->where('id', $job->id)->update([
                     'status'     => 'processing',
@@ -293,21 +299,22 @@ class AiBatchController extends AiControllerBase
         $total     = DB::table('ahg_ai_job')->where('batch_id', $id)->count();
         $completed = DB::table('ahg_ai_job')->where('batch_id', $id)->where('status', 'completed')->count();
         $failed    = DB::table('ahg_ai_job')->where('batch_id', $id)->where('status', 'failed')->count();
-        $percent   = $total > 0 ? round(($completed + $failed) / $total * 100, 1) : 0;
+        $skipped   = DB::table('ahg_ai_job')->where('batch_id', $id)->where('status', 'skipped')->count();
+        $percent   = $total > 0 ? round(($completed + $failed + $skipped) / $total * 100, 1) : 0;
 
         $batchUpdate = [
             'completed_items'  => $completed,
             'failed_items'     => $failed,
             'progress_percent' => $percent,
         ];
-        if (($completed + $failed) >= $total) {
+        if (($completed + $failed + $skipped) >= $total) {
             $batchUpdate['status']       = 'completed';
             $batchUpdate['completed_at'] = now();
         }
 
         DB::table('ahg_ai_batch')->where('id', $id)->update($batchUpdate);
 
-        return response()->json(['success' => true, 'processed' => $processed]);
+        return response()->json(['success' => true, 'processed' => $processed, 'skipped_no_ai' => $skipped]);
     }
 
     /**
