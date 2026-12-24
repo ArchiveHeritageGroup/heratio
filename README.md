@@ -372,6 +372,10 @@ Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`
 - [x] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
 - [x] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: Dublin Core and LIDO import, LIDO export
 - [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping
+- [ ] [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789) Import external OCFL 1.1 objects with their history
+- [ ] [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584) Settings for per-page AI classification and privacy screening
+- [ ] [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798) Contextual Lens for exploring relations
+- [ ] [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792) Questions answered from the collection, with citations
 - [x] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
 - [x] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: record inside a library display case
 - [x] [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) AI opt-out per record and collection (held)
@@ -384,7 +388,7 @@ Stretch, only if time allows:
 
 - [x] [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800) Request to Exhibit form and handover document
 - [x] [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791) Research set relation graph
-- [ ] [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) Indonesian interface language
+- [x] [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) Indonesian interface language
 
 ### Earlier goals
 
@@ -398,7 +402,7 @@ Now also on the Heratio 2.0.0 milestone, each with its own issue.
 - [x] Relation-aware editing widgets
 - [x] SHACL and semantic validation in admin workflows
 - [ ] [#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831) PostgreSQL Heratio-native domains (workflow, audit, enrichment)
-- [ ] [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) Multi-language NER support (including isiZulu, Sesotho, Afrikaans) (AI, held)
+- [ ] [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) Multi-language NER support (including isiZulu, Sesotho, Afrikaans) (moved to after 2.0.0; groundwork in alpha.13)
 - [x] [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) Bulk shared drive ingestion agent with automated classification (classification is AI, held)
 - [x] [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) Document Management (DM) - versioned digital-document workflows, check-in/check-out, redaction, watermarking, derivative chains
 - [x] Records Management (RM) - file plans, retention schedules, disposal workflows (recommend / approve / execute / reject / legal hold), audit event log (`ahg-records-manage`)
