@@ -41,6 +41,10 @@ abstract class TestCase extends BaseTestCase
         // every later test in the process (403/404 far away from the cause).
         \AhgCore\Services\AhgSettingsService::clearCache();
         \AhgCore\Support\TenantScope::flush();
+        // A controller's set_time_limit(300) (storage locations) is right for a web
+        // request but stays on the test process: five minutes later the run died in
+        // an unrelated test. Clear it after every test.
+        set_time_limit(0);
 
         parent::tearDown();
 

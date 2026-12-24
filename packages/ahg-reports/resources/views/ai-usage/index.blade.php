@@ -205,6 +205,13 @@
 </div>
 @endif
 
+
+<p class="text-muted small mb-0 mt-4">
+  {{ __('This report is read-only. It aggregates the AI inference log and the human review log only; it makes no AI calls and changes no data. AI assists with metadata as a proposal; a person remains accountable for what is published. Counts reflect data currently in the system and are not tied to any one country\'s rules.') }}
+</p>
+
+@endif
+
 {{-- Estimated energy (#1804): GPU time (or call time) x operator-set watts figures --}}
 @if(! empty($energy) && $energy['calls'] > 0)
 <div class="card mt-4">
@@ -248,12 +255,6 @@
     </div>
   </div>
 </div>
-@endif
-
-<p class="text-muted small mb-0 mt-4">
-  {{ __('This report is read-only. It aggregates the AI inference log and the human review log only; it makes no AI calls and changes no data. AI assists with metadata as a proposal; a person remains accountable for what is published. Counts reflect data currently in the system and are not tied to any one country\'s rules.') }}
-</p>
-
 @endif
 
 {{-- Kept out of AI processing (#1803) --}}

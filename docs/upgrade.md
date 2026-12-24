@@ -71,6 +71,16 @@ Heratio 2.0.0 removes 13 rows from the plugins page that were carried over from 
 - OAI-PMH is served by `ahgOaiPlugin`, which stays.
 - The migration deletes the rows; their entries in the plugin audit history are kept.
 
+## Moving to 2.0.0: what the upgrade does
+
+Rehearsed on 24 December 2026 on a copy of the development database (1.182.22, 1,360 tables, about 9,600 descriptions): `php artisan migrate --force` ran 21 migrations in about 5 seconds, adding 26 tables and 11 settings. Records, people, files and the audit trail were unchanged, and running it a second time did nothing. The same day it was rehearsed on a copy of the production database (1,333 tables, 44 pending migrations): about 11 seconds, 48 tables added, records unchanged, a second run did nothing, and the main pages rendered.
+
+After the upgrade, three new features need a step before they do anything:
+
+- Cited answers in the chatbot: run `php artisan ahg:chatbot-passages` to build the text passages. Run it again after adding OCR or transcripts; there is no scheduled job for it yet. It needs the AI gateway.
+- OCFL import: objects to import go in the `ocfl-inbox` folder under the storage path (or the folder set in `OCFL_IMPORT_INBOX`), or use `php artisan ocfl:import <path>`.
+- Per-page classification: check the three settings under Admin > AI > Configuration.
+
 ## Going back
 
 Restore the database dump and uploads you took in step 1, then check out the previous tag (or set the previous image tag) and run step 2 or 3 again. Running an older release over a newer schema without restoring is not supported.
