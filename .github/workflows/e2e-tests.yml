@@ -337,7 +337,14 @@ jobs:
           TEST_ADMIN_EMAIL: ${{ secrets.A11Y_ADMIN_EMAIL }}
           TEST_ADMIN_PASSWORD: ${{ secrets.A11Y_ADMIN_PASSWORD }}
           E2E_READ_ONLY: '1' # audit H-29: read-only axe scans
-        run: npx playwright test tests/e2e/05-ui-components/accessibility.spec.ts --project=chromium --reporter=list
+        # heratio#1788: without the A11Y_ADMIN_* secrets the staff pages are
+        # skipped. Say so on the run page instead of passing quietly.
+        run: |
+          if [ -z "$TEST_ADMIN_EMAIL" ]; then
+            echo "::warning title=Staff accessibility scan skipped::Set the A11Y_ADMIN_EMAIL and A11Y_ADMIN_PASSWORD repository secrets so the 7 staff pages are scanned."
+            echo "Staff accessibility scan skipped: the A11Y_ADMIN_EMAIL and A11Y_ADMIN_PASSWORD secrets are not set." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          npx playwright test tests/e2e/05-ui-components/accessibility.spec.ts --project=chromium --reporter=list
 
       - name: Upload workflow test results
         if: always()

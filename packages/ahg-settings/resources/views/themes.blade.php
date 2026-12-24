@@ -279,7 +279,7 @@
         </div>
         <div class="mb-3">
           <label class="form-label">{{ __('Standards Badges') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
-          <input type="text" class="form-control" name="ahg_footer_standards" value="{{ $settings['ahg_footer_standards'] ?? '' }}" placeholder="{{ __('ISAD(G), RiC-O, OAIS/BagIt, WCAG 2.1 AA') }}">
+          <input type="text" class="form-control" name="ahg_footer_standards" value="{{ $settings['ahg_footer_standards'] ?? '' }}" placeholder="{{ __('ISAD(G), RiC-O, OAIS/BagIt') }}">
           <div class="form-text">{{ __('Comma-separated list of standards. Each becomes a badge.') }}</div>
         </div>
         <div class="mb-3">

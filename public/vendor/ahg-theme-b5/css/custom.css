@@ -482,3 +482,7 @@ a.badge.bg-purple, a.badge.bg-success { color: #fff !important; }
 
 /* 24px targets (2.5.8, WCAG 2.2): tree links and the proof links. */
 #treeview-tree a, section[id] .table td.small a { display: inline-block; min-height: 24px; min-width: 24px; }
+/* Access point lists on the record page (heratio#1788): one link per line, 24px tall. */
+#accessPointsArea .field li > a { display: inline-block; min-height: 24px; line-height: 24px; }
+/* Links inside catalogued rich text are told apart from the text by more than colour (1.4.1). */
+.ahg-rich-text a:not(.btn):not(.badge) { text-decoration: underline; }

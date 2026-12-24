@@ -44,7 +44,12 @@
         @if($ftStandards)
           <div class="mt-1">
             @foreach(explode(',', $ftStandards) as $std)
-              <span class="badge bg-dark border border-light border-opacity-25 me-1 mb-1">{{ trim($std) }}</span>
+              @if(stripos(trim($std), 'WCAG') === 0)
+                {{-- heratio#1788: an accessibility level is a target, not a certified claim. --}}
+                <a href="{{ url('/accessibility-statement') }}" class="badge bg-dark border border-light border-opacity-25 me-1 mb-1 text-white">{{ __(':standard target', ['standard' => trim($std)]) }}</a>
+              @else
+                <span class="badge bg-dark border border-light border-opacity-25 me-1 mb-1">{{ trim($std) }}</span>
+              @endif
             @endforeach
           </div>
         @endif
