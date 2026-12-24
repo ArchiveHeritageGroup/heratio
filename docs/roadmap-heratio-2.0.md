@@ -8,7 +8,7 @@ His decisions of 23 December 2026, relayed by the production Heratio session, ar
 
 Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.13.
 
-### Done (33 issues, plus one roadmap item)
+### Done (37 issues, plus one roadmap item)
 
 | Area | Issue | What it gives | Released |
 | --- | --- | --- | --- |
@@ -44,16 +44,16 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | AI | [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) | AI condition assessment API clients screen | alpha.13 |
 | AI | [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) | AI condition assessment history screen with CSV | alpha.13 |
 | Interface languages | [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Indonesian: already shipped; the Languages screen lists it since 1.172.35 (closed 24 December 2026) | 1.172.35 |
+| Preservation | [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789) | Import external OCFL 1.1 objects with their version history, metadata and provenance (added 24 December 2026) | alpha.15 |
+| AI | [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584) | Settings screen for per-page classification and privacy screening (added 24 December 2026) | alpha.15 |
+| RiC | [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798) | CDKR Contextual Lens: saved, bounded relation walks under the reader's own rights (added 24 December 2026) | alpha.15 |
+| AI | [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792) | Questions answered from the collection's text, with record and page citations (added 24 December 2026) | alpha.15 |
 
 ### Still to do
 
 | Area | Issue or item | Notes |
 | --- | --- | --- |
 | Museum migration | [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) | Mimsy XG mapping on the same writers (waits on [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829), a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) |
-| Preservation | [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789) | Import external OCFL 1.1 objects with their version history, metadata and provenance. Added by Dr Johan Pieterse on 24 December 2026; being built. |
-| AI | [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584) | Settings screen for per-page classification and privacy screening. Added by Dr Johan Pieterse on 24 December 2026; being built. |
-| RiC | [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798) | CDKR Contextual Lens: saved, bounded relation walks under the reader's own rights. Added by Dr Johan Pieterse on 24 December 2026; being built. |
-| AI | [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792) | Questions answered from the collection's text, with record and page citations. Added by Dr Johan Pieterse on 24 December 2026; being built. |
 | Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
 
 ## 1. Stable line
