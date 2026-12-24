@@ -29,7 +29,7 @@ ts="$(date +%Y%m%d-%H%M%S)"
 # email_setting.smtp_password in plaintext. It was being written 0644 on a NAS
 # path readable by every account on this host (found 2026-08-24). The mode is
 # set inside the subshell so the .tmp is never briefly readable either.
-( umask 077; mysqldump --defaults-file=/dev/null -u root --single-transaction --quick --routines --triggers "$DB" \
+( umask 077; mysqldump --defaults-file=/etc/heratio-demo-reset.cnf --single-transaction --quick --routines --triggers "$DB" \
   | gzip > "$OUT/heratio-demo.sql.gz.tmp" )
 mv "$OUT/heratio-demo.sql.gz.tmp" "$OUT/heratio-demo.sql.gz"
 cp "$OUT/heratio-demo.sql.gz" "$OUT/heratio-demo-$ts.sql.gz"

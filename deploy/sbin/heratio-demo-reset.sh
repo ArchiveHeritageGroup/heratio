@@ -157,7 +157,7 @@ done
 mkdir -p "$ART_DIR"
 ART_DUMP="$ART_DIR/articles-live.sql"
 ART_OK=0
-if mysqldump --defaults-file=/dev/null -u root --single-transaction --no-tablespaces "$DB" $ART_TABLES > "$ART_DUMP.tmp" 2>>"$LOG" \
+if mysqldump --defaults-file=/etc/heratio-demo-reset.cnf --single-transaction --no-tablespaces "$DB" $ART_TABLES > "$ART_DUMP.tmp" 2>>"$LOG" \
    && grep -q 'CREATE TABLE `blog_post`' "$ART_DUMP.tmp" \
    && grep -q 'CREATE TABLE `blog_attachment`' "$ART_DUMP.tmp"; then
   mv "$ART_DUMP.tmp" "$ART_DUMP"; ART_OK=1; echo "articles snapshot OK ($(wc -l < "$ART_DUMP") lines)"
@@ -172,7 +172,7 @@ CRON_OK=0
 # died on ERROR 1050, so no history was ever restored. The restored baseline
 # already has these tables, so the re-apply truncates and refills them in place.
 # 0600: ahg_cron_run.output can hold anything a job printed.
-if (umask 077; mysqldump --defaults-file=/dev/null -u root --single-transaction --no-tablespaces --no-create-info --insert-ignore "$DB" $CRON_TABLES > "$CRON_DUMP.tmp") 2>>"$LOG" \
+if (umask 077; mysqldump --defaults-file=/etc/heratio-demo-reset.cnf --single-transaction --no-tablespaces --no-create-info --insert-ignore "$DB" $CRON_TABLES > "$CRON_DUMP.tmp") 2>>"$LOG" \
    && grep -q 'Dumping data for table `ahg_cron_run`' "$CRON_DUMP.tmp"; then
   mv "$CRON_DUMP.tmp" "$CRON_DUMP"; CRON_OK=1; echo "cron-monitoring snapshot OK ($(wc -l < "$CRON_DUMP") lines)"
 else
@@ -207,9 +207,9 @@ else
     # Who wrote a trigger, and when? CREATED is the evidence the last two failures
     # lacked. Deliberately NOT logging processlist INFO: query text carries row
     # values, and audit/PII values in an operator log is CH-000135 all over again.
-    mysql --defaults-file=/dev/null -u root -t "$DB" -e \
+    mysql --defaults-file=/etc/heratio-demo-reset.cnf -t "$DB" -e \
       "SELECT trigger_name, event_object_table, created FROM information_schema.triggers WHERE trigger_schema = '$DB';" 2>&1 || true
-    mysql --defaults-file=/dev/null -u root -t "$DB" -e \
+    mysql --defaults-file=/etc/heratio-demo-reset.cnf -t "$DB" -e \
       "SELECT id, user, host, db, command, time, state FROM information_schema.processlist WHERE db = '$DB';" 2>&1 || true
     echo "       ${DB} may now be half-applied. Check it before trusting the demo,"
     echo "       and do NOT run heratio-demo-snapshot.sh until it is verified healthy."
@@ -220,7 +220,7 @@ fi
 # ahg_error_log is ephemeral operational diagnostics, not demo content. The baseline
 # dump has months-old error rows baked in that otherwise resurrect every night; wipe
 # it so the demo's error log starts each day clean (real same-day errors still log).
-mysql --defaults-file=/dev/null -u root "$DB" -e "TRUNCATE TABLE ahg_error_log;" 2>/dev/null \
+mysql --defaults-file=/etc/heratio-demo-reset.cnf "$DB" -e "TRUNCATE TABLE ahg_error_log;" 2>/dev/null \
   && echo "ahg_error_log truncated" || echo "ahg_error_log truncate skipped"
 
 # Older baseline: bring the schema up to the deployed code while still in
@@ -241,7 +241,7 @@ echo "app back online"
 
 # Re-apply the live Articles/blog section over the baseline (excludes it from the reset).
 if [ "$ART_OK" = "1" ] && [ -s "$ART_DUMP" ]; then
-  if mysql --defaults-file=/dev/null -u root "$DB" < "$ART_DUMP"; then echo "articles preserved (active/growing)"; else echo "articles re-apply FAILED"; fi
+  if mysql --defaults-file=/etc/heratio-demo-reset.cnf "$DB" < "$ART_DUMP"; then echo "articles preserved (active/growing)"; else echo "articles re-apply FAILED"; fi
 fi
 if [ "$CRON_OK" = "1" ] && [ -s "$CRON_DUMP" ]; then
   # One session: truncate, then refill. INSERT IGNORE lets a row a racing tick
@@ -249,7 +249,7 @@ if [ "$CRON_OK" = "1" ] && [ -s "$CRON_DUMP" ]; then
   # ponytail: a row a tick writes between the baseline restore and this line is
   # lost to the TRUNCATE - at most one run record from inside the reset window.
   # Upgrade path: take the scheduler lock reliably instead of after 120s.
-  if { for t in $CRON_TABLES; do echo "TRUNCATE TABLE \`$t\`;"; done; cat "$CRON_DUMP"; } | mysql --defaults-file=/dev/null -u root "$DB"; then echo "cron-monitoring history preserved"; else echo "cron-monitoring re-apply FAILED - expect false missed-run alerts"; fi
+  if { for t in $CRON_TABLES; do echo "TRUNCATE TABLE \`$t\`;"; done; cat "$CRON_DUMP"; } | mysql --defaults-file=/etc/heratio-demo-reset.cnf "$DB"; then echo "cron-monitoring history preserved"; else echo "cron-monitoring re-apply FAILED - expect false missed-run alerts"; fi
   rm -f "$CRON_DUMP"   # a snapshot for the restore only; do not leave job output lying around
 fi
 
