@@ -371,7 +371,7 @@ Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`
 - [x] Old switch rows removed from the plugins page
 - [x] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
 - [x] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: Dublin Core and LIDO import, LIDO export
-- [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping
+- [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping (moved to after 2.0.0; needs a Mimsy sample and the schema decision)
 - [x] [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789) Import external OCFL 1.1 objects with their history
 - [x] [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584) Settings for per-page AI classification and privacy screening
 - [x] [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798) Contextual Lens for exploring relations
