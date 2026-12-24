@@ -390,6 +390,9 @@ Route::get('/open-data', [\AhgCore\Controllers\OpenDataController::class, 'index
 // resolves, because the catch-all only matches a single-segment path that no earlier
 // route has already claimed.
 Route::get('/accessibility-statement', [\AhgCore\Controllers\AccessibilityStatementController::class, 'index'])->name('accessibility.statement');
+// heratio#1788: one accessibility statement. The older static page at
+// /pages/accessibility disagreed with this one, so it now points here.
+Route::redirect('/pages/accessibility', '/accessibility-statement', 301);
 
 // oEmbed provider endpoint (heratio#1211 family - discoverability/embedding). oEmbed
 // ( https://oembed.com/ ) is the open standard that lets ANY consumer site turn a

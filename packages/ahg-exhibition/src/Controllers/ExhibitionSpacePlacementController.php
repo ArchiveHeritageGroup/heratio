@@ -374,7 +374,7 @@ class ExhibitionSpacePlacementController extends ExhibitionSpaceControllerBase
             $ext = 'jpg';
         }
         $kind = in_array($ext, ['jpg', 'png', 'webp'], true) ? 'image' : 'model';
-        $dir = config('heratio.storage_path').'/uploads/exhibition-furniture';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-furniture';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }

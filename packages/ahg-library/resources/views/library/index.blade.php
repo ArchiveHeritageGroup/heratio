@@ -21,6 +21,7 @@
   <a href="{{ route('library.marc-index') }}" class="btn atom-btn-white"><i class="fas fa-file-code me-1"></i>{{ __('MARC Editor') }}</a>
   <a href="{{ route('library.onix-index') }}" class="btn atom-btn-white"><i class="fas fa-file-import me-1"></i>{{ __('ONIX Ingestion') }}</a>
   <a href="{{ route('library.usage') }}" class="btn atom-btn-white"><i class="fas fa-chart-line me-1"></i>{{ __('Usage (COUNTER)') }}</a>
+  <a href="{{ route('library.shelf-scan.index') }}" class="btn atom-btn-white"><i class="fas fa-camera me-1"></i>{{ __('Shelf Scan') }}</a>
 </div><div class="row g-3 mb-4"><div class="col-md-3"><div class="card bg-primary text-white"><div class="card-body text-center"><h2>{{ number_format($totalItems??0) }}</h2><small>{{ __('Total Items') }}</small></div></div></div><div class="col-md-3"><div class="card bg-success text-white"><div class="card-body text-center"><h2>{{ number_format($recentCount??0) }}</h2><small>{{ __('Added (30d)') }}</small></div></div></div><div class="col-md-3"><div class="card bg-info text-white"><div class="card-body text-center"><h2>{{ number_format($circulatingCount??0) }}</h2><small>{{ __('Circulating') }}</small></div></div></div><div class="col-md-3"><div class="card bg-warning text-dark"><div class="card-body text-center"><h2>{{ number_format($overdueCount??0) }}</h2><small>{{ __('Overdue') }}</small></div></div></div></div>
 </div>
 @endsection

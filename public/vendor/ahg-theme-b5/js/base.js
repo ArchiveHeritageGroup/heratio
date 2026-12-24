@@ -1,4 +1,29 @@
 /**
+ * heratio#1788: the theme bundle's "read more" expander also ran on the
+ * access point columns (div.field > div holding a <ul>). It cut the list
+ * part-way through an item, leaving an empty link, and put its "read more"
+ * span inside the <ul> (invalid list markup). Lists and tables are now left
+ * whole; everything else keeps the expander. This file is loaded with defer
+ * after the deferred bundles, so it replaces the attach before jQuery's ready
+ * callbacks run it.
+ */
+(function ($) {
+  if (!$ || !$.fn || !window.Drupal || !Drupal.behaviors || !Drupal.behaviors.expander) return;
+  Drupal.behaviors.expander.attach = function () {
+    var links = $('#js-i18n #read-more-less-links');
+    var all = $('.search-result .text-block, div.field:not(:has(div.field)) > div');
+    if ($.fn.expander) {
+      all.not(':has(ul, ol, table)').expander({
+        slicePoint: 255,
+        expandText: links.data('read-more-text'),
+        userCollapseText: links.data('read-less-text')
+      });
+    }
+    all.removeClass('d-none');
+  };
+})(window.jQuery);
+
+/**
  * Base JS for AHG Theme - Nested dropdown support
  */
 document.addEventListener('DOMContentLoaded', function() {

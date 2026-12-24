@@ -199,7 +199,7 @@ class ExhibitionSpaceVisitorController extends ExhibitionSpaceControllerBase
         ]);
         $file = $request->file('audio');
         $ext = strtolower($file->getClientOriginalExtension() ?: 'mp3');
-        $dir = config('heratio.storage_path').'/uploads/exhibition-tour-audio';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-tour-audio';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }

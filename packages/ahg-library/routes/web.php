@@ -18,6 +18,7 @@ use AhgLibrary\Controllers\AuthorityControlController;
 use AhgLibrary\Controllers\CirculationDeskController;
 use AhgLibrary\Controllers\OpacPatronController;
 use AhgLibrary\Controllers\CopyCataloguingController;
+use AhgLibrary\Controllers\ShelfScanController;
 use AhgLibrary\Controllers\OnixIngestController;
 use AhgLibrary\Controllers\LibraryVendorController;
 use AhgLibrary\Controllers\NoticeTemplateController;
@@ -127,6 +128,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/library-manage/authority/{id}/link', [AuthorityControlController::class, 'link'])->name('library.authority-link')->where('id', '[0-9]+');
     Route::post('/library-manage/authority/link', [AuthorityControlController::class, 'storeLink'])->name('library.authority-store-link')->middleware('acl:update');
     Route::post('/library-manage/authority/unlink/{linkId}', [AuthorityControlController::class, 'unlink'])->name('library.authority-unlink')->where('linkId', '[0-9]+')->middleware('acl:update');
+
+    // ── Shelf scan: catalogue a bookcase from photos (heratio#1783) ─────────
+    Route::get('/library-manage/shelf-scan', [ShelfScanController::class, 'index'])->name('library.shelf-scan.index');
+    Route::post('/library-manage/shelf-scan', [ShelfScanController::class, 'store'])->name('library.shelf-scan.store')->middleware('acl:create');
+    Route::get('/library-manage/shelf-scan/{id}', [ShelfScanController::class, 'show'])->name('library.shelf-scan.show')->where('id', '[0-9]+');
+    Route::post('/library-manage/shelf-scan/{id}/rerun', [ShelfScanController::class, 'rerun'])->name('library.shelf-scan.rerun')->where('id', '[0-9]+')->middleware('acl:create');
+    Route::get('/library-manage/shelf-scan/{id}/review', [ShelfScanController::class, 'review'])->name('library.shelf-scan.review')->where('id', '[0-9]+');
+    Route::get('/library-manage/shelf-scan/{id}/export', [ShelfScanController::class, 'export'])->name('library.shelf-scan.export')->where('id', '[0-9]+');
+    Route::post('/library-manage/shelf-scan/spine/{id}', [ShelfScanController::class, 'updateSpine'])->name('library.shelf-scan.spine-update')->where('id', '[0-9]+')->middleware('acl:update');
+    Route::get('/library-manage/shelf-scan/spine/{id}/crop', [ShelfScanController::class, 'crop'])->name('library.shelf-scan.spine-crop')->where('id', '[0-9]+');
 
     // ── Copy Cataloguing (Z39.50) ──────────────────────────────────────────
     Route::get('/library-manage/copy-cataloguing', [CopyCataloguingController::class, 'index'])->name('library.copy-cataloguing-index');

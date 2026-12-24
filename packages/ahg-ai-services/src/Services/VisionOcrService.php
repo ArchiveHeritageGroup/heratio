@@ -254,24 +254,49 @@ TXT;
         if ($this->reader !== null) {
             return ($this->reader)($model, $pngBase64);
         }
+        return $this->chat($model, self::PROMPT, [$pngBase64]);
+    }
+
+    /**
+     * One chat call through the AI gateway (Ollama chat route, temperature 0),
+     * with the gateway key and the OCR url and timeout settings. Shared by
+     * other readers, such as the library shelf scan (heratio#1783).
+     *
+     * @param  list<string>  $imagesBase64  base64 images for a vision model; empty for text only
+     * @param  bool  $json  ask the model for a JSON reply
+     * @return string|null the reply text, or null when the call failed
+     */
+    public function chat(string $model, string $prompt, array $imagesBase64 = [], bool $json = false): ?string
+    {
+        $message = ['role' => 'user', 'content' => $prompt];
+        if ($imagesBase64 !== []) {
+            $message['images'] = array_values($imagesBase64);
+        }
+        $body = ['model' => $model, 'stream' => false, 'options' => ['temperature' => 0], 'messages' => [$message]];
+        if ($json) {
+            $body['format'] = 'json';
+        }
         try {
             $resp = Http::withToken((string) AiServicesSettings::gatewayKey())
                 ->timeout((int) $this->setting('ocr_vision_timeout', '300'))
-                ->post($this->setting('ocr_vision_url', \AhgCore\Support\AiGateway::url('ollama/api/chat')), [
-                    'model' => $model,
-                    'stream' => false,
-                    'options' => ['temperature' => 0],
-                    'messages' => [['role' => 'user', 'content' => self::PROMPT, 'images' => [$pngBase64]]],
-                ]);
+                ->post($this->setting('ocr_vision_url', \AhgCore\Support\AiGateway::url('ollama/api/chat')), $body);
             if ($resp->successful()) {
                 return (string) $resp->json('message.content', '');
             }
-            Log::warning('[ahg-ai] vision OCR gateway call failed', ['status' => $resp->status(), 'model' => $model]);
+            Log::warning('[ahg-ai] vision gateway call failed', ['status' => $resp->status(), 'model' => $model]);
         } catch (\Throwable $e) {
-            Log::warning('[ahg-ai] vision OCR gateway call threw: '.$e->getMessage());
+            Log::warning('[ahg-ai] vision gateway call threw: '.$e->getMessage());
         }
 
         return null;
+    }
+
+    /** A model name from the OCR settings, or its default. */
+    public function model(bool $fallback = false): string
+    {
+        return $fallback
+            ? $this->setting('ocr_vision_fallback_model', self::DEFAULT_FALLBACK_MODEL)
+            : $this->setting('ocr_vision_model', self::DEFAULT_MODEL);
     }
 
     private function setting(string $key, string $default): string

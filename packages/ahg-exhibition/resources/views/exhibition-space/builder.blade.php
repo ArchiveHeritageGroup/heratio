@@ -1435,6 +1435,11 @@
       if (w) return Math.hypot((w.x2 - w.x1) * ROOM_W, (w.z2 - w.z1) * ROOM_D);
       return ROOM_W;
     }
+    // The walkthrough measures the south and west walls along +x / +z, which a visitor
+    // standing in the room sees running right to left (wallSpotUV). Draw those two walls
+    // the same way, so the elevation matches what the visitor sees. Involution: the same
+    // call maps a stored fraction to the view and back.
+    function wvFx(f) { return (wvWall === 'south' || wvWall === 'west') ? 1 - f : f; }
     // Which polygon edge does a door belong to + its fraction along that edge.
     // Native edge doors carry {edge}. Legacy {wall:north/south/east/west} doors on a SHAPED
     // room are mapped to the nearest perimeter edge so they still show in wall view (#1176).
@@ -1554,7 +1559,7 @@
       var doorH = Math.min(2.6, Hm - 0.3);                                                                                       // door openings
       wvDoorsForWall().forEach(function (dd) {
         var dcol = dd.auto ? '#0d6efd' : '#198754';   // auto-doorway (between rooms) = blue, manual door = green
-        var dwpx = (dd.width / L) * ew, dhpx = (doorH / Hm) * eh, dx = wvOX + (dd.pos == null ? 0.5 : dd.pos) * ew - dwpx / 2, dy = wvOY + eh - dhpx;
+        var dwpx = (dd.width / L) * ew, dhpx = (doorH / Hm) * eh, dx = wvOX + wvFx(dd.pos == null ? 0.5 : dd.pos) * ew - dwpx / 2, dy = wvOY + eh - dhpx;
         wvLayer.add(new Konva.Rect({ x: dx, y: dy, width: dwpx, height: dhpx, fill: dd.auto ? '#dce8fb' : '#cdd2d8', stroke: dcol, strokeWidth: 2, cornerRadius: 1, listening: false }));   // door panel (not see-through)
         wvLayer.add(new Konva.Circle({ x: dx + dwpx - Math.min(7, dwpx * 0.18), y: dy + dhpx / 2, radius: 2.5, fill: dcol, listening: false }));   // handle
         wvLayer.add(new Konva.Text({ x: dx, y: dy - 13, width: dwpx, align: 'center', text: dd.auto ? '{{ __('doorway') }}' : '{{ __('door') }}', fontSize: 9, fill: dcol, listening: false }));
@@ -1564,7 +1569,7 @@
       wvWindowsForWall().forEach(function (w) {
         var wpx = (w.width / L) * ew, hY = (w.height || 1.3), sY = (w.sill != null ? +w.sill : 0.9);
         var wy = wvOY + eh - ((sY + hY) / Hm) * eh, wh = (hY / Hm) * eh;
-        var cx = wvOX + (w.pos == null ? 0.5 : w.pos) * ew;
+        var cx = wvOX + wvFx(w.pos == null ? 0.5 : w.pos) * ew;
         var grp = new Konva.Group({
           x: cx, y: wy, draggable: true,
           dragBoundFunc: function (p) { return { x: Math.max(wvOX + wpx / 2, Math.min(wvOX + ew - wpx / 2, p.x)), y: wy }; }   // slide along the wall only
@@ -1573,7 +1578,7 @@
         grp.add(new Konva.Line({ points: [0, 0, 0, wh], stroke: '#3a7ca5', strokeWidth: 1, listening: false }));   // mullion
         grp.add(new Konva.Text({ x: -wpx / 2, y: -13, width: wpx, align: 'center', text: '{{ __('window') }}', fontSize: 9, fill: '#3a7ca5', listening: false }));
         grp.on('click tap', function (e) { e.cancelBubble = true; selectWindow(w); });   // open the editor (width/sill/height + remove)
-        grp.on('dragend', function () { w.pos = Math.max(0, Math.min(1, (grp.x() - wvOX) / ew)); persistWindows(); });
+        grp.on('dragend', function () { w.pos = wvFx(Math.max(0, Math.min(1, (grp.x() - wvOX) / ew))); persistWindows(); });
         grp.on('dblclick dbltap', function (e) { e.cancelBubble = true; var i = WINDOWS.indexOf(w); if (i >= 0) { WINDOWS.splice(i, 1); if (selectedWin === w) closeWinEdit(); persistWindows(); buildWallView(); } });
         wvLayer.add(grp);
       });
@@ -1610,7 +1615,7 @@
     function wvAddNode(p, onReady) {
       var done = false, finish = function () { if (done) return; done = true; if (onReady) onReady(); };
       var u = (p.wall_u != null) ? p.wall_u : 0.5, v = (p.wall_v != null) ? p.wall_v : 0.55;
-      var g = new Konva.Group({ x: wvOX + u * wvEW, y: wvOY + (1 - v) * wvEH, draggable: true, name: 'wvitem' });
+      var g = new Konva.Group({ x: wvOX + wvFx(u) * wvEW, y: wvOY + (1 - v) * wvEH, draggable: true, name: 'wvitem' });
       g.setAttr('placementId', p.id);
       var r = new Konva.Rect({ x: -WV_NODE / 2, y: -WV_NODE / 2, width: WV_NODE, height: WV_NODE, fill: '#fff', stroke: '#6c757d', strokeWidth: 1, cornerRadius: 3, shadowColor: '#000', shadowBlur: 5, shadowOpacity: 0.15 });
       g.add(r);
@@ -1629,7 +1634,7 @@
         g.y(Math.max(wvOY, Math.min(wvOY + wvEH, y)));
       });
       g.on('dragend', function () {
-        var nu = Math.max(0, Math.min(1, (g.x() - wvOX) / (wvEW || 1))), nv = Math.max(0, Math.min(1, 1 - (g.y() - wvOY) / (wvEH || 1)));
+        var nu = wvFx(Math.max(0, Math.min(1, (g.x() - wvOX) / (wvEW || 1)))), nv = Math.max(0, Math.min(1, 1 - (g.y() - wvOY) / (wvEH || 1)));
         fetch(URLS.wallPos, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: JSON.stringify({ placement_id: g.getAttr('placementId'), u: nu, v: nv }) });
       });
       wvLayer.add(g); wvLayer.draw();

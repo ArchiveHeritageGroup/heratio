@@ -80,6 +80,22 @@ test.describe('Accessibility (WCAG 2.2 AA, automated)', () => {
     await gotoPastBotCheck(page, href!.startsWith('http') ? href! : `${HERATIO_URL}${href}`, { waitUntil: 'domcontentloaded' });
     expect(await scan(page, 'record')).toEqual([]);
   });
+
+  // heratio#1788: pages the issue listed that a fixed path cannot reach on
+  // every instance. Each one skips, with a reason, where the content is absent.
+  test('an exhibition walkthrough has no new critical or serious violations', async ({ page }) => {
+    await gotoPastBotCheck(page, `${HERATIO_URL}/exhibition-space/browse`, { waitUntil: 'domcontentloaded' });
+    const href = await page.locator('a[href$="/walkthrough"]').first().getAttribute('href').catch(() => null);
+    test.skip(!href, 'no exhibition walkthrough on this instance');
+    await gotoPastBotCheck(page, href!.startsWith('http') ? href! : `${HERATIO_URL}${href}`, { waitUntil: 'domcontentloaded' });
+    expect(await scan(page, 'exhibition walkthrough')).toEqual([]);
+  });
+
+  test('a video record has no new critical or serious violations', async ({ page }) => {
+    const res = await gotoPastBotCheck(page, `${HERATIO_URL}/mp4-sample-1280x720-surfing-with-audio-mp4`, { waitUntil: 'domcontentloaded' });
+    test.skip(!!res && res.status() === 404, 'the sample video record is not on this instance');
+    expect(await scan(page, 'video record')).toEqual([]);
+  });
 });
 
 test.describe('Accessibility (WCAG 2.2 AA, automated), staff pages', () => {

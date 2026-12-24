@@ -53,4 +53,30 @@ class AccessibleNamesTest extends TestCase
         $css = file_get_contents(public_path('vendor/ahg-theme-b5/css/custom.css'));
         $this->assertStringContainsString('a.badge.bg-primary', $css);
     }
+
+    public function test_there_is_one_statement_page(): void
+    {
+        $this->get('/pages/accessibility')->assertRedirect('/accessibility-statement');
+    }
+
+    public function test_a_wcag_footer_badge_reads_as_a_target(): void
+    {
+        \Illuminate\Support\Facades\DB::beginTransaction();
+        try {
+            \AhgCore\Services\AhgSettingsService::set('ahg_footer_standards', 'ISAD(G), WCAG 2.1 AA', 'theme');
+            $html = $this->get('/accessibility-statement')->assertOk()->getContent();
+            $this->assertStringContainsString('WCAG 2.1 AA target</a>', $html);
+            $this->assertStringContainsString('>ISAD(G)</span>', $html);
+        } finally {
+            \Illuminate\Support\Facades\DB::rollBack();
+            \AhgCore\Services\AhgSettingsService::clearCache();
+        }
+    }
+
+    public function test_the_expander_leaves_lists_whole(): void
+    {
+        // The record page access point lists were cut mid-item by "read more".
+        $this->assertStringContainsString("not(':has(ul, ol, table)')", file_get_contents(public_path('vendor/ahg-theme-b5/js/base.js')));
+        $this->assertStringContainsString('<script defer src="{{ asset(\'vendor/ahg-theme-b5/js/base.js\')', file_get_contents(base_path('packages/ahg-theme-b5/resources/views/layouts/master.blade.php')));
+    }
 }

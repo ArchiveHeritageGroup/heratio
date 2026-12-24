@@ -18,6 +18,11 @@ class AhgIiifCollectionServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__ . '/../../routes/web.php');
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'ahg-iiif-collection');
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                \AhgIiifCollection\Commands\IiifChangeBackfillCommand::class, // heratio#1837
+            ]);
+        }
 
         // Auto-seed the workspace-persistence schema (issue #699) on first
         // boot. Wrapped in one outer try/catch per

@@ -435,6 +435,23 @@ class ExhibitionSpacesTickTest extends TestCase
         $this->assertEquals([30, 22, 6], [$this->row($space)->room_w, $this->row($space)->room_d, $this->row($space)->room_h]);
     }
 
+    public function test_uploads_land_where_the_uploads_url_is_served(): void   // #1793 bug: storage_path/uploads doubled "uploads"
+    {
+        // A default install has storage_path == uploads_path, so the old storage_path."/uploads"
+        // wrote to uploads/uploads/... while /uploads/ is served from uploads_path.
+        config(['heratio.storage_path' => $this->dir.'/uploads', 'heratio.uploads_path' => $this->dir.'/uploads']);
+        $space = $this->space();
+        $u = "/exhibition-space/{$space->slug}/builder";
+        $this->as()->post("$u/ceiling", ['ceiling' => $this->png()])->assertSessionHasNoErrors();
+        $p = (string) $this->row($space)->ceiling_image_path;
+        $this->assertStringStartsWith('/uploads/exhibition-ceilings/', $p);
+        $this->assertFileExists($this->dir.$p, 'the file is where the /uploads/ URL points');
+        $this->assertDirectoryDoesNotExist($this->dir.'/uploads/uploads');
+        $asset = $this->as()->post("$u/furniture-asset-upload", ['asset' => UploadedFile::fake()->create('case.glb', 5), 'label' => 'QA Case'], ['Accept' => 'application/json'])->assertOk()->json('asset');
+        $this->assertFileExists($this->dir.$asset['file_path']);
+        $this->assertDirectoryDoesNotExist($this->dir.'/uploads/uploads');
+    }
+
     public function test_builder_furniture_and_library(): void
     {
         $space = $this->space();

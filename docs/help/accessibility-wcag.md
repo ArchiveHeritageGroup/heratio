@@ -4,7 +4,7 @@
 
 ## Overview
 
-Heratio targets **WCAG 2.2 Level AA**. This is a self-assessment: automated scans and fixes, with no independent audit yet, so Heratio does not claim full conformance. The accessibility features below are injected on every page by the theme, so no package needs its own configuration. Each institution publishes its own statement at `/accessibility-statement`; see [Accessibility Statement](/help/article/accessibility-statement-user-guide).
+Heratio targets **WCAG 2.2 Level AA**. This is a self-assessment: automated scans and fixes, with no independent audit yet, so Heratio does not claim full conformance. The accessibility features below are injected on every page by the theme, so no package needs its own configuration. Each institution publishes its own statement at `/accessibility-statement`; see [Accessibility Statement](/help/article/accessibility-statement-user-guide). It is the only statement: the older static page `/pages/accessibility` now redirects to it. A WCAG entry in the footer's Standards Badges setting is shown as a target (for example "WCAG 2.1 AA target") and links to the statement, so the footer does not read as a conformance claim.
 
 ## Features
 
@@ -44,10 +44,10 @@ Login, registration and password-reset forms declare their input purpose with `a
 
 axe-core runs through Playwright with the WCAG 2.0, 2.1 and 2.2 A and AA rule sets, every night and on demand. It scans:
 
-- the public pages: home, browse, browse with digital objects, advanced search, login, register, help, the library catalogue, the heritage landing page, capabilities, a published record and the accessibility statement;
+- the public pages: home, browse, browse with digital objects, advanced search, login, register, help, the library catalogue, the heritage landing page, capabilities, a published record, an exhibition walkthrough, a video record and the accessibility statement;
 - the staff pages, signed in: browse, authority browse, settings, export, data migration, the error log and the dropdown manager.
 
-The run fails on any new critical or serious violation. Without a working administrator account the staff pages are skipped; set `TEST_ADMIN_EMAIL` and `TEST_ADMIN_PASSWORD` so that a failed sign-in fails the run instead. In CI these come from the secrets `A11Y_ADMIN_EMAIL` and `A11Y_ADMIN_PASSWORD`. To run it yourself:
+The run fails on any new critical or serious violation. Without a working administrator account the staff pages are skipped; set `TEST_ADMIN_EMAIL` and `TEST_ADMIN_PASSWORD` so that a failed sign-in fails the run instead. In CI these come from the secrets `A11Y_ADMIN_EMAIL` and `A11Y_ADMIN_PASSWORD`; while they are not set, every run shows a "Staff accessibility scan skipped" warning on its summary page. To run it yourself:
 
 ```bash
 HERATIO_URL=https://your-heratio npx playwright test tests/e2e/05-ui-components/accessibility.spec.ts --project=chromium
@@ -57,6 +57,7 @@ HERATIO_URL=https://your-heratio npx playwright test tests/e2e/05-ui-components/
 
 - Pages outside the scans, particularly less-used admin screens, have not been checked.
 - Some recordings have no captions or transcript.
+- Some images in the demonstration content have no meaningful alternative text.
 - No manual audit yet: keyboard-only and screen-reader walkthroughs, zoom and reflow, and the quality of alternative text are not assessed.
 - Third-party viewers (IIIF, 3D, video) and the Google Translate widget have their own limitations.
 - PDF documents may not be fully accessible; alternative formats are available on request.

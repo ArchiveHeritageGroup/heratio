@@ -517,8 +517,10 @@
          in our CSP script-src allowlist (and jsdelivr is) - see HeratioCspPreset. --}}
     <script src="{{ asset('vendor/d3/7/d3.min.js') }}"></script>
 
-    {{-- Base JS (voice JS is loaded further down with the voice partial) --}}
-    <script src="{{ asset('vendor/ahg-theme-b5/js/base.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/base.js')) }}"></script>
+    {{-- Base JS (voice JS is loaded further down with the voice partial). Deferred
+         so it runs after the deferred theme bundles: it adjusts a bundle behaviour
+         before jQuery's ready callbacks attach it (heratio#1788). --}}
+    <script defer src="{{ asset('vendor/ahg-theme-b5/js/base.js') }}?v={{ @filemtime(public_path('vendor/ahg-theme-b5/js/base.js')) }}"></script>
     {{-- Clipboard toggle handled by AtoM theme bundle; this adds server sync --}}
     <script src="{{ asset('vendor/ahg-core/js/clipboard-sync.js') }}?v={{ time() }}"></script>
 

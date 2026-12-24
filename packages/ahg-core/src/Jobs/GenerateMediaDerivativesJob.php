@@ -107,16 +107,9 @@ class GenerateMediaDerivativesJob implements ShouldQueue
     {
         Log::error("[GenerateMediaDerivativesJob] DO {$this->masterId} failed after {$this->tries} attempts: ".$e->getMessage());
 
-        // Mark the digital_object record so operators can identify and retry
-        // the stuck item without hunting through queue logs.
-        try {
-            DB::table('digital_object')->where('id', $this->masterId)->update([
-                'status' => 'derivative_failed',
-                'updated_at' => now(),
-            ]);
-        } catch (\Throwable) {
-            // DB may be unavailable in the failed() context - skip.
-        }
+        // The failed job itself stays in failed_jobs, where queue:failed lists
+        // it and queue:retry re-runs it. digital_object has no status column
+        // to mark; the old write here always failed silently (heratio#1836).
     }
 
     /**
