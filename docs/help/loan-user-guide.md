@@ -111,6 +111,12 @@ Use the **Change Status** menu on the loan detail page. Only valid next statuses
 
 When a loan is moved to **approved**, the approving user and the approval date are recorded. You can add an optional comment with any transition; it is stored in the status history.
 
+An outgoing loan cannot be moved to **dispatched** until its handover document is signed (see below), unless you type in the status dialog the reason it was not signed. The reason is kept with the loan.
+
+### Handover document
+
+The **Handover document** bar on the loan page opens the document for the items going out, and for their return. It is filled in from the loan: each object with its identifier, title and picture, the borrower and address, the contact, the dates, the insurance and notes, and each object's condition from its latest condition report, with room for remarks. Print it, have both people sign and date it, then scan it and record it on the same page with both names and dates. The signed copy is stored with the loan's documents and the loan history shows who signed. Record the return document the same way when the objects come back, noting their condition on return. If the site requires a signed loan agreement before a handover (a setting on the artwork request settings screen), upload the agreement first.
+
 ### Extend a loan
 
 When a loan is active (dispatched, in transit, received, or on loan), use **Extend** to set a new end date and a required reason. The new date must be in the future. The previous and new end dates are kept in the extension history.

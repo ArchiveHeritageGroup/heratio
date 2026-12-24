@@ -240,6 +240,58 @@
     @endauth
   </div>
 
+  {{-- ===================== Supplied history (heratio#1790) ===================== --}}
+  @if(!empty($suppliedHistory) || auth()->check())
+  <div class="card mb-4" id="supplied-provenance">
+    <div class="card-header" style="background:var(--ahg-primary);color:#fff">
+      <h2 class="h6 mb-0"><i class="fas fa-file-import me-2" aria-hidden="true"></i>{{ __('History supplied by the depositor') }}</h2>
+    </div>
+    <div class="card-body">
+      <p class="small text-muted">{{ __('Events read from a PROV-O document that came with the deposited content. They are the depositor\'s account, kept as supplied; the original document is kept unchanged.') }}</p>
+      @forelse($suppliedHistory ?? [] as $sdoc)
+        <div class="mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="badge bg-info text-dark">{{ __('Depositor-supplied') }}</span>
+            <strong>{{ $sdoc->original_filename }}</strong>
+            <small class="text-muted">{{ __('Imported :date', ['date' => \Illuminate\Support\Str::substr((string) $sdoc->created_at, 0, 10)]) }}</small>
+            @auth
+              <a href="{{ route('io.provenance.document.download', $sdoc->id) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-download me-1" aria-hidden="true"></i>{{ __('Original document') }}</a>
+            @endauth
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered mb-0">
+              <thead><tr><th scope="col">{{ __('Date') }}</th><th scope="col">{{ __('Event') }}</th><th scope="col">{{ __('Agent') }}</th><th scope="col">{{ __('Description') }}</th></tr></thead>
+              <tbody>
+                @foreach($sdoc->events as $ev)
+                  <tr>
+                    <td class="text-nowrap">{{ $ev->event_datetime }}</td>
+                    <td>{{ ucfirst(str_replace('_', ' ', $ev->event_type)) }}</td>
+                    <td>{{ $ev->linking_agent_value ?: '-' }}@if($ev->linking_agent_value) <small class="text-muted">({{ $ev->linking_agent_type }})</small>@endif</td>
+                    <td>{{ $ev->event_detail }}</td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+        </div>
+      @empty
+        <p class="small text-muted mb-2">{{ __('No supplied history for this record.') }}</p>
+      @endforelse
+
+      @auth
+      <form method="POST" action="{{ route('io.provenance.supplied.store', $io->slug) }}" enctype="multipart/form-data" class="border-top pt-3">
+        @csrf
+        <label class="form-label small" for="supplied_prov_file">{{ __('Import a PROV-O document (Turtle .ttl or JSON-LD .jsonld, up to 2 MB)') }}</label>
+        <div class="input-group input-group-sm">
+          <input type="file" name="file" id="supplied_prov_file" class="form-control" accept=".ttl,.jsonld,.json,text/turtle,application/ld+json" required>
+          <button type="submit" class="btn btn-success"><i class="fas fa-file-import me-1" aria-hidden="true"></i>{{ __('Import history') }}</button>
+        </div>
+      </form>
+      @endauth
+    </div>
+  </div>
+  @endif
+
   {{-- ===================== AUTH: two-column editor ===================== --}}
   @auth
   <hr class="my-4">

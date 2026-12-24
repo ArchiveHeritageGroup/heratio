@@ -6,9 +6,9 @@ His decisions of 23 December 2026, relayed by the production Heratio session, ar
 
 ## Progress - updated 23 December 2026
 
-Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.10.
+Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.12.
 
-### Done (17 issues, plus one roadmap item)
+### Done (24 issues, plus one roadmap item)
 
 | Area | Issue | What it gives | Released |
 | --- | --- | --- | --- |
@@ -30,6 +30,11 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | Authority records | [#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816) | Split one authority record into two | alpha.6 |
 | Authority records | [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) | New access point terms typed on the repository form | alpha.10 |
 | Museum migration | [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) | Museum objects from Dublin Core and LIDO through `ahg:source-migrate`; LIDO 1.1 export | alpha.10 |
+| Showcase | [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800) | Request to Exhibit form for visitors, and a signed handover document for loans and placements | alpha.12 |
+| Research | [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791) | Relation graph for a research collection, with GraphML export | alpha.12 |
+| Provenance | [#1790](https://github.com/ArchiveHeritageGroup/heratio/issues/1790) | Depositor-supplied PROV-O history imported from an upload or a BagIt bag | alpha.12 |
+| Library | [#1783](https://github.com/ArchiveHeritageGroup/heratio/issues/1783) | Shelf scan: catalogue drafts from photos of a bookshelf, with a review queue | alpha.12, and main |
+| Accessibility | [#1788](https://github.com/ArchiveHeritageGroup/heratio/issues/1788) | WCAG 2.1 AA failures fixed, one accessibility statement, nightly scan covers walkthrough and video | main (1.182.x) |
 
 ### Still to do
 
@@ -41,11 +46,11 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | Showcase | [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) | RiC Explorer graph from several entities (March) |
 | Showcase | [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) | Exhibition builder: record inside a library display case (March) |
 | Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
-| Earlier goals | [#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831) | PostgreSQL for workflow, audit and enrichment; decide first whether it fits 2.0.0 (it changes install and backup) |
+| Earlier goals | [#1835](https://github.com/ArchiveHeritageGroup/heratio/issues/1835) | Decision record only for PostgreSQL in workflow, audit and enrichment; the build ([#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831)) moved to a later major on 23 December 2026 |
 | Earlier goals | [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) | Multi-language NER (held: AI work) |
 | Earlier goals | [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) | Shared drive crawl, report, review and ingest; the classification part is AI and held |
 | Earlier goals | [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) | Document management: versions, check-in/check-out, content redaction, watermarking, derivative chains |
-| Stretch | [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800), [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791), [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Request to Exhibit form, research set relation graph, Indonesian locale: only if February ends early |
+| Stretch | [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Indonesian locale: only if February ends early |
 
 ## 1. Stable line
 
@@ -109,7 +114,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ### Scope
 
-**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, #1829 (museum writers with Dublin Core and LIDO import, and a LIDO export), #1830 (Mimsy XG mapping), #1831 to #1834 (the README's earlier goals, added 23 December 2026), and removal of the deprecated rows.
+**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, #1829 (museum writers with Dublin Core and LIDO import, and a LIDO export), #1830 (Mimsy XG mapping), #1835 (decision record for #1831, which moved to a later major), #1832 to #1834 (the README's earlier goals, added 23 December 2026), and removal of the deprecated rows.
 
 On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0** (due 31 March 2027), and stretch issues also carry the `stretch` label. Bugs and security issues get no milestone: they are fixed on `main` and merged forward.
 

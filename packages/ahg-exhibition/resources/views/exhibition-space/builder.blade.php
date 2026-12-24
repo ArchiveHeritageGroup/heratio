@@ -83,6 +83,12 @@
               <button type="button" class="btn btn-outline-secondary d-none" data-act="unstack" id="unstackBtn" title="{{ __('Take this item off the item it stands on') }}"><i class="fas fa-arrow-down me-1"></i>{{ __('Take off') }}</button>
             </div>
             <div id="stackHint" class="alert alert-dark py-1 px-2 small mb-2 d-none" role="status">{{ __('Click the item to put it on. Click an empty spot to cancel.') }}</div>
+            {{-- #1793 sits inside a library display case: stands at the case floor, no own table or pedestal --}}
+            <div class="mb-2">
+              <label for="surfaceY" class="form-label small mb-1">{{ __('Sits in a case at (metres)') }}</label>
+              <input type="number" id="surfaceY" class="form-control form-control-sm" min="0" max="3" step="0.01" aria-describedby="surfaceYHint">
+              <div id="surfaceYHint" class="form-text">{{ __('For an item inside a display case from the furniture library: the height of the case floor, tray or plinth (the library item description gives it). Leave empty for a normal pedestal or table.') }}</div>
+            </div>
             <div id="flatTiltRow" class="d-none mb-2">
               <label for="flatTilt" class="form-label small mb-1">{{ __('Prop up the far edge (degrees, 0 to 60)') }}</label>
               <input type="number" id="flatTilt" class="form-control form-control-sm" min="0" max="60" step="5">
@@ -478,6 +484,7 @@
       onFloor: '{{ route('exhibition-space.builder.on-floor', ['slug' => $space->slug]) }}',
       onSurface: '{{ route('exhibition-space.builder.on-surface', ['slug' => $space->slug]) }}',
       stack: '{{ route('exhibition-space.builder.stack', ['slug' => $space->slug]) }}',
+      surfaceY: '{{ route('exhibition-space.builder.surface-y', ['slug' => $space->slug]) }}',
       viewSpot: '{{ route('exhibition-space.builder.view-spot', ['slug' => $space->slug]) }}',
       zorder: '{{ route('exhibition-space.builder.zorder', ['slug' => $space->slug]) }}',
       walls: '{{ route('exhibition-space.builder.walls', ['slug' => $space->slug]) }}',
@@ -688,6 +695,7 @@
       var cb = document.getElementById('caseBtn'); if (cb) { var con = !!g.getAttr('displayCase'); cb.classList.toggle('btn-info', con); cb.classList.toggle('btn-outline-info', !con); }
       var fb = document.getElementById('floorBtn'); if (fb) { var fon = !!g.getAttr('onFloor'); fb.classList.toggle('btn-success', fon); fb.classList.toggle('btn-outline-success', !fon); }
       setSurfaceBtn(!!g.getAttr('onSurface'));
+      var sy = g.getAttr('surfaceY'); document.getElementById('surfaceY').value = (sy === null || sy === undefined) ? '' : sy;   // #1793
       setStackUi(g);
       setFlatBtn(g);
       layer.draw();
@@ -840,6 +848,7 @@
       g.setAttr('onSurface', (+p.on_surface) || 0);   // #1793 stands on the furniture under it
       g.setAttr('onPlacementId', p.on_placement_id || null);   // #1793 stands on this other item
       g.setAttr('layFlat', (+p.lay_flat) || 0);
+      g.setAttr('surfaceY', (p.surface_y === null || p.surface_y === undefined) ? null : +p.surface_y);   // #1793 sits in a case
       g.setAttr('zOrder', p.z_order || 0);
       g.setAttr('viewX', (p.view_x === null || p.view_x === undefined) ? null : +p.view_x);
       g.setAttr('viewY', (p.view_y === null || p.view_y === undefined) ? null : +p.view_y);
@@ -1318,6 +1327,13 @@
         body: JSON.stringify({ placement_id: selected.getAttr('placementId'), tilt_x: tx, tilt_z: tz })
       });
     }
+    document.getElementById('surfaceY').addEventListener('change', function () {   // #1793 sits in a case
+      if (!selected) return;
+      var y = this.value === '' ? null : Math.max(0, Math.min(3, +this.value || 0));
+      this.value = y === null ? '' : y;
+      selected.setAttr('surfaceY', y);
+      fetch(URLS.surfaceY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: JSON.stringify({ placement_id: selected.getAttr('placementId'), surface_y: y }) });
+    });
     document.getElementById('flatTilt').addEventListener('change', function () {
       if (!selected) return;
       this.value = Math.max(0, Math.min(60, (+this.value) || 0));
@@ -1435,6 +1451,11 @@
       if (w) return Math.hypot((w.x2 - w.x1) * ROOM_W, (w.z2 - w.z1) * ROOM_D);
       return ROOM_W;
     }
+    // The walkthrough measures the south and west walls along +x / +z, which a visitor
+    // standing in the room sees running right to left (wallSpotUV). Draw those two walls
+    // the same way, so the elevation matches what the visitor sees. Involution: the same
+    // call maps a stored fraction to the view and back.
+    function wvFx(f) { return (wvWall === 'south' || wvWall === 'west') ? 1 - f : f; }
     // Which polygon edge does a door belong to + its fraction along that edge.
     // Native edge doors carry {edge}. Legacy {wall:north/south/east/west} doors on a SHAPED
     // room are mapped to the nearest perimeter edge so they still show in wall view (#1176).
@@ -1554,7 +1575,7 @@
       var doorH = Math.min(2.6, Hm - 0.3);                                                                                       // door openings
       wvDoorsForWall().forEach(function (dd) {
         var dcol = dd.auto ? '#0d6efd' : '#198754';   // auto-doorway (between rooms) = blue, manual door = green
-        var dwpx = (dd.width / L) * ew, dhpx = (doorH / Hm) * eh, dx = wvOX + (dd.pos == null ? 0.5 : dd.pos) * ew - dwpx / 2, dy = wvOY + eh - dhpx;
+        var dwpx = (dd.width / L) * ew, dhpx = (doorH / Hm) * eh, dx = wvOX + wvFx(dd.pos == null ? 0.5 : dd.pos) * ew - dwpx / 2, dy = wvOY + eh - dhpx;
         wvLayer.add(new Konva.Rect({ x: dx, y: dy, width: dwpx, height: dhpx, fill: dd.auto ? '#dce8fb' : '#cdd2d8', stroke: dcol, strokeWidth: 2, cornerRadius: 1, listening: false }));   // door panel (not see-through)
         wvLayer.add(new Konva.Circle({ x: dx + dwpx - Math.min(7, dwpx * 0.18), y: dy + dhpx / 2, radius: 2.5, fill: dcol, listening: false }));   // handle
         wvLayer.add(new Konva.Text({ x: dx, y: dy - 13, width: dwpx, align: 'center', text: dd.auto ? '{{ __('doorway') }}' : '{{ __('door') }}', fontSize: 9, fill: dcol, listening: false }));
@@ -1564,7 +1585,7 @@
       wvWindowsForWall().forEach(function (w) {
         var wpx = (w.width / L) * ew, hY = (w.height || 1.3), sY = (w.sill != null ? +w.sill : 0.9);
         var wy = wvOY + eh - ((sY + hY) / Hm) * eh, wh = (hY / Hm) * eh;
-        var cx = wvOX + (w.pos == null ? 0.5 : w.pos) * ew;
+        var cx = wvOX + wvFx(w.pos == null ? 0.5 : w.pos) * ew;
         var grp = new Konva.Group({
           x: cx, y: wy, draggable: true,
           dragBoundFunc: function (p) { return { x: Math.max(wvOX + wpx / 2, Math.min(wvOX + ew - wpx / 2, p.x)), y: wy }; }   // slide along the wall only
@@ -1573,7 +1594,7 @@
         grp.add(new Konva.Line({ points: [0, 0, 0, wh], stroke: '#3a7ca5', strokeWidth: 1, listening: false }));   // mullion
         grp.add(new Konva.Text({ x: -wpx / 2, y: -13, width: wpx, align: 'center', text: '{{ __('window') }}', fontSize: 9, fill: '#3a7ca5', listening: false }));
         grp.on('click tap', function (e) { e.cancelBubble = true; selectWindow(w); });   // open the editor (width/sill/height + remove)
-        grp.on('dragend', function () { w.pos = Math.max(0, Math.min(1, (grp.x() - wvOX) / ew)); persistWindows(); });
+        grp.on('dragend', function () { w.pos = wvFx(Math.max(0, Math.min(1, (grp.x() - wvOX) / ew))); persistWindows(); });
         grp.on('dblclick dbltap', function (e) { e.cancelBubble = true; var i = WINDOWS.indexOf(w); if (i >= 0) { WINDOWS.splice(i, 1); if (selectedWin === w) closeWinEdit(); persistWindows(); buildWallView(); } });
         wvLayer.add(grp);
       });
@@ -1610,7 +1631,7 @@
     function wvAddNode(p, onReady) {
       var done = false, finish = function () { if (done) return; done = true; if (onReady) onReady(); };
       var u = (p.wall_u != null) ? p.wall_u : 0.5, v = (p.wall_v != null) ? p.wall_v : 0.55;
-      var g = new Konva.Group({ x: wvOX + u * wvEW, y: wvOY + (1 - v) * wvEH, draggable: true, name: 'wvitem' });
+      var g = new Konva.Group({ x: wvOX + wvFx(u) * wvEW, y: wvOY + (1 - v) * wvEH, draggable: true, name: 'wvitem' });
       g.setAttr('placementId', p.id);
       var r = new Konva.Rect({ x: -WV_NODE / 2, y: -WV_NODE / 2, width: WV_NODE, height: WV_NODE, fill: '#fff', stroke: '#6c757d', strokeWidth: 1, cornerRadius: 3, shadowColor: '#000', shadowBlur: 5, shadowOpacity: 0.15 });
       g.add(r);
@@ -1629,7 +1650,7 @@
         g.y(Math.max(wvOY, Math.min(wvOY + wvEH, y)));
       });
       g.on('dragend', function () {
-        var nu = Math.max(0, Math.min(1, (g.x() - wvOX) / (wvEW || 1))), nv = Math.max(0, Math.min(1, 1 - (g.y() - wvOY) / (wvEH || 1)));
+        var nu = wvFx(Math.max(0, Math.min(1, (g.x() - wvOX) / (wvEW || 1)))), nv = Math.max(0, Math.min(1, 1 - (g.y() - wvOY) / (wvEH || 1)));
         fetch(URLS.wallPos, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, body: JSON.stringify({ placement_id: g.getAttr('placementId'), u: nu, v: nv }) });
       });
       wvLayer.add(g); wvLayer.draw();

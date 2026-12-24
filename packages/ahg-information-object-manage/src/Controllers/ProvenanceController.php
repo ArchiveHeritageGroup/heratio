@@ -68,6 +68,7 @@ class ProvenanceController extends Controller
             'timelineData'             => $timelineData,
             'overview'                 => $this->service->getOverview($io->id),
             'documents'                => $this->service->getDocuments($io->id),
+            'suppliedHistory'          => app(\AhgRic\Services\SuppliedProvenanceService::class)->forRecord((int) $io->id),
             'researchStatuses'         => $this->service->getResearchStatuses(),
             'culturalPropertyStatuses' => $this->service->getCulturalPropertyStatuses(),
             'acquisitionTypes'         => $this->service->getAcquisitionTypes(),
@@ -361,6 +362,39 @@ class ProvenanceController extends Controller
         return redirect()
             ->route('io.provenance', $slug)
             ->with('success', __('Supporting document added.'));
+    }
+
+    /**
+     * Import PROV-O history supplied with deposited content (heratio#1790).
+     * The document is checked first; nothing is stored when it does not pass.
+     */
+    public function storeSuppliedProvenance(Request $request, string $slug)
+    {
+        $io = $this->getIO($slug);
+        if (!$io) {
+            abort(404);
+        }
+        $request->validate(['file' => 'required|file|max:2048']);
+        $file = $request->file('file');
+        $service = app(\AhgRic\Services\SuppliedProvenanceService::class);
+        $format = $service::formatFor($file->getClientOriginalName(), $file->getClientMimeType());
+        if ($format === null) {
+            return redirect()->to(route('io.provenance', $slug).'#supplied-provenance')
+                ->with('error', __('Provenance documents must be Turtle (.ttl) or JSON-LD (.jsonld).'));
+        }
+
+        try {
+            $result = $service->import((int) $io->id, (string) file_get_contents($file->getRealPath()), $format, $file->getClientOriginalName(), null, \Illuminate\Support\Facades\Auth::id());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->to(route('io.provenance', $slug).'#supplied-provenance')->with('error', $e->getMessage());
+        }
+
+        $message = __(':n events imported from the supplied history.', ['n' => $result['events']]);
+        if ($result['warnings']) {
+            $message .= ' '.implode(' ', array_slice($result['warnings'], 0, 5));
+        }
+
+        return redirect()->to(route('io.provenance', $slug).'#supplied-provenance')->with('success', $message);
     }
 
     /**

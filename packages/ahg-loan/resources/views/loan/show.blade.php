@@ -406,6 +406,16 @@
     </div>
   </div>
 
+  {{-- heratio#1800: handover document --}}
+  <div class="card mb-4">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+      <strong class="me-2"><i class="fas fa-file-signature me-1"></i>{{ __('Handover document') }}</strong>
+      <a href="{{ route('loan.handover', ['loan', $loan->id, 'out']) }}" class="btn btn-sm btn-outline-primary">{{ __('Handover (items going out)') }}</a>
+      <a href="{{ route('loan.handover', ['loan', $loan->id, 'return']) }}" class="btn btn-sm btn-outline-primary">{{ __('Return (items coming back)') }}</a>
+      @if(\AhgLoan\Services\HandoverService::satisfied('loan', $loan->id))<span class="badge bg-success">{{ __('Handover recorded') }}</span>@endif
+    </div>
+  </div>
+
   {{-- Documents --}}
   <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center" style="background:var(--ahg-primary);color:#fff">
@@ -766,6 +776,11 @@
             <div class="mb-3">
               <label for="transition-comment" class="form-label">{{ __('Comment (optional)') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
               <textarea name="comment" id="transition-comment" class="form-control" rows="3" placeholder="{{ __('Reason for status change...') }}"></textarea>
+            </div>
+            <div class="mb-3">
+              <label for="transition-handover-waiver" class="form-label">{{ __('Handed over without a signed document? Say why') }} <span class="badge bg-secondary ms-1">{{ __('Optional') }}</span></label>
+              <textarea name="handover_waiver" id="transition-handover-waiver" class="form-control" rows="2"></textarea>
+              <div class="form-text">{{ __('Outgoing items can only be dispatched once the handover document is signed, unless you record the reason here.') }}</div>
             </div>
           </div>
           <div class="modal-footer">

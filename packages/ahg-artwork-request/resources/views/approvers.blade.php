@@ -78,5 +78,37 @@
       </tbody>
     </table>
   </div>
+  @php
+    $exConds = \AhgArtworkRequest\Services\ArtworkRequestService::conditionOptions();
+    $exRequired = \AhgArtworkRequest\Services\ExhibitRequestService::requiredConditions();
+    $exAlways = \AhgArtworkRequest\Services\ExhibitRequestService::ALWAYS_REQUIRED;
+    $S = \AhgCore\Services\AhgSettingsService::class;
+  @endphp
+  <div class="card mt-4">
+    <div class="card-header">{{ __('Request to Exhibit and handover settings') }}</div>
+    <div class="card-body">
+      <form method="post" action="{{ route('artwork-request.exhibit-settings') }}">
+        @csrf
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="ex-enabled" name="enabled" value="1" @checked($S::getBool('artwork_exhibit_enabled'))>
+          <label class="form-check-label" for="ex-enabled">{{ __('Show the Request to Exhibit button on published museum and gallery records') }}</label></div>
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="ex-agreement" name="require_loan_agreement" value="1" @checked($S::getBool('artwork_exhibit_require_loan_agreement'))>
+          <label class="form-check-label" for="ex-agreement">{{ __('A formal loan needs its signed loan agreement uploaded before the handover can be signed') }}</label></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="ex-internal" name="handover_required_internal" value="1" @checked($S::getBool('artwork_handover_required_internal'))>
+          <label class="form-check-label" for="ex-internal">{{ __('Internal placements also need a signed handover document (items leaving the institution always do)') }}</label></div>
+        <fieldset class="mb-3"><legend class="h6">{{ __('Conditions the requester must answer') }}</legend>
+          @foreach($exConds as $code => $label)
+            <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="ex-cond-{{ $code }}" name="required_conditions[]" value="{{ $code }}" @checked(in_array($code, $exRequired, true)) @disabled(in_array($code, $exAlways, true))>
+              <label class="form-check-label" for="ex-cond-{{ $code }}">{{ __($label) }}@if(in_array($code, $exAlways, true)) ({{ __('always') }})@endif</label></div>
+          @endforeach
+        </fieldset>
+        <div class="mb-3"><label class="form-label" for="ex-privacy">{{ __('Privacy notice on the form (blank = standard wording)') }}</label>
+          <textarea class="form-control" id="ex-privacy" name="privacy_notice" rows="2">{{ $S::get('artwork_exhibit_privacy_notice') }}</textarea></div>
+        <div class="mb-3"><label class="form-label" for="ex-wording">{{ __('Wording above the signatures on the handover document (blank = standard wording)') }}</label>
+          <textarea class="form-control" id="ex-wording" name="handover_wording" rows="2">{{ $S::get('artwork_handover_wording') }}</textarea>
+          <div class="form-text">{{ __('For another language, add a setting with the language code after the key, for example artwork_handover_wording_af.') }}</div></div>
+        <button type="submit" class="btn btn-primary">{{ __('Save settings') }}</button>
+      </form>
+    </div>
+  </div>
 </div>
 @endsection

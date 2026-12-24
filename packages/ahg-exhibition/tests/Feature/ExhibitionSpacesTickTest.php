@@ -372,6 +372,33 @@ class ExhibitionSpacesTickTest extends TestCase
         $this->assertNull($this->placed($s, $bowl)['on_placement_id'], 'removing the table puts the bowl back on its own');
     }
 
+    public function test_builder_item_sits_in_a_case_at_a_set_height(): void   // #1793
+    {
+        $space = $this->space();
+        $s = $space->slug;
+        $u = "/exhibition-space/$s/builder";
+        $id = (int) $this->as()->postJson("$u/place", ['information_object_id' => $this->io('QA Book in case'), 'pos_x' => 0.5, 'pos_y' => 0.5])->assertOk()->json('placement.id');
+        $walk = fn () => collect(app(ExhibitionSpaceService::class)->getWalkthroughStops((int) $space->id))->firstWhere('id', $id);
+
+        // Untouched: NULL keeps the old behaviour (own pedestal or table).
+        $this->assertNull($this->placed($s, $id)['surface_y']);
+        $this->assertNull($walk()['surface_y']);
+
+        $this->as()->postJson("$u/surface-y", ['placement_id' => $id, 'surface_y' => 0.925])->assertJson(['ok' => true]);
+        $this->assertSame(0.925, $this->placed($s, $id)['surface_y']);
+        $this->assertSame(0.925, $walk()['surface_y'], 'the walkthrough gets the height');
+        $this->as()->get($u)->assertOk()->assertSee('id="surfaceY"', false);
+
+        $this->as()->postJson("$u/surface-y", ['placement_id' => $id, 'surface_y' => 7])->assertStatus(422);
+        $this->as()->postJson("$u/surface-y", ['placement_id' => $id, 'surface_y' => -1])->assertStatus(422);
+        $other = $this->space(['name' => 'QA Other', 'building_id' => 'qa-other']);
+        $this->as()->postJson("/exhibition-space/{$other->slug}/builder/surface-y", ['placement_id' => $id, 'surface_y' => 1])->assertJson(['ok' => false]);
+        $this->assertSame(0.925, $this->placed($s, $id)['surface_y']);
+
+        $this->as()->postJson("$u/surface-y", ['placement_id' => $id, 'surface_y' => null])->assertJson(['ok' => true]);
+        $this->assertNull($walk()['surface_y'], 'cleared: back to the old behaviour');
+    }
+
     public function test_builder_room_surfaces_save_and_clear(): void
     {
         $space = $this->space();
@@ -433,6 +460,23 @@ class ExhibitionSpacesTickTest extends TestCase
         $this->assertNull($this->row($space)->scan_shell_path);
         $post('room-dims', ['room_w' => '30', 'room_d' => '22', 'room_h' => '6']);
         $this->assertEquals([30, 22, 6], [$this->row($space)->room_w, $this->row($space)->room_d, $this->row($space)->room_h]);
+    }
+
+    public function test_uploads_land_where_the_uploads_url_is_served(): void   // #1793 bug: storage_path/uploads doubled "uploads"
+    {
+        // A default install has storage_path == uploads_path, so the old storage_path."/uploads"
+        // wrote to uploads/uploads/... while /uploads/ is served from uploads_path.
+        config(['heratio.storage_path' => $this->dir.'/uploads', 'heratio.uploads_path' => $this->dir.'/uploads']);
+        $space = $this->space();
+        $u = "/exhibition-space/{$space->slug}/builder";
+        $this->as()->post("$u/ceiling", ['ceiling' => $this->png()])->assertSessionHasNoErrors();
+        $p = (string) $this->row($space)->ceiling_image_path;
+        $this->assertStringStartsWith('/uploads/exhibition-ceilings/', $p);
+        $this->assertFileExists($this->dir.$p, 'the file is where the /uploads/ URL points');
+        $this->assertDirectoryDoesNotExist($this->dir.'/uploads/uploads');
+        $asset = $this->as()->post("$u/furniture-asset-upload", ['asset' => UploadedFile::fake()->create('case.glb', 5), 'label' => 'QA Case'], ['Accept' => 'application/json'])->assertOk()->json('asset');
+        $this->assertFileExists($this->dir.$asset['file_path']);
+        $this->assertDirectoryDoesNotExist($this->dir.'/uploads/uploads');
     }
 
     public function test_builder_furniture_and_library(): void

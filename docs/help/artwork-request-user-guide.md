@@ -131,6 +131,70 @@ to the **loans module** from the request. This creates the loan record with the
 work and dates carried across, and it is always an explicit action. Nothing is
 converted behind your back.
 
+## Request to Exhibit (people without an account)
+
+A site can let anyone ask to show a museum or gallery item at their own place: a
+library, a school, a company foyer, a council building. Switch it on under
+**Artwork requests -> Approvers -> Request to Exhibit and handover settings**.
+While it is on, published museum and gallery records carry a **Request to
+Exhibit** button (a small landmark icon next to the other record buttons).
+Unpublished records never show it, and the form answers "not found" for them.
+
+The form needs no account. The item is already filled in. The requester gives
+their name, organisation, e-mail and telephone; the place (address, building,
+floor, room, and the person responsible for the item there); the dates; a
+purpose from the Dropdown Manager list `artwork_exhibit_purpose`; a reason; and
+the conditions at the place from the list `artwork_exhibit_condition` -
+security, light and climate, public access, insurance, transport, and hanging.
+**Security and insurance must always be answered.** The settings screen lets
+you make any of the others compulsory too.
+
+The form never shows where the item is stored, what it is worth, or anyone
+else's request. It has a hidden spam trap, accepts only five sends per address
+every ten minutes, and the requester must agree to the privacy notice (the
+wording is a setting; leave it blank for the standard text). After sending, the
+requester lands on a receipt page with a private address. That page shows the
+request number, its status, the dates asked for and the decision per item -
+nothing else. They also get that address in the decision e-mail.
+
+The request arrives in the normal **Review** queue with an **External** badge
+and the organisation's name, and the approvers on the general queue are
+e-mailed. The request page shows the extra details and the condition answers.
+
+### After approval: internal placement or formal loan
+
+When an approved request is opened, staff choose how the items go:
+
+- **Internal placement** - the items are handed over from the request itself.
+- **Formal loan** - a loan record is created in the loans module, carrying the
+  organisation, address, contact and dates across.
+
+## The handover document
+
+Every placement and loan has a handover document: open it from the request
+page (after choosing internal placement) or from the loan page. It is filled in
+from the record - each item with its identifier, title and picture, the place,
+the dates, the responsible person, the conditions of use and insurance, and each
+item's condition from its latest condition report, with a box for remarks.
+
+Print it, have both people sign and date it, scan the signed copy, and record it
+on the same page with both names and dates. Do it again when the items come
+back: the **Return** document records the condition on return. The record shows
+who signed and when, and keeps the scanned copy; on a loan the signed copy is
+also added to the loan's documents.
+
+**Mark handed over** is refused until the handover document is signed, unless you
+type the reason it was not (for example, a courier collected before signing).
+The reason is kept on the record. This applies whenever items leave the
+institution (external requests and loans). For internal placements it applies
+only when the setting **Internal placements also need a signed handover
+document** is on. A second setting can demand that a formal loan has its signed
+loan agreement uploaded before the handover can be signed; it is off by default.
+
+The paragraph above the signatures is a setting too. To translate it, add a
+setting with the language code after the key, for example
+`artwork_handover_wording_af`.
+
 ## Permissions
 
 - **Any signed-in user** may make a request and see their own. A request belongs
@@ -139,7 +203,10 @@ converted behind your back.
 - **Approvers** on the approver list can open any request.
 - **Editors and administrators** review, decide, see placements, and mark works
   handed over and returned.
-- **Administrators** additionally manage the approver list.
+- **Administrators** additionally manage the approver list and the Request to
+  Exhibit and handover settings.
+- **Anyone, with or without an account,** may send a Request to Exhibit when the
+  site has it switched on, and follow it with the receipt link.
 
 ## When something is not working
 

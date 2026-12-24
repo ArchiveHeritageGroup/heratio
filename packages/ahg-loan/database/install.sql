@@ -544,6 +544,32 @@ VALUES
 ('The Courier Guy', 'info@thecourierguy.co.za', 0, 0, 1, 'General courier', 1)
 ON DUPLICATE KEY UPDATE company_name = VALUES(company_name);
 
+-- heratio#1800: signed (or waived) handover documents for loans and placements.
+CREATE TABLE IF NOT EXISTS ahg_loan_handover (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    subject_type VARCHAR(20) NOT NULL COMMENT 'loan, placement',
+    subject_id BIGINT UNSIGNED NOT NULL,
+    direction VARCHAR(10) NOT NULL COMMENT 'out, return',
+    status VARCHAR(20) NOT NULL COMMENT 'signed, waived',
+    items_json LONGTEXT NULL,
+    place TEXT NULL,
+    responsible VARCHAR(255) NULL,
+    period VARCHAR(100) NULL,
+    conditions TEXT NULL,
+    handed_by_name VARCHAR(255) NULL,
+    handed_by_date DATE NULL,
+    received_by_name VARCHAR(255) NULL,
+    received_by_date DATE NULL,
+    file_path VARCHAR(500) NULL,
+    file_name VARCHAR(255) NULL,
+    mime_type VARCHAR(100) NULL,
+    waiver_reason TEXT NULL,
+    recorded_by INT NULL,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_handover_subject (subject_type, subject_id, direction)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Plugin registration removed - plugins are enabled manually via:
 -- php bin/atom extension:enable ahgLoanPlugin
 

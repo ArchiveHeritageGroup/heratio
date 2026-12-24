@@ -65,6 +65,31 @@ class ArtworkRequestService
 
 
 
+    /** heratio#1800: the extra columns a Request to Exhibit fills in. */
+    public const EXTERNAL_COLUMNS = ['origin', 'organisation', 'requester_phone', 'placement_address', 'placement_responsible', 'conditions_json', 'consent_at', 'receipt_token'];
+
+    public const EXHIBIT_PURPOSE_FALLBACK = [
+        'exhibition' => 'Exhibition', 'display' => 'Display', 'event' => 'Event',
+        'education' => 'Education', 'research' => 'Research', 'other' => 'Other',
+    ];
+
+    public const CONDITION_FALLBACK = [
+        'security' => 'Security', 'light_climate' => 'Light and climate', 'public_access' => 'Public access',
+        'insurance' => 'Insurance', 'transport' => 'Transport', 'hanging' => 'Hanging and mounting',
+    ];
+
+    /** Request to Exhibit purposes, code => label, from the Dropdown Manager. */
+    public static function exhibitPurposeOptions(): array
+    {
+        return \AhgCore\Support\DropdownOptions::resolve('artwork_exhibit_purpose', self::EXHIBIT_PURPOSE_FALLBACK);
+    }
+
+    /** Conditions at the place, code => label, from the Dropdown Manager. */
+    public static function conditionOptions(): array
+    {
+        return \AhgCore\Support\DropdownOptions::resolve('artwork_exhibit_condition', self::CONDITION_FALLBACK);
+    }
+
     /** Purpose options, code => label, from the Dropdown Manager. */
     public static function purposeOptions(): array
     {
@@ -165,7 +190,7 @@ class ArtworkRequestService
             'placement_occupant' => $data['placement_occupant'] ?? null,
             'placement_notes' => $data['placement_notes'] ?? null,
             'created_at' => date('Y-m-d H:i:s'),
-        ]);
+        ] + array_intersect_key($data, array_flip(self::EXTERNAL_COLUMNS)));
 
         foreach ($objectIds as $objectId) {
             $objectId = (int) $objectId;
@@ -285,9 +310,11 @@ class ArtworkRequestService
                 'title' => 'Placement: '.trim(($request->placement_building ?? '').' '.($request->placement_room ?? '')),
                 'description' => $request->justification,
                 'purpose' => $request->purpose ?: 'office',
-                'partner_institution' => $request->department ?: 'Internal placement',
-                'partner_contact_name' => $request->placement_occupant ?: $request->requester_name,
+                'partner_institution' => ($request->organisation ?? null) ?: ($request->department ?: 'Internal placement'),
+                'partner_contact_name' => ($request->placement_responsible ?? null) ?: ($request->placement_occupant ?: $request->requester_name),
                 'partner_contact_email' => $request->requester_email,
+                'partner_contact_phone' => $request->requester_phone ?? null,
+                'partner_address' => $request->placement_address ?? null,
                 'request_date' => $request->created_at,
                 'start_date' => $request->requested_from,
                 'end_date' => $request->requested_to,
@@ -314,7 +341,7 @@ class ArtworkRequestService
                 'loan_id' => $loanId,
                 'status' => 'fulfilled',
                 'updated_at' => date('Y-m-d H:i:s'),
-            ]);
+            ] + (\Illuminate\Support\Facades\Schema::hasColumn('artwork_request', 'approval_route') ? ['approval_route' => 'loan'] : []));
 
             self::log($requestId, 'issued', null, "Loan {$number} created with ".count($approved).' work(s)', $actorId);
 
@@ -466,6 +493,10 @@ class ArtworkRequestService
         $works = self::objects($requestId);
         $titles = implode(', ', array_map(static fn ($w) => $w->object_title ?: ('#'.$w->information_object_id), $works));
 
+        if (($request->origin ?? '') === 'external') {
+            $request->requester_name = trim($request->requester_name.' ('.($request->organisation ?: 'no organisation').', external, no account)');
+        }
+
         $body = sprintf(
             "%s has requested %d artwork(s) for placement.\n\n".
             "Request:  %s\nWorks:    %s\nPeriod:   %s to %s\nPlacement: %s %s %s\nPurpose:  %s\n\n%s\n",
@@ -483,7 +514,7 @@ class ArtworkRequestService
         );
 
         foreach (self::approversFor($request->department) as $approver) {
-            self::sendEmail($approver->email, 'Artwork request '.$request->request_number, $body);
+            self::sendEmail($approver->email, (($request->origin ?? '') === 'external' ? 'External Request to Exhibit ' : 'Artwork request ').$request->request_number, $body);
         }
     }
 
@@ -504,8 +535,9 @@ class ArtworkRequestService
         self::sendEmail(
             $request->requester_email,
             sprintf('Artwork request %s - %s', $request->request_number, $outcome),
-            sprintf("Your request %s has been %s.\n\n%s\n\n%s\n",
-                $request->request_number, $outcome, implode("\n", $lines), $request->review_notes ?: '')
+            sprintf("Your request %s has been %s.\n\n%s\n\n%s\n%s",
+                $request->request_number, $outcome, implode("\n", $lines), $request->review_notes ?: '',
+                ! empty($request->receipt_token) ? "\nFollow your request: ".url('/request-to-exhibit/receipt/'.$request->receipt_token)."\n" : '')
         );
     }
 
@@ -539,7 +571,7 @@ class ArtworkRequestService
         return sprintf('AR-%s-%04d', $year, $count + 1);
     }
 
-    protected static function objectTitle(int $objectId): ?string
+    public static function objectTitle(int $objectId): ?string
     {
         return DB::table('information_object_i18n')
             ->where('id', $objectId)
@@ -547,7 +579,7 @@ class ArtworkRequestService
             ->value('title');
     }
 
-    protected static function objectIdentifier(int $objectId): ?string
+    public static function objectIdentifier(int $objectId): ?string
     {
         return DB::table('information_object')->where('id', $objectId)->value('identifier');
     }
@@ -563,98 +595,12 @@ class ArtworkRequestService
 
     // ------------------------------------------------------ approver settings
 
-    public static function approvers(): array
-    {
-        return DB::table('artwork_request_approver as ara')
-            ->join('user as u', 'ara.user_id', '=', 'u.id')
-            ->select('ara.id', 'ara.user_id', 'ara.department', 'ara.email_notifications',
-                'ara.active', 'ara.created_at', 'u.username', 'u.email')
-            ->orderByDesc('ara.active')
-            ->orderBy('u.username')
-            ->get()
-            ->all();
-    }
-
-    /**
-     * Add an approver, identified by username or email. Returns null when no such
-     * user exists, so the screen can say which of the two things went wrong.
-     */
-    public static function addApprover(string $userRef, ?string $department, bool $emailNotifications = true): ?int
-    {
-        $userRef = trim($userRef);
-
-        if ('' === $userRef) {
-            return null;
-        }
-
-        $user = DB::table('user')
-            ->where('username', $userRef)
-            ->orWhere('email', $userRef)
-            ->select('id')
-            ->first();
-
-        if (! $user) {
-            return null;
-        }
-
-        $department = ('' === trim((string) $department)) ? null : trim((string) $department);
-
-        // The unique key is (user_id, department), and NULL never equals NULL in
-        // MySQL, so the general queue would take the same person twice if this
-        // relied on the constraint alone.
-        $existing = DB::table('artwork_request_approver')
-            ->where('user_id', $user->id)
-            ->when(null === $department,
-                static fn ($q) => $q->whereNull('department'),
-                static fn ($q) => $q->where('department', $department))
-            ->first();
-
-        if ($existing) {
-            DB::table('artwork_request_approver')
-                ->where('id', $existing->id)
-                ->update(['active' => 1, 'email_notifications' => $emailNotifications ? 1 : 0]);
-
-            return (int) $existing->id;
-        }
-
-        return (int) DB::table('artwork_request_approver')->insertGetId([
-            'user_id' => (int) $user->id,
-            'department' => $department,
-            'email_notifications' => $emailNotifications ? 1 : 0,
-            'active' => 1,
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
-    }
-
-    public static function setApproverActive(int $approverId, bool $active): void
-    {
-        DB::table('artwork_request_approver')
-            ->where('id', $approverId)
-            ->update(['active' => $active ? 1 : 0]);
-    }
-
-    public static function setApproverNotifications(int $approverId, bool $on): void
-    {
-        DB::table('artwork_request_approver')
-            ->where('id', $approverId)
-            ->update(['email_notifications' => $on ? 1 : 0]);
-    }
-
-    public static function removeApprover(int $approverId): void
-    {
-        DB::table('artwork_request_approver')->where('id', $approverId)->delete();
-    }
-
-    public static function candidateUsers(int $limit = 500): array
-    {
-        return DB::table('user')
-            ->whereNotNull('username')
-            ->select('id', 'username', 'email')
-            ->orderBy('username')
-            ->limit($limit)
-            ->get()
-            ->all();
-    }
+    public static function approvers(): array { return ArtworkApproverService::approvers(); }
+    public static function addApprover(string $userRef, ?string $department, bool $emailNotifications = true): ?int { return ArtworkApproverService::addApprover($userRef, $department, $emailNotifications); }
+    public static function setApproverActive(int $approverId, bool $active): void { ArtworkApproverService::setApproverActive($approverId, $active); }
+    public static function setApproverNotifications(int $approverId, bool $on): void { ArtworkApproverService::setApproverNotifications($approverId, $on); }
+    public static function removeApprover(int $approverId): void { ArtworkApproverService::removeApprover($approverId); }
+    public static function candidateUsers(int $limit = 500): array { return ArtworkApproverService::candidateUsers($limit); }
 
     // --------------------------------------------------- due-soon reminders
 

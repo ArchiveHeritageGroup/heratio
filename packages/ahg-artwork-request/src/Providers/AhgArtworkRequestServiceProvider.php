@@ -27,6 +27,18 @@ class AhgArtworkRequestServiceProvider extends ServiceProvider
         // while their own child routes resolve. Loading the route file from
         // boot() is too late. Same approach as ahg-archaeology.
         $this->callAfterResolving('router', function ($router) {
+            // heratio#1800: Request to Exhibit, public (no account). Two
+            // segments, so clear of the /{slug} catch-all. The form posts are
+            // rate-limited per address; the receipt is opened by its token only.
+            $router->middleware(['web'])->prefix('request-to-exhibit')->group(function () use ($router) {
+                $router->get('/receipt/{token}', [\AhgArtworkRequest\Controllers\ExhibitRequestController::class, 'receipt'])
+                    ->where('token', '[a-f0-9]{40}')->middleware('throttle:30,1')->name('artwork-exhibit.receipt');
+                $router->get('/{slug}', [\AhgArtworkRequest\Controllers\ExhibitRequestController::class, 'form'])
+                    ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->name('artwork-exhibit.form');
+                $router->post('/{slug}', [\AhgArtworkRequest\Controllers\ExhibitRequestController::class, 'submit'])
+                    ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware('throttle:5,10')->name('artwork-exhibit.submit');
+            });
+
             $router->middleware(['web', 'auth'])->prefix('artwork-request')->group(function () use ($router) {
                 // My requests.
                 $router->get('/', [ArtworkRequestController::class, 'index'])
@@ -57,6 +69,14 @@ class AhgArtworkRequestServiceProvider extends ServiceProvider
                 // Loan hand-off for an approved request.
                 $router->post('/{id}/create-loan', [ArtworkRequestController::class, 'createLoan'])
                     ->whereNumber('id')->middleware('acl:update')->name('artwork-request.create-loan');
+
+                // heratio#1800: after approval, internal placement or formal loan.
+                $router->post('/{id}/route', [ArtworkRequestController::class, 'chooseRoute'])
+                    ->whereNumber('id')->middleware('acl:update')->name('artwork-request.route');
+
+                // Request to Exhibit site settings - administrator-only (controller).
+                $router->post('/exhibit-settings', [ArtworkRequestController::class, 'exhibitSettings'])
+                    ->name('artwork-request.exhibit-settings');
 
                 // A placement starts (work handed over) and ends (work back).
                 $router->post('/{id}/issue', [ArtworkRequestController::class, 'issue'])

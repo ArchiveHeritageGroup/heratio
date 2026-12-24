@@ -237,7 +237,8 @@ class RicController extends RicControllerBase
             ];
         }
 
-        return response()->json($items);
+        // heratio#1806: people, organisations, topics and places are starting points too.
+        return response()->json(array_merge($items, app(\AhgRic\Services\RicExplorerSearchService::class)->search($q, $culture)));
     }
 
     /**

@@ -559,7 +559,7 @@ trait SpaceBuildingPlan
             ->select(
                 'ep.id', 'ep.information_object_id', 'ep.pos_x', 'ep.pos_y',
                 'ep.rotation_deg', 'ep.scale', 'ep.size_units_used', 'ep.wall_or_zone',
-                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor', 'ep.on_surface', 'ep.on_placement_id', 'ep.lay_flat',
+                'ep.model_tilt_x', 'ep.model_tilt_z', 'ep.wall_u', 'ep.wall_v', 'ep.spotlight', 'ep.display_case', 'ep.on_floor', 'ep.on_surface', 'ep.on_placement_id', 'ep.lay_flat', 'ep.surface_y',
                 // #1139: the column has existed since #1138 and the Builder has always
                 // written it, but the walkthrough never selected it, so the flag governed
                 // nothing. Needed for the on-wall label cards.
@@ -602,7 +602,7 @@ trait SpaceBuildingPlan
                 'wall_v' => $r->wall_v !== null ? (float) $r->wall_v : null,
                 'label_visible' => (int) ($r->label_visible ?? 1),   // #1139 on-wall label card
                 'spotlight' => (int) ($r->spotlight ?? 0),
-                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'on_surface' => (int) ($r->on_surface ?? 0), 'on_placement_id' => ! empty($r->on_placement_id) ? (int) $r->on_placement_id : null, 'lay_flat' => (int) ($r->lay_flat ?? 0),   // #1174 proximity spotlight
+                'display_case' => (int) ($r->display_case ?? 0), 'on_floor' => (int) ($r->on_floor ?? 0), 'on_surface' => (int) ($r->on_surface ?? 0), 'on_placement_id' => ! empty($r->on_placement_id) ? (int) $r->on_placement_id : null, 'lay_flat' => (int) ($r->lay_flat ?? 0), 'surface_y' => isset($r->surface_y) ? (float) $r->surface_y : null,   // #1174 proximity spotlight
                 'image_url' => $media['image_url'],
                 'doc_url' => $media['doc_url'] ?? null,
                 'thumb_url' => $media['image_url'] ?? $this->thumbnailUrl((int) $r->information_object_id),

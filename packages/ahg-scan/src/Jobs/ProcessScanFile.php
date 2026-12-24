@@ -440,6 +440,8 @@ class ProcessScanFile implements ShouldQueue
                 Log::info('[ahg-scan] audit_log insert skipped: '.$e->getMessage());
             }
         }
+        \AhgScan\Services\BagItIngestService::importSuppliedProvenance($file, $result, $session ?? null); // heratio#1790
+
         $do = DB::table('digital_object')->where('id', $result['do_id'])->first();
         if ($do && ! empty($do->checksum)) {
             \AhgScan\Services\PremisEventService::emit(

@@ -387,7 +387,22 @@ class LoanController extends Controller
         $request->validate([
             'new_status' => 'required|string',
             'comment' => 'nullable|string|max:1000',
+            'handover_waiver' => 'nullable|string|max:2000',
         ]);
+
+        // heratio#1800: outgoing items leave only with a signed handover
+        // document, or with the reason recorded why there is none.
+        if ($request->input('new_status') === \AhgLoan\Services\HandoverService::LOAN_LEAVES_AT
+            && ($subject = \AhgLoan\Services\HandoverService::subject('loan', $id))
+            && \AhgLoan\Services\HandoverService::required($subject)
+            && ! \AhgLoan\Services\HandoverService::satisfied('loan', $id)) {
+            $reason = trim((string) $request->input('handover_waiver'));
+            if ($reason === '') {
+                return redirect()->route('loan.show', $id)
+                    ->with('error', __('Record the signed handover document first, or give the reason it was not signed.'));
+            }
+            \AhgLoan\Services\HandoverService::waive('loan', $id, 'out', $reason, auth()->id());
+        }
 
         $result = $this->service->transition(
             $id,

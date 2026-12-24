@@ -33,7 +33,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
 
         $file = $request->file('floorplan');
         $ext = strtolower($file->extension() ?: 'png');
-        $dir = config('heratio.storage_path').'/uploads/exhibition-floorplans';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-floorplans';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
@@ -63,7 +63,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
 
         $file = $request->file('ceiling');
         $ext = strtolower($file->extension() ?: 'jpg');
-        $dir = config('heratio.storage_path').'/uploads/exhibition-ceilings';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-ceilings';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
@@ -105,7 +105,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
         ]);
         $file = $request->file('wall_image');
         $ext = strtolower($file->extension() ?: 'jpg');
-        $dir = config('heratio.storage_path').'/uploads/exhibition-walls';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-walls';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
@@ -157,7 +157,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
         ]);
         $file = $request->file('floor_image');
         $ext = strtolower($file->extension() ?: 'jpg');
-        $dir = config('heratio.storage_path').'/uploads/exhibition-floors';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-floors';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
@@ -227,7 +227,7 @@ class ExhibitionSpaceSurfaceController extends ExhibitionSpaceControllerBase
 
             return redirect()->route('exhibition-space.builder', ['slug' => $slug])->withErrors(['scan_shell' => $msg]);
         }
-        $dir = config('heratio.storage_path').'/uploads/exhibition-scans';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-scans';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }

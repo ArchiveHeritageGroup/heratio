@@ -43,9 +43,9 @@ Three views are provided: a browse list of all records that have provenance, a r
 
 ### View provenance for a record
 
-1. From the browse list click **View**, or go to **/provenance/{slug}** where `{slug}` is the record slug.
+1. From the browse list click **View**, or go to **/{slug}/provenance** where `{slug}` is the record slug.
 2. The page lists each recorded event with its type, date, and notes.
-3. Use the **Timeline** button (top right) for the chronological view, or **Edit** to make changes.
+3. Use the **Timeline** button (top right) for the chronological view. If you may edit the record, the editing sections are on this same page.
 
 ### View the timeline
 
@@ -54,7 +54,7 @@ Three views are provided: a browse list of all records that have provenance, a r
 
 ### Build or edit provenance
 
-1. Open the edit form via the **Edit** button or **/provenance/{slug}/edit**.
+1. Open the record's provenance page (**/{slug}/provenance**). Signed in with edit rights, the sections below are on that page.
 2. **Provenance Summary** - enter a human-readable provenance statement. This is shown publicly when the record is marked public.
 3. **Acquisition Details** - choose the acquisition type, set a date or a free-text date such as "circa 1950", and optionally record a price and currency.
 4. **Chain of Custody Events** - click **Add Event** to add a row. For each event choose the type, set a date or date text, pick a certainty, and enter the From (Agent) and To (Agent), a location, and notes. The agent name fields offer autocomplete against existing agents. Remove a row with its **X** button.
@@ -65,6 +65,22 @@ Three views are provided: a browse list of all records that have provenance, a r
 9. Click **Save Provenance**. You are returned to the archival description, which shows a short provenance panel with a link back to the full details.
 
 > Note: when you save, the chain-of-custody events are fully rebuilt from the rows currently in the form. Keep every event you wish to retain on the page before saving, otherwise it is removed.
+
+### History supplied by the depositor (PROV-O)
+
+Content sometimes arrives with its own history: a file-sharing service's version list, or a depositor's record of who made each version and with what software. When that history is a W3C PROV-O document, Heratio can read it.
+
+1. On the provenance page, in **History supplied by the depositor**, choose the file under **Import a PROV-O document** and click **Import history**. Turtle (`.ttl`) and JSON-LD (`.jsonld`) are accepted, up to 2 MB.
+2. The document is checked first. A document that cannot be read, has no PROV-O statements, or names no activities and no dated versions is refused with a message saying why, and nothing is stored. JSON-LD must carry its `@context` in the file; a remote context address is not fetched. Terms the context does not define are left out and listed after the import.
+3. Each PROV-O activity becomes a preservation event: its date (start time, else end time), what it produced and used, and who carried it out (a person, an organisation or a piece of software). An activity typed with a PREMIS event type, such as creation or migration, keeps that type; others are listed as "Depositor history". A document with no activities but dated versions (`prov:generatedAtTime`) gives one creation event per version, with the version it revised.
+4. The events are listed under the heading with a **Depositor-supplied** badge, kept apart from the chain of custody. They are the depositor's account, not checked by the institution.
+5. The original document is kept unchanged as a supporting document of type "Supplied provenance history (PROV-O)", with its SHA-256 in the description. Signed-in staff can download it with **Original document**. It is private unless marked public.
+6. The same document imported again for the same record adds nothing.
+7. The record's PROV-O export (`/informationobject/{slug}/export/provo`) includes these events, each marked `ahg:suppliedBy "depositor"` with the activity's original address in `ahg:suppliedIri`.
+
+Deleting the supplied document from **Supporting Documents** also removes the events read from it.
+
+A BagIt bag can carry the history too: see the scanner and capture guide.
 
 ### Delete events and documents
 

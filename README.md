@@ -372,8 +372,8 @@ Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`
 - [x] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
 - [x] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: Dublin Core and LIDO import, LIDO export
 - [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping
-- [ ] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
-- [ ] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: record inside a library display case
+- [x] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
+- [x] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: record inside a library display case
 - [ ] [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) AI opt-out per record and collection (held)
 - [ ] [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804) Energy estimate per AI call (held)
 - [ ] [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) AI-derived fields marked on public pages (held)
@@ -382,8 +382,8 @@ Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`
 
 Stretch, only if time allows:
 
-- [ ] [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800) Request to Exhibit form and handover document
-- [ ] [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791) Research set relation graph
+- [x] [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800) Request to Exhibit form and handover document
+- [x] [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791) Research set relation graph
 - [ ] [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) Indonesian interface language
 
 ### Earlier goals

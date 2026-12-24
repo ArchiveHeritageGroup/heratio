@@ -163,6 +163,7 @@ class ProvenanceDropdownSeeder
                 'oral_history'       => 'Oral History',
                 'affidavit'          => 'Affidavit',
                 'legal_document'     => 'Legal Document',
+                'supplied_provenance' => 'Supplied provenance history (PROV-O)',
                 'other'              => 'Other',
             ]],
         ];

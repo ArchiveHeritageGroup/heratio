@@ -79,6 +79,7 @@ class BagItIngestService
             $bagInfo = self::parseBagInfo($bagRoot);
             $manifests = self::readManifests($bagRoot);
             $warnings = [];
+            $suppliedProv = self::suppliedProvenance($bagRoot, $warnings);
 
             $enqueued = 0;
             foreach ($manifests as $relPath => $expected) {
@@ -118,6 +119,8 @@ class BagItIngestService
                     'source_organization' => $bagInfo['Source-Organization'] ?? null,
                     'contact_email' => $bagInfo['Contact-Email'] ?? null,
                     'bagging_date' => $bagInfo['Bagging-Date'] ?? null,
+                    // PROV-O history sent with the bag (heratio#1790), imported once the record exists.
+                    'supplied_provenance' => $suppliedProv,
                 ];
 
                 $hash = hash_file('sha256', $targetPath);
@@ -182,6 +185,35 @@ class BagItIngestService
         $zip->close();
 
         return $tmp;
+    }
+
+    /**
+     * A PROV-O history among the bag's tag files (prov.ttl / prov.jsonld at the
+     * bag root or under metadata/), checked now so a broken one is reported
+     * with the bag rather than failing each file later. heratio#1790.
+     *
+     * @return array{name: string, format: string, body: string}|null
+     */
+    protected static function suppliedProvenance(string $bagRoot, array &$warnings): ?array
+    {
+        foreach (['', 'metadata/'] as $dir) {
+            foreach (glob($bagRoot.'/'.$dir.'{prov,provenance}.{ttl,jsonld}', GLOB_BRACE) ?: [] as $path) {
+                $name = $dir.basename($path);
+                $format = \AhgRic\Services\SuppliedProvenanceService::formatFor($path);
+                $body = (string) file_get_contents($path);
+                try {
+                    app(\AhgRic\Services\SuppliedProvenanceService::class)->parse($body, $format);
+                } catch (\InvalidArgumentException $e) {
+                    $warnings[] = "Supplied provenance {$name} not imported: ".$e->getMessage();
+
+                    return null;
+                }
+
+                return ['name' => $name, 'format' => $format, 'body' => $body];
+            }
+        }
+
+        return null;
     }
 
     protected static function findBagRoot(string $dir): ?string
@@ -287,5 +319,27 @@ class BagItIngestService
             }
         }
         @rmdir($dir);
+    }
+
+    /**
+     * Import the PROV-O history a bag carried (kept in the file's sidecar JSON)
+     * against the record just created (heratio#1790). Never fails the ingest.
+     */
+    public static function importSuppliedProvenance(object $file, array $result, ?object $session = null): void
+    {
+        $inline = $file->sidecar_json ? json_decode($file->sidecar_json, true) : null;
+        if (! is_array($inline) || empty($inline['supplied_provenance']['body'])) {
+            return;
+        }
+        $sp = $inline['supplied_provenance'];
+        try {
+            $session = $session ?? DB::table('ingest_session')->where('id', $file->session_id)->first();
+            app(\AhgRic\Services\SuppliedProvenanceService::class)->import(
+                (int) $result['io_id'], (string) $sp['body'], (string) $sp['format'], (string) $sp['name'],
+                (int) $result['do_id'], isset($session->user_id) ? (int) $session->user_id : null
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ahg-scan] supplied provenance not imported for ingest_file '.($file->id ?? '?').': '.$e->getMessage());
+        }
     }
 }

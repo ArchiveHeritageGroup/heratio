@@ -180,6 +180,8 @@ Extents are published as `rico:Extent` nodes carrying the text (`rico:textualVal
 
 ### Graph Colors
 
+The explorer search finds records, people, organisations, repositories, subjects and places, and can add each one to the graph on screen (the **Add to the graph** switch), so several starting points share one canvas; **Clear graph** starts again. Visitors are offered only what they may see, the same rule as the graph data. In 3D each link carries its relation name, as in 2D.
+
 Each entity type is drawn in its own shape and colour (see the RiC user guide for the table). The legend on the graph lists the types in the graph being shown, in the shapes and colours used, so every node has a key. Dashed grey lines join records that share the record's creator, place, holder or year; they appear only in the explorer, not in the RiC export.
 
 ### Keyboard Shortcuts (Graph)

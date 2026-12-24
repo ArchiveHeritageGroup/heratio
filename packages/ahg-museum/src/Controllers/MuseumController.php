@@ -578,39 +578,6 @@ class MuseumController extends Controller
         return view('ahg-museum::reports.objects', compact('objects') + ['conditionLabels' => $this->conditionLabels()]);
     }
 
-    /** Link an authority record to museum objects (heratio#1815). */
-    public function authorityLink(string $slug)
-    {
-        $actor = MuseumAuthorityLinkService::actorBySlug($slug) ?? abort(404);
-
-        return view('ahg-museum::museum.authority-link', [
-            'actor' => $actor,
-            'links' => MuseumAuthorityLinkService::linksForActor((int) $actor->id),
-            'roles' => MuseumAuthorityLinkService::roles(),
-        ]);
-    }
-
-    public function authorityLinkStore(Request $request, string $slug)
-    {
-        $actor = MuseumAuthorityLinkService::actorBySlug($slug) ?? abort(404);
-        $data = $request->validate([
-            'identifiers' => 'required|string|max:5000',
-            'role' => ['required', 'integer', \Illuminate\Validation\Rule::in(array_keys(MuseumAuthorityLinkService::roles()))],
-        ]);
-        $made = MuseumAuthorityLinkService::link((int) $actor->id, $data['identifiers'], (int) $data['role'], (int) auth()->id());
-
-        return redirect()->route('museum.authority-link', $slug)
-            ->with('success', $made ? trans_choice(':count museum object linked.|:count museum objects linked.', $made) : __('Those objects were already linked in that role.'));
-    }
-
-    public function authorityUnlink(string $slug, int $event)
-    {
-        $actor = MuseumAuthorityLinkService::actorBySlug($slug) ?? abort(404);
-        abort_unless(MuseumAuthorityLinkService::unlink((int) $actor->id, $event), 404);
-
-        return redirect()->route('museum.authority-link', $slug)->with('success', __('Link removed.'));
-    }
-
     public function reportCreators()
     {
         $creators = collect();
@@ -700,31 +667,6 @@ class MuseumController extends Controller
 
     // These three addresses showed hard-coded zeros and empty lists; the working
     // pages live in the condition, loan and heritage accounting modules.
-    /**
-     * heratio#1829: the object as a LIDO 1.1 record, for exchange with other
-     * collections systems and aggregators. Same gates as the object page.
-     */
-    public function lido(string $slug)
-    {
-        $museum = $this->service->getBySlug($slug);
-        if (! $museum) {
-            abort(404);
-        }
-        if (class_exists(\AhgIcip\Services\IcipAccessService::class)) {
-            app(\AhgIcip\Services\IcipAccessService::class)->enforce((int) $museum->id);
-        }
-        if (! \AhgCore\Services\TermProtocolGate::allowsRecord((int) $museum->id)) {
-            abort(404);
-        }
-        $xml = (new \AhgMuseum\Services\LidoExportService(app()->getLocale()))->export((int) $museum->id);
-        $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) ($museum->identifier ?: $museum->slug)).'-lido.xml';
-
-        return response($xml, 200, [
-            'Content-Type' => 'application/xml; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$name.'"',
-        ]);
-    }
-
     public function conditionReport(string $slug)
     {
         abort_unless($this->service->getBySlug($slug), 404);

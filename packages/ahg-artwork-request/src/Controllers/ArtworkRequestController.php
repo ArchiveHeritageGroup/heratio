@@ -157,6 +157,19 @@ class ArtworkRequestController extends Controller
     {
         abort_unless(Requests::get($id), 404, 'No such request');
 
+        // heratio#1800: items go only with a signed handover document, or with
+        // the reason recorded why there is none.
+        if (class_exists(\AhgLoan\Services\HandoverService::class)
+            && ($subject = \AhgLoan\Services\HandoverService::subject('placement', $id))
+            && \AhgLoan\Services\HandoverService::required($subject)
+            && ! \AhgLoan\Services\HandoverService::satisfied('placement', $id)) {
+            $reason = trim((string) $request->input('handover_waiver'));
+            if ($reason === '') {
+                return redirect()->back()->with('error', __('Record the signed handover document first, or give the reason it was not signed.'));
+            }
+            \AhgLoan\Services\HandoverService::waive('placement', $id, 'out', mb_substr($reason, 0, 2000), auth()->id());
+        }
+
         $n = Requests::issueWorks($id, (array) $request->input('works', []), auth()->id());
 
         return redirect()->back()->with($n ? 'success' : 'error', $n
@@ -263,6 +276,53 @@ class ArtworkRequestController extends Controller
 
         return redirect()->route('artwork-request.view', ['id' => $id])
             ->with('error', __('No loan record was created - ahg-loan may not be installed, nothing on this request is approved, or a loan already exists.'));
+    }
+
+    /**
+     * heratio#1800: after approval, staff choose how the items go - an
+     * internal placement (handed over from this request) or a formal loan
+     * (a loan record in the loan module).
+     */
+    public function chooseRoute(Request $request, int $id)
+    {
+        $row = Requests::get($id);
+        abort_unless($row, 404, 'No such request');
+        $route = $request->validate(['route' => 'required|in:loan,placement'])['route'];
+        if (! in_array($row->status, ['approved', 'fulfilled'], true)) {
+            return redirect()->route('artwork-request.view', ['id' => $id])->with('error', __('Only an approved request can be sent on.'));
+        }
+
+        if ($route === 'loan') {
+            return $this->createLoan($id);
+        }
+
+        DB::table('artwork_request')->where('id', $id)->update(['approval_route' => 'placement', 'updated_at' => now()]);
+        Requests::log($id, 'note', null, 'Sent on as an internal placement', auth()->id());
+
+        return redirect()->route('artwork-request.view', ['id' => $id])
+            ->with('success', __('Internal placement chosen. Sign the handover document, then mark the items handed over.'));
+    }
+
+    /** heratio#1800: Request to Exhibit site settings. Administrator-only. */
+    public function exhibitSettings(Request $request)
+    {
+        abort_unless(AclService::isAdministrator(), 403, 'Insufficient permissions');
+        $data = $request->validate([
+            'required_conditions' => 'nullable|array',
+            'required_conditions.*' => 'string|max:50',
+            'privacy_notice' => 'nullable|string|max:5000',
+            'handover_wording' => 'nullable|string|max:5000',
+        ]);
+        $set = fn (string $key, $value) => \AhgCore\Services\AhgSettingsService::set($key, $value, 'artwork_request');
+        $set('artwork_exhibit_enabled', $request->boolean('enabled') ? '1' : '0');
+        $set('artwork_exhibit_require_loan_agreement', $request->boolean('require_loan_agreement') ? '1' : '0');
+        $set('artwork_handover_required_internal', $request->boolean('handover_required_internal') ? '1' : '0');
+        $codes = array_intersect((array) ($data['required_conditions'] ?? []), array_keys(Requests::conditionOptions()));
+        $set('artwork_exhibit_required_conditions', implode(',', array_unique(array_merge(\AhgArtworkRequest\Services\ExhibitRequestService::ALWAYS_REQUIRED, $codes))));
+        $set('artwork_exhibit_privacy_notice', (string) ($data['privacy_notice'] ?? ''));
+        $set('artwork_handover_wording', (string) ($data['handover_wording'] ?? ''));
+
+        return redirect()->route('artwork-request.approvers')->with('success', __('Request to Exhibit settings saved.'));
     }
 
     /**

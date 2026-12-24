@@ -23,16 +23,23 @@
         <div class="col-md-8">
           <div class="input-group">
             <span class="input-group-text"><i class="fas fa-search"></i></span>
-            <input type="text" id="ric-autocomplete-input" class="form-control"
-                   placeholder="{{ __('Search records by title, identifier, or slug...') }}" autocomplete="off" />
+            <input type="text" id="ric-autocomplete-input" class="form-control" aria-label="{{ __('Search the graph') }}"
+                   placeholder="{{ __('Search records, people, organisations, subjects or places...') }}" autocomplete="off" />
           </div>
           <div id="ric-autocomplete-dropdown" class="list-group position-absolute shadow-sm" style="display:none; z-index:1050; max-height:300px; overflow-y:auto; width:calc(100% - 2rem);"></div>
+          <div class="form-check form-switch small mt-1 mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="ric-add-mode">
+            <label class="form-check-label" for="ric-add-mode">{{ __('Add to the graph on screen instead of replacing it') }}</label>
+          </div>
         </div>
         <div class="col-md-4 text-end mt-2 mt-md-0">
           <div class="btn-group btn-group-sm">
             <a href="#" class="btn atom-btn-secondary" id="ric-back-to-record-btn" style="display:none">
               <i class="fas fa-arrow-left me-1"></i> {{ __('Back to Record') }}
             </a>
+            <button type="button" class="btn atom-btn-secondary" id="ric-clear-graph-btn" title="{{ __('Clear graph') }}">
+              <i class="fas fa-eraser me-1" aria-hidden="true"></i> {{ __('Clear graph') }}
+            </button>
             <button type="button" class="btn atom-btn-secondary" id="ric-load-overview-btn">
               <i class="fas fa-globe me-1"></i> {{ __('Overview') }}
             </button>
@@ -93,13 +100,13 @@
     </div>
   </div>
 
-  {{-- Records sharing the record's context (heratio#1806) --}}
+  {{-- Records in the graph (heratio#1806) --}}
   <div id="ric-context-list" class="card mb-3" style="display:none;">
     <div class="card-header" style="background:var(--ahg-primary);color:#fff">
-      <i class="fas fa-link me-1" aria-hidden="true"></i> {{ __('Records sharing this context') }}
+      <i class="fas fa-link me-1" aria-hidden="true"></i> {{ __('Records in this graph') }}
     </div>
     <div class="card-body">
-      <p class="small text-muted mb-2">{{ __('Other records with the same creator, place, holder or year. They are joined by dashed lines in the graph.') }}</p>
+      <p class="small text-muted mb-2">{{ __('The records on the graph. Records joined by a dashed line share a creator, place, holder or year with a record you started from; what they share is shown under the title.') }}</p>
       <div id="ric-context-items" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(16rem, 1fr)); gap:.75rem;"></div>
     </div>
   </div>
@@ -253,7 +260,7 @@
             html += '<a href="#" class="list-group-item list-group-item-action ric-ac-item" data-id="' + item.id + '">';
             html += '<div class="d-flex justify-content-between">';
             html += '<span>' + escapeHtml(item.title) + '</span>';
-            if (item.lod) html += '<span class="badge bg-info">' + escapeHtml(item.lod) + '</span>';
+            if (item.lod || item.kind) html += '<span class="badge bg-info">' + escapeHtml(item.lod || item.kind) + '</span>';
             html += '</div>';
             if (item.identifier) html += '<small class="text-muted">' + escapeHtml(item.identifier) + '</small>';
             html += '</a>';
@@ -283,14 +290,58 @@
     }
   });
 
-  // Load graph data for a record
+  // Add a starting point to the graph on screen (heratio#1806): its own graph
+  // is merged in and the node stays marked as a starting point.
+  function addGraphData(id) {
+    var status = document.getElementById('ric-node-count');
+    status.textContent = @json(__('Loading...'));
+    fetch('{{ route("ric.data") }}?id=' + encodeURIComponent(id) + '&_=' + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var extra = data && data.graphData;
+        if (extra && extra.nodes) {
+          var root = extra.nodes.filter(function(n) { return n.central; })[0];
+          window.RicExplorer.mergeGraph(graphData, extra);
+          if (root) graphData.nodes.forEach(function(n) { if (n.id === root.id) n.central = true; });
+        }
+        status.textContent = graphData.nodes.length + ' nodes';
+        renderLegend();
+        renderContextList();
+        showGraph();
+      })
+      .catch(function() { status.textContent = graphData.nodes.length + ' nodes'; });
+  }
+
+  // Empty the canvas, so the next search starts a new graph.
+  var placeholderHtml = document.getElementById('ric-explorer-placeholder').innerHTML;
+  function clearGraph() {
+    hideGraphContainers();
+    if (cy2d) { cy2d.destroy(); cy2d = null; }
+    if (graph3d && graph3d._destructor) graph3d._destructor();
+    graph3d = null;
+    alive = null;
+    graphData = null;
+    document.getElementById('ric-explorer-legend').style.display = 'none';
+    document.getElementById('ric-context-list').style.display = 'none';
+    document.getElementById('ric-node-info').style.display = 'none';
+    document.getElementById('ric-node-count').textContent = @json(__('0 nodes'));
+    var ph = document.getElementById('ric-explorer-placeholder');
+    ph.innerHTML = placeholderHtml;
+    ph.style.display = 'flex';
+  }
+
+  // Load graph data for a record (or add it, when the switch is on)
   function loadGraphData(recordId) {
+    if (graphData && recordId !== 'overview' && document.getElementById('ric-add-mode').checked) {
+      addGraphData(recordId);
+      return;
+    }
     document.getElementById('ric-explorer-placeholder').style.display = 'none';
     document.getElementById('ric-explorer-loading').style.display = 'flex';
     hideGraphContainers();
 
     fetch('{{ route("ric.data") }}?id=' + encodeURIComponent(recordId) + '&_=' + Date.now())
-      .then(function(r) { return r.json(); })
+      .then(function(r) { if (!r.ok) throw new Error(r.status === 404 ? @json(__('This record is not available to you.')) : @json(__('The graph could not be loaded.'))); return r.json(); })
       .then(function(data) {
         document.getElementById('ric-explorer-loading').style.display = 'none';
         if (data.success && data.graphData && data.graphData.nodes && data.graphData.nodes.length > 0) {
@@ -307,7 +358,7 @@
       })
       .catch(function(err) {
         document.getElementById('ric-explorer-loading').style.display = 'none';
-        document.getElementById('ric-explorer-placeholder').innerHTML = '<div class="text-center text-danger"><p>Error: ' + escapeHtml(err.message) + '</p></div>';
+        document.getElementById('ric-explorer-placeholder').innerHTML = '<div class="text-center text-danger"><p>' + escapeHtml(err.message) + '</p></div>';
         document.getElementById('ric-explorer-placeholder').style.display = 'flex';
       });
   }
@@ -436,7 +487,10 @@
       if (!e.context || !byId[e.target]) return;
       (shares[e.source] = shares[e.source] || []).push(byId[e.target].label);
     });
-    var rows = (graphData.nodes || []).filter(function(n) { return n.context; });
+    var isRecord = /^(RecordSet|Record|RecordPart)$/;
+    var rows = (graphData.nodes || []).filter(function(n) {
+      return n.context || isRecord.test(window.RicExplorer.getEffectiveType(n));
+    }).slice(0, 60);
     if (!rows.length) { box.style.display = 'none'; items.innerHTML = ''; return; }
     items.innerHTML = rows.map(function(n) {
       var url = window.RicExplorer.nodeUrl(n);
@@ -445,7 +499,9 @@
         : '<span class="d-inline-flex align-items-center justify-content-center bg-light text-muted" style="width:56px;height:56px;border-radius:4px;flex:none"><i class="fas fa-file-alt" aria-hidden="true"></i></span>';
       var title = url ? '<a href="' + escapeHtml(url) + '">' + escapeHtml(n.label) + '</a>' : escapeHtml(n.label);
       return '<div class="d-flex gap-2 align-items-start">' + img + '<div class="small"><div class="fw-semibold">' + title + '</div>'
-        + '<div class="text-muted">' + escapeHtml(@json(__('Shares:'))) + ' ' + escapeHtml((shares[n.id] || []).join(', ')) + '</div></div></div>';
+        + (shares[n.id] ? '<div class="text-muted">' + escapeHtml(@json(__('Shares:'))) + ' ' + escapeHtml(shares[n.id].join(', ')) + '</div>' : '')
+        + (n.central ? '<div class="text-muted">' + escapeHtml(@json(__('Starting point'))) + '</div>' : '')
+        + '</div></div>';
     }).join('');
     box.style.display = 'block';
   }
@@ -538,15 +594,29 @@
     document.getElementById('ric-node-info-title').textContent = node.label || @json(__('Node Details'));
     var html = '<dl class="row mb-0">'
       + '<dt class="col-sm-3">' + escapeHtml(@json(__('Type'))) + '</dt><dd class="col-sm-9">' + escapeHtml(type === 'default' ? @json(__('Other')) : type) + '</dd>'
+      + (node.detail ? '<dt class="col-sm-3">' + escapeHtml(@json(__('Dates'))) + '</dt><dd class="col-sm-9">' + escapeHtml(node.detail) + '</dd>' : '')
       + '<dt class="col-sm-3">' + escapeHtml(@json(__('Identifier'))) + '</dt><dd class="col-sm-9 text-break"><code>' + escapeHtml(node.id) + '</code></dd>'
       + '</dl>';
+    if (thumbFor(node)) {
+      html = '<img src="' + escapeHtml(thumbFor(node)) + '" alt="" width="96" height="96" loading="lazy" class="float-end ms-2 mb-2" style="object-fit:cover;border-radius:4px">' + html;
+    }
     if (url) {
-      html += '<a class="btn btn-sm atom-btn-secondary mt-2" href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><i class="fas fa-external-link-alt me-1"></i>' + escapeHtml(@json(__('Open page'))) + '</a>';
+      var isRec = /^(RecordSet|Record|RecordPart)$/.test(type);
+      html += '<a class="btn btn-sm atom-btn-secondary mt-2" href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><i class="fas fa-external-link-alt me-1"></i>' + escapeHtml(isRec ? @json(__('View record')) : @json(__('Open page'))) + '</a>';
+    }
+    if (window.RicExplorer.canExpand(node)) {
+      html += ' <button type="button" class="btn btn-sm atom-btn-secondary mt-2" id="ric-node-info-expand"><i class="fas fa-expand-arrows-alt me-1" aria-hidden="true"></i>' + escapeHtml(@json(__('Expand'))) + '</button>';
     }
     document.getElementById('ric-node-info-body').innerHTML = html;
+    var expandBtn = document.getElementById('ric-node-info-expand');
+    if (expandBtn) expandBtn.addEventListener('click', function() { expandNode(node); });
     var panel = document.getElementById('ric-node-info');
     panel.style.display = 'block';
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function thumbFor(node) {
+    return node && node.thumbnail ? node.thumbnail : null;
   }
 
   function escapeHtml(text) {
@@ -567,6 +637,8 @@
   document.querySelectorAll('.ric-fs-view-btn').forEach(function(btn) {
     btn.addEventListener('click', function() { switchFullscreenView(this.dataset.view); });
   });
+
+  document.getElementById('ric-clear-graph-btn').addEventListener('click', clearGraph);
 
   document.getElementById('ric-load-overview-btn').addEventListener('click', function() {
     loadGraphData('overview');

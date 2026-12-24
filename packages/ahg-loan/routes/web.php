@@ -18,6 +18,10 @@ Route::middleware(['auth', 'staff'])->group(function () { // loans: staff only (
     Route::post('/loan/create', [LoanController::class, 'store'])->name('loan.store')->middleware('acl:create');
     Route::get('/loan/search-objects', [LoanController::class, 'searchObjects'])->name('loan.search-objects');
     Route::get('/loan/dashboard', [LoanController::class, 'dashboard'])->name('loan.dashboard');
+    // heratio#1800: handover document for a loan or an artwork placement.
+    Route::get('/loan/handover/file/{handover}', [\AhgLoan\Controllers\HandoverController::class, 'download'])->whereNumber('handover')->name('loan.handover.file')->middleware('acl:read');
+    Route::get('/loan/handover/{type}/{id}/{direction}', [\AhgLoan\Controllers\HandoverController::class, 'show'])->where(['type' => 'loan|placement', 'id' => '[0-9]+', 'direction' => 'out|return'])->name('loan.handover')->middleware('acl:read');
+    Route::post('/loan/handover/{type}/{id}/{direction}', [\AhgLoan\Controllers\HandoverController::class, 'sign'])->where(['type' => 'loan|placement', 'id' => '[0-9]+', 'direction' => 'out|return'])->name('loan.handover.sign')->middleware('acl:update');
     Route::get('/loan/{id}', [LoanController::class, 'show'])->where('id', '[0-9]+')->name('loan.show')->middleware('acl:read');
     Route::get('/loan/{id}/edit', [LoanController::class, 'edit'])->name('loan.edit')->middleware('acl:read');
     Route::post('/loan/{id}/edit', [LoanController::class, 'update'])->name('loan.update')->middleware('acl:update');

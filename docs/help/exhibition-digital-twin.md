@@ -19,7 +19,9 @@ covers the twin features that sit on top of the builder and walkthrough.
   is one door in the walkthrough, and the sign naming the next room sits flat above the
   doorway on each side. The door opens into the larger of the two rooms, and a single door
   hinges on the side nearer the corner, so the open door does not block a narrow passage or
-  the sign. In **Wall view** you can also **add windows** to
+  the sign. **Wall view** draws each wall as you see it standing in the room and facing
+  it, so on the south and west walls the left of the view is the same as the left in the
+  walkthrough. In **Wall view** you can also **add windows** to
   the selected perimeter wall - click **Add window**, drag it along the wall to position it,
   and **click a window to edit its width, sill and height or remove it** (windows can also be
   added in the plan editor); they appear as glass openings in the 3D walkthrough.

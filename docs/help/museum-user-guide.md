@@ -121,6 +121,7 @@ Browse, the reports and the data-quality dashboard read what you enter on the fo
 - **Describe Object/Image** writes a draft description in a dialog. Nothing is saved: check the text and copy what is right into the record.
 - **Generate Summary** and **Translate** open their own pages for the object.
 - **Request to Publish** opens a short form (name, email, message). After sending it you get a receipt page that shows the status of the request.
+- **Request to Exhibit** (landmark icon, published records only, when the site has it switched on) lets anyone ask to show the item at their own place, without an account. See the artwork requests guide.
 
 ### Per-object tools
 

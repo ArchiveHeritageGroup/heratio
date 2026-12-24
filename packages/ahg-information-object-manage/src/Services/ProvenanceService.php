@@ -238,6 +238,7 @@ class ProvenanceService
             'oral_history'       => 'Oral History',
             'affidavit'          => 'Affidavit',
             'legal_document'     => 'Legal Document',
+            'supplied_provenance' => 'Supplied provenance history (PROV-O)',
             'other'              => 'Other',
         ]);
     }
@@ -330,6 +331,10 @@ class ProvenanceService
         }
 
         \AhgCore\Support\AuditLog::captureDelete($id, 'provenance_document', (array) $doc);
+        // A supplied PROV-O history takes the events read from it along (heratio#1790).
+        if ($doc->document_type === \AhgRic\Services\SuppliedProvenanceService::DOCUMENT_TYPE) {
+            \AhgRic\Services\SuppliedProvenanceService::deleteEventsFor($id);
+        }
 
         if (!empty($doc->file_path) && Storage::disk('local')->exists($doc->file_path)) {
             Storage::disk('local')->delete($doc->file_path);

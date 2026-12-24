@@ -754,6 +754,7 @@
     <button class="btn btn-sm atom-btn-white" onclick="window.print()" title="{{ __('Print') }}">
       <i class="fas fa-print"></i>
     </button>
+    @includeIf('ahg-artwork-request::_exhibit-button', ['objectId' => $artwork->id, 'slug' => $artwork->slug])
   </div>
 
   {{-- Inline QR card, as on the archival description page (Print label stays in the actions). --}}

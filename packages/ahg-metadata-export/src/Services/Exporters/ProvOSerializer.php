@@ -81,6 +81,12 @@ class ProvOSerializer
                 'ahg:eventOutcome' => (string) ($row->event_outcome ?? 'unknown'),
                 'ahg:eventDetail' => (string) ($row->event_detail ?? ''),
             ];
+            // History the depositor supplied (heratio#1790) says so, and keeps
+            // the activity's own IRI from the supplied document.
+            if (($row->linking_object_type ?? null) === 'depositor_supplied') {
+                $activities[$activityIri]['ahg:suppliedBy'] = 'depositor';
+                $activities[$activityIri]['ahg:suppliedIri'] = (string) $row->linking_object_value;
+            }
 
             // Used + wasGeneratedBy link the activity to the entity
             $used['_:u' . $row->id] = [

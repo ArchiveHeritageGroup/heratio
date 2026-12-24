@@ -148,6 +148,15 @@ In the walkthrough the object then stands on the highest surface under its spot,
 
 Uploaded furniture and 3D items load in the background, so an item on top of them can appear a moment after the room.
 
+## Putting an object inside a display case
+
+A display case from the furniture library, such as a library case with glass sides, is one model, so **On top** finds its outer top, not the floor inside it. For an object that sits inside the case, give the height instead:
+
+1. In the builder, drag the object's tile over the case on the plan.
+2. Select the object and type the height in **Sits in a case at (metres)**, for example 0.9. Use the height of the case floor, tray or plinth; the library item's description usually gives it. The value saves as soon as you leave the field.
+
+In the walkthrough the object then stands at that height, with no pedestal or table of its own: a 3D model stands on it, a picture stands up on it, and a picture with **Lay flat** lies on it. The height wins over **On top** and **Add on top of**. **Case** still wins over both, because that case is the object's own. Heights from 0 to 3 metres are accepted. Clear the field to go back to the object's own pedestal or table.
+
 ## What this doesn't (yet) do
 
 - **No best-fit allocator** - the system tells you when a placement won't fit, but doesn't suggest alternatives.

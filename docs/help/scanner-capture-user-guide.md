@@ -397,6 +397,19 @@ folder. Heratio will:
 Checksum mismatches or missing manifest entries surface as warnings in
 the Inbox detail view without failing other files in the same bag.
 
+**Supplied PROV-O history.** A bag may carry the depositor's PROV-O
+history as a tag file named `prov.ttl`, `prov.jsonld`,
+`provenance.ttl` or `provenance.jsonld`, at the bag root or under
+`metadata/`. It is checked when the bag is opened; a broken one is
+reported as a warning and the files are still ingested without it. A
+good one is imported for each record the bag creates or adds to, once
+per record, exactly as the **Import history** button on the provenance
+page does (see the provenance user guide): the events are marked
+depositor-supplied and linked to the digital object, and the document is
+kept unchanged. OCFL has no import path in Heratio (the OCFL package
+writes Heratio's own content out to an OCFL store), so there is nothing
+to read a supplied history from there.
+
 ## OAIS packaging (SIP / AIP / DIP)
 
 When a watched folder's session has any of `output_generate_sip`,

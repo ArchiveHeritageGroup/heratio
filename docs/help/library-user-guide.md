@@ -83,6 +83,10 @@ Cataloguing data, authority records, acquisitions, serials, circulation, and usa
 2. For MARC work, go to `/library-manage/marc`. Open a record to edit fields, use **Validate** before saving, and **Download** as MARC text or binary when needed.
 3. To import MARC, choose **Import** (form) or **Binary import** (ISO 2709): upload, preview, then commit.
 
+### Catalogue a bookcase from shelf photos
+
+Upload photos of a bookcase at **Shelf Scan** (`/library-manage/shelf-scan`). Heratio reads each spine, identifies the book and makes unpublished drafts for staff to confirm from the title page. See the Shelf Scan guide.
+
 ### Copy-catalogue from a remote library (Z39.50)
 1. Go to `/library-manage/copy-cataloguing`.
 2. Make sure a target exists under `/library-manage/copy-cataloguing/targets` (add one if needed).

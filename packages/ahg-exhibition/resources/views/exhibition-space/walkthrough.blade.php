@@ -2225,6 +2225,9 @@
       s._built = true;
       pending++;              // count this object as in-flight (balanced by its doneOne)
       var wp = worldPos(s);
+      // #1793 Sits in a case: a set height (the floor of a library display case) wins over
+      // working the height out from furniture or another item, and over the own pedestal/table.
+      if (s.surface_y !== null && s.surface_y !== undefined && s.surface_y !== '' && s._surfaceY == null) { s._surfaceY = +s.surface_y; }
       if (s.on_placement_id && !+s.display_case && s._surfaceY == null && !s._stackTried && s._room) {   // #1793 on another item
         var base = null;
         for (var bi = 0; bi < STOPS.length; bi++) { if (+STOPS[bi].id === +s.on_placement_id && STOPS[bi] !== s) { base = STOPS[bi]; } }

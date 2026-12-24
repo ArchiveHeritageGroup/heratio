@@ -77,17 +77,23 @@ On the outer ring are **other records that share the same creator, place, holder
 
 Activities show who carried them out and when, for example "Creation - Engelbrecht Family, 1908", so that several activities of the same kind can be told apart. Where no date was typed as text, the graph shows the years of the start and end dates, for example "1960-1980". A name you are not allowed to see is left out. On record pages the **RiC Context** box lists the same activities, files, places and rules as the graph.
 
-Below the graph, **Records sharing this context** lists those records with a thumbnail where the record has an image, a link to the record, and what it shares (for example "Shares: Africa").
+Below the graph, **Records in this graph** lists the records on screen, up to 60: the ones you started from (marked "Starting point"), the records around them, and the records that share their context. Each has a thumbnail where the record has an image and a link to the record; a context record also says what it shares (for example "Shares: Africa").
 
 These context lines are for exploring only. They are not RiC relations and do not appear in the RiC JSON-LD export.
 
 ### Interacting with the Graph
 
 - **Click** a node to open its menu, next to the node:
-  - **Details** shows the **Node Details** panel below the graph: the node's name, its entity type and its RiC identifier.
+  - **Details** shows the **Node Details** panel below the graph: the node's name, its entity type, its dates where it has them, its RiC identifier and its thumbnail where it has an image. The panel has **View record** (or **Open page** for other entities) and **Expand** buttons too.
   - **Open page** opens the node's page in Heratio in a new tab (shown when it has one).
   - **Expand** adds that node's own links to the graph you are looking at, keeping everything already on screen. Expand a place to see the other records about it, then expand one of those records, and so on, to follow a path across collections. Expand is offered for records, people, organisations, places and subjects. When everything it links to is already shown, the menu says "Nothing more to add from here".
-  - Press **Escape** or click an empty part of the graph to close the menu. Loading another record or the overview starts a fresh graph.
+  - Press **Escape** or click an empty part of the graph to close the menu. Loading another record or the overview starts a fresh graph, unless **Add to the graph** is switched on (see below).
+
+### Several starting points on one graph
+
+The search box finds records, people, organisations, repositories, subjects and places. Each result shows what it is (for example "Person", "Corporate body", "Subject" or "Place").
+
+Switch on **Add to the graph on screen instead of replacing it** under the search box, then pick another result: it is added to the graph you already have, with its own links, and keeps its "Starting point" mark. Where two starting points share a person, place or subject, the shared node appears once with lines to both, so you can see where two collections meet. **Clear graph** empties the canvas so the next search starts again. Visitors are offered only published records and authority records; a record you may not see answers "This record is not available to you." 
 - **Zoom in**, **Zoom out** and **Fit to screen** buttons sit at the top right of the Graph View. Fit to screen brings the whole graph back into view. In the 3D view only Fit to screen is shown; the mouse wheel still zooms.
 - **Drag** nodes to rearrange
 - **Scroll** to zoom in/out
@@ -120,6 +126,7 @@ For complex relationships, try the 3D view. Each entity is a solid in its legend
 | Zoom | Scroll wheel |
 | Pan | Right-click and drag |
 | Select | Click a node to open its menu: Details, Open page, Expand |
+| Link names | Each link carries its relation name at its middle; on graphs with more than 120 links the names are hidden and shown when you point at a link |
 | Fit | Click **Fit to screen** to bring the whole graph back into view |
 | Stop turning | Click or drag anywhere in the graph |
 

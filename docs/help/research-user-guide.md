@@ -66,6 +66,17 @@ Go to **`/research/profile`** to maintain your title, name, phone, affiliation t
 2. Add archival records to it from the **Add to collection** action, or directly from the collection view.
 3. Open a collection at **`/research/viewCollection?id=...`** to add per-item notes, edit the collection, remove items, or delete the whole set.
 
+### See how the records in a collection connect
+
+Open a collection and choose **Relation graph** (or go to `/research/collections/{id}/graph`). The graph shows the records in the set, the authority records, subjects, places and genres linked to them, and the records they relate to, as recorded in the catalogue: creators and other events, name access points, related material, the parent record, and RiC relations, labelled with their RiC name where one is recorded. Records in the set are drawn larger and in dark green; each kind of node has its own shape as well as its colour.
+
+- Tick or untick **Relationship types** to show only some kinds of link. The list comes from the links present in the graph.
+- Type in **Search nodes** to pick out names; click a node to see its connections, **Open record**, or **Expand** to add its neighbours (for an authority record or term, the records that use it).
+- Switch on **Show my assertions** to add your own assertions about the set's records as a dashed, separate layer, so the catalogue's links and your claims can be seen side by side.
+- **GraphML** downloads the graph for tools such as Gephi or yEd.
+
+Only records you may see are drawn: a record that is unpublished, or restricted by a rights policy, a cultural protocol or a community protocol, is left out, and so is every link to it. If the set holds records you cannot currently see, the page says how many. Large sets are cut at 300 nodes so the page stays responsive; use Expand to go further.
+
 ### Keep notes (annotations)
 
 Open **`/research/annotations`** to create private notes. A note can be attached to a specific record or kept standalone, and you can edit or delete your own notes at any time.

@@ -20,14 +20,15 @@
       <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
           <span><a href="{{ route('artwork-request.view', ['id' => $r->id]) }}">{{ $r->request_number }}</a>
-            - {{ $r->requester_name ?: 'A member of staff' }}</span>
+            - {{ $r->requester_name ?: 'A member of staff' }}
+            @if(($r->origin ?? '') === 'external')<span class="badge bg-warning text-dark ms-1">{{ __('External') }}</span> <span class="small text-muted">{{ $r->organisation }}</span>@endif</span>
           <span class="small text-muted">{{ $r->requested_from }} to {{ $r->requested_to }}</span>
         </div>
         <div class="card-body">
           <div class="row mb-3 small">
             <div class="col-md-4"><strong>{{ __('Placement:') }}</strong> {{ trim(($r->placement_building ?? '').' '.($r->placement_room ?? '')) ?: '-' }}
               @if($r->placement_occupant) ({{ $r->placement_occupant }}) @endif</div>
-            <div class="col-md-2"><strong>{{ __('Purpose:') }}</strong> {{ $r->purpose ? (\AhgArtworkRequest\Services\ArtworkRequestService::purposeOptions()[$r->purpose] ?? $r->purpose) : '-' }}</div>
+            <div class="col-md-2"><strong>{{ __('Purpose:') }}</strong> {{ $r->purpose ? (\AhgArtworkRequest\Services\ArtworkRequestService::purposeOptions()[$r->purpose] ?? \AhgArtworkRequest\Services\ArtworkRequestService::exhibitPurposeOptions()[$r->purpose] ?? $r->purpose) : '-' }}</div>
             <div class="col-md-2"><strong>{{ __('Dept:') }}</strong> {{ $r->department ?: '-' }}</div>
           </div>
           @if($r->justification)<p class="text-muted"><em>{{ $r->justification }}</em></p>@endif

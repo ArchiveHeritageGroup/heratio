@@ -255,6 +255,9 @@ Route::prefix('research')->name('research.')->middleware('auth')->group(function
     Route::delete('/collections/{id}', [ResearchCollectionsController::class, 'destroyCollection'])->name('collections.destroy')->where('id', '[0-9]+');
     Route::post('/collections/{id}/add-item', [ResearchCollectionsController::class, 'addItemToCollection'])->name('collections.addItem')->where('id', '[0-9]+');
     Route::delete('/collections/{collectionId}/remove-item/{itemId}', [ResearchCollectionsController::class, 'removeItemFromCollection'])->name('collections.removeItem')->where(['collectionId' => '[0-9]+', 'itemId' => '[0-9]+']);
+    // heratio#1791: relation graph of a collection (evidence set).
+    Route::get('/collections/{id}/graph', [ResearchCollectionsController::class, 'collectionGraph'])->name('collections.graph')->where('id', '[0-9]+');
+    Route::get('/collections/{id}/graph/graphml', [ResearchCollectionsController::class, 'collectionGraphMl'])->name('collections.graph.graphml')->where('id', '[0-9]+');
     Route::match(['get', 'post'], '/viewCollection', [ResearchCollectionsController::class, 'viewCollection'])->name('viewCollection')->where('id', '[0-9]+');
 
     // Annotations (extracted to ResearchAnnotationsController - stage 2, issue #1253)

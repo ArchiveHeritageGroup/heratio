@@ -90,6 +90,82 @@ class ResearchCollectionsController extends Controller
         ));
     }
 
+    /**
+     * heratio#1791: the relations that already exist in the catalogue between
+     * the records of a collection. HTML page; JSON for the graph script (also
+     * expand=<node> to add one node's neighbours). Owner only, like the
+     * collection itself; record visibility is checked per record.
+     */
+    public function collectionGraph(Request $request, int $id)
+    {
+        [$collection, $researcher, $graphService] = $this->graphContext($id);
+        if ($collection instanceof \Symfony\Component\HttpFoundation\Response) {
+            return $collection;
+        }
+        $request->validate([
+            'types' => 'nullable|array', 'types.*' => 'string|max:60|regex:/^[a-z]+(:\d+)?$/',
+            'expand' => ['nullable', 'string', 'max:40', 'regex:/^(io|actor|term):\d+$/'],
+            'assertions' => 'nullable|boolean',
+        ]);
+        if ($request->wantsJson() || $request->query('format') === 'json') {
+            $types = (array) $request->query('types', []);
+            $graph = $request->filled('expand')
+                ? $graphService->expand((string) $request->query('expand'), $types)
+                : $graphService->build($this->collectionRecordIds($id), $types, $request->boolean('assertions'));
+
+            return response()->json($graph);
+        }
+
+        return view('research::research.collection-graph', array_merge(
+            $this->getSidebarData('collections'),
+            compact('collection', 'researcher'),
+            ['nodeCap' => \AhgResearch\Services\CollectionGraphService::NODE_CAP]
+        ));
+    }
+
+    public function collectionGraphMl(Request $request, int $id)
+    {
+        [$collection, , $graphService] = $this->graphContext($id);
+        if ($collection instanceof \Symfony\Component\HttpFoundation\Response) {
+            return $collection;
+        }
+        $request->validate(['types' => 'nullable|array', 'types.*' => 'string|max:60|regex:/^[a-z]+(:\d+)?$/', 'assertions' => 'nullable|boolean']);
+        $graph = $graphService->build($this->collectionRecordIds($id), (array) $request->query('types', []), $request->boolean('assertions'));
+        $name = 'collection-'.$id.'-graph.graphml';
+
+        return response(\AhgResearch\Services\CollectionGraphService::graphml($graph, 'collection-'.$id), 200, [
+            'Content-Type' => 'application/graphml+xml; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$name.'"',
+        ]);
+    }
+
+    /** @return array{0:object|\Symfony\Component\HttpFoundation\Response,1:?object,2:?\AhgResearch\Services\CollectionGraphService} */
+    private function graphContext(int $id): array
+    {
+        if (! Auth::check()) {
+            return [redirect()->route('login'), null, null];
+        }
+        $researcher = $this->service->getResearcherByUserId(Auth::id());
+        if (! $researcher) {
+            return [redirect()->route('researcher.register'), null, null];
+        }
+        $collection = DB::table('research_collection')->where('id', $id)->first();
+        if (! $collection) {
+            abort(404);
+        }
+        if ((int) $collection->researcher_id !== (int) $researcher->id) {
+            return [redirect()->route('research.collections')->with('error', __('Access denied')), null, null];
+        }
+
+        return [$collection, $researcher, new \AhgResearch\Services\CollectionGraphService((int) Auth::id(), (int) $researcher->id)];
+    }
+
+    /** @return list<int> */
+    private function collectionRecordIds(int $id): array
+    {
+        return DB::table('research_collection_item')->where('collection_id', $id)->orderBy('id')->pluck('object_id')->map(fn ($v) => (int) $v)->all();
+    }
+
     public function viewCollection(Request $request, ?int $id = null)
     {
         $id = $id ?: (int) ($request->input('id') ?: $request->getQueryString());

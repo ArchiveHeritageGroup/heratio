@@ -227,6 +227,7 @@ Route::middleware('auth')->group(function () {
 
     // Provenance supporting documents (deeds, bills of sale, catalogues, …)
     Route::post('/provenance/{slug}/document', [ProvenanceController::class, 'storeDocument'])->name('io.provenance.document.store')->middleware('acl:create');
+    Route::post('/provenance/{slug}/supplied-prov', [ProvenanceController::class, 'storeSuppliedProvenance'])->name('io.provenance.supplied.store')->middleware('acl:create');
     Route::delete('/provenance/document/{id}', [ProvenanceController::class, 'destroyDocument'])->name('io.provenance.document.delete')->middleware('acl:delete')->where('id', '[0-9]+');
 
     // Collections Management - Condition

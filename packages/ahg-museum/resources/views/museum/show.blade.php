@@ -432,6 +432,8 @@
       </a>
     @endif
 
+    @includeIf('ahg-artwork-request::_exhibit-button', ['objectId' => $museum->id, 'slug' => $museum->slug])
+
     {{-- Cart - public, plugin-gated, requires DO --}}
     @if($cartEnabled && $hasDigitalObject)
       @if($cartId)

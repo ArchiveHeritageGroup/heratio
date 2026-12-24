@@ -274,6 +274,19 @@ class ExhibitionSpacePlacementController extends ExhibitionSpaceControllerBase
         return response()->json(['ok' => $ok]);
     }
 
+    /** AJAX (#1793): the item sits in a case at surface_y metres; null takes it out. */
+    public function updateSurfaceYAjax(Request $request, string $slug)
+    {
+        $space = $this->service->getBySlug($slug);
+        if (! $space) {
+            return response()->json(['ok' => false], 404);
+        }
+        $data = $request->validate(['placement_id' => 'required|integer|min:1', 'surface_y' => 'nullable|numeric|min:0|max:3']);
+        $ok = $this->service->updatePlacementSurfaceY((int) $space->id, (int) $data['placement_id'], isset($data['surface_y']) ? (float) $data['surface_y'] : null);
+
+        return response()->json(['ok' => $ok]);
+    }
+
     /** AJAX (#1793): put an item on top of another item (base_id), or take it off (null). */
     public function updateStackAjax(Request $request, string $slug)
     {
@@ -374,7 +387,7 @@ class ExhibitionSpacePlacementController extends ExhibitionSpaceControllerBase
             $ext = 'jpg';
         }
         $kind = in_array($ext, ['jpg', 'png', 'webp'], true) ? 'image' : 'model';
-        $dir = config('heratio.storage_path').'/uploads/exhibition-furniture';
+        $dir = rtrim((string) config('heratio.uploads_path'), '/').'/exhibition-furniture';
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }

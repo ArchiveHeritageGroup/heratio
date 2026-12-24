@@ -116,6 +116,7 @@ class AhgLibraryServiceProvider extends ServiceProvider
                 \AhgLibrary\Console\Commands\RebuildShelfKeysCommand::class,      // #1475
                 \AhgLibrary\Console\Commands\EmailCirculationReportCommand::class, // #1476
                 \AhgLibrary\Console\Commands\ReplayMarcRecordsCommand::class,     // #1476
+                \AhgLibrary\Console\Commands\ShelfScanCommand::class,            // #1783
             ]);
 
             $this->app->booted(function () {

@@ -428,6 +428,9 @@
         }
     }
 
+    // Above this many links the 3D relation names overlap into noise; hover still shows them.
+    var LINK_LABEL_MAX = 120;
+
     function init3DGraph(container, graphData, options) {
         options = options || {};
         if (!graphData || !graphData.nodes || typeof ForceGraph3D === 'undefined') return null;
@@ -478,15 +481,28 @@
                 .linkDirectionalArrowLength(function(l) { return l.context ? 0 : 3; })
                 .linkDirectionalArrowRelPos(0.9)
                 .linkDirectionalParticles(function(l) { return l.context ? 0 : 1; })
-                // Context links dashed, as in 2D.
+                // Context links dashed, as in 2D. Other links carry their
+                // relation name at the midpoint (heratio#1806), on graphs small
+                // enough for the names to stay readable.
+                .linkThreeObjectExtend(function(l) { return !l.context; })
                 .linkThreeObject(function(l) {
-                    if (!l.context) return null;
+                    if (!l.context) {
+                        if (!l.label || links.length > LINK_LABEL_MAX || typeof SpriteText === 'undefined') return null;
+                        var text = new SpriteText(l.label.length > 24 ? l.label.substring(0, 24) + '...' : l.label);
+                        text.color = '#cbd5e1';
+                        text.textHeight = 2.4;
+                        return text;
+                    }
                     var line = new THREE.Line(new THREE.BufferGeometry(),
                         new THREE.LineDashedMaterial({ color: 0x9ca3af, dashSize: 3, gapSize: 2, transparent: true, opacity: 0.8 }));
                     return line;
                 })
                 .linkPositionUpdate(function(obj, pos, l) {
-                    if (!l.context) return false;
+                    if (!l.context) {
+                        // The label sits at the midpoint; the library still draws the line.
+                        if (obj) obj.position.set((pos.start.x + pos.end.x) / 2, (pos.start.y + pos.end.y) / 2, (pos.start.z + pos.end.z) / 2);
+                        return false;
+                    }
                     obj.geometry.setFromPoints([
                         new THREE.Vector3(pos.start.x, pos.start.y, pos.start.z),
                         new THREE.Vector3(pos.end.x, pos.end.y, pos.end.z)
