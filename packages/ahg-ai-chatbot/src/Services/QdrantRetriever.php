@@ -145,21 +145,39 @@ class QdrantRetriever
             $here = DB::connection()->getDatabaseName();
             $records = array_filter($records, fn ($r) => ! isset($r['database']) || $r['database'] === $here);
             $ids = array_filter(array_map(fn ($r) => isset($r['id']) ? (int) $r['id'] : 0, $records));
-            // Published and unrestricted, and readable by THIS user under the
-            // record and repository rules (same check as the record page).
-            $allowed = array_flip(\AhgCore\Services\AclService::readableIds(
-                app(\AhgCore\Services\DisclosureGate::class)->filterIds($ids)
-            ));
+            $allowed = array_flip($this->allowedIds($ids));
 
-            // heratio#1803: a record whose AI processing is switched off is never
-            // handed to the chatbot's model, even if it is still in the index.
-            return array_values(array_filter($records, fn ($r) => isset($r['id']) && isset($allowed[(int) $r['id']])
-                && ! \AhgCore\Services\AiOptOutService::isExcluded((int) $r['id'])));
+            return array_values(array_filter($records, fn ($r) => isset($r['id']) && isset($allowed[(int) $r['id']])));
         } catch (\Throwable $e) {
             Log::warning('[chatbot] disclosure check failed, returning no records: ' . $e->getMessage());
 
             return [];
         }
+    }
+
+    /**
+     * The record ids THIS user may have quoted by the chatbot: published and
+     * unrestricted (DisclosureGate), readable under the record and repository
+     * rules (same check as the record page), and not opted out of AI
+     * processing (heratio#1803). Throws if a check cannot be made, so callers
+     * fail closed. Shared with PassageRetriever (heratio#1792).
+     *
+     * @param  array<int,int>  $ids
+     * @return array<int,int>
+     */
+    public function allowedIds(array $ids): array
+    {
+        $ids = \AhgCore\Services\AclService::readableIds(
+            app(\AhgCore\Services\DisclosureGate::class)->filterIds(array_values(array_filter(array_map('intval', $ids))))
+        );
+
+        return array_values(array_filter($ids, fn ($id) => ! \AhgCore\Services\AiOptOutService::isExcluded((int) $id)));
+    }
+
+    /** Qdrant base URL the chatbot reads from. */
+    public function qdrantUrl(): string
+    {
+        return $this->url;
     }
 
     /**
@@ -281,7 +299,7 @@ class QdrantRetriever
     private function searchQdrant(string $query, int $limit): array
     {
         try {
-            $embedding = $this->embedQuery($query);
+            $embedding = $this->embed($query);
             if ($embedding === null) {
                 return [];
             }
@@ -320,7 +338,7 @@ class QdrantRetriever
      *
      * @return float[]|null
      */
-    private function embedQuery(string $query): ?array
+    public function embed(string $query): ?array
     {
         $base    = rtrim(AiServicesSettings::apiUrl() ?: \AhgCore\Support\AiGateway::base(), '/');
         $key     = $this->resolveApiKey();

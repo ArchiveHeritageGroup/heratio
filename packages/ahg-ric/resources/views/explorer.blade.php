@@ -14,6 +14,9 @@
       <h1 class="mb-0">{{ __('RiC Explorer') }}</h1>
       <span class="small text-muted">{{ __('Records in Contexts - Graph Visualization') }}</span>
     </div>
+    @auth
+      <a href="{{ route('ric.lenses.index') }}" class="btn btn-sm btn-outline-secondary ms-auto">{{ __('Contextual lenses') }}</a>
+    @endauth
   </div>
 
   {{-- Search / Autocomplete Bar --}}

@@ -27,6 +27,7 @@ php artisan ocfl:init {path?}      # write 0=ocfl_1.1 + ocfl_layout.json
 php artisan ocfl:ingest {ioId}     # snapshot IO's digital object into OCFL (new object or version)
 php artisan ocfl:verify {ioId?}    # validate one / all objects (fixity + structure)
 php artisan ocfl:export {ioId}     # tar an OCFL object to storage/ocfl-exports/<id>.tar
+php artisan ocfl:import {path}     # import external OCFL 1.1 objects as records (heratio#1789)
 ```
 
 ## Filesystem disk

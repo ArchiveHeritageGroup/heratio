@@ -52,6 +52,7 @@ class AhgAiChatbotServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \AhgAiChatbot\Console\Commands\ChatbotTestMultilangCommand::class,
+                \AhgAiChatbot\Console\Commands\ChatbotPassagesCommand::class,
             ]);
         }
 

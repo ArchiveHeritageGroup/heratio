@@ -21,6 +21,7 @@ namespace AhgOcfl\Providers;
 
 use AhgOcfl\Console\Commands\OcflBackfillEmbeddedMetadataExtensionCommand;
 use AhgOcfl\Console\Commands\OcflExportCommand;
+use AhgOcfl\Console\Commands\OcflImportCommand;
 use AhgOcfl\Console\Commands\OcflIngestCommand;
 use AhgOcfl\Console\Commands\OcflInitCommand;
 use AhgOcfl\Console\Commands\OcflVerifyCommand;
@@ -88,12 +89,17 @@ class AhgOcflServiceProvider extends ServiceProvider
         // brand-new install (no DB yet) doesn't blow up here.
         $this->bootInstallIfNeeded();
 
+        // heratio#1789 Import OCFL screen.
+        \Illuminate\Support\Facades\Route::middleware('web')->group(__DIR__.'/../../routes/web.php');
+        $this->loadViewsFrom(__DIR__.'/../../resources/views', 'ahg-ocfl');
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 OcflInitCommand::class,
                 OcflIngestCommand::class,
                 OcflVerifyCommand::class,
                 OcflExportCommand::class,
+                OcflImportCommand::class,
                 OcflBackfillEmbeddedMetadataExtensionCommand::class,
             ]);
 

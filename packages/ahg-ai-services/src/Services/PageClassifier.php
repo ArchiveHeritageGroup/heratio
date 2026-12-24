@@ -77,7 +77,7 @@ class PageClassifier
         if (! AhgSettingsService::getBool('ai_page_classify_on_ingest', false)) {
             return false;
         }
-        $roots = array_filter(array_map('intval', explode(',', (string) AhgSettingsService::get('ai_page_classify_collections', ''))));
+        $roots = self::collectionIds();
         if (! $roots) {
             return true;
         }
@@ -85,6 +85,25 @@ class PageClassifier
         $ancestors = app(\AhgCore\Services\HierarchyQueryService::class)->ancestorIds('information_object', $ioId, true);
 
         return (bool) array_intersect($roots, $ancestors);
+    }
+
+    /** Settings (ahg_settings, group ai) and their defaults, shown on /admin/ai/config. */
+    public const SETTING_DEFAULTS = [
+        'ai_page_window_words' => '0',
+        'ai_page_classify_on_ingest' => '0',
+        'ai_page_classify_collections' => '',
+    ];
+
+    /** Words per window; 0 = one result per page. */
+    public static function windowWords(): int
+    {
+        return max(0, (int) AhgSettingsService::get('ai_page_window_words', self::SETTING_DEFAULTS['ai_page_window_words']));
+    }
+
+    /** @return list<int> record ids whose descendants are read on ingest; empty = every collection */
+    public static function collectionIds(): array
+    {
+        return array_values(array_filter(array_map('intval', explode(',', (string) AhgSettingsService::get('ai_page_classify_collections', '')))));
     }
 
     /** May the GPU-backed step run now? 06:00-18:00 SAST only. */
@@ -106,7 +125,7 @@ class PageClassifier
         if ($pages === null) {
             return ['units' => 0, 'flagged' => [], 'doctype' => false, 'report_id' => null, 'cleared' => false, 'error' => 'This record has no PDF master file.'];
         }
-        $window = max(0, (int) AhgSettingsService::get('ai_page_window_words', '0'));
+        $window = self::windowWords();
         $units = self::units($pages, $window);
         $withDoctype ??= self::gpuHours();
         // heratio#1803: with AI processing switched off only the rule-based privacy screen runs, never the model.

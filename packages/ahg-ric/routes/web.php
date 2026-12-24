@@ -1,6 +1,7 @@
 <?php
 
 use AhgRic\Controllers\CrmExportController;
+use AhgRic\Controllers\LensController;
 use AhgRic\Controllers\RdfImportController;
 use AhgRic\Controllers\RicController;
 use AhgRic\Controllers\RicSyncController;
@@ -50,6 +51,22 @@ Route::middleware('web')->group(function () {
     Route::get('/admin/ric/export/jsonld', [RicValidationController::class, 'exportJsonLd'])->name('ric.export-jsonld');
     // Calls out to external authority services: signed-in users only, rate limited.
     Route::get('/admin/ric/lookup-external', [RicValidationController::class, 'lookupExternal'])->name('ric.lookup-external')->middleware(['auth', 'throttle:10,1']);
+});
+
+// heratio#1798 - contextual lenses (OpenRiC CDKR). Signed-in users keep and run
+// their own lenses; a run reads under the runner's rights and a kept result is
+// checked again for whoever opens it. Writes go only to the lens tables.
+Route::middleware(['web', 'auth'])->prefix('admin/ric/lenses')->group(function () {
+    Route::get('/', [LensController::class, 'index'])->name('ric.lenses.index');
+    Route::get('/create', [LensController::class, 'create'])->name('ric.lenses.create');
+    Route::post('/', [LensController::class, 'store'])->middleware('acl:read')->name('ric.lenses.store');
+    Route::get('/results/{uuid}', [LensController::class, 'result'])->where('uuid', '[0-9a-f-]{36}')->name('ric.lenses.result');
+    Route::get('/results/{uuid}/graph', [LensController::class, 'graph'])->where('uuid', '[0-9a-f-]{36}')->name('ric.lenses.graph');
+    Route::get('/{id}', [LensController::class, 'show'])->whereNumber('id')->name('ric.lenses.show');
+    Route::get('/{id}/edit', [LensController::class, 'edit'])->whereNumber('id')->name('ric.lenses.edit');
+    Route::get('/{id}/definition.json', [LensController::class, 'definition'])->whereNumber('id')->name('ric.lenses.definition');
+    Route::post('/{id}', [LensController::class, 'update'])->whereNumber('id')->middleware('acl:read')->name('ric.lenses.update');
+    Route::post('/{id}/run', [LensController::class, 'run'])->whereNumber('id')->middleware('acl:read')->name('ric.lenses.run');
 });
 
 // Operator/admin surface - dashboard, sync/queue/orphan status, config, RDF

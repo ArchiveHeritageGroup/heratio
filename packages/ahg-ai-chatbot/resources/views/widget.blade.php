@@ -109,7 +109,7 @@
                 var a = document.createElement('a');
                 a.href = src.url || '#';
                 a.target = '_blank';
-                a.textContent = src.title || src.id || 'record';
+                a.textContent = (src.ref ? src.ref + ' ' : '') + (src.title || src.id || 'record') + (src.page_label ? ', ' + src.page_label : '');
                 s.appendChild(a);
             });
             row.appendChild(s);

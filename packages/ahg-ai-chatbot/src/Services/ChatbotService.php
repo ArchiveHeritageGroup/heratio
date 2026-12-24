@@ -466,14 +466,21 @@ PROMPT;
             ];
         }
 
-        // RAG retrieval - constrained to the selected language corpora when scoped (#1208).
-        $catalogue = $this->retrieveCatalogue($userMessage, $cultures);
-        $records   = $catalogue['records'] ?? [];
-
         // Current-page record: if the user is on a catalogue record page, make it the primary
         // source so the assistant grounds answers in the item being viewed instead of drifting
         // to an unrelated hit. Deduped and placed first as source [1].
         $currentRecord = $this->resolveCurrentRecord($pageUrl);
+
+        // heratio#1792: a collection question is answered from passages with page citations;
+        // null means not a passage turn, and the record-level path below runs unchanged.
+        $cited = app(PassageAnswerService::class)->answer($this, $sessionId, $userMessage, $locale, $currentRecord, $cultures, $guardInspection);
+        if ($cited !== null) {
+            return $cited;
+        }
+
+        // RAG retrieval - constrained to the selected language corpora when scoped (#1208).
+        $catalogue = $this->retrieveCatalogue($userMessage, $cultures);
+        $records   = $catalogue['records'] ?? [];
         if ($currentRecord !== null) {
             $records = array_values(array_filter($records, function ($r) use ($currentRecord) {
                 $sameId = ($currentRecord['identifier'] ?? '') !== '' && ($r['identifier'] ?? '') === $currentRecord['identifier'];

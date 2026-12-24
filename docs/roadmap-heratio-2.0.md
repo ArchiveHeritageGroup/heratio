@@ -118,7 +118,7 @@ Done when: a sample museum export migrates with a signed data-loss register and 
 
 ### Scope
 
-**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, #1829 (museum writers with Dublin Core and LIDO import, and a LIDO export), #1830 (Mimsy XG mapping), #1835 (decision record for #1831, which moved to a later major), #1832 to #1834 (the README's earlier goals, added 23 December 2026), and removal of the deprecated rows.
+**In scope (may be built on `heratio-2.0` once this document is approved):** #1793, #1802, #1803, #1804, #1805, #1806, #1808 to #1816, #1818, #1819, #1822 to #1827, #1829 (museum writers with Dublin Core and LIDO import, and a LIDO export), #1830 (Mimsy XG mapping), #1835 (decision record for #1831, which moved to a later major), #1832 to #1834 (the README's earlier goals, added 23 December 2026), #1584, #1789, #1792 and #1798 (added by Dr Johan Pieterse on 24 December 2026), and removal of the deprecated rows.
 
 On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0** (due 31 March 2027), and stretch issues also carry the `stretch` label. Bugs and security issues get no milestone: they are fixed on `main` and merged forward.
 

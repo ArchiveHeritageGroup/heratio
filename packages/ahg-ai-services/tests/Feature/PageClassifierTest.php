@@ -171,16 +171,21 @@ class PageClassifierTest extends TestCase
         $admin = $this->makeAdmin();
         $this->actingAs($admin)->get(route('admin.ai.config'))->assertOk()->assertSee('Per-page classification');
 
+        // Collection ids must exist (see tests/Feature/PerPageSettings1584Test.php).
+        [$a, $b] = [$this->record(), $this->record()];
+        foreach ([$a, $b] as $i => $id) {
+            DB::table('information_object')->insert(['id' => $id, 'parent_id' => 1, 'lft' => 900000000 + $i * 2, 'rgt' => 900000001 + $i * 2, 'source_culture' => 'en']);
+        }
         $this->actingAs($admin)->post(route('admin.ai.config'), ['_action' => 'save_settings',
-            'pages' => ['window_words' => '3000', 'on_ingest' => '1', 'collections' => ' 91126 , 916233 ']])->assertRedirect()->assertSessionHas('success');
+            'pages' => ['window_words' => '3000', 'on_ingest' => '1', 'collections' => " {$a} , {$b} "]])->assertRedirect()->assertSessionHas('success');
         $get = fn ($k) => DB::table('ahg_settings')->where('setting_key', $k)->value('setting_value');
         $this->assertSame('3000', $get('ai_page_window_words'));
         $this->assertSame('1', $get('ai_page_classify_on_ingest'));
-        $this->assertSame('91126,916233', $get('ai_page_classify_collections'));
+        $this->assertSame("{$a},{$b}", $get('ai_page_classify_collections'));
 
         $this->actingAs($admin)->post(route('admin.ai.config'), ['_action' => 'save_settings',
             'pages' => ['window_words' => '3000', 'on_ingest' => '1', 'collections' => 'Dakawa']])->assertSessionHasErrors('pages.collections');
-        $this->assertSame('91126,916233', $get('ai_page_classify_collections'), 'a bad value is not saved');
+        $this->assertSame("{$a},{$b}", $get('ai_page_classify_collections'), 'a bad value is not saved');
     }
 
     public function test_windows_span_pages_and_an_empty_page_stays_its_own_unit(): void

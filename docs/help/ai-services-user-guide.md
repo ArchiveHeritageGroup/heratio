@@ -136,6 +136,20 @@ The PageIndex reader adds RiC content from a triple store only when a Fuseki end
 | Job queue | `enabled`, `default_max_concurrent`, `default_delay_ms`, `default_max_retries`, `notify_on_failure` |
 | Face detect | `enabled`, `driver`, `min_confidence` |
 
+### Per-page classification
+
+Per-page classification reads a record's PDF one page at a time. Each page gets a privacy screen and a document type, and one flagged page flags the whole record. The results open at `/admin/ai/pages/{slug}`, linked from the record's privacy panel, and an operator can run it by hand with `php artisan ahg:ai-classify-pages <slug>` or `--collection=<id>`.
+
+Its three settings sit in the **Per-page classification** section near the bottom of **Admin -> AI Services -> Configuration** (`/admin/ai/config`). Only administrators can open that page. Each field shows its current value next to the default, and **Save All Settings** stores them in `ahg_settings` (group `ai`).
+
+| Setting | Key | Default | Meaning |
+|---|---|---|---|
+| Window (words) | `ai_page_window_words` | `0` | 0 gives one result per page; a number from 1 to 20000 reads born-digital text in windows of that many words. |
+| Run on ingest | `ai_page_classify_on_ingest` | off | When on, each record committed by an ingest is queued for per-page reading. |
+| Collections | `ai_page_classify_collections` | empty (every collection) | Record ids, separated by commas, that limit "Run on ingest" to records inside those collections. |
+
+A save is refused, and nothing is stored, if the window is not a whole number from 0 to 20000, or if any collection id is not a number or does not belong to an existing record. Document types are only read through the AI gateway between 06:00 and 18:00; outside those hours the privacy screen still runs.
+
 ### LLM connections
 
 Under **LLM Configurations** on the dashboard (and managed at `/admin/ai/config`) you can create, edit, and delete named connections. Each has a provider type, a model name, an endpoint URL, an optional encrypted API key, plus max tokens, temperature, and timeout. Exactly one connection can be the default. Use **Test connection** to verify a connection before relying on it.

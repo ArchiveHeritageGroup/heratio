@@ -153,6 +153,9 @@
                                                 @if ($src['identifier'])
                                                     <span class="text-muted">({{ $src['identifier'] }})</span>
                                                 @endif
+                                                @if (!empty($src['page_label']))
+                                                    <span class="text-muted">- {{ $src['page_label'] }}</span>
+                                                @endif
                                                 @if ($src['url'])
                                                     <a href="{{ $src['url'] }}" target="_blank" class="ms-1 small">
                                                         <i class="fas fa-external-link-alt"></i>
@@ -283,6 +286,7 @@
                 sourcesHtml += '<div class="small">' +
                     (src.ref || '') + ' <strong>' + escapeHtml(src.title || '') + '</strong>';
                 if (src.identifier) sourcesHtml += ' <span class="text-muted">(' + escapeHtml(src.identifier) + ')</span>';
+                if (src.page_label) sourcesHtml += ' <span class="text-muted">- ' + escapeHtml(src.page_label) + '</span>';
                 if (src.url) sourcesHtml += ' <a href="' + escapeHtml(src.url) + '" target="_blank" class="ms-1 small"><i class="fas fa-external-link-alt"></i></a>';
                 sourcesHtml += '</div>';
             });

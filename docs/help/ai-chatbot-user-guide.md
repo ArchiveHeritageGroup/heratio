@@ -62,6 +62,20 @@ Only records you may open are used: published and unrestricted, and allowed by y
 
 If the grounding score is low (<0.30) the assistant prefaces its answer with a "low confidence" disclaimer and recommends a manual catalogue search.
 
+### Answers from the documents themselves, with page citations (heratio#1792)
+
+For a question about the collection as a whole, the assistant now reads the text inside the files - OCR text, audio and video transcripts, reviewed transcripts and the text taken from office documents - rather than only the short description of each record.
+
+That text is cut into passages of about 300 words, and each passage remembers its record, its file and its page. When you ask a question, Heratio looks for passages two ways at once: by meaning (a vector search) and by the names and places you typed (a keyword match). The two lists are merged and the best passages, 8 by default, go to the model. Nothing else does.
+
+Each sentence in the answer ends with a number such as [2]. Under the answer, the matching source shows the record title, its reference code and the page, for example "[2] Minutes of the Board, 1952 (ZA-001-4) - page 3". The link opens the record.
+
+When the passages do not answer the question, the assistant says so plainly and lists the closest records instead of guessing. The same happens when an answer cites nothing, cites a passage that was not supplied, or fails the grounding check.
+
+Access works exactly as for records. A passage from a record you may not open - unpublished, embargoed, classified, restricted, outside your repository permissions, withheld by file screening, carrying redactions, or switched off for AI - is never retrieved, quoted or cited.
+
+On a record page, and in a conversation limited to particular languages, the assistant keeps answering from record descriptions as before. If no passages have been built yet, or none match, it also falls back to the record-level answer.
+
 ---
 
 ## 4. Conversation History
@@ -119,6 +133,27 @@ The review queue (**/admin/chatbot/review**) shows recent low-grounding response
 | `retriever.top_k` | 5 | Records per query |
 | `retriever.min_score` | 0.30 | Below this, mark response low-confidence |
 | `session.message_cap` | 50 | Max messages before forced reset |
+
+### Passage settings (Admin > Settings > Ai chatbot)
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `chatbot_passages_enabled` | 1 | 1 = answer collection questions from passages; 0 = record-level answers only |
+| `chatbot_passage_count` | 8 | Passages given to the model per question |
+| `chatbot_passage_words` | 300 | Passage length in words |
+| `chatbot_passage_overlap` | 50 | Words shared by neighbouring passages |
+| `chatbot_passage_collection` | `heratio_passages` | Qdrant collection for passage vectors |
+
+Build or refresh the passages after OCR or transcription work (an operator task, run as the web server user):
+
+```
+php artisan ahg:chatbot-passages                  # every record with file text
+php artisan ahg:chatbot-passages --record=123     # one record (repeat the option for more)
+php artisan ahg:chatbot-passages --no-embed       # split and store only
+php artisan ahg:chatbot-passages --embed-only     # embed passages still waiting
+```
+
+Embeddings go through the AHG AI gateway with the same model the chatbot uses for questions. Records that are no longer public lose their passages on the next run.
 
 ---
 

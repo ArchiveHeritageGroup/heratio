@@ -419,25 +419,39 @@
       </div>
       <div class="card-body">
         <p class="small text-muted">{{ __('Each page of a PDF is screened for personal information and given a document type, and the record shows the spread. One flagged page flags the whole record. Document types are read through the AI gateway by day only (06:00-18:00).') }}</p>
+        @php($pageDefaults = $pageSettings['defaults'])
         <div class="row g-3">
           <div class="col-md-3">
             <label class="form-label" for="pages-window">{{ __('Window (words)') }}</label>
-            <input type="number" id="pages-window" name="pages[window_words]" class="form-control" min="0" max="20000"
+            <input type="number" id="pages-window" name="pages[window_words]" class="form-control @error('pages.window_words') is-invalid @enderror" min="0" max="20000" required
                    value="{{ old('pages.window_words', $pageSettings['window_words']) }}" aria-describedby="pages-window-help">
-            <div id="pages-window-help" class="form-text">{{ __('0 = one result per page. A number reads born-digital text in windows of that many words.') }}</div>
+            <div id="pages-window-help" class="form-text">
+              {{ __('0 = one result per page; a number reads born-digital text in windows of that many words (up to 20000).') }}
+              <br>{{ __('Current: :value - default: :default', ['value' => $pageSettings['window_words'], 'default' => $pageDefaults['ai_page_window_words']]) }}
+            </div>
+            @error('pages.window_words')<div class="invalid-feedback">{{ $message }}</div>@enderror
           </div>
           <div class="col-md-3">
-            <label class="form-label" for="pages-ingest">{{ __('Run on ingest') }}</label>
-            <select id="pages-ingest" name="pages[on_ingest]" class="form-select">
-              <option value="0" @selected(old('pages.on_ingest', $pageSettings['on_ingest']) === '0')>{{ __('No') }}</option>
-              <option value="1" @selected(old('pages.on_ingest', $pageSettings['on_ingest']) === '1')>{{ __('Yes') }}</option>
-            </select>
+            <span class="form-label d-block">{{ __('Run on ingest') }}</span>
+            <input type="hidden" name="pages[on_ingest]" value="0">
+            <div class="form-check form-switch">
+              <input type="checkbox" class="form-check-input" id="pages-ingest" name="pages[on_ingest]" value="1" role="switch"
+                     @checked(old('pages.on_ingest', $pageSettings['on_ingest']) === '1') aria-describedby="pages-ingest-help">
+              <label class="form-check-label" for="pages-ingest">{{ __('Read new records page by page after an ingest commit') }}</label>
+            </div>
+            <div id="pages-ingest-help" class="form-text">
+              {{ __('When on, each record committed by an ingest is queued for per-page screening and classification.') }}
+              <br>{{ __('Current: :value - default: :default', ['value' => $pageSettings['on_ingest'] === '1' ? __('On') : __('Off'), 'default' => $pageDefaults['ai_page_classify_on_ingest'] === '1' ? __('On') : __('Off')]) }}
+            </div>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="pages-collections">{{ __('Collections') }}</label>
             <input type="text" id="pages-collections" name="pages[collections]" class="form-control @error('pages.collections') is-invalid @enderror"
                    value="{{ old('pages.collections', $pageSettings['collections']) }}" placeholder="91126, 916233" aria-describedby="pages-collections-help">
-            <div id="pages-collections-help" class="form-text">{{ __('Record ids, separated by commas, whose descendants are read on ingest. Empty = every collection.') }}</div>
+            <div id="pages-collections-help" class="form-text">
+              {{ __('Record ids, separated by commas, whose descendants are read on ingest; leave empty for every collection.') }}
+              <br>{{ __('Current: :value - default: :default', ['value' => $pageSettings['collections'] !== '' ? $pageSettings['collections'] : __('every collection'), 'default' => __('every collection')]) }}
+            </div>
             @error('pages.collections')<div class="invalid-feedback">{{ $message }}</div>@enderror
           </div>
         </div>

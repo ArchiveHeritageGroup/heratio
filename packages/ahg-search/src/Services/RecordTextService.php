@@ -40,11 +40,7 @@ class RecordTextService
         if ($ioIds === []) {
             return [];
         }
-        $gate = class_exists(\AhgPrivacy\Services\FileScreeningGate::class) ? app(\AhgPrivacy\Services\FileScreeningGate::class) : null;
-        // A record with redaction regions gets no file text either: the words
-        // behind a redaction box would otherwise still be findable by search.
-        $disclosure = class_exists(\AhgCore\Services\DisclosureGate::class) ? app(\AhgCore\Services\DisclosureGate::class) : null;
-        $ioIds = array_values(array_filter($ioIds, fn ($id) => (! $gate || ! $gate->withholds($id)) && (! $disclosure || ! $disclosure->hasRedactions((int) $id))));
+        $ioIds = self::fileTextAllowed($ioIds);
         if ($ioIds === []) {
             return [];
         }
@@ -102,6 +98,24 @@ class RecordTextService
         }
 
         return $out;
+    }
+
+    /**
+     * The records whose file text may be used at all: not withheld by privacy
+     * screening (heratio#1574) and without redaction regions - the words behind
+     * a redaction box must not become findable or quotable. Shared with the
+     * chatbot's passages (heratio#1792).
+     *
+     * @param  array<int,int>  $ioIds
+     * @return array<int,int>
+     */
+    public static function fileTextAllowed(array $ioIds): array
+    {
+        $gate = class_exists(\AhgPrivacy\Services\FileScreeningGate::class) ? app(\AhgPrivacy\Services\FileScreeningGate::class) : null;
+        $disclosure = class_exists(\AhgCore\Services\DisclosureGate::class) ? app(\AhgCore\Services\DisclosureGate::class) : null;
+
+        return array_values(array_filter(array_map('intval', $ioIds),
+            fn ($id) => (! $gate || ! $gate->withholds($id)) && (! $disclosure || ! $disclosure->hasRedactions($id))));
     }
 
     /** The spoken text of a WebVTT track, without the header, cue numbers and timings. */

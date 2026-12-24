@@ -112,9 +112,10 @@ class AiAdminController extends AiControllerBase
             ->keyBy('setting_key');
 
         $pageSettings = [
-            'window_words' => \AhgCore\Services\AhgSettingsService::get('ai_page_window_words', '0'),
+            'window_words' => (string) \AhgAiServices\Services\PageClassifier::windowWords(),
             'on_ingest' => \AhgCore\Services\AhgSettingsService::getBool('ai_page_classify_on_ingest', false) ? '1' : '0',
-            'collections' => \AhgCore\Services\AhgSettingsService::get('ai_page_classify_collections', ''),
+            'collections' => implode(', ', \AhgAiServices\Services\PageClassifier::collectionIds()),
+            'defaults' => \AhgAiServices\Services\PageClassifier::SETTING_DEFAULTS,
         ];
 
         return view('ahg-ai-services::config', compact(
@@ -186,14 +187,7 @@ class AiAdminController extends AiControllerBase
         if ($action === 'save_settings') {
             // Per-page classification (heratio#1584) lives in ahg_settings.
             if ($request->has('pages')) {
-                $p = $request->validate([
-                    'pages.window_words' => 'required|integer|min:0|max:20000',
-                    'pages.on_ingest' => 'required|in:0,1',
-                    'pages.collections' => ['nullable', 'string', 'max:500', 'regex:/^\s*\d+(\s*,\s*\d+)*\s*$/'],
-                ], ['pages.collections.regex' => __('Collections must be record ids separated by commas.')])['pages'];
-                \AhgCore\Services\AhgSettingsService::set('ai_page_window_words', (string) (int) $p['window_words'], 'ai');
-                \AhgCore\Services\AhgSettingsService::set('ai_page_classify_on_ingest', $p['on_ingest'], 'ai');
-                \AhgCore\Services\AhgSettingsService::set('ai_page_classify_collections', preg_replace('/\s+/', '', (string) ($p['collections'] ?? '')), 'ai');
+                $this->savePageSettings($request);
             }
 
             $features = ['general', 'ner', 'summarize', 'translate', 'spellcheck', 'suggest'];
@@ -219,6 +213,32 @@ class AiAdminController extends AiControllerBase
 
         return redirect()->route('admin.ai.config')
             ->with('error', __('Unknown action.'));
+    }
+
+    /**
+     * Per-page classification settings (heratio#1584), stored in ahg_settings.
+     * Collections must name records that exist, so a typo cannot silently
+     * switch classification off for every record.
+     */
+    private function savePageSettings(Request $request): void
+    {
+        $p = $request->validate([
+            'pages.window_words' => 'required|integer|min:0|max:20000',
+            'pages.on_ingest' => 'required|in:0,1',
+            'pages.collections' => ['nullable', 'string', 'max:500', 'regex:/^\s*\d+(\s*,\s*\d+)*\s*$/',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $ids = array_unique(array_map('intval', explode(',', (string) $value)));
+                    $found = DB::table('information_object')->whereIn('id', $ids)->where('id', '>', 1)->count();
+                    if ($found !== count($ids)) {
+                        $fail(__('Every collection id must be an existing record.'));
+                    }
+                },
+            ],
+        ], ['pages.collections.regex' => __('Collections must be record ids separated by commas.')])['pages'];
+        $ids = array_unique(array_map('intval', array_filter(explode(',', (string) ($p['collections'] ?? '')), 'strlen')));
+        \AhgCore\Services\AhgSettingsService::set('ai_page_window_words', (string) (int) $p['window_words'], 'ai');
+        \AhgCore\Services\AhgSettingsService::set('ai_page_classify_on_ingest', $p['on_ingest'], 'ai');
+        \AhgCore\Services\AhgSettingsService::set('ai_page_classify_collections', implode(',', $ids), 'ai');
     }
 
     /**

@@ -33,6 +33,10 @@ return [
 
     // Captured into the inventory.json "user" block when no auth context
     // is available (e.g. artisan, queue worker).
+    // heratio#1789: drop folder the Import OCFL screen reads. Empty means
+    // {heratio.storage_path}/ocfl-inbox.
+    'import_inbox' => env('OCFL_IMPORT_INBOX', null),
+
     'cli_user_name'    => env('OCFL_CLI_USER_NAME', 'cli'),
     'cli_user_address' => env('OCFL_CLI_USER_ADDRESS', null),
 ];
