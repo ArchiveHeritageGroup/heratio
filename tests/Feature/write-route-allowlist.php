@@ -64,6 +64,7 @@ return [
     \AhgArtworkRequest\Controllers\ArtworkRequestController::class => [
         'approvers' => 'ctrl',
         'requestForm' => 'design',
+        'destroy' => 'own',
     ],
     \AhgBiblioBf\Controllers\BibframeController::class => [
         'exportRun' => 'read',

@@ -237,6 +237,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/condition/report/{id}', [ConditionController::class, 'show'])->name('io.condition.show')->where('id', '[0-9]+');
     Route::get('/condition/report/{id}/photo', fn (int $id) => redirect()->route('io.condition.show', $id))->where('id', '[0-9]+');
     Route::post('/condition/report/{id}/photo', [ConditionController::class, 'uploadPhoto'])->name('io.condition.photo.upload')->middleware('acl:create')->where('id', '[0-9]+');
+    Route::post('/condition/report/{id}/delete', [ConditionController::class, 'destroy'])->name('io.condition.destroy')->middleware('acl:delete')->where('id', '[0-9]+'); // heratio#1840
     Route::delete('/condition/photo/{id}', [ConditionController::class, 'deletePhoto'])->name('io.condition.photo.delete')->middleware('acl:delete')->where('id', '[0-9]+');
     Route::match(['get', 'post'], '/condition/api/annotation/{id}', [ConditionController::class, 'annotation'])->name('io.condition.annotation')->middleware('acl:update')->where('id', '[0-9]+'); // match(get,post) gated wholesale
     Route::get('/condition/check/{id}/photos', [ConditionController::class, 'spectrumShow'])->name('io.condition.spectrum.show')->where('id', '[0-9]+');

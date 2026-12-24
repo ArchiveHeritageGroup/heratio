@@ -40,7 +40,9 @@ RUN if [ "$INSTALL_BLENDER" = "1" ] && [ "${TARGETARCH:-amd64}" = "amd64" ]; the
       apt-get update && apt-get install -y --no-install-recommends \
           xz-utils xvfb xauth libgl1 libgl1-mesa-dri libegl1 libxi6 libxxf86vm1 \
           libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 imagemagick \
-      && curl -fsSL -o /tmp/blender.tar.xz "https://download.blender.org/release/Blender${BLENDER_VERSION%.*}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+      && BLENDER_FILE="Blender${BLENDER_VERSION%.*}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+      && { curl -fsSL --retry 5 --retry-all-errors --retry-delay 15 -o /tmp/blender.tar.xz "https://download.blender.org/release/${BLENDER_FILE}" \
+           || curl -fsSL --retry 3 --retry-all-errors --retry-delay 15 -o /tmp/blender.tar.xz "https://mirrors.ocf.berkeley.edu/blender/release/${BLENDER_FILE}"; } \
       && echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c - \
       && tar -xJf /tmp/blender.tar.xz -C /opt && mv /opt/blender-${BLENDER_VERSION}-linux-x64 /opt/blender \
       && rm -f /tmp/blender.tar.xz && rm -rf /var/lib/apt/lists/* \

@@ -44,9 +44,18 @@
 
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0"><i class="fas fa-clipboard-check me-2"></i>{{ __('Condition Report') }}</h1>
-    <a href="{{ $io ? route('io.condition', $io->slug) : url()->previous() }}" class="btn atom-btn-white">
-      <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
-    </a>
+    <div class="d-flex gap-2">
+      @if(! empty($can['delete']))
+        <form method="POST" action="{{ route('io.condition.destroy', $report->id) }}"
+              onsubmit="return confirm(@js(__('Delete this condition report with its damages and photos? This cannot be undone.')));">
+          @csrf
+          <button type="submit" class="btn btn-outline-danger"><i class="fas fa-trash me-1"></i>{{ __('Delete report') }}</button>
+        </form>
+      @endif
+      <a href="{{ $io ? route('io.condition', $io->slug) : url()->previous() }}" class="btn atom-btn-white">
+        <i class="fas fa-arrow-left me-1"></i>{{ __('Back') }}
+      </a>
+    </div>
   </div>
 
   @unless($io)

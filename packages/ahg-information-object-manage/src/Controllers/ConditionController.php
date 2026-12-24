@@ -410,6 +410,25 @@ class ConditionController extends Controller
     /**
      * Delete a condition photo.
      */
+    /**
+     * Delete a condition report with its damages and photos (heratio#1840):
+     * needs delete permission on the record. Loans keep their own reports.
+     */
+    public function destroy(int $id)
+    {
+        $report = $this->service->getReport($id);
+        if (! $report) {
+            abort(404);
+        }
+        $objectId = (int) $report->information_object_id;
+        ConditionService::authorise($objectId, 'delete');
+        $this->service->deleteReport($id, (int) auth()->id());
+        $slug = DB::table('slug')->where('object_id', $objectId)->value('slug');
+
+        return ($slug ? redirect()->route('io.condition', $slug) : redirect('/'))
+            ->with('success', __('Condition report deleted.'));
+    }
+
     public function deletePhoto(int $id)
     {
         $service = new ConditionService();

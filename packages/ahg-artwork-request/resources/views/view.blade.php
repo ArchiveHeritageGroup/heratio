@@ -33,6 +33,13 @@
           <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-exchange-alt me-1"></i> {{ __('Create loan record') }}</button>
         </form>
       @endif
+      @if($canDelete ?? false)
+        <form method="post" action="{{ route('artwork-request.destroy', ['id' => $requestRow->id]) }}" class="d-inline"
+              onsubmit="return confirm(@js(__('Delete this request and its works and history? This cannot be undone.')));">
+          @csrf
+          <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fas fa-trash me-1"></i> {{ __('Delete request') }}</button>
+        </form>
+      @endif
       @if($requestRow->loan_id)
         <a href="{{ url('/loan/'.$requestRow->loan_id) }}" class="btn btn-outline-primary btn-sm">{{ __('View loan') }}</a>
       @endif

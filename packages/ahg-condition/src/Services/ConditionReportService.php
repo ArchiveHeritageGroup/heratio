@@ -29,6 +29,7 @@ namespace AhgCondition\Services;
 
 use AhgCore\Support\DropdownOptions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Service for condition report and object condition check operations
@@ -168,12 +169,21 @@ class ConditionReportService
     }
 
     /**
-     * Delete a condition report and all its associated damages.
+     * Delete a condition report with its damages and photos (files included).
+     * AI assessments made from it are kept and lose only the link.
      */
-    public function deleteReport(int $id): bool
+    public function deleteReport(int $id, ?int $userId = null): bool
     {
         \AhgCore\Support\AuditLog::captureDelete($id, 'condition_report', $this->reportSnapshot($id));
 
+        $photos = new ConditionService();
+        foreach (DB::table('spectrum_condition_photo')->where('source_type', 'report')->where('source_id', $id)->pluck('id') as $photoId) {
+            $photos->deletePhoto((int) $photoId, (int) $userId);
+        }
+        DB::table('condition_image')->where('condition_report_id', $id)->delete();
+        if (Schema::hasTable('ahg_ai_condition_assessment')) {
+            DB::table('ahg_ai_condition_assessment')->where('condition_report_id', $id)->update(['condition_report_id' => null]);
+        }
         DB::table('condition_damage')
             ->where('condition_report_id', $id)
             ->delete();
