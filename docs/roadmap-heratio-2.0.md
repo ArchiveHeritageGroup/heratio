@@ -8,7 +8,7 @@ His decisions of 23 December 2026, relayed by the production Heratio session, ar
 
 Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest pre-release: v2.0.0-alpha.13.
 
-### Done (32 issues, plus one roadmap item)
+### Done (33 issues, plus one roadmap item)
 
 | Area | Issue | What it gives | Released |
 | --- | --- | --- | --- |
@@ -43,15 +43,18 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | AI | [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) | AI-assisted marker on public record pages and in EAD exports | alpha.13 |
 | AI | [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) | AI condition assessment API clients screen | alpha.13 |
 | AI | [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) | AI condition assessment history screen with CSV | alpha.13 |
+| Interface languages | [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Indonesian: already shipped; the Languages screen lists it since 1.172.35 (closed 24 December 2026) | 1.172.35 |
 
 ### Still to do
 
 | Area | Issue or item | Notes |
 | --- | --- | --- |
 | Museum migration | [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) | Mimsy XG mapping on the same writers (waits on [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829), a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) |
+| Preservation | [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789) | Import external OCFL 1.1 objects with their version history, metadata and provenance. Added by Dr Johan Pieterse on 24 December 2026; being built. |
+| AI | [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584) | Settings screen for per-page classification and privacy screening. Added by Dr Johan Pieterse on 24 December 2026; being built. |
+| RiC | [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798) | CDKR Contextual Lens: saved, bounded relation walks under the reader's own rights. Added by Dr Johan Pieterse on 24 December 2026; being built. |
+| AI | [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792) | Questions answered from the collection's text, with record and page citations. Added by Dr Johan Pieterse on 24 December 2026; being built. |
 | Release | roadmap | 520-test register passes on a separate test database (waits on `heratio_next_test`); beta and release candidates after 15 March; upgrade rehearsal; `docs/upgrade.md` complete |
-| AI | [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) | Multi-language NER: groundwork in alpha.13 (language recorded per run, reviewer correction, evaluation command); still needs annotated sentences, an annotator and gateway routing by language |
-| Stretch | [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) | Indonesian locale: only if February ends early |
 
 ## 1. Stable line
 
@@ -121,7 +124,7 @@ On GitHub the in-scope and stretch issues are in the milestone **Heratio 2.0.0**
 
 **Stretch, only if January and February finish early:** #1800 (Request to Exhibit form and handover document), #1791 (research set relation graph), #1799 (Indonesian locale).
 
-**Out, after 2.0.0 or needing a separate decision:** [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) single sign-on (needs protocol decisions), [#1529](https://github.com/ArchiveHeritageGroup/heratio/issues/1529) journal module (waits on SASA's requirements), [#1407](https://github.com/ArchiveHeritageGroup/heratio/issues/1407) SaaS, [#1474](https://github.com/ArchiveHeritageGroup/heratio/issues/1474) and [#1475](https://github.com/ArchiveHeritageGroup/heratio/issues/1475) library epics, [#1518](https://github.com/ArchiveHeritageGroup/heratio/issues/1518) QLever, [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584), [#1783](https://github.com/ArchiveHeritageGroup/heratio/issues/1783), [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789), [#1790](https://github.com/ArchiveHeritageGroup/heratio/issues/1790), [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792), [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798), [#1448](https://github.com/ArchiveHeritageGroup/heratio/issues/1448) Local Contexts Hub.
+**Out, after 2.0.0 or needing a separate decision:** [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) multi-language NER (moved 24 December 2026; groundwork shipped in alpha.13, finishing needs annotated sentences, an annotator and gateway routing), [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) single sign-on (needs protocol decisions), [#1529](https://github.com/ArchiveHeritageGroup/heratio/issues/1529) journal module (waits on SASA's requirements), [#1407](https://github.com/ArchiveHeritageGroup/heratio/issues/1407) SaaS, [#1474](https://github.com/ArchiveHeritageGroup/heratio/issues/1474) and [#1475](https://github.com/ArchiveHeritageGroup/heratio/issues/1475) library epics, [#1518](https://github.com/ArchiveHeritageGroup/heratio/issues/1518) QLever, [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584), [#1783](https://github.com/ArchiveHeritageGroup/heratio/issues/1783), [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789), [#1790](https://github.com/ArchiveHeritageGroup/heratio/issues/1790), [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792), [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798), [#1448](https://github.com/ArchiveHeritageGroup/heratio/issues/1448) Local Contexts Hub.
 
 **Stays on `main`, not `heratio-2.0`:** [#1788](https://github.com/ArchiveHeritageGroup/heratio/issues/1788) accessibility failures (a defect), translations ([#1416](https://github.com/ArchiveHeritageGroup/heratio/issues/1416), [#1444](https://github.com/ArchiveHeritageGroup/heratio/issues/1444), [#1510](https://github.com/ArchiveHeritageGroup/heratio/issues/1510)), secret rotation ([#1405](https://github.com/ArchiveHeritageGroup/heratio/issues/1405)), [#1490](https://github.com/ArchiveHeritageGroup/heratio/issues/1490).
 

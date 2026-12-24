@@ -76,7 +76,7 @@ class AhgArtworkRequestServiceProvider extends ServiceProvider
 
                 // Request to Exhibit site settings - administrator-only (controller).
                 $router->post('/exhibit-settings', [ArtworkRequestController::class, 'exhibitSettings'])
-                    ->name('artwork-request.exhibit-settings');
+                    ->middleware('admin')->name('artwork-request.exhibit-settings');
 
                 // A placement starts (work handed over) and ends (work back).
                 $router->post('/{id}/issue', [ArtworkRequestController::class, 'issue'])

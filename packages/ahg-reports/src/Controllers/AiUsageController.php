@@ -78,7 +78,11 @@ class AiUsageController extends Controller
 
     public function index(): View
     {
-        return view('ahg-reports::ai-usage.index', $this->buildReport() + ['optout' => $this->optOutCounts()]);
+        $report = $this->buildReport();
+        // The energy estimate reads the cost ledger, not the provenance log, so it shows even when the log is empty.
+        $report['energy'] ??= $this->energyEstimate();
+
+        return view('ahg-reports::ai-usage.index', $report + ['optout' => $this->optOutCounts()]);
     }
 
     /**

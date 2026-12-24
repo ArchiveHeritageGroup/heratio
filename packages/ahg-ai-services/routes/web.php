@@ -347,5 +347,5 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
 });
 Route::middleware(['auth'])->group(function () {
     Route::post('/admin/ai/ner/run/{extraction}/language', [\AhgAiServices\Controllers\NerLanguageController::class, 'correct'])
-        ->name('admin.ai.ner.language.correct')->whereNumber('extraction');
+        ->middleware('acl:update')->name('admin.ai.ner.language.correct')->whereNumber('extraction');
 });
