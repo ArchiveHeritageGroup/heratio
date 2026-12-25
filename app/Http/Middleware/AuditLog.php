@@ -151,22 +151,11 @@ class AuditLog
         }
 
         if (($settings['audit_mask_sensitive'] ?? '1') === '1' && $details) {
-            // Strip password/token/key fields from details
+            // Mask password/secret/token/key fields at any depth (#1844),
+            // with the same rule the AuditLogger writer uses.
             $decoded = is_string($details) ? json_decode($details, true) : $details;
             if (is_array($decoded)) {
-                foreach (['password', 'token', 'api_key', 'secret', 'salt'] as $sensitive) {
-                    if (isset($decoded[$sensitive])) {
-                        $decoded[$sensitive] = '***';
-                    }
-                    // Also mask inside before/after sub-arrays
-                    if (isset($decoded['before'][$sensitive])) {
-                        $decoded['before'][$sensitive] = '***';
-                    }
-                    if (isset($decoded['after'][$sensitive])) {
-                        $decoded['after'][$sensitive] = '***';
-                    }
-                }
-                $details = json_encode($decoded);
+                $details = json_encode(\AhgAuditTrail\Services\AuditLogger::maskSensitive($decoded));
             }
         }
 

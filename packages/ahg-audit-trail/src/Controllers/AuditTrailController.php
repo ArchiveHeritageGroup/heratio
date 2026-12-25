@@ -469,9 +469,13 @@ class AuditTrailController extends Controller
             ->whereIn('setting_key', $settingKeys)
             ->pluck('setting_value', 'setting_key');
 
+        // Masking and IP anonymising are on until someone switches them off
+        // (#1844), so an unsaved setting must show as ticked - otherwise the
+        // first Save would quietly turn both off.
+        $defaultOn = ['audit_mask_sensitive', 'audit_ip_anonymize'];
         $settings = [];
         foreach ($settingKeys as $key) {
-            $settings[$key] = $rows[$key] ?? '0';
+            $settings[$key] = $rows[$key] ?? (in_array($key, $defaultOn, true) ? '1' : '0');
         }
 
         return view('ahg-audit-trail::settings', [

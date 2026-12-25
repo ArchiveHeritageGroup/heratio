@@ -62,11 +62,11 @@
       <div class="card-header"><h5 class="mb-0">{{ __('Privacy Settings') }}</h5></div>
       <div class="card-body">
         <div class="form-check form-switch mb-3">
-          <input class="form-check-input" type="checkbox" id="audit_mask_sensitive" name="settings[audit_mask_sensitive]" value="1" {{ ($settings['audit_mask_sensitive'] ?? '0') === '1' ? 'checked' : '' }}>
+          <input class="form-check-input" type="checkbox" id="audit_mask_sensitive" name="settings[audit_mask_sensitive]" value="1" {{ ($settings['audit_mask_sensitive'] ?? '1') === '1' ? 'checked' : '' }}>
           <label class="form-check-label" for="audit_mask_sensitive">{{ __('Mask Sensitive Data') }}</label>
         </div>
         <div class="form-check form-switch mb-3">
-          <input class="form-check-input" type="checkbox" id="audit_ip_anonymize" name="settings[audit_ip_anonymize]" value="1" {{ ($settings['audit_ip_anonymize'] ?? '0') === '1' ? 'checked' : '' }}>
+          <input class="form-check-input" type="checkbox" id="audit_ip_anonymize" name="settings[audit_ip_anonymize]" value="1" {{ ($settings['audit_ip_anonymize'] ?? '1') === '1' ? 'checked' : '' }}>
           <label class="form-check-label" for="audit_ip_anonymize">{{ __('Anonymize IP Addresses (POPIA)') }}</label>
         </div>
       </div>

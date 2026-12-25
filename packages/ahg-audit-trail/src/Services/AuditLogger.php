@@ -212,10 +212,63 @@ class AuditLogger
         return $changed;
     }
 
+    /**
+     * Key names whose values never belong in an audit row (#1844). Matched
+     * case-insensitively anywhere in the key, at any depth, so
+     * password_confirmation, client_secret and reset_token are caught too,
+     * while AI usage counts such as tokens_in or max_tokens stay readable.
+     */
+    public const SENSITIVE_KEY_PATTERN = '/pass(word|wd)|secret|token$|^token_|_token_|api_?key|private_?key|^salt$/i';
+
+    /** Whether the Mask Sensitive Data audit setting is on (default on). */
+    public static function maskingOn(): bool
+    {
+        return \AhgCore\Services\AhgSettingsService::get('audit_mask_sensitive', '1') === '1';
+    }
+
+    /**
+     * Replace the value of every sensitive key with '***', recursively.
+     * Non-array input is returned unchanged. Shared by this writer and the
+     * AuditLog middleware so both honour the setting the same way.
+     */
+    public static function maskSensitive(mixed $data): mixed
+    {
+        if (! is_array($data)) {
+            return $data;
+        }
+        foreach ($data as $key => $value) {
+            if (is_string($key) && preg_match(self::SENSITIVE_KEY_PATTERN, $key)) {
+                $data[$key] = '***';
+            } elseif (is_array($value)) {
+                $data[$key] = self::maskSensitive($value);
+            }
+        }
+
+        return $data;
+    }
+
+    /** Mask a JSON-encoded column value; anything that is not a JSON object/array passes through. */
+    private static function maskJson(?string $json): ?string
+    {
+        if ($json === null || $json === '') {
+            return $json;
+        }
+        $decoded = json_decode($json, true);
+
+        return is_array($decoded) ? json_encode(self::maskSensitive($decoded), JSON_UNESCAPED_UNICODE) : $json;
+    }
+
     private function insert(array $cols): ?int
     {
         if (! Schema::hasTable('ahg_audit_log')) {
             return null;
+        }
+        if (self::maskingOn()) {
+            foreach (['old_values', 'new_values', 'metadata'] as $col) {
+                if (isset($cols[$col]) && is_string($cols[$col])) {
+                    $cols[$col] = self::maskJson($cols[$col]);
+                }
+            }
         }
         try {
             // Resolve the actor. #1404 - user_id is FK'd to `user`(id), so it may
