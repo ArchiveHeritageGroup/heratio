@@ -27,6 +27,8 @@
 
 namespace AhgPreservation\Controllers;
 
+use AhgPdfTools\Services\TiffPdfMergeService;
+use AhgPdfTools\Services\TiffPdfMergeSettings;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -45,7 +47,7 @@ class TiffPdfMergeController extends Controller
         $ioId = $request->query('io');
         $ioId = ($ioId !== null && is_numeric($ioId)) ? (int) $ioId : null;
 
-        return view('ahg-preservation::tiffpdfmerge.index', ['ioId' => $ioId]);
+        return view('ahg-preservation::tiffpdfmerge.index', ['ioId' => $ioId, 'mergeSettings' => TiffPdfMergeSettings::all()]);
     }
 
     /**
@@ -82,10 +84,13 @@ class TiffPdfMergeController extends Controller
      */
     public function store(Request $request)
     {
+        // Defaults and limits come from Settings > DAM tools.
+        $settings = TiffPdfMergeSettings::all();
+
         $request->validate([
             'output_format' => 'required|in:pdf,tiff',
-            'files'         => 'required|array|min:1',
-            'files.*'       => 'file|mimes:tif,tiff,pdf,jpg,jpeg,png|max:204800',
+            'files'         => 'required|array|min:1|max:'.$settings['tiff_pdf_max_files'],
+            'files.*'       => 'file|mimes:tif,tiff,pdf,jpg,jpeg,png|max:'.($settings['tiff_pdf_max_file_mb'] * 1024),
         ], [
             'files.required' => 'Select at least one source file to merge.',
         ]);
@@ -114,6 +119,9 @@ class TiffPdfMergeController extends Controller
             'processed_files' => 0,
             'output_filename' => $outName,
             'output_format'   => $format,
+            'pdf_standard'    => $format === 'pdf' ? $settings['tiff_pdf_standard'] : null,
+            'compression_quality' => $settings['tiff_pdf_quality'],
+            'dpi'             => $settings['tiff_pdf_dpi'],
             'created_at'      => now(),
             'updated_at'      => now(),
         ]);
@@ -157,10 +165,18 @@ class TiffPdfMergeController extends Controller
         //    pipeline; no queue worker runs on this install).
         $outPath = $workDir.'/'.$outName;
         try {
-            $this->runImagickMerge($orderedPaths, $outPath, $format);
+            $this->runImagickMerge($orderedPaths, $outPath, $format, $settings['tiff_pdf_dpi'], $settings['tiff_pdf_quality']);
 
             if (! is_file($outPath) || filesize($outPath) === 0) {
                 throw new \RuntimeException('Merge produced no output file.');
+            }
+
+            $pdfaVersion = $format === 'pdf' ? TiffPdfMergeSettings::pdfaVersion($settings['tiff_pdf_standard']) : null;
+            if ($pdfaVersion !== null) {
+                $plain = $workDir.'/plain-'.$outName;
+                rename($outPath, $plain);
+                (new TiffPdfMergeService)->generatePdfA($plain, $outPath, $pdfaVersion);
+                @unlink($plain);
             }
 
             DB::table('tiff_pdf_merge_job')->where('id', $jobId)->update([
@@ -223,7 +239,7 @@ class TiffPdfMergeController extends Controller
      * Concatenate the ordered inputs into a single PDF or multi-page TIFF
      * with ImageMagick. Multi-page PDF/TIFF inputs contribute all their pages.
      */
-    private function runImagickMerge(array $inputs, string $outPath, string $format): void
+    private function runImagickMerge(array $inputs, string $outPath, string $format, int $dpi = 200, int $quality = 90): void
     {
         if (empty($inputs)) {
             throw new \RuntimeException('No source files to merge.');
@@ -237,13 +253,13 @@ class TiffPdfMergeController extends Controller
             $args[] = escapeshellarg($in);
         }
 
-        $density = '-density 200';
+        $density = '-density '.$dpi;
         if ($format === 'tiff') {
             $cmd = 'convert '.$density.' '.implode(' ', $args)
                 .' -compress lzw '.escapeshellarg($outPath).' 2>&1';
         } else {
             $cmd = 'convert '.$density.' '.implode(' ', $args)
-                .' -quality 90 '.escapeshellarg($outPath).' 2>&1';
+                .' -quality '.$quality.' '.escapeshellarg($outPath).' 2>&1';
         }
 
         $output = [];

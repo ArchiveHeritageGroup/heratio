@@ -96,9 +96,10 @@ class ReplicationTargetsTest extends TestCase
         $this->get($url)->assertOk()->assertSee('value="ZQ refused"', false)->assertSee('data-reopen', false);
     }
 
-    public function test_the_dam_tools_page_has_no_settings_that_do_nothing(): void
+    public function test_the_dam_tools_page_links_the_merge_tool_and_its_settings_form(): void
     {
+        // The merge settings themselves are covered by DamToolsMergeSettingsTest.
         $this->signInAsAdmin();
-        $this->get(route('settings.dam-tools'))->assertOk()->assertDontSee('tiff_pdf_', false)->assertSee(route('preservation.tiffpdfmerge.index'), false);
+        $this->get(route('settings.dam-tools'))->assertOk()->assertSee('name="tiff_pdf_dpi"', false)->assertSee(route('preservation.tiffpdfmerge.index'), false);
     }
 }

@@ -39,6 +39,9 @@
               <label class="form-label">{{ __('Source Files') }} <span class="badge bg-danger ms-1">{{ __('Required') }}</span></label>
               <input type="file" name="files[]" class="form-control" multiple required accept=".tif,.tiff,.pdf,.jpg,.jpeg,.png">
               <div class="form-text">{{ __('Select TIFF, PDF, or image files to merge. Hold Ctrl/Cmd to select multiple.') }}</div>
+              @isset($mergeSettings)
+              <div class="form-text">{{ __('Up to :files files of :mb MB each, merged at :dpi DPI and :quality% quality. An administrator sets these in Settings > DAM tools.', ['files' => $mergeSettings['tiff_pdf_max_files'], 'mb' => $mergeSettings['tiff_pdf_max_file_mb'], 'dpi' => $mergeSettings['tiff_pdf_dpi'], 'quality' => $mergeSettings['tiff_pdf_quality']]) }}</div>
+              @endisset
             </div>
             @if(!empty($ioId))
             <div class="col-12 mb-1">
