@@ -80,6 +80,7 @@ An export holds at most 10,000 entries. For a longer period, export it in parts 
 | **Log Authentication Events** | Records sign-ins and failed sign-ins |
 | **Log Classified Access** | Records access to records with a security classification |
 | **Anonymize IP Addresses** | Replaces the last number of each IP address with 0 before it is stored, for privacy laws such as POPIA or GDPR. On by default |
+| **Mask Sensitive Data** | Replaces passwords, secrets, tokens and keys with `***` in every audit entry, including the before and after values of a changed record. The entry still shows which field changed. On by default |
 
 How long entries are kept is set on the **Compliance** page in AHG Settings. A pruner removes older entries every day at 03:30, and **Run prune now** runs it at once. A retention of 0 days keeps everything.
 
