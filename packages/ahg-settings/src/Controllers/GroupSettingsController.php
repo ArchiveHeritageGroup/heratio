@@ -462,13 +462,7 @@ class GroupSettingsController extends SettingsControllerBase
         return view('ahg-settings::numbering-scheme-edit', compact('menu', 'isNew', 'scheme', 'schemeId', 'previews'));
     }
 
-    // ─── DAM Tools ─────────────────────────────────────────────────────
-    public function damTools()
-    {
-        $menu = $this->buildMenu('dam-tools');
-
-        return view('ahg-settings::dam-tools', compact('menu'));
-    }
+    // DAM tools: see DamToolsSettingsController.
 
     // ─── Page Elements ─────────────────────────────────────────────────
     /**
