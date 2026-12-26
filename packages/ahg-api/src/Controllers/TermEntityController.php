@@ -276,7 +276,8 @@ class TermEntityController extends Controller
             return null;
         }
 
-        if (! $row) {
+        // heratio#1854: a term under a restricting protocol or ICIP condition is not served.
+        if (! $row || ! \AhgCore\Services\TermProtocolGate::allowsTerm((int) $row->id)) {
             return null;
         }
 

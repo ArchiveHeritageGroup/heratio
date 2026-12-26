@@ -260,3 +260,62 @@ A place term and its RiC place are one place. Creating, renaming or deleting the
 **RiC-O.** A place exports every name as a `rico:PlaceName` with its type, language and dates, its dated parents through `rico:isOrWasPartOf`, and its authority link through `owl:sameAs`.
 
 Coordinates entered when creating a new place from the authority review screen are now saved too. They used to be dropped.
+
+## Community vocabularies
+
+Communities and Indigenous knowledge holders often name things in their own way. A community vocabulary keeps those names next to the standard subject headings, linked to them, and under the community's own rules. Nothing is replaced: the standard heading stays, and the community term sits beside it.
+
+Open **Community vocabularies** at `/taxonomy/community`. Anyone may browse the list; a user allowed to create terms can add one.
+
+### Setting up a vocabulary
+
+Give the vocabulary a name, the community it belongs to, and (optional) the ICIP community record, a custodian (an existing user name), the languages it uses (codes such as `zu`, `nso` or `naq`, which need not be interface languages), a contact name and email, and a description of its rules of use. Behind the scenes it is an ordinary taxonomy, so its terms index records, appear in term browse and export as SKOS like any other.
+
+On the vocabulary page a reviewer adds **members**. A member is either a *community member*, who may propose, or a *community custodian*, who may also decide.
+
+### Terms, labels, notes and mappings
+
+Four things can be added to a vocabulary:
+
+| What | Detail |
+| --- | --- |
+| **Term** | A concept, with an optional broader term, language and scope note. |
+| **Label** | Another name for a term in any language: preferred, alternative, or hidden (found by search, never shown). |
+| **Note** | A scope note, definition or history note, in any language. |
+| **Mapping** | A SKOS link from a community term to a standard heading or a term in another vocabulary: exact match, close match, broader match, narrower match or related match. Type a few letters to find the heading. |
+
+### Proposals and review
+
+A community member's addition is a **proposal**. It waits under **Waiting for review** and is not visible anywhere else - not on term pages, not in search, not in exports - until it is approved. The member sees their own pending proposals.
+
+Administrators, editors and the vocabulary's custodians decide. Each proposal is approved (and takes effect at once) or rejected, with an optional note. The decision is kept with who made it and when, under **Decisions**, and proposals are never deleted. What a reviewer adds directly is recorded the same way, as a proposal approved by that reviewer.
+
+### Searching with either term
+
+A mapping makes the two terms find the same records:
+
+- **Exact match** and **close match** work both ways: the community term's page and the GLAM browse subject filter list records indexed with either term.
+- **Broader match** (community term is narrower than the heading) means a search for the heading also finds records indexed with the community term, but not the reverse. **Narrower match** is the mirror image.
+- **Related match** links the terms for reference only.
+
+The GLAM browse subject text search (`subjectSearch`) also matches community labels and mapped headings.
+
+### Indexing descriptions
+
+On the description edit form, the **Community and standard subject terms** box finds standard headings and community terms side by side as you type, with each community term's labels and mappings. Click a community term to add it to the description; click the x on its badge to remove it. Standard headings are added in the usual subject access points field.
+
+### ICIP conditions
+
+A reviewer can put an ICIP condition on a term, a label or a note: restricted to the community, sacred or secret, gendered knowledge, seasonal knowledge, or community voice only, optionally with the ICIP community and a date window (a seasonal condition lifts by itself when its window closes).
+
+While the condition applies, the item is shown only to administrators and editors, members and custodians of the vocabulary, and stewards of the named ICIP community. Everyone else, and every visitor who is not signed in, does not see it:
+
+- **Pages** - a restricted term's page returns "not found"; it drops out of term browse and autocomplete; a restricted label or note is left off the term page and the vocabulary page.
+- **API** - the term endpoints (`/api/id/term/<slug>`, `/api/v2/taxonomies/<id>/terms`, `/api/vocabulary/...`) and the vocabulary JSON at `/api/taxonomy/community/<id>` leave it out.
+- **SKOS export** - restricted concepts, labels and notes are not exported.
+
+Unlike a community protocol on a term (above), a condition here hides only the term, label or note. Records indexed with the term stay visible.
+
+### SKOS export
+
+The SKOS export of a community vocabulary carries its labels (as `skos:altLabel` and `skos:hiddenLabel` with their language tags), its notes (`skos:scopeNote`, `skos:historyNote`) and its mappings (`skos:exactMatch` and the rest, pointing at the other term's URI). Exporting a standard taxonomy includes the mappings to community terms, with broader and narrower turned around. The export respects the ICIP conditions for whoever downloads it.

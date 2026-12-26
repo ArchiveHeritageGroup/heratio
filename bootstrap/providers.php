@@ -51,6 +51,10 @@ return array_values(array_filter([
             : null,
 
     AhgArtworkRequest\Providers\AhgArtworkRequestServiceProvider::class,
+    // heratio#1855 transfer offer and selection (PSR-4 entry in the root composer.json).
+    class_exists(AhgTransfer\Providers\AhgTransferServiceProvider::class) ? AhgTransfer\Providers\AhgTransferServiceProvider::class : null,
+    // heratio#1851 decision records (PSR-4 entry in the root composer.json).
+    class_exists(AhgDecisionRecords\Providers\AhgDecisionRecordsServiceProvider::class) ? AhgDecisionRecords\Providers\AhgDecisionRecordsServiceProvider::class : null,
     App\Providers\EventServiceProvider::class,
     App\Providers\I18nFormattingServiceProvider::class,
 ]));

@@ -581,6 +581,10 @@
             ])
 
             {{-- Place access points --}}
+            {{-- heratio#1854: community terms beside standard headings (saves through its own route). --}}
+            @if(!empty($io->id))
+              @includeIf('ahg-term-taxonomy::partials.community-indexing', ['objectId' => (int) $io->id])
+            @endif
             @php
               $placeItems = ($places ?? collect())->map(function ($p) {
                   return ['id' => $p->term_id, 'name' => $p->name ?? ''];

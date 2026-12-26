@@ -24,6 +24,11 @@ class TermProtocolGate
         if (self::staffBypass()) {
             return true;
         }
+        // heratio#1854: an ICIP condition on a community term hides the term.
+        if (class_exists(\AhgTermTaxonomy\Services\CommunityVocabGate::class)
+            && ! \AhgTermTaxonomy\Services\CommunityVocabGate::allows('term', $termId, AclService::getUser()?->id)) {
+            return false;
+        }
 
         return ! TermProtocolService::isRestricted(TermProtocolService::effectiveCondition($termId));
     }
@@ -79,7 +84,14 @@ class TermProtocolGate
      */
     public static function addTermVisibilityCriteria($query, string $idColumn = 'term.id'): mixed
     {
-        if (self::staffBypass() || ! self::protocolTableExists()) {
+        if (self::staffBypass()) {
+            return $query;
+        }
+        // heratio#1854: terms hidden by an ICIP condition on a community term.
+        if (class_exists(\AhgTermTaxonomy\Services\CommunityVocabGate::class)) {
+            \AhgTermTaxonomy\Services\CommunityVocabGate::scopeTerms($query, $idColumn, AclService::getUser()?->id);
+        }
+        if (! self::protocolTableExists()) {
             return $query;
         }
         $query->whereNotExists(function ($sub) use ($idColumn) {

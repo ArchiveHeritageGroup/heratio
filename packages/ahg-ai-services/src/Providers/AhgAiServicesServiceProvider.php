@@ -81,7 +81,14 @@ class AhgAiServicesServiceProvider extends ServiceProvider
         // AI condition training: consent records + dataset packages.
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__ . '/../../routes/condition-training.php');
+        // heratio#1853: listen to descriptions and transcriptions.
+        \Illuminate\Support\Facades\Route::middleware('web')
+            ->group(__DIR__ . '/../../routes/listen.php');
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'ahg-ai-services');
+        \Illuminate\Support\Facades\View::composer('ahg-ai-services::listen._player', function ($view) {
+            $view->with('listenEnabled', app(\AhgAiServices\Services\ListenService::class)->enabled())
+                ->with('listenNonce', function_exists('csp_nonce') ? csp_nonce() : '');
+        });
         // The settings page's client consent table reads its rows from here,
         // so the Blade view never queries the database itself.
         \Illuminate\Support\Facades\View::composer('ahg-settings::ai-condition', function ($view) {

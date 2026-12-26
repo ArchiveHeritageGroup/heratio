@@ -53,6 +53,8 @@ class TaxonomyController extends BaseApiController
         $query = DB::table('term')
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $this->culture, required: true))
             ->where('term.taxonomy_id', $id);
+        // heratio#1854: terms under a restricting protocol or ICIP condition stay out.
+        \AhgCore\Services\TermProtocolGate::addTermVisibilityCriteria($query, 'term.id');
         // ?search= - every word must appear in the name, in any order (PSIS).
         $this->whereWords($query, 'term_i18n.name', (string) $request->get('search', ''));
 

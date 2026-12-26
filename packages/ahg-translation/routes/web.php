@@ -19,6 +19,13 @@ Route::prefix('admin/translation')->middleware(['web', 'auth', 'acl:translate'])
     Route::post('/drafts/{id}/edit-text', [\AhgTranslation\Controllers\TranslationController::class, 'draftUpdateText'])->name('ahgtranslation.draft-update-text');
     Route::post('/drafts/batch', [\AhgTranslation\Controllers\TranslationController::class, 'draftBatch'])->name('ahgtranslation.draft-batch');
     Route::post('/drafts/cleanup-orphans', [\AhgTranslation\Controllers\TranslationController::class, 'draftCleanupOrphans'])->name('ahgtranslation.draft-cleanup-orphans');
+
+    // heratio#1852 - reviewed translations of descriptions (machine draft -> person approves -> record's i18n).
+    Route::get('/reviews', [\AhgTranslation\Controllers\CrossLanguageController::class, 'index'])->name('ahgtranslation.reviews.index');
+    Route::post('/reviews/{id}/request', [\AhgTranslation\Controllers\CrossLanguageController::class, 'request'])->whereNumber('id')->name('ahgtranslation.reviews.request')->middleware('throttle:10,1');
+    Route::get('/reviews/{id}/{culture}', [\AhgTranslation\Controllers\CrossLanguageController::class, 'show'])->whereNumber('id')->name('ahgtranslation.reviews.show');
+    Route::post('/reviews/{id}/{culture}/approve', [\AhgTranslation\Controllers\CrossLanguageController::class, 'approve'])->whereNumber('id')->name('ahgtranslation.reviews.approve');
+    Route::post('/reviews/{id}/{culture}/reject', [\AhgTranslation\Controllers\CrossLanguageController::class, 'reject'])->whereNumber('id')->name('ahgtranslation.reviews.reject');
 });
 
 // Admin-only translation infrastructure routes (settings, languages, MT health probe).

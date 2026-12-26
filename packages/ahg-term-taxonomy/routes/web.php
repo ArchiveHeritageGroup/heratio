@@ -68,3 +68,21 @@ Route::middleware(['auth', 'acl:update'])->group(function () {
     Route::post('/term/{slug}/place/coordinates', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'coordinates'])->name('term.place.coordinates');
     Route::post('/term/{slug}/place/match', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'acceptMatch'])->name('term.place.match');
 });
+
+// heratio#1854: community and Indigenous vocabularies - schemes, proposals and
+// review, ICIP conditions, mappings, side-by-side indexing, JSON API.
+Route::get('/taxonomy/community', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'index'])->name('taxonomy.community.index');
+Route::get('/taxonomy/community/{scheme}', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'show'])->name('taxonomy.community.show')->whereNumber('scheme');
+Route::get('/api/taxonomy/community/{scheme}', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'api'])->name('taxonomy.community.api')->whereNumber('scheme');
+Route::middleware('auth')->group(function () {
+    Route::post('/taxonomy/community', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'store'])->name('taxonomy.community.store')->middleware('acl:createTerm');
+    // Members, custodians and archivists: the controller checks the scheme role.
+    Route::post('/taxonomy/community/{scheme}/members', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'addMember'])->name('taxonomy.community.members')->whereNumber('scheme');
+    Route::post('/taxonomy/community/{scheme}/proposals', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'propose'])->name('taxonomy.community.propose')->whereNumber('scheme');
+    Route::post('/taxonomy/community/proposals/{proposal}/decide', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'decide'])->name('taxonomy.community.decide')->whereNumber('proposal');
+    Route::post('/taxonomy/community/{scheme}/conditions', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'addCondition'])->name('taxonomy.community.conditions.add')->whereNumber('scheme');
+    Route::delete('/taxonomy/community/{scheme}/conditions/{condition}', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'removeCondition'])->name('taxonomy.community.conditions.remove')->whereNumber(['scheme', 'condition']);
+    Route::delete('/taxonomy/community/{scheme}/mappings/{mapping}', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'removeMapping'])->name('taxonomy.community.mappings.remove')->whereNumber(['scheme', 'mapping']);
+    Route::get('/taxonomy/community/suggest', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'suggest'])->name('taxonomy.community.suggest');
+    Route::post('/taxonomy/community/index/{object}', [\AhgTermTaxonomy\Controllers\CommunityVocabController::class, 'attach'])->name('taxonomy.community.attach')->whereNumber('object');
+});

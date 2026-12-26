@@ -52,7 +52,7 @@
      inside the Semantic Search modal. Preserves all active filters. --}}
 <form method="GET" action="{{ route('glam.browse') }}" class="mb-3">
   @foreach(($fp ?? []) as $__k => $__v)
-    @continue(in_array($__k, ['query', 'noCorrect', 'page'], true) || $__v === null || $__v === '')
+    @continue(in_array($__k, ['query', 'noCorrect', 'page', 'crossLanguage', 'queryLang'], true) || $__v === null || $__v === '')
     @foreach((array) $__v as $__one)
       <input type="hidden" name="{{ $__k }}{{ is_array($__v) ? '[]' : '' }}" value="{{ $__one }}">
     @endforeach
@@ -64,6 +64,7 @@
            placeholder="{{ __('Search the catalogue...') }}" aria-label="{{ __('Search') }}">
     <button class="btn atom-btn-secondary" type="submit">{{ __('Search') }}</button>
   </div>
+  @include('ahg-translation::cross-language._search-toggle') {{-- heratio#1852 --}}
   @if(!empty($searchSyntaxHelp))
     <div class="form-text">{{ __('All words must match. Use "quotes" for a phrase, AND, OR and NOT (or | and -), * and ? as wildcards, word~ for close spellings and /regex/ for a pattern.') }}
       <a href="{{ url('/help/article/search-syntax-and-close-matches') }}">{{ __('Search tips') }}</a></div>
@@ -244,6 +245,8 @@
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('Close') }}"></button>
   </div>
 @endif
+
+@include('ahg-translation::cross-language._browse-notice') {{-- heratio#1852 --}}
 
 {{-- "Did you mean" suggestion --}}
 @if(!empty($didYouMean))

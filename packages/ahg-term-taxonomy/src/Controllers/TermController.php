@@ -565,6 +565,8 @@ class TermController extends TermControllerBase
             'lastPage' => max(1, (int) ceil($totalRelated / $limit)),
             'sort' => $sort,
             'icon' => $icon,
+            // heratio#1854 - community scheme, labels, notes, mappings (ICIP-filtered).
+            'community' => (new \AhgTermTaxonomy\Services\CommunityVocabService($culture))->termPanel((int) $term->id, \Illuminate\Support\Facades\Auth::id()),
             // #1388 P1.5 - community-protocol provenance badge (TK/BC label + owner).
             'termProtocol' => ($tp1388 = \AhgCore\Services\TermProtocolService::protocolsForTerm((int) $term->id)->first()),
             // #1388 P1.5 - canonical Local Contexts label metadata (name/description/url) for the badge.
@@ -586,6 +588,7 @@ class TermController extends TermControllerBase
      */
     private function relatedDescriptionsQuery(int $termId, bool $direct, bool $public, string $culture): \Illuminate\Database\Query\Builder
     {
+        $ids = \AhgTermTaxonomy\Services\CommunityVocabService::expandForSearch($termId, \Illuminate\Support\Facades\Auth::id());
         $q = DB::table('object_term_relation')
             ->join('information_object', 'object_term_relation.object_id', '=', 'information_object.id')
             ->tap(fn ($q) => I18nFallback::join($q, 'information_object_i18n', 'information_object.id', $culture))
@@ -594,10 +597,11 @@ class TermController extends TermControllerBase
             // One IN over the term and its children keeps the term_id index in
             // play; "term_id = X OR term_id IN (...)" made MySQL scan every
             // published record instead (30 s timeouts on a 454k-record install).
+            // heratio#1854: mapped community / standard terms find the same records.
             ->when($direct,
-                fn ($w) => $w->where('object_term_relation.term_id', $termId),
+                fn ($w) => $w->whereIn('object_term_relation.term_id', $ids),
                 fn ($w) => $w->whereIn('object_term_relation.term_id', fn ($sub) => $sub->select('id')->from('term')
-                    ->where('id', $termId)->orWhere('parent_id', $termId)))
+                    ->whereIn('id', $ids)->orWhere('parent_id', $termId)))
             ->where('object.class_name', 'QubitInformationObject');
         if ($public) {
             $gate = app(\AhgCore\Services\DisclosureGate::class);
@@ -645,6 +649,7 @@ class TermController extends TermControllerBase
                     $w->orWhereIn('term.id', $placeIds);
                 }
             })
+            ->tap(fn ($q) => \AhgCore\Services\TermProtocolGate::addTermVisibilityCriteria($q, 'term.id')) // heratio#1854
             ->select('term.id', I18nFallback::col('term_i18n', 'name', 'name'))
             ->orderBy(I18nFallback::col('term_i18n', 'name'))
             ->limit($limit)

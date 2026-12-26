@@ -185,7 +185,8 @@ class OfferService
             'updated_at' => now(),
         ]);
 
-        if ($offer->kind === 'offer' && in_array($outcome, ['accepted', 'accepted_part'], true) && ! $offer->accession_id) {
+        // heratio#1855: a transfer offer makes its accession at ingest, not at selection.
+        if ($offer->kind === 'offer' && in_array($outcome, ['accepted', 'accepted_part'], true) && ! $offer->accession_id && ($data['make_accession'] ?? true)) {
             $this->makeAccession($id);
         }
 

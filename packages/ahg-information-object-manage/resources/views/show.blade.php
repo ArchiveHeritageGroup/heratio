@@ -356,6 +356,8 @@
   @include('icip::partials.record-notices', ['ioId' => (int) $io->id])
   @includeIf('ahg-records::partials._disposed-notice', ['ioId' => (int) $io->id])
   @includeIf('ahg-core::ai-optout._panel', ['objectId' => (int) $io->id]) {{-- heratio#1803 --}}
+  @includeIf('ahg-translation::cross-language._record-panel', ['objectId' => (int) $io->id, 'slug' => $io->slug]) {{-- heratio#1852 --}}
+  @includeIf('ahg-ai-services::listen._player', ['slug' => $io->slug]) {{-- heratio#1853 --}}
 
   {{-- OCAP® overlay badges (rendered only if overlay enabled and the IO has ICIP signal) --}}
   @if(view()->exists('icip::partials.ocap-badges'))
@@ -944,6 +946,7 @@
   {{-- Related records (cross-collection connections) - heratio#1214 item 2.
        Always visible: deterministic graph neighbours from the relation table. --}}
   @include('ahg-information-object-manage::partials._related-records')
+  @includeIf('ahg-ai-compliance::evidence._panel', ['objectId' => (int) $io->id, 'slug' => $io->slug]) {{-- heratio#1850 --}}
 
   {{-- ===== 10. Digital object metadata (relocated to the bottom of the
        middle area, just above the Action bar in @section('after-content')) ===== --}}

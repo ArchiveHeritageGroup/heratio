@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heratio evidence bundle verifier</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #262626; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { color: #10373E; font-size: 1.6rem; }
+  fieldset { border: 1px solid #C3CDCE; padding: 1rem; margin-bottom: 1rem; }
+  label { display: block; font-weight: bold; margin-top: .5rem; }
+  textarea { width: 100%; min-height: 5rem; font-family: monospace; font-size: .8rem; }
+  button { background: #10373E; color: #fff; border: 0; padding: .5rem 1.2rem; font-size: 1rem; cursor: pointer; margin-top: 1rem; }
+  #verdict { font-size: 1.3rem; font-weight: bold; padding: .6rem 1rem; margin: 1rem 0; display: none; }
+  .ok { background: #e3f4e8; border-left: 6px solid #198754; }
+  .bad { background: #fbe4e6; border-left: 6px solid #dc3545; }
+  li.err { color: #a4161a; }
+  li.note { color: #555; }
+  small { color: #555; }
+</style>
+</head>
+<body>
+<h1>Heratio evidence bundle verifier</h1>
+<p>Checks a Heratio evidence bundle in this browser. Nothing is uploaded and no network is used: save this page and it works offline.
+It checks every receipt hash and Ed25519 signature, the chain links between receipts, and that no override, decision, policy, key or read-me text changed since the institution signed the bundle.</p>
+
+<fieldset>
+  <label for="bundle">Evidence bundle (.json)</label>
+  <input type="file" id="bundle" accept=".json,application/json">
+  <label for="keys">Published signing keys (optional, strongly advised)</label>
+  <small>Paste the JSON the institution publishes at <code>/.well-known/ai-inference-pubkey</code>, or choose it as a file. Without it you only learn that the bundle is consistent with itself.</small>
+  <textarea id="keys" placeholder='{"keys":[{"kid":"...","public_key":{"hex":"..."}}]}'></textarea>
+  <input type="file" id="keysFile" accept=".json,application/json" aria-label="Published keys file">
+  <br><button type="button" id="run">Verify</button>
+</fieldset>
+
+<div id="verdict" role="status" aria-live="polite"></div>
+<ul id="results"></ul>
+
+<script id="verifier">
+"use strict";
+// Same checks as verify.php. RFC 8785 canonical JSON, SHA-256, Ed25519 (WebCrypto).
+var HeratioVerifier = (function () {
+  var FORMAT = 'heratio-evidence-bundle';
+  var CONTEXT = 'heratio-evidence-bundle/v1';
+  var STATUSES = ['accepted', 'edited', 'rejected', 'accepted_no_review', 'not_reviewed', 'awaiting_review'];
+
+  function jcs(v) {
+    if (v === null) return 'null';
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (typeof v === 'number') { if (!isFinite(v)) throw new Error('NaN or Infinity'); return JSON.stringify(v); }
+    if (typeof v === 'string') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(jcs).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + jcs(v[k]); }).join(',') + '}';
+  }
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function unhex(h) {
+    if (typeof h !== 'string' || !/^([0-9a-f]{2})*$/i.test(h)) return null;
+    var out = new Uint8Array(h.length / 2);
+    for (var i = 0; i < out.length; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  }
+  function unb64(s) { try { var b = atob(s); var o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; } catch (e) { return null; } }
+
+  async function verify(b, published, subtle) {
+    var errors = [], warnings = [], checked = 0, keys = {};
+    async function sha(bytes) { return hex(await subtle.digest('SHA-256', bytes)); }
+    async function digest(v) { return sha(utf8(jcs(v === undefined ? null : v))); }
+    async function ed(sigB64, msgBytes, kid) {
+      var sig = unb64(String(sigB64)); if (!sig || sig.length !== 64 || !keys[kid]) return false;
+      try { return await subtle.verify({ name: 'Ed25519' }, keys[kid].key, sig, msgBytes); } catch (e) { return false; }
+    }
+    function compromised(kid, what) {
+      if (keys[kid] && keys[kid].status === 'compromised') warnings.push(what + ': signed by key ' + kid + ', which is marked compromised - the signature does not prove who made it');
+    }
+
+    if (!b || b.format !== FORMAT || b.version !== 1 || typeof b.manifest !== 'object' || b.manifest === null) {
+      return { ok: false, errors: ['bundle: not a version 1 Heratio evidence bundle'], warnings: [], checked: 0 };
+    }
+    var m = b.manifest;
+
+    // Keys
+    var pinned = null;
+    if (published) {
+      pinned = {};
+      (published.keys || published).forEach(function (k) {
+        var h = k.public_key_hex || (k.public_key && k.public_key.hex);
+        if (k.kid && typeof h === 'string') pinned[k.kid] = h.toLowerCase();
+      });
+    }
+    for (var k of (b.keys || [])) {
+      var pub = unhex(k.public_key_hex || '');
+      if (!pub || pub.length !== 32) { errors.push('key ' + k.kid + ': public key is not 32 bytes of hex'); continue; }
+      if ((await sha(pub)).slice(0, 16) !== k.kid) { errors.push('key ' + k.kid + ': key id does not match the public key'); continue; }
+      if (pinned && !(k.kid in pinned)) { errors.push('key ' + k.kid + ': unknown key - not in the published key list'); continue; }
+      if (pinned && pinned[k.kid] !== hex(pub)) { errors.push('key ' + k.kid + ': differs from the published key'); continue; }
+      try {
+        keys[k.kid] = { key: await subtle.importKey('raw', pub, { name: 'Ed25519' }, false, ['verify']), status: k.status || '' };
+      } catch (e) { errors.push('key ' + k.kid + ': this browser cannot use Ed25519 keys (' + e.message + '); use verify.php'); }
+    }
+    if (!pinned) warnings.push("keys: taken from the bundle itself; compare them with the institution's published keys to know who signed");
+
+    // Manifest, read-me, key list
+    var sig = b.manifest_signature;
+    if (!sig || !sig.kid || !sig.signature) errors.push('manifest: not signed');
+    else if (!keys[sig.kid]) errors.push('manifest: signed by unknown key ' + sig.kid);
+    else if (!(await ed(sig.signature, utf8(CONTEXT + '\n' + await digest(m)), sig.kid))) errors.push('manifest: signature invalid - the manifest was changed or was not signed by key ' + sig.kid);
+    else { checked++; compromised(sig.kid, 'manifest'); }
+    if ((await digest(b.readme)) !== m.readme_sha256) errors.push('readme: changed since the bundle was signed');
+    if ((await digest(b.keys || [])) !== m.keys_sha256) errors.push('keys: key list changed since the bundle was signed');
+
+    // Items
+    var items = b.items || {}, listed = {};
+    for (var e of (m.items || [])) {
+      listed[e.id] = true;
+      if (!(e.id in items)) { errors.push(e.id + ': missing from the bundle'); continue; }
+      if ((await digest(items[e.id])) !== e.sha256) { errors.push(e.id + ': changed since the bundle was signed (hash mismatch)'); continue; }
+      checked++;
+      var it = items[e.id];
+      if (it.type === 'policy' && (await digest(it.policy)) !== it.policy_sha256) errors.push(e.id + ': policy text does not match its recorded hash');
+    }
+    Object.keys(items).forEach(function (id) { if (!listed[id]) errors.push(id + ': not listed in the signed manifest'); });
+
+    // Receipts
+    var bySeq = {}, listedSeq = {};
+    (b.receipts || []).forEach(function (r) { bySeq[r.seq] = r; });
+    for (var re of (m.receipts || [])) {
+      listedSeq[re.seq] = true;
+      if (re.pruned) { warnings.push('receipt seq ' + re.seq + ': contents removed under retention; only its chain link is checked'); continue; }
+      var r = bySeq[re.seq];
+      if (!r) { errors.push('receipt seq ' + re.seq + ': missing from the bundle'); continue; }
+      var view = { v: r.v === undefined ? 1 : r.v, seq: r.seq, ts: r.ts, prev_hash: r.prev_hash, payload: r.payload, kid: r.kid, alg: r.alg || 'ed25519' };
+      if ((await digest(view)) !== r.entry_hash) { errors.push('receipt seq ' + r.seq + ': changed - its contents no longer hash to its entry hash'); continue; }
+      if (r.entry_hash !== re.entry_hash) { errors.push('receipt seq ' + r.seq + ': not the receipt the manifest lists'); continue; }
+      if (!keys[r.kid]) { errors.push('receipt seq ' + r.seq + ': signed by unknown key ' + r.kid); continue; }
+      if (!(await ed(r.signature, unhex(r.entry_hash), r.kid))) { errors.push('receipt seq ' + r.seq + ': signature invalid'); continue; }
+      checked++; compromised(r.kid, 'receipt seq ' + r.seq);
+    }
+    Object.keys(bySeq).forEach(function (s) { if (!listedSeq[s]) errors.push('receipt seq ' + s + ': not listed in the signed manifest'); });
+
+    // Chain links
+    var links = (b.chain_links || []).slice().sort(function (x, y) { return x.seq - y.seq; });
+    var complete = !!(m.chain && m.chain.complete);
+    if (links.length !== (m.chain ? m.chain.links : -1)) errors.push('chain: the number of links differs from the signed manifest (a link was removed or added)');
+    var prev = null, linkBySeq = {};
+    for (var l of links) {
+      linkBySeq[l.seq] = l;
+      if (!keys[l.kid]) errors.push('chain link seq ' + l.seq + ': signed by unknown key ' + l.kid);
+      else if (!(await ed(l.signature, unhex(l.entry_hash) || new Uint8Array(0), l.kid))) errors.push('chain link seq ' + l.seq + ': signature invalid');
+      if (prev && complete) {
+        if (l.seq !== prev.seq + 1) errors.push('chain: link missing between seq ' + prev.seq + ' and seq ' + l.seq);
+        else if (l.prev_hash !== prev.entry_hash) errors.push('chain link seq ' + l.seq + ': broken chain - prev_hash does not match seq ' + prev.seq);
+      }
+      prev = l;
+    }
+    if (!complete) warnings.push('chain: links between receipts were not included (span too long); each receipt is checked on its own');
+    (m.receipts || []).forEach(function (re) {
+      var lk = linkBySeq[re.seq];
+      if (!lk) errors.push('receipt seq ' + re.seq + ': missing link - not in the chain links');
+      else if (lk.entry_hash !== re.entry_hash || (bySeq[re.seq] && bySeq[re.seq].prev_hash !== lk.prev_hash)) errors.push('receipt seq ' + re.seq + ': does not match its chain link');
+    });
+
+    // Cross references
+    var byHash = {};
+    Object.keys(bySeq).forEach(function (s) { byHash[bySeq[s].entry_hash] = bySeq[s]; });
+    for (var id of Object.keys(items)) {
+      var item = items[id];
+      if (item.type === 'contribution') {
+        if (!item.review || STATUSES.indexOf(item.review.status) < 0) errors.push(id + ': review status missing or unknown - it must be stated');
+        if (item.review && item.review.policy && !(item.review.policy in items)) errors.push(id + ': missing link - policy ' + item.review.policy + ' is not in the bundle');
+        if (item.receipt && item.receipt.seq !== undefined) {
+          var rr = bySeq[item.receipt.seq];
+          if (!rr || rr.entry_hash !== item.receipt.entry_hash) errors.push(id + ': missing link - receipt seq ' + item.receipt.seq + ' is not in the bundle');
+          else if ((rr.payload || {}).output_fingerprint !== item.output_sha256) errors.push(id + ': its output does not match the fingerprint in receipt seq ' + rr.seq);
+        }
+      } else if (item.type === 'decision' && item.receipt_entry_hash) {
+        var dr = byHash[item.receipt_entry_hash];
+        if (!dr) errors.push(id + ': missing link - its review receipt is not in the bundle');
+        else if (item.receipt_body === undefined) warnings.push(id + ': the text its receipt fingerprinted was withheld; the decision is covered by the manifest only');
+        else if ((await sha(utf8(item.receipt_body))) !== (dr.payload || {}).output_fingerprint) errors.push(id + ': does not match its signed review receipt seq ' + dr.seq);
+        else { var body = null; try { body = JSON.parse(item.receipt_body); } catch (x) {} if (!body || body.decision !== item.decision) errors.push(id + ': decision differs from the text its receipt fingerprinted'); }
+      }
+    }
+    return { ok: errors.length === 0, errors: errors, warnings: warnings, checked: checked };
+  }
+  return { verify: verify, jcs: jcs };
+})();
+
+if (typeof document !== 'undefined') {
+  (function () {
+    function readFile(input) {
+      return new Promise(function (resolve, reject) {
+        if (!input.files || !input.files[0]) return resolve(null);
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result)); };
+        fr.onerror = function () { reject(fr.error); };
+        fr.readAsText(input.files[0]);
+      });
+    }
+    function show(ok, text, errors, warnings) {
+      var v = document.getElementById('verdict');
+      v.style.display = 'block'; v.className = ok ? 'ok' : 'bad'; v.textContent = text;
+      var ul = document.getElementById('results'); ul.textContent = '';
+      errors.forEach(function (e) { var li = document.createElement('li'); li.className = 'err'; li.textContent = 'FAIL: ' + e; ul.appendChild(li); });
+      warnings.forEach(function (w) { var li = document.createElement('li'); li.className = 'note'; li.textContent = 'Note: ' + w; ul.appendChild(li); });
+    }
+    document.getElementById('run').addEventListener('click', async function () {
+      try {
+        if (!window.crypto || !window.crypto.subtle) return show(false, 'This browser has no Web Crypto here. Open the page from a file or https, or use verify.php.', [], []);
+        var text = await readFile(document.getElementById('bundle'));
+        if (!text) return show(false, 'Choose a bundle file first.', [], []);
+        var keysText = (await readFile(document.getElementById('keysFile'))) || document.getElementById('keys').value.trim();
+        var bundle = JSON.parse(text);
+        var published = keysText ? JSON.parse(keysText) : null;
+        var r = await HeratioVerifier.verify(bundle, published, window.crypto.subtle);
+        show(r.ok, r.ok ? 'VERIFIED - ' + r.checked + ' signatures and hashes checked, no errors.' : 'NOT VERIFIED - ' + r.errors.length + ' error(s).', r.errors, r.warnings);
+      } catch (e) {
+        show(false, 'Could not read the files: ' + e.message, [], []);
+      }
+    });
+  })();
+}
+</script>
+</body>
+</html>

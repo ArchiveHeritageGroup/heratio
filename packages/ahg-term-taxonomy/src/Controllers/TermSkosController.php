@@ -209,6 +209,10 @@ class TermSkosController extends TermControllerBase
             ];
         }
 
+        // heratio#1854: community labels, notes and mappings; concepts and
+        // labels under an ICIP condition the caller may not see are left out.
+        $concepts = (new \AhgTermTaxonomy\Services\CommunityVocabService($culture))->decorateSkos($concepts, $baseUri, \Illuminate\Support\Facades\Auth::id());
+
         $scheme = [
             'uri' => $schemeUri,
             'title' => $taxonomyName ?? 'Taxonomy',

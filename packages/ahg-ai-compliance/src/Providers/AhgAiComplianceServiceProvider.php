@@ -74,6 +74,8 @@ final class AhgAiComplianceServiceProvider extends ServiceProvider
         $this->app->singleton(OversightService::class, function ($app) {
             return new OversightService($app->make(InferenceLogger::class));
         });
+
+        $this->app->register(\AhgAiCompliance\Evidence\EvidenceServiceProvider::class); // heratio#1850
     }
 
     /**

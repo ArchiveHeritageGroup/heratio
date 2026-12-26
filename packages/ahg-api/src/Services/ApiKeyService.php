@@ -101,6 +101,7 @@ class ApiKeyService
         'batch' => 'Batch operations',
         'oai' => 'Harvest over OAI-PMH',
         'condition-sync' => 'Send condition assessments, photos and reports from ConAss (server to server)',
+        'decision-capture' => 'Post requests and decisions from a decision system to decision records (server to server)',
     ];
 
     /**

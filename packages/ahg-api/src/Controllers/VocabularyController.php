@@ -462,6 +462,7 @@ class VocabularyController extends Controller
                 ->orderByRaw('COALESCE(t.lft, t.id)')
                 ->limit(self::MAX_SCHEME_CONCEPTS)
                 ->select('t.id', 't.taxonomy_id', 't.parent_id', 't.code', 't.lft', 't.rgt', I18nFallback::col('ti', 'name', 'name'), 's.slug');
+            \AhgCore\Services\TermProtocolGate::addTermVisibilityCriteria($q, 't.id'); // heratio#1854
 
             $rows = $q->get();
         } catch (\Throwable $e) {
@@ -528,6 +529,7 @@ class VocabularyController extends Controller
                 ->where('t.id', $id)
                 ->where('t.taxonomy_id', $taxonomyId)
                 ->whereNotNull('t.parent_id')
+                ->tap(fn ($q) => \AhgCore\Services\TermProtocolGate::addTermVisibilityCriteria($q, 't.id')) // heratio#1854
                 ->select('t.id', 't.taxonomy_id', 't.parent_id', 't.code', 't.lft', 't.rgt', I18nFallback::col('ti', 'name', 'name'), 's.slug')
                 ->first();
         } catch (\Throwable $e) {

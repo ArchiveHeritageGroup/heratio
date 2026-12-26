@@ -198,6 +198,8 @@ class ApiAuthenticate
             $scopes[] = 'batch';
             // Condition data is for staff only (ConAss sync).
             $scopes[] = 'condition-sync';
+            // Decision records capture (heratio#1851): server to server, staff-issued keys only.
+            $scopes[] = 'decision-capture';
         }
 
         return $scopes;

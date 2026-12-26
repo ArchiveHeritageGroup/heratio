@@ -328,6 +328,7 @@
               <div class="col-9 p-2">@foreach($useFor as $uf)<div class="mb-1">{{ $term->name }}: <strong>{{ __('UF') }}</strong> {{ $uf }}</div>@endforeach</div>
             </div>
           @endif
+          @include('ahg-term-taxonomy::partials.community-term')
           @if($converseTerm)
             <div class="field row g-0">
               <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Converse term') }}</h3>

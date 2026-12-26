@@ -36,6 +36,12 @@ class AhgNarssaServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(TransferPackageService::class, fn () => new TransferPackageService);
+
+        // heratio#1855: offer NARSSA packaging to the transfer offer and selection workflow.
+        if (class_exists(\AhgTransfer\Services\PackagerRegistry::class)) {
+            $this->app->afterResolving(\AhgTransfer\Services\PackagerRegistry::class,
+                fn ($registry) => $registry->register('narssa', \AhgNarssa\Services\NarssaTransferPackager::class));
+        }
     }
 
     public function boot(): void

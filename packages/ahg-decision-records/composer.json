@@ -1,0 +1,27 @@
+{
+    "name": "ahg/decision-records",
+    "description": "Decision records for Heratio: capture, classify, chain and keep the records of automated decisions made by other systems, with a review bundle (heratio#1851).",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Johan Pieterse",
+            "email": "johan@plainsailingisystems.co.za",
+            "homepage": "https://theahg.co.za"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "ext-sodium": "*",
+        "ext-zip": "*",
+        "ahg/core": "@dev",
+        "ahg/inference-receipts": "@dev",
+        "ahg/records-manage": "@dev",
+        "ahg/accession-manage": "@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "AhgDecisionRecords\\": "src/"
+        }
+    }
+}

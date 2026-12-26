@@ -24,6 +24,11 @@ class AhgTranslationServiceProvider extends ServiceProvider
         $this->app->extend('translation.loader', function ($loader, $app) {
             return new DbAwareLoader($loader);
         });
+
+        // heratio#1852: the gateway translator (tests bind a fake) and one
+        // cross-language search state per request for the results page.
+        $this->app->bindIf(\AhgTranslation\Services\CrossLanguage\TranslationEngine::class, \AhgTranslation\Services\CrossLanguage\GatewayTranslationEngine::class);
+        $this->app->scoped(\AhgTranslation\Services\CrossLanguage\CrossLanguageSearchService::class);
     }
 
     public function boot(): void

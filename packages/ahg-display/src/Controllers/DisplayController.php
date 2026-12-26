@@ -898,6 +898,9 @@ class DisplayController extends DisplayControllerBase
             }
         }
 
+        // heratio#1852: opt-in cross-language search - the query's translations join the OR-match.
+        $this->queryFilterTerms = app(\AhgTranslation\Services\CrossLanguage\CrossLanguageSearchService::class)->expandTerms($request, $this->queryFilter, $this->queryFilterTerms);
+
         // Advanced text filters
         $this->titleFilter = $request->input('title');
         $this->identifierFilter = $request->input('identifier');
@@ -1130,15 +1133,8 @@ class DisplayController extends DisplayControllerBase
         $relIoCol  = $useDenorm ? 'io_id' : 'object_id';
 
         if ($this->subjectFilter) {
-            $query->whereExists(function ($q) use ($relTable, $relIoCol, $useDenorm) {
-                $q->select(DB::raw(1))
-                    ->from($relTable)
-                    ->whereRaw("{$relTable}.{$relIoCol} = io.id")
-                    ->where("{$relTable}.term_id", $this->subjectFilter);
-                if ($useDenorm) {
-                    $q->where("{$relTable}.taxonomy_id", 35);
-                }
-            });
+            // heratio#1854: widened by community vocabulary mappings.
+            \AhgDisplay\Services\SubjectFilterExpansion::apply($query, (int) $this->subjectFilter, $relTable, $relIoCol, $useDenorm);
         }
 
         if ($this->placeFilter) {
@@ -1259,15 +1255,8 @@ class DisplayController extends DisplayControllerBase
         }
 
         if ($this->subjectSearchFilter) {
-            $query->whereExists(function ($sub) {
-                $sub->select(DB::raw(1))
-                    ->from('object_term_relation as otr')
-                    ->join('term as t', 'otr.term_id', '=', 't.id')
-                    ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as ti', 't.id', app()->getLocale(), required: true))
-                    ->whereRaw('otr.object_id = io.id')
-                    ->where('t.taxonomy_id', 35)
-                    ->where(I18nFallback::col('ti', 'name'), 'like', '%' . $this->subjectSearchFilter . '%');
-            });
+            // heratio#1854: subject names plus community labels and mapped terms.
+            \AhgDisplay\Services\SubjectFilterExpansion::applyText($query, (string) $this->subjectSearchFilter);
         }
 
         if ($this->placeSearchFilter) {
@@ -1435,7 +1424,7 @@ class DisplayController extends DisplayControllerBase
     private const SEARCH_PARAMS = [
         'query', 'semantic', 'noCorrect', 'title', 'identifier', 'referenceCode', 'scopeAndContent', 'extentAndMedium',
         'archivalHistory', 'acquisition', 'creatorSearch', 'subjectSearch', 'placeSearch', 'genreSearch',
-        'startDate', 'endDate', 'rangeType',
+        'startDate', 'endDate', 'rangeType', 'crossLanguage', 'queryLang',
     ];
 
     private const FACET_PARAMS = [

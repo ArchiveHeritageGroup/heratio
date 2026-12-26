@@ -250,6 +250,14 @@ class MultilingualRecordService
         }
 
         $sourceCulture = $this->sourceCulture($objectId);
+        // heratio#1852: a pair the gateway cannot serve is said plainly, not papered over.
+        $problem = $lang === $sourceCulture ? null : $this->shielded()?->pairProblem($sourceCulture, $lang);
+        if ($problem !== null) {
+            $base['notice'] = $problem;
+            $base['provider'] = 'original';
+
+            return $base;
+        }
         $anyTranslated = false;
         $out = [];
         foreach ($fields as $f) {
@@ -287,10 +295,16 @@ class MultilingualRecordService
     private function translateField(int $objectId, string $lang, string $text): ?string
     {
         $hash = substr(sha1($text), 0, 16);
-        $cacheKey = "ahgcore:mlr:tr:{$objectId}:{$lang}:{$hash}";
+        $cacheKey = "ahgcore:mlr:tr2:{$objectId}:{$lang}:{$hash}";
 
         try {
-            return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($lang, $text) {
+            return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($lang, $text, $objectId) {
+                // heratio#1852: names and quoted titles are kept as written.
+                if ($shielded = $this->shielded()) {
+                    $r = $shielded->translate($text, $this->sourceCulture($objectId), $lang, $shielded->shield()->namesForRecord($objectId));
+
+                    return $r['ok'] ? $r['text'] : null;
+                }
                 // SANCTIONED PATH: AhgAiServices\Services\LlmService::translate()
                 // routes through the AHG AI gateway (https://ai.theahg.co.za/ai/v1)
                 // - its cloud-mode + mt_endpoint dispatch both target the gateway,
@@ -653,6 +667,13 @@ class MultilingualRecordService
         }
 
         return $this->normaliseLang((string) config('app.locale', 'en'));
+    }
+
+    /** heratio#1852: the name-protecting translator, when ahg-translation is installed. */
+    private function shielded(): ?\AhgTranslation\Services\CrossLanguage\ShieldedTranslator
+    {
+        return class_exists(\AhgTranslation\Services\CrossLanguage\ShieldedTranslator::class)
+            ? app(\AhgTranslation\Services\CrossLanguage\ShieldedTranslator::class) : null;
     }
 
     /** Build one field row for the translate() contract. */

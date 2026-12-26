@@ -10,6 +10,9 @@
       <a href="{{ route('admin.ai-services.face-detect') }}" class="btn atom-btn-white">
         <i class="fas fa-user-circle"></i> {{ __('Face detection status') }}
       </a>
+      <a href="{{ route('admin.ai.listen.voices') }}" class="btn atom-btn-white">
+        <i class="fas fa-volume-up" aria-hidden="true"></i> {{ __('Listen voices') }}
+      </a>
       <a href="{{ route('admin.ai.config') }}" class="btn atom-btn-white">
         <i class="fas fa-cog"></i> {{ __('Configuration') }}
       </a>
