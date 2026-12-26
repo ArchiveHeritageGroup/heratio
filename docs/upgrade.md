@@ -73,7 +73,9 @@ Heratio 2.0.0 removes 13 rows from the plugins page that were carried over from 
 
 ## Moving to 2.0.0: what the upgrade does
 
-Rehearsed on 24 December 2026 on a copy of the development database (1.182.22, 1,360 tables, about 9,600 descriptions): `php artisan migrate --force` ran 21 migrations in about 5 seconds, adding 26 tables and 11 settings. Records, people, files and the audit trail were unchanged, and running it a second time did nothing. The same day it was rehearsed on a copy of the production database (1,333 tables, 44 pending migrations): about 11 seconds, 48 tables added, records unchanged, a second run did nothing, and the main pages rendered.
+Last rehearsed on 26 December 2026, from 1.182.29 to 2.0.0-alpha.22, on a fresh copy of the development database (1,360 tables, about 9,600 descriptions). `php artisan migrate --force` ran 21 migrations in about 5 seconds: 17 from 2.0 and 4 from 1.182.x that this copy had not yet run. It added 26 tables, 11 settings and 127 dropdown values, and removed the 13 switch rows above. Descriptions, people, files, terms and the audit trail were unchanged, with the same counts and table checksums before and after. Running it a second time did nothing. The public pages and 17 admin pages, including the new 2.0 screens, loaded for a signed-in administrator.
+
+On 24 December 2026 it was rehearsed on a copy of the production database (1,333 tables, 44 pending migrations): about 11 seconds, 48 tables added, records unchanged, a second run did nothing, and the main pages rendered. That copy has not yet been redone at alpha.22.
 
 After the upgrade, three new features need a step before they do anything:
 
