@@ -821,14 +821,17 @@ class LlmService
             } catch (\Throwable $e) {
                 Log::warning('[ahg-ai] MT endpoint threw; falling back to LLM round-trip: ' . $e->getMessage());
             }
-            if ($unsupported && $langs::isSaOfficial($mtTarget)) {
-                Log::info('[ahg-ai] no gateway translator for SA language ' . $mtTarget . '; keeping the original text');
+        }
+        // SA-language output never comes from the general LLM (qwen drift): not when the
+        // gateway has no translator, not when it is down (a 503 at night once produced an
+        // invented German page for "zu"), and not in llm mode.
+        if (\AhgAiServices\Support\TranslationLanguages::isSaOfficial($targetLang)) {
+            Log::info('[ahg-ai] no gateway translation for SA language ' . $targetLang . '; keeping the original text');
 
-                return null;
-            }
+            return null;
         }
 
-        $prompt = "Translate the following text into {$targetLang}. "
+        $prompt = "Translate the following text into " . \AhgAiServices\Support\TranslationLanguages::llmLanguageName($targetLang) . ". "
             . "Preserve proper nouns, dates, and archival terminology. "
             . "Output only the translation, no preamble.\n\n"
             . "Text:\n{$text}";
@@ -837,7 +840,7 @@ class LlmService
         // downstream complete() to not double-debit by tagging the bucket
         // explicitly. complete() will use 'translate' (a known bucket) and
         // the per-call accounting will still record the right service.
-        $out = $this->complete($prompt, ['skip_quota_gate' => true]);
+        $out = \AhgAiServices\Support\TranslationLanguages::plausibleTranslation($text, $this->complete($prompt, ['skip_quota_gate' => true]));
         if ($out !== null && $tm !== null) {
             try { $tm->store($text, $sourceLang, $targetLang, $out, 'machine', null); } catch (\Throwable) {}
         }

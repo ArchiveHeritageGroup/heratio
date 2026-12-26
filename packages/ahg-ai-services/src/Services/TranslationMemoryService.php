@@ -50,7 +50,9 @@ final class TranslationMemoryService
                 ->where('source_text_hash', $hash)
                 ->where('target_lang', $targetLang)
                 ->first();
-            if ($row === null) {
+            // An LLM-made entry for an SA language is never served: the general LLM
+            // invents text for those languages, and older entries may hold it.
+            if ($row === null || ($row->provenance === 'machine' && \AhgAiServices\Support\TranslationLanguages::isSaOfficial($targetLang))) {
                 return null;
             }
             DB::table('ahg_translation_memory')
