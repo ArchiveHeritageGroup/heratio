@@ -30,10 +30,24 @@ class AccessionProvenance1846Test extends TestCase
         DB::table('relation')->insert(['id' => $this->obj('QubitRelation'), 'subject_id' => $subject, 'object_id' => $object, 'type_id' => $type, 'source_culture' => 'en']);
     }
 
+    /** An acquisition-method term of its own (taxonomy 63): a fresh install may not carry the seeded ones. */
+    private function giftTerm(): int
+    {
+        if (! DB::table('taxonomy')->where('id', 63)->exists()) {
+            DB::table('object')->insertOrIgnore(['id' => 63, 'class_name' => 'QubitTaxonomy', 'created_at' => now(), 'updated_at' => now(), 'serial_number' => 0]);
+            DB::table('taxonomy')->insert(['id' => 63, 'source_culture' => 'en']);
+        }
+        $id = $this->obj('QubitTerm');
+        DB::table('term')->insert(['id' => $id, 'taxonomy_id' => 63, 'source_culture' => 'en']);
+        DB::table('term_i18n')->insert(['id' => $id, 'culture' => 'en', 'name' => 'QA Gift 1846']);
+
+        return $id;
+    }
+
     private function accession(string $identifier, ?string $history, array $donors = [], array $confidential = []): array
     {
         $id = $this->obj('QubitAccession');
-        DB::table('accession')->insert(['id' => $id, 'identifier' => $identifier, 'date' => '2026-03-01', 'acquisition_type_id' => 332, 'source_culture' => 'en', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('accession')->insert(['id' => $id, 'identifier' => $identifier, 'date' => '2026-03-01', 'acquisition_type_id' => $this->giftTerm(), 'source_culture' => 'en', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('accession_i18n')->insert(['id' => $id, 'culture' => 'en', 'title' => 'QA papers '.$identifier, 'archival_history' => $history]);
         DB::table('slug')->insert(['object_id' => $id, 'slug' => 'qa-acc-'.$id]);
         foreach ($donors as $name) {

@@ -42,7 +42,9 @@ class AccessionOffers1849Test extends TestCase
         $this->post(route('accession.offers.decide', $offer->id), ['outcome' => 'declined'])->assertSessionHasErrors('reason');
         $this->assertNull(DB::table('accession_offer')->where('id', $offer->id)->value('outcome'));
 
-        $class = (int) DB::table('rm_disposal_class')->orderBy('id')->value('id');
+        // Its own disposal class: a fresh install has none.
+        $schedule = (int) DB::table('rm_retention_schedule')->insertGetId(['schedule_ref' => 'QA-RS-1849', 'title' => 'QA schedule', 'status' => 'active', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $class = (int) DB::table('rm_disposal_class')->insertGetId(['retention_schedule_id' => $schedule, 'class_ref' => 'QA-DC-1849', 'title' => 'QA declined offers', 'retention_period_years' => 2, 'disposal_action' => 'destroy', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
         $this->post(route('accession.offers.decide', $offer->id), [
             'outcome' => 'declined', 'reason' => 'out_of_scope', 'reason_note' => 'Sports clubs are outside our policy.',
             'decided_by' => $user->id, 'disposal_class_id' => $class,
