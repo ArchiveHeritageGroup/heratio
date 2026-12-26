@@ -81,7 +81,7 @@ return new class extends Migration
             Schema::create('ahg_vocab_label', function (Blueprint $t) {
                 $t->increments('id');
                 $t->integer('term_id')->index();
-                $t->string('label', 1024);
+                $t->string('label', 500); // 500 x 4 bytes fits the 3072-byte index limit on a fresh install
                 $t->string('language', 16)->nullable();
                 $t->string('label_type', 20)->default('alt');
                 $t->unsignedInteger('created_by')->nullable();
