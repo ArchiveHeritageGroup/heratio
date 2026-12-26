@@ -571,4 +571,27 @@ return [
         'semantic-search-admin/test-expand' => 'read',
         'session/keepalive' => 'design',
     ],
+    // heratio#1854: each action checks the scheme role (custodian, member) or record update permission in the controller.
+    \AhgTermTaxonomy\Controllers\CommunityVocabController::class => [
+        'addCondition' => 'ctrl',
+        'addMember' => 'ctrl',
+        'attach' => 'ctrl',
+        'decide' => 'ctrl',
+        'propose' => 'ctrl',
+        'removeCondition' => 'ctrl',
+        'removeMapping' => 'ctrl',
+    ],
+    // heratio#1855: archive-side actions need archive staff (staffOffer); department-side actions need the body check (offer / mayActFor).
+    \AhgTransfer\Controllers\TransferController::class => [
+        'answer' => 'ctrl',
+        'closeReceipt' => 'ctrl',
+        'decideLine' => 'ctrl',
+        'ingest' => 'ctrl',
+        'package' => 'ctrl',
+        'receive' => 'ctrl',
+        'resolveIssue' => 'ctrl',
+        'sendDecision' => 'ctrl',
+        'store' => 'ctrl',
+        'transmit' => 'ctrl',
+    ],
 ];

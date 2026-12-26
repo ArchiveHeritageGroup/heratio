@@ -142,8 +142,10 @@ class ListenTts1853Test extends TestCase
         $id = (int) DB::table('slug')->where('slug', $slug)->value('object_id');
         $type = (int) (DB::table('heritage_contribution_type')->where('code', 'transcription')->value('id')
             ?: DB::table('heritage_contribution_type')->insertGetId(['code' => 'transcription', 'name' => 'Transcription']));
+        // Its own contributor: a fresh install has none.
+        $contributor = (int) DB::table('heritage_contributor')->insertGetId(['email' => 'qa-listen-1853@example.invalid', 'display_name' => 'QA Listener', 'password_hash' => 'x']);
         foreach ([['QA-PAGE-ONE', 'approved'], ['QA-PENDING', 'pending'], ['QA-PAGE-TWO', 'approved']] as [$text, $status]) {
-            DB::table('heritage_contribution')->insert(['contributor_id' => 1, 'information_object_id' => $id, 'contribution_type_id' => $type,
+            DB::table('heritage_contribution')->insert(['contributor_id' => $contributor, 'information_object_id' => $id, 'contribution_type_id' => $type,
                 'content' => json_encode(['text' => "Mafoko a {$text}."]), 'status' => $status]);
         }
 
