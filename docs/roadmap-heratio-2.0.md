@@ -54,7 +54,7 @@ Heratio 2.0.0 is due on 31 March 2027. Feature cut-off is 15 March 2027. Latest 
 | Area | Issue or item | Notes |
 | --- | --- | --- |
 | Museum migration | [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) | Mimsy XG mapping on the same writers (waits on [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829), a Mimsy schema and Dr Johan Pieterse's Mimsy decisions) Moved to after 2.0.0 on 24 December 2026. |
-| Release | roadmap | full test register passes on a separate clean database (4,216 tests, 24 December 2026); beta and release candidates after 15 March; upgrade rehearsal (development and production copies passed 24 December 2026; SASA copy to do); `docs/upgrade.md` complete |
+| Release | roadmap | full test register passes on a separate clean database (4,216 tests, 24 December 2026); first beta (beta.1) released 26 December 2026 on Dr Pieterse's go, with further betas and release candidates up to 31 March; upgrade rehearsal (development and production copies passed 24 and 26 December 2026; SASA copy skipped on his decision of 26 December 2026, so SASA is rehearsed when it is updated); `docs/upgrade.md` complete |
 
 ## 1. Stable line
 
