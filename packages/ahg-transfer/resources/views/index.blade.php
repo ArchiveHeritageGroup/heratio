@@ -6,6 +6,7 @@
     <h1 class="h3 mb-0">{{ __('Transfer offers') }}</h1>
     <div>
       @if($isStaff)<a href="{{ route('transfer.report') }}" class="btn btn-sm atom-btn-white">{{ __('Reports') }}</a>@endif
+      @if(\AhgCore\Services\AclService::isAdministrator(auth()->user()))<a href="{{ route('transfer.setup') }}" class="btn btn-sm atom-btn-white">{{ __('Set-up') }}</a>@endif
       <a href="{{ route('transfer.create') }}" class="btn btn-sm atom-btn-white"><i class="fas fa-plus me-1"></i>{{ __('Submit an offer') }}</a>
     </div>
   </div>

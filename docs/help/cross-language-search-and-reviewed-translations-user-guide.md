@@ -67,5 +67,6 @@ The same page opens with **Coverage by language**: for each language, how many d
 
 - Machine translation must be switched on under **AI services settings** (translation enabled, and the gateway translator configured). With it off, both search translation and review drafts report "Machine translation is switched off".
 - Which languages the gateway serves comes from the gateway's own language list. A language missing there is reported as unsupported, never routed elsewhere.
+- South African official languages are only ever translated by the gateway's translation service, never by the general AI model, which invents text for them. When that service is unavailable (for example while its GPU worker is off at night), translation into those languages simply does not happen: search uses your words as typed, and "Read in" shows the original. Nothing is invented and nothing is cached in its place. Other languages fall back to the general model, and a reply far longer than the text sent is discarded as invented.
 - Review states come from the Dropdown Manager (`translation_review_status`).
 - Approval touches the record's change date; the scheduled `ahg:search-update` re-indexes it.

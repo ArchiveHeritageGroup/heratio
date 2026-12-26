@@ -28,3 +28,12 @@ Route::middleware('auth')->prefix('transfer/offers')->name('transfer.')->group(f
     Route::post('/{id}/close-receipt', [TransferController::class, 'closeReceipt'])->name('close-receipt')->where('id', '[0-9]+');
     Route::post('/{id}/ingest', [TransferController::class, 'ingest'])->name('ingest')->where('id', '[0-9]+');
 });
+
+// heratio#1855: set-up of bodies, destinations and records officers (administrators only).
+Route::middleware(['auth', 'admin'])->prefix('transfer/setup')->name('transfer.setup')->group(function () {
+    Route::get('/', [\AhgTransfer\Controllers\TransferSetupController::class, 'index']);
+    Route::post('/bodies', [\AhgTransfer\Controllers\TransferSetupController::class, 'saveBody'])->name('.bodies.store');
+    Route::post('/destinations', [\AhgTransfer\Controllers\TransferSetupController::class, 'saveDestination'])->name('.destinations.store');
+    Route::post('/bodies/{body}/officers', [\AhgTransfer\Controllers\TransferSetupController::class, 'addOfficer'])->name('.officers.add')->whereNumber('body');
+    Route::delete('/bodies/{body}/officers/{user}', [\AhgTransfer\Controllers\TransferSetupController::class, 'removeOfficer'])->name('.officers.remove')->whereNumber(['body', 'user']);
+});

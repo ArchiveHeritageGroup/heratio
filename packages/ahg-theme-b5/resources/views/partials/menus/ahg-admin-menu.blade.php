@@ -49,6 +49,9 @@
     <li><a class="dropdown-item" href="{{ route('ahgtranslation.languages') }}"><i class="fas fa-globe me-2"></i>{{ __('Languages') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('ahgtranslation.strings') }}"><i class="fas fa-pen-fancy me-2"></i>{{ __('UI strings') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('ahgtranslation.settings') }}"><i class="fas fa-cog me-2"></i>{{ __('Translation settings') }}</a></li>
+    @if(Route::has('ahgtranslation.reviews.index'))
+    <li><a class="dropdown-item" href="{{ route('ahgtranslation.reviews.index') }}"><i class="fas fa-spell-check me-2"></i>{{ __('Translation reviews') }}</a></li>
+    @endif
 
     {{-- Security --}}
     <li><hr class="dropdown-divider"></li>
@@ -78,6 +81,12 @@
     <li><a class="dropdown-item" href="{{ route('admin.ai-services.quotas') }}"><i class="fas fa-gauge me-2"></i>{{ __('AI quotas') }}</a></li>
     @if(Route::has('ai-optout.index'))
     <li><a class="dropdown-item" href="{{ route('ai-optout.index') }}"><i class="fas fa-ban me-2"></i>{{ __('No AI processing') }}</a></li>
+    @endif
+    @if(Route::has('ai-evidence.settings'))
+    <li><a class="dropdown-item" href="{{ route('ai-evidence.settings') }}"><i class="fas fa-file-shield me-2"></i>{{ __('AI evidence and verifier') }}</a></li>
+    @endif
+    @if(Route::has('admin.ai.listen.voices'))
+    <li><a class="dropdown-item" href="{{ route('admin.ai.listen.voices') }}"><i class="fas fa-volume-high me-2"></i>{{ __('Listen voices') }}</a></li>
     @endif
     @endif
 
@@ -119,6 +128,21 @@
     <li><h6 class="dropdown-header">{{ __('Access') }}</h6></li>
     <li><a class="dropdown-item" href="{{ route('acl.access-requests') }}"><i class="fas fa-key me-2"></i>{{ __('Requests') }}</a></li>
     <li><a class="dropdown-item" href="{{ route('acl.approvers') }}"><i class="fas fa-user-check me-2"></i>{{ __('Approvers') }}</a></li>
+
+    {{-- Records and vocabularies (heratio#1851, #1854, #1855) --}}
+    @if(Route::has('decision-records.index') || Route::has('transfer.index') || Route::has('taxonomy.community.index'))
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header">{{ __('Records and vocabularies') }}</h6></li>
+    @if(Route::has('transfer.index'))
+    <li><a class="dropdown-item" href="{{ route('transfer.index') }}"><i class="fas fa-truck-ramp-box me-2"></i>{{ __('Transfer offers') }}</a></li>
+    @endif
+    @if(Route::has('decision-records.index'))
+    <li><a class="dropdown-item" href="{{ route('decision-records.index') }}"><i class="fas fa-gavel me-2"></i>{{ __('Decision records') }}</a></li>
+    @endif
+    @if(Route::has('taxonomy.community.index'))
+    <li><a class="dropdown-item" href="{{ route('taxonomy.community.index') }}"><i class="fas fa-people-group me-2"></i>{{ __('Community vocabularies') }}</a></li>
+    @endif
+    @endif
 
     {{-- Audit --}}
     <li><hr class="dropdown-divider"></li>

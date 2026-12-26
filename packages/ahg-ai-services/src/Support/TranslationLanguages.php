@@ -98,6 +98,31 @@ final class TranslationLanguages
         return self::ALIASES[$base] ?? $base;
     }
 
+    /**
+     * The language as a name for an LLM prompt: a bare code is misread ("zu" was
+     * once taken for Swiss German). Falls back to the code when intl has no name.
+     */
+    public static function llmLanguageName(string $code): string
+    {
+        $base = self::normalise($code);
+        $name = class_exists(\Locale::class) ? (string) \Locale::getDisplayLanguage($base, 'en') : '';
+
+        return $name !== '' && strtolower($name) !== $base ? "{$name} ({$base})" : $code;
+    }
+
+    /**
+     * An LLM translation far longer than its source is invented text, not a
+     * translation (a one-line title once came back as a page). Null drops it.
+     */
+    public static function plausibleTranslation(string $source, ?string $out): ?string
+    {
+        if ($out === null || trim($out) === '') {
+            return null;
+        }
+
+        return mb_strlen($out) > 3 * mb_strlen($source) + 120 ? null : $out;
+    }
+
     public static function isSaOfficial(string $code): bool
     {
         return array_key_exists(self::normalise($code), self::SA_OFFICIAL);

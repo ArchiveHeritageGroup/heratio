@@ -64,11 +64,11 @@ The caller must act for the transferring body: a key the archive has bound to th
 
 ## Setting up
 
-The tables are created by the database migration for this module. An administrator then:
+Administrators set this up on **Transfer offers > Set-up** (`/transfer/setup`, also under **Records and vocabularies** in the admin menu):
 
-- adds each transferring body (`transfer_body`: code, name, and optionally the API key bound to it);
-- adds each destination (`transfer_destination`: code, name, level - national, provincial or other - the repository it receives into, and the packager: `manifest` for the general Heratio package, `narssa` for the NARSSA format);
-- adds records officers to the *departmental records officer* group and to `transfer_body_officer`.
+- **Transferring bodies:** code, name, jurisdiction, and optionally the id of the API key bound to the body, so a department's own system can submit offers with it.
+- **Destinations:** code, name, level (national, provincial or other), jurisdiction, and the packager: `manifest` for the general Heratio package, `narssa` for the NARSSA format. Jurisdiction modules can add their own packagers.
+- **Records officers:** on each body's row, type a username and press **Add**. The user is linked to the body and put in the *departmental records officer* group, so they can submit offers and see decisions for that body only. **Remove** takes them off the body; they leave the group when they are an officer of no other body.
 
 Statuses, line decisions, receipt problem types and destination levels are in the Dropdown Manager (`transfer_offer_status`, `transfer_line_decision`, `transfer_receipt_issue_kind`, `transfer_destination_level`). Reasons for not taking a line on are the offer reasons (`accession_offer_reason`). The number of days a department has to send the selected items after selection is the setting `transfer_due_days` (default 90).
 

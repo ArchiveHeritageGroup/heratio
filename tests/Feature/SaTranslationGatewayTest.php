@@ -126,6 +126,30 @@ class SaTranslationGatewayTest extends TestCase
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ollama') || str_contains($r->url(), 'chat/completions'));
     }
 
+    /** A gateway that is down (503) for isiZulu must not hand the job to the general LLM: it once invented a German page for "zu". */
+    public function test_a_gateway_outage_for_an_sa_language_keeps_the_original_and_skips_the_llm(): void
+    {
+        Http::fake([
+            self::GW . '/languages' => Http::response(self::LIVE_LANGUAGES, 200),
+            self::GW => Http::response(['error' => 'worker unavailable'], 503),
+            '*' => Http::response(['choices' => [['message' => ['content' => 'Briefe ueber Land']]]], 200),
+        ]);
+        // An older LLM-made memory entry for isiZulu is not served either.
+        app(\AhgAiServices\Services\TranslationMemoryService::class)->store('Letters about land and water rights', 'en', 'zu', 'Briefe ueber Land', 'machine', null);
+        $this->assertNull(app(LlmService::class)->translate('Letters about land and water rights', 'zu', 'en'));
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ollama') || str_contains($r->url(), 'chat/completions') || str_contains($r->url(), '/ai/v1/llm'));
+    }
+
+    public function test_llm_prompts_name_the_language_and_invented_text_is_dropped(): void
+    {
+        $langs = \AhgAiServices\Support\TranslationLanguages::class;
+        $this->assertStringStartsWith('Zulu', $langs::llmLanguageName('zu_ZA'));
+        $this->assertStringStartsWith('French', $langs::llmLanguageName('fr'));
+        $this->assertSame('Lettres', $langs::plausibleTranslation('Letters', 'Lettres'));
+        $this->assertNull($langs::plausibleTranslation('Letters', str_repeat('Invented page. ', 40)));
+        $this->assertNull($langs::plausibleTranslation('Letters', '  '));
+    }
+
     public function test_an_explicit_no_translator_answer_degrades_when_the_list_is_unreadable(): void
     {
         $this->fakeGateway([], 404);
