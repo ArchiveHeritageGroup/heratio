@@ -24,6 +24,26 @@
             </div>
           </div>
         @endforeach
+        {{-- heratio#1846: provenance proposed from the accessions, staff only. --}}
+        @if(!empty($provenanceProposals) && ($provenanceProposals['pending'] > 0 || $provenanceProposals['stale'] > 0))
+          <div class="field text-break row g-0">
+            <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Provenance') }}</h3>
+            <div class="col-9 p-2">
+              @if($provenanceProposals['pending'] > 0)
+                <span class="badge bg-warning text-dark">{{ trans_choice(':count proposal waiting for review|:count proposals waiting for review', $provenanceProposals['pending'], ['count' => $provenanceProposals['pending']]) }}</span>
+              @endif
+              @if($provenanceProposals['stale'] > 0)
+                <span class="badge bg-danger">{{ __('An accession changed after its provenance was confirmed') }}</span>
+              @endif
+              <a href="{{ route('provenance-proposals.index', $io->slug) }}" class="ms-2">{{ __('Review provenance') }}</a>
+            </div>
+          </div>
+        @elseif(!empty($provenanceProposals))
+          <div class="field text-break row g-0">
+            <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Provenance') }}</h3>
+            <div class="col-9 p-2"><a href="{{ route('provenance-proposals.index', $io->slug) }}">{{ __('Provenance decisions') }}</a></div>
+          </div>
+        @endif
       @endif
     </div>
   </section>

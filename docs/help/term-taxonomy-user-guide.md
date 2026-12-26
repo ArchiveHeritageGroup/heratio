@@ -240,3 +240,23 @@ A **usage-obligation** label (open / attribution / non-commercial) stays visible
 - **`ahgAIPlugin`** - NER pipeline that suggests new subject terms from IO content.
 - **`ahgIcipPlugin`** - object-level Indigenous cultural protocols (communities, consent, notices), complementary to term-level community protocols.
 - **Help articles**: *Multilingual Cataloguing*, *AHG Authority Records - User Guide*, *ICIP - User Guide*
+
+## Places: names over time, hierarchy, coordinates and authority
+
+A place term and its RiC place are one place. Creating, renaming or deleting the term does the same to the RiC place, so the name is only ever edited once. On a place term's page, the **Place** row opens **Place details** (`/term/{slug}/place`), where you can record:
+
+| Section | What you record |
+| --- | --- |
+| Names | Every other name the place has had, with its type (official, former, local, colonial, Indigenous or variant spelling, from the Dropdown Manager's **Place Name Type** list), language and dates. The term name stays the preferred name. |
+| Part of | The places it belonged to, with dates. A town can sit in one district until 1960 and another after it. |
+| Location and authority | Coordinates, entered by hand or taken from an accepted match. They are optional, because some historic places no longer exist. |
+
+**Finding a match.** Under **Find in GeoNames and Wikidata**, search for the place and press **Accept** on the right candidate. Only then are the authority link and coordinates written to the place, and Heratio records who accepted the match and when. Searching on its own changes nothing.
+
+**Searching by any name.** The term browse and the place autocomplete find a place under any of its recorded names, so a search for a former name finds the place.
+
+**On the record page.** Where a description has a dated event, each place access point shows its current name and, if the place was called something else at that date, the earlier name in brackets ("then: ...").
+
+**RiC-O.** A place exports every name as a `rico:PlaceName` with its type, language and dates, its dated parents through `rico:isOrWasPartOf`, and its authority link through `owl:sameAs`.
+
+Coordinates entered when creating a new place from the authority review screen are now saved too. They used to be dropped.

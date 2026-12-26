@@ -93,6 +93,7 @@
 
   <section class="actions mb-3 d-flex flex-wrap gap-2">
     <a href="{{ route('accession.create') }}" class="btn atom-btn-outline-light">{{ __('Add new') }}</a>
+    <a href="{{ route('accession.offers.index') }}" class="btn atom-btn-outline-light"><i class="fas fa-hand-holding me-1"></i>{{ __('Offers') }}</a>
     <a href="{{ route('accession.export-csv') }}" class="btn atom-btn-outline-light"><i class="fas fa-download me-1"></i>{{ __('Export CSV') }}</a>
     @if(auth()->check() && \AhgCore\Services\AclService::isAdministrator(auth()->user()))
       <a href="{{ route('accession.caais-export-all') }}" class="btn atom-btn-outline-light" title="{{ __('All accessions in the CAAIS 1.0 profile, including confidential sources') }}"><i class="fas fa-file-code me-1"></i>{{ __('Export CAAIS') }}</a>

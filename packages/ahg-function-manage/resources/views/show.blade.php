@@ -138,9 +138,13 @@
           <div class="col-9 p-2">{!! nl2br(e($function->legislation)) !!}</div>
         </div>
       @endif
+      @include('ahg-ric::mandates._linked', ['mandateEntityType' => 'function', 'mandateSlug' => $function->slug])
 
     </div>
   </section>
+
+  @isset($hub)@include('ahg-function-manage::partials._function-hub')@endisset
+
 
   {{-- ===== Relationships area (ISDF 5.3) ===== --}}
   <section class="section border-bottom" id="relationshipsArea">

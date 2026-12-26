@@ -60,6 +60,16 @@ The choices on the left (language, occupation, place, subject, media type, maint
 
 Signed-in users can open the contact details of an authority record on a page of their own with **Contact**, in the contact information area of the record.
 
+### Linking mandates
+
+ISAAR(CPF) 5.2.6 **Mandates/sources of authority** is a free-text field, which means the same Act gets typed differently on every authority record and cannot be followed from one record to the next. Heratio also keeps mandates as linked records. On the authority record page, under **Linked mandates**, choose **Manage mandates** (`/actor/{slug}/mandates`). From there you can:
+
+- link an **existing mandate**, or create a **new mandate** with its title, type (law, regulation, policy, delegation and the other rule types in the Dropdown Manager), citation, jurisdiction, dates in force and a link to its text;
+- give each link its own dates. One Act can authorise one body from 1997 and another from 2001 to 2010;
+- remove a link. The mandate itself is kept.
+
+The text field is never changed. It stays on the page as it is, and the mandates page shows it above the links so you can copy a mention into a new mandate. Each mandate's own page (under RiC rules) lists every authority record and function it is linked to, with dates. The RiC-O export gives the agent `rico:authorizedBy` the linked mandates, and the mandate `rico:authorizes` the agent.
+
 ### Merging duplicates
 
 Authority data accumulates duplicates over time - typo variants, naming conventions ("Smith, J." vs "Smith, John"), or legacy import artefacts.

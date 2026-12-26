@@ -637,7 +637,14 @@ class TermController extends TermControllerBase
         $results = DB::table('term')
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n', 'term.id', $culture, required: true))
             ->where('term.taxonomy_id', $taxonomyId)
-            ->where(I18nFallback::col('term_i18n', 'name'), 'LIKE', '%'.$query.'%')
+            ->where(function ($w) use ($query) {
+                $w->where(I18nFallback::col('term_i18n', 'name'), 'LIKE', '%'.$query.'%');
+                // heratio#1847: places match on their other names too.
+                $placeIds = (new \AhgTermTaxonomy\Services\PlaceService())->termIdsMatching($query);
+                if ($placeIds) {
+                    $w->orWhereIn('term.id', $placeIds);
+                }
+            })
             ->select('term.id', I18nFallback::col('term_i18n', 'name', 'name'))
             ->orderBy(I18nFallback::col('term_i18n', 'name'))
             ->limit($limit)

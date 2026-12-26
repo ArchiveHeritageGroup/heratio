@@ -350,3 +350,16 @@ disclosed.
 *RiC is based on the ICA Records in Contexts standard (RiC-CM 1.0).*
 
 *For technical questions, contact your system administrator.*
+
+
+## Mandates
+
+A mandate is a RiC rule with a type such as law, regulation, policy or delegation. Rules now carry a **citation or identifier** and a **link to the text**. A rule linked to an authority record or a function is exported as a `rico:Mandate`, which `rico:authorizes` its agents and `rico:regulatesOrRegulated` its functions. Its page lists those links under **Authorises and governs**.
+
+Country modules can load their own legislation as a starter list:
+
+```
+php artisan ahg:mandates-import /path/to/list.csv
+```
+
+The file is CSV with a header row, or a JSON array, with the columns `title`, `type_id`, `citation`, `jurisdiction`, `in_force_from`, `in_force_to` and `text_url`. A row whose citation (or title) is already there is skipped, so the same list can be loaded again safely. Heratio itself ships no list.

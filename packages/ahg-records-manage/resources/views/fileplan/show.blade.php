@@ -90,6 +90,14 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tbody>
+                        {{-- heratio#1845: the function this class is. --}}
+                        <tr><th style="width:180px;">{{ __('Function') }}</th><td>
+                            @if($function)
+                                @if($function->slug)<a href="{{ route('function.show', $function->slug) }}">{{ $function->name ?: '#'.$function->id }}</a>@else{{ $function->name }}@endif
+                            @else
+                                - <a href="{{ route('records.fileplan.functions') }}" class="small ms-2">{{ __('Link classes to functions') }}</a>
+                            @endif
+                        </td></tr>
                         <tr><th style="width:180px;">{{ __('Disposal Class') }}</th><td>
                             @if($node->disposal_class_id)
                                 {{ $node->disposal_class_code ?? '' }} {{ $node->disposal_class_title ?? '(ID: ' . $node->disposal_class_id . ')' }}
@@ -168,6 +176,19 @@
 </div>
 @endif
 
+{{-- heratio#1845: file a record under this class. --}}
+<div class="card mb-3">
+    <div class="card-header">{{ __('File a record under this class') }}</div>
+    <div class="card-body">
+        @if($errors->has('record'))<div class="alert alert-danger">{{ $errors->first('record') }}</div>@endif
+        <form method="post" action="{{ route('records.fileplan.records.assign', $node->id) }}" class="row g-2">
+            @csrf
+            <div class="col-md-8"><label class="form-label visually-hidden" for="fp-record">{{ __('Record identifier or slug') }}</label><input id="fp-record" name="record" class="form-control" placeholder="{{ __('Record identifier or slug') }}" required></div>
+            <div class="col-md-4"><button class="btn atom-btn-white w-100">{{ __('File here') }}</button></div>
+        </form>
+    </div>
+</div>
+
 @if(!empty($records['data']))
 <div class="card mb-3">
     <div class="card-header">{{ __('Linked Records (:count)', ['count' => $records['total']]) }}</div>
@@ -183,7 +204,7 @@
             <tbody>
                 @foreach($records['data'] as $record)
                 <tr>
-                    <td><a href="{{ url('/informationobject/show/' . $record->id) }}">{{ $record->identifier }}</a></td>
+                    <td><a href="{{ !empty($record->slug) ? url('/' . $record->slug) : url('/informationobject/show/' . $record->id) }}">{{ $record->identifier }}</a></td>
                     <td>{{ $record->title }}</td>
                     <td>{{ $record->created_at }}</td>
                 </tr>

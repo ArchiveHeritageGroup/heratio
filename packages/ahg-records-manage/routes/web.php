@@ -85,6 +85,11 @@ Route::middleware('admin')->group(function () {
     Route::put('/admin/records/fileplan/{id}', [FilePlanController::class, 'update'])->name('records.fileplan.update')->where('id', '[0-9]+');
     Route::delete('/admin/records/fileplan/{id}', [FilePlanController::class, 'destroy'])->name('records.fileplan.destroy')->where('id', '[0-9]+');
     Route::post('/admin/records/fileplan/{id}/move', [FilePlanController::class, 'move'])->name('records.fileplan.move')->where('id', '[0-9]+');
+    // heratio#1845: records filed under a class; the class-to-function mapping step.
+    Route::post('/admin/records/fileplan/{id}/records', [FilePlanController::class, 'assignRecord'])->name('records.fileplan.records.assign')->where('id', '[0-9]+');
+    Route::delete('/admin/records/fileplan/{id}/records/{ioId}', [FilePlanController::class, 'unassignRecord'])->name('records.fileplan.records.unassign')->where(['id' => '[0-9]+', 'ioId' => '[0-9]+']);
+    Route::get('/admin/records/fileplan/functions', [\AhgRecordsManage\Controllers\FunctionMappingController::class, 'index'])->name('records.fileplan.functions');
+    Route::post('/admin/records/fileplan/functions', [\AhgRecordsManage\Controllers\FunctionMappingController::class, 'apply'])->name('records.fileplan.functions.apply');
 
     // Review queue (P2.4)
     Route::get('/admin/records/reviews', [ReviewController::class, 'index'])->name('records.reviews.index');

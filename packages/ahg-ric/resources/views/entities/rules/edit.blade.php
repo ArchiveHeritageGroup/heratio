@@ -24,6 +24,10 @@
         <div class="col-md-4"><label class="form-label">{{ __('Start Date') }}</label><input type="date" name="start_date" class="form-control" value="{{ $entity->start_date ?? '' }}"></div>
         <div class="col-md-4"><label class="form-label">{{ __('End Date') }}</label><input type="date" name="end_date" class="form-control" value="{{ $entity->end_date ?? '' }}"></div>
     </div>
+    <div class="row mb-3">
+        <div class="col-md-6"><label class="form-label" for="rule-citation">{{ __('Citation or identifier') }}</label><input type="text" id="rule-citation" name="citation" class="form-control" value="{{ $entity->citation ?? '' }}" placeholder="{{ __('For example: Act 43 of 1996, section 11') }}"></div>
+        <div class="col-md-6"><label class="form-label" for="rule-text-url">{{ __('Link to the text') }}</label><input type="url" id="rule-text-url" name="text_url" class="form-control" value="{{ $entity->text_url ?? '' }}"></div>
+    </div>
     <div class="mb-3">
         <label class="form-label">{{ __('Authority URI') }}</label>
         <input type="url" name="authority_uri" class="form-control" value="{{ $entity->authority_uri ?? '' }}" placeholder="{{ __('https://example.org/legislation/act-of-2024') }}">

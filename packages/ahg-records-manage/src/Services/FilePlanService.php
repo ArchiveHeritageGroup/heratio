@@ -215,6 +215,34 @@ class FilePlanService
     }
 
     /**
+     * heratio#1845: file a record under a class (one class per record). The
+     * class's disposal class is applied to the record as well.
+     */
+    public function assignRecord(int $ioId, int $nodeId, ?int $userId, string $source = 'manual'): void
+    {
+        $node = DB::table('rm_fileplan_node')->where('id', $nodeId)->first();
+        if (! $node) {
+            throw new \InvalidArgumentException('No such file plan class.');
+        }
+        DB::table('rm_record_fileplan_node')->updateOrInsert(
+            ['information_object_id' => $ioId],
+            ['fileplan_node_id' => $nodeId, 'source' => $source, 'assigned_by' => $userId, 'assigned_at' => now()]
+        );
+        if ($node->disposal_class_id && Schema::hasTable('rm_record_disposal_class')
+            && ! DB::table('rm_record_disposal_class')->where('information_object_id', $ioId)->where('disposal_class_id', $node->disposal_class_id)->exists()) {
+            DB::table('rm_record_disposal_class')->insert([
+                'information_object_id' => $ioId, 'disposal_class_id' => $node->disposal_class_id,
+                'assigned_by' => (int) $userId, 'created_at' => now(),
+            ]);
+        }
+    }
+
+    public function unassignRecord(int $ioId): void
+    {
+        DB::table('rm_record_fileplan_node')->where('information_object_id', $ioId)->delete();
+    }
+
+    /**
      * Get records linked to a file plan node.
      */
     public function getRecordsInNode(int $nodeId, int $page = 1, int $perPage = 25): array
@@ -230,8 +258,13 @@ class FilePlanService
                     ->where('i18n.culture', '=', 'en');
             });
 
-        // Link via rm_record_disposal_class if available
-        if (Schema::hasTable('rm_record_disposal_class') && $node->disposal_class_id) {
+        // heratio#1845: records filed under this class explicitly come first;
+        // the older guesses below apply only when none are.
+        if (Schema::hasTable('rm_record_fileplan_node') && DB::table('rm_record_fileplan_node')->where('fileplan_node_id', $nodeId)->exists()) {
+            $query->join('rm_record_fileplan_node as rfn', function ($join) use ($nodeId) {
+                $join->on('io.id', '=', 'rfn.information_object_id')->where('rfn.fileplan_node_id', '=', $nodeId);
+            });
+        } elseif (Schema::hasTable('rm_record_disposal_class') && $node->disposal_class_id) {
             $query->join('rm_record_disposal_class as rdc', function ($join) use ($node) {
                 $join->on('io.id', '=', 'rdc.information_object_id')
                     ->where('rdc.disposal_class_id', '=', $node->disposal_class_id);
@@ -244,7 +277,10 @@ class FilePlanService
         $total = $query->count();
 
         $data = $query
-            ->select('io.id', 'io.identifier', 'i18n.title', 'io.created_at')
+            // created_at lives on object, not information_object.
+            ->leftJoin('object as o', 'o.id', '=', 'io.id')
+            ->leftJoin('slug', 'slug.object_id', '=', 'io.id')
+            ->select('io.id', 'io.identifier', 'i18n.title', 'o.created_at', 'slug.slug')
             ->orderBy('io.identifier')
             ->offset(($page - 1) * $perPage)
             ->limit($perPage)

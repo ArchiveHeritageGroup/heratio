@@ -87,6 +87,16 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-4 mb-3">
+                    {{-- heratio#1845: this class is a function (ISDF) and a RiC Activity type. --}}
+                    <label for="function_object_id" class="form-label">{{ __('Function') }}</label>
+                    <select name="function_object_id" id="function_object_id" class="form-select">
+                        <option value="">-</option>
+                        @foreach($functionOptions ?? [] as $fid => $fname)<option value="{{ $fid }}" @selected((int) old('function_object_id', $node->function_object_id ?? null) === (int) $fid)>{{ $fname }}</option>@endforeach
+                    </select>
+                    <div class="form-text">{{ __('The business function this class represents. Records filed here sit under it.') }}</div>
+                </div>
+
+                <div class="col-md-4 mb-3">
                     <label for="disposal_class_id" class="form-label">{{ __('Disposal Class') }}</label>
                     <input type="number" name="disposal_class_id" id="disposal_class_id" class="form-control" value="{{ old('disposal_class_id', $node->disposal_class_id) }}" placeholder="{{ __('Disposal class ID') }}">
                 </div>

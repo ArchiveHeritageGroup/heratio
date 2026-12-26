@@ -37,6 +37,19 @@ Route::middleware(['auth', 'staff'])->group(function () {
     // and invokes inheritRightsToIo() so accession_rights_inheritance_enabled
     // actually fires. The last passive setting becomes enforcing here.
     Route::post('/accession/{slug}/create-io', [AccessionController::class, 'createInformationObject'])->name('accession.create-io')->middleware('acl:create');
+
+    // heratio#1846: provenance proposed from linked accessions (ISAD(G) 3.2.3 + 3.2.4).
+    Route::get('/informationobject/{slug}/provenance-proposals', [\AhgAccessionManage\Controllers\ProvenanceProposalController::class, 'index'])->name('provenance-proposals.index');
+    Route::post('/informationobject/{slug}/provenance-proposals', [\AhgAccessionManage\Controllers\ProvenanceProposalController::class, 'decide'])->name('provenance-proposals.decide')->middleware('acl:update');
+
+    // heratio#1849: offers, outcomes and appraisal-out decisions (non-acquisition).
+    Route::get('/accession/offers', [\AhgAccessionManage\Controllers\OfferController::class, 'index'])->name('accession.offers.index');
+    Route::get('/accession/offers/add', [\AhgAccessionManage\Controllers\OfferController::class, 'create'])->name('accession.offers.create');
+    Route::post('/accession/offers/add', [\AhgAccessionManage\Controllers\OfferController::class, 'store'])->name('accession.offers.store')->middleware('acl:create');
+    Route::get('/accession/offers/report', [\AhgAccessionManage\Controllers\OfferController::class, 'report'])->name('accession.offers.report');
+    Route::get('/accession/offers/{id}', [\AhgAccessionManage\Controllers\OfferController::class, 'show'])->name('accession.offers.show')->where('id', '[0-9]+');
+    Route::post('/accession/offers/{id}/decide', [\AhgAccessionManage\Controllers\OfferController::class, 'decide'])->name('accession.offers.decide')->where('id', '[0-9]+')->middleware('acl:update');
+    Route::get('/accession/offers/{id}/ric', [\AhgAccessionManage\Controllers\OfferController::class, 'ric'])->name('accession.offers.ric')->where('id', '[0-9]+');
 });
 
 Route::middleware('admin')->group(function () {

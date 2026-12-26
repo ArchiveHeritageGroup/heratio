@@ -6,6 +6,7 @@
 <div class="d-flex justify-content-between align-items-center">
     <h1 class="mb-0">{{ __('File Plan') }}</h1>
     <div>
+        <a href="{{ route('records.fileplan.functions') }}" class="btn btn-outline-primary btn-sm me-1">{{ __('Classes and functions') }}</a>
         <a href="{{ route('records.fileplan.import') }}" class="btn btn-outline-primary btn-sm me-1">
             <i class="fas fa-file-import"></i> {{ __('Import File Plan') }}
         </a>

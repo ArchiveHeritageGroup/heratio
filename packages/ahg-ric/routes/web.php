@@ -288,3 +288,10 @@ Route::get('/{instance}/{type}/{key}', function (string $instance, string $type,
   ->where('type', 'record|recordset|recordpart|informationobject|agent|actor|person|corporatebody|family|repository|function|place|activity|rule|instantiation|term|date|findingaid')
   ->where('key', '[A-Za-z0-9_-]+')
   ->name('openric.id-resolver');
+
+// heratio#1848: mandates linked to an authority record or a function.
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/{type}/{slug}/mandates', [\AhgRic\Controllers\MandateController::class, 'index'])->name('mandates.index')->where('type', 'actor|function');
+    Route::post('/{type}/{slug}/mandates', [\AhgRic\Controllers\MandateController::class, 'store'])->name('mandates.store')->where('type', 'actor|function')->middleware('acl:update');
+    Route::delete('/{type}/{slug}/mandates/{link}', [\AhgRic\Controllers\MandateController::class, 'destroy'])->name('mandates.destroy')->where(['type' => 'actor|function', 'link' => '[0-9]+'])->middleware('acl:update');
+});

@@ -94,6 +94,13 @@ class AccessionRelatedDataService
         }
         if ($request->has('information_objects') || $request->has('information_objects_present')) {
             $this->syncRelations($accessionId, (array) $request->input('information_objects', []), TermId::RELATION_ACCESSION);
+            // heratio#1846: newly linked descriptions get provenance proposals.
+            $proposals = new ProvenanceProposalService($this->culture);
+            foreach ((array) $request->input('information_objects', []) as $ioId) {
+                if ((int) $ioId > 0) {
+                    $proposals->sync((int) $ioId);
+                }
+            }
         }
     }
 

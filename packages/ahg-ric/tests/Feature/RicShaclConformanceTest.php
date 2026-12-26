@@ -196,6 +196,80 @@ class RicShaclConformanceTest extends TestCase
         $this->assertSame('true', $hook->headers->get('X-SHACL-Conformant'));
     }
 
+    /**
+     * heratio#1846 + #1848: a record carrying its accession (with a donor)
+     * and an agent carrying a linked mandate still conform.
+     */
+    public function test_record_with_accession_and_agent_with_mandate_conform(): void
+    {
+        $shacl = $this->validatorOrSkip();
+
+        [$ioId, $slug] = $this->makeRecord('3 boxes', 'QA-1846');
+        [$actorId, $actorSlug] = $this->makeAgent();
+
+        $obj = fn (string $c) => (int) \Illuminate\Support\Facades\DB::table('object')->insertGetId(['class_name' => $c, 'created_at' => now(), 'updated_at' => now(), 'serial_number' => 0]);
+        $acc = $obj('QubitAccession');
+        \Illuminate\Support\Facades\DB::table('accession')->insert(['id' => $acc, 'identifier' => 'QA-ACC-1846', 'date' => '2026-02-02', 'source_culture' => 'en', 'created_at' => now(), 'updated_at' => now()]);
+        \Illuminate\Support\Facades\DB::table('slug')->insert(['object_id' => $acc, 'slug' => 'qa-shacl-acc-'.$acc]);
+        foreach ([[$ioId, $acc, \AhgCore\Constants\TermId::RELATION_ACCESSION], [$acc, $actorId, \AhgCore\Constants\TermId::RELATION_DONOR]] as [$s, $o, $t]) {
+            \Illuminate\Support\Facades\DB::table('relation')->insert(['id' => $obj('QubitRelation'), 'subject_id' => $s, 'object_id' => $o, 'type_id' => $t, 'source_culture' => 'en']);
+        }
+
+        $record = (new RicSerializationService())->serializeRecord($ioId);
+        $this->assertSame('QA-ACC-1846', $record['rico:isOrWasAffectedBy'][0]['rico:identifier'] ?? null);
+        $this->assertConforms($shacl, $record, 'record with accession (JSON-LD)');
+
+        $mandates = new \AhgRic\Services\MandateService('en');
+        $rule = $mandates->createMandate(['title' => 'QA Archives Act', 'type_id' => 'law', 'citation' => 'Act 1 of 2001']);
+        $mandates->link($rule, 'actor', $actorId, ['start_date' => '2001-06-01']);
+
+        $agent = (new RicSerializationService())->serializeAgent($actorId);
+        $linked = collect($agent['rico:authorizedBy'] ?? [])->firstWhere('rico:identifier', 'Act 1 of 2001');
+        $this->assertNotNull($linked, 'the linked mandate is in the agent export');
+        $this->assertConforms($shacl, $agent, 'agent '.$actorSlug.' with mandate (JSON-LD)');
+
+        $ruleDoc = (new RicSerializationService())->serializeRule($rule);
+        $this->assertContains('rico:Mandate', (array) $ruleDoc['@type']);
+        $this->assertStringEndsWith('/actor/'.$actorSlug, $ruleDoc['rico:authorizes'][0]['@id']);
+    }
+
+    /** heratio#1845: a record filed under a class whose function has a retention rule conforms, and so does the function. */
+    public function test_record_under_a_function_and_the_function_conform(): void
+    {
+        $shacl = $this->validatorOrSkip();
+        $db = fn (string $t) => \Illuminate\Support\Facades\DB::table($t);
+
+        [$ioId] = $this->makeRecord('1 file', 'QA-1845');
+        $fid = (new \AhgFunctionManage\Services\FunctionService('en'))->create(['authorized_form_of_name' => 'QA SHACL function 1845']);
+        $rs = (int) $db('rm_retention_schedule')->insertGetId(['schedule_ref' => 'QA-RS-SH', 'title' => 'QA schedule', 'disposal_authority_number' => 'DA SH', 'status' => 'active', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $dc = (int) $db('rm_disposal_class')->insertGetId(['retention_schedule_id' => $rs, 'class_ref' => 'QA-DC', 'title' => 'QA class', 'retention_period_years' => 5, 'disposal_action' => 'destroy', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        $node = (int) $db('rm_fileplan_node')->insertGetId(['node_type' => 'series', 'code' => 'QA.SH', 'title' => 'QA SHACL class', 'function_object_id' => $fid, 'disposal_class_id' => $dc, 'status' => 'active', 'lft' => 0, 'rgt' => 0, 'depth' => 0, 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        (new \AhgRecordsManage\Services\FilePlanService())->assignRecord($ioId, $node, 1);
+
+        $svc = new RicSerializationService();
+        $record = $svc->serializeRecord($ioId);
+        $this->assertArrayHasKey('rico:resultsOrResultedFrom', $record);
+        $this->assertConforms($shacl, $record, 'record under a function (JSON-LD)');
+        $this->assertConforms($shacl, $svc->serializeFunction($fid), 'function with file plan and retention (JSON-LD)');
+    }
+
+    /** heratio#1847: a place with dated names, a dated parent and an authority link conforms. */
+    public function test_place_with_name_history_conforms(): void
+    {
+        $shacl = $this->validatorOrSkip();
+        $terms = new \AhgTermTaxonomy\Services\TermService();
+        $places = new \AhgTermTaxonomy\Services\PlaceService('en');
+        $id = (int) \Illuminate\Support\Facades\DB::table('slug')->where('slug', $terms->create(['taxonomy_id' => 42, 'name' => 'QA SHACL Town'], 'en'))->value('object_id');
+        $parent = (int) \Illuminate\Support\Facades\DB::table('slug')->where('slug', $terms->create(['taxonomy_id' => 42, 'name' => 'QA SHACL District'], 'en'))->value('object_id');
+        $places->addName($id, ['name' => 'QA SHACL Old Town', 'name_type' => 'former', 'language' => 'en', 'start_date' => '1800-01-01', 'end_date' => '1900-01-01']);
+        $places->addParent($id, $parent, ['start_date' => '1850-01-01']);
+        $places->acceptMatch($id, ['source' => 'geonames', 'external_uri' => 'https://www.geonames.org/1', 'latitude' => 1.5, 'longitude' => 2.5], null);
+
+        $doc = (new RicSerializationService())->serializePlace((int) $places->ricPlace($id)->id);
+        $this->assertCount(2, $doc['rico:hasOrHadPlaceName']);
+        $this->assertConforms($shacl, $doc, 'place with name history (JSON-LD)');
+    }
+
     public function test_literal_extent_is_rejected(): void
     {
         $shacl = $this->validatorOrSkip();

@@ -325,6 +325,12 @@ class ActorService
      */
     public function getRelatedFunctions(int $actorId): \Illuminate\Support\Collection
     {
+        // heratio#1845: one read path - ISAAR relations in either direction
+        // and the dated authority-function links, with role and dates.
+        if (class_exists(\AhgFunctionManage\Services\FunctionHubService::class)) {
+            return collect((new \AhgFunctionManage\Services\FunctionHubService($this->culture))->functionsForAgent($actorId));
+        }
+
         return DB::table('relation')
             ->join('function_object', 'relation.object_id', '=', 'function_object.id')
             ->join('object', 'function_object.id', '=', 'object.id')

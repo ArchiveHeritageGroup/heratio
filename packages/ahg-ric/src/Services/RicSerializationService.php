@@ -207,6 +207,35 @@ class RicSerializationService
             $record['rico:conditionsOfAccess'] = $io->access_conditions;
         }
 
+        // heratio#1846: provenance - archival history (ISAD(G) 3.2.3), the
+        // immediate source of acquisition (3.2.4) and the accessions the
+        // record came in by, each with its non-confidential source agents.
+        if (!empty($io->archival_history)) {
+            $record['rico:history'] = $io->archival_history;
+        }
+        if (!empty($io->acquisition)) {
+            $record['openricx:immediateSourceOfAcquisition'] = $io->acquisition;
+        }
+        // heratio#1845: the record results from an activity typed by the
+        // function of the file plan class it is filed under.
+        if (class_exists(\AhgFunctionManage\Services\FunctionHubService::class)) {
+            $fn = (new \AhgFunctionManage\Services\FunctionHubService())->functionForRecord($ioId);
+            if ($fn && $fn->function_object_id) {
+                $record['rico:resultsOrResultedFrom'] = [
+                    '@type' => self::RICO_NS . 'Activity',
+                    'rico:hasActivityType' => [
+                        '@id' => $this->baseUri . '/function/' . $fn->function_object_id,
+                        '@type' => self::RICO_NS . 'ActivityType',
+                        'rico:name' => $fn->function_name,
+                    ],
+                ];
+            }
+        }
+        $accessions = $this->getAccessionsForRecord($ioId);
+        if (!empty($accessions)) {
+            $record['rico:isOrWasAffectedBy'] = $accessions;
+        }
+
         // Subject links
         $subjects = $this->getSubjectsForRecord($ioId);
         if (!empty($subjects)) {
@@ -333,6 +362,59 @@ class RicSerializationService
     /**
      * Serialize an Actor (Agent) to RIC-O JSON-LD with ISAAR compliance
      */
+    /**
+     * heratio#1846: accessions linked to a record, as RiC events (type
+     * Accession) with their source agents as participants. Sources marked
+     * confidential on the accession (CAAIS 2.1.6) are left out.
+     */
+    protected function getAccessionsForRecord(int $ioId): array
+    {
+        if (!class_exists(\AhgCore\Constants\TermId::class)) {
+            return [];
+        }
+        $rows = DB::table('relation')
+            ->join('accession as a', 'a.id', '=', 'relation.object_id')
+            ->leftJoin('slug', 'slug.object_id', '=', 'a.id')
+            ->where('relation.subject_id', $ioId)
+            ->where('relation.type_id', \AhgCore\Constants\TermId::RELATION_ACCESSION)
+            ->orderBy('a.id')
+            ->select('a.id', 'a.identifier', 'a.date', 'slug.slug')
+            ->get();
+        $out = [];
+        foreach ($rows as $a) {
+            $event = [
+                '@id' => $this->baseUri.'/accession/'.($a->slug ?: $a->id),
+                '@type' => self::RICO_NS.'Event',
+                'rico:hasEventType' => ['@type' => self::RICO_NS.'EventType', 'rico:name' => 'Accession'],
+                'rico:identifier' => $a->identifier,
+            ];
+            if (!empty($a->date)) {
+                $event['rico:date'] = (string) $a->date;
+            }
+            $confidential = DB::table('accession_caais_source')->where('accession_id', $a->id)
+                ->whereNotNull('confidentiality')->where('confidentiality', '!=', '')->pluck('actor_id')->all();
+            $donors = DB::table('relation')
+                ->join('actor_i18n as ai', 'ai.id', '=', 'relation.object_id')
+                ->leftJoin('slug', 'slug.object_id', '=', 'relation.object_id')
+                ->where('relation.subject_id', $a->id)
+                ->where('relation.type_id', \AhgCore\Constants\TermId::RELATION_DONOR)
+                ->whereNotIn('relation.object_id', $confidential ?: [0])
+                ->groupBy('relation.object_id', 'slug.slug')
+                ->selectRaw('relation.object_id as id, slug.slug, MIN(ai.authorized_form_of_name) as name')
+                ->get();
+            foreach ($donors as $d) {
+                $event['rico:hasOrHadParticipant'][] = [
+                    '@id' => $this->baseUri.'/donor/'.($d->slug ?: $d->id),
+                    '@type' => self::RICO_NS.'Agent',
+                    'rico:name' => $d->name,
+                ];
+            }
+            $out[] = $event;
+        }
+
+        return $out;
+    }
+
     public function serializeAgent(int $actorId, array $options = []): array
     {
         $culture = app()->getLocale() ?: 'en';
@@ -491,6 +573,34 @@ class RicSerializationService
             $ricFunc['rico:isOrWasPerformedBy'] = $agents;
         }
 
+        // heratio#1845: the function is also a RiC Activity type, and
+        // carries its file plan position and retention rule.
+        $ricFunc['@type'] = ['openricx:Function', self::RICO_NS . 'ActivityType'];
+        if (class_exists(\AhgFunctionManage\Services\FunctionHubService::class)) {
+            foreach ((new \AhgFunctionManage\Services\FunctionHubService())->fileplanNodes($functionId) as $n) {
+                $ricFunc['openricx:filePlanCode'][] = trim($n->code . ' ' . $n->title);
+                if ($n->disposal_class_id) {
+                    $rule = [
+                        '@type' => self::RICO_NS . 'Rule',
+                        'rico:name' => trim(($n->class_ref ?? '') . ' ' . ($n->disposal_class_title ?? '')),
+                    ];
+                    if ($n->retention_period_years !== null) {
+                        $rule['rico:generalDescription'] = 'Retain ' . (int) $n->retention_period_years . ' years' . ($n->class_disposal_action ? ', then ' . $n->class_disposal_action : '');
+                    }
+                    if ($n->disposal_authority_number) {
+                        $rule['rico:identifier'] = $n->disposal_authority_number;
+                    }
+                    $ricFunc['rico:isOrWasRegulatedBy'][] = $rule;
+                }
+            }
+        }
+
+        // heratio#1848: mandates governing this function.
+        $mandates = $this->linkedMandates('function', $functionId);
+        if (!empty($mandates)) {
+            $ricFunc['rico:isOrWasRegulatedBy'] = array_merge($mandates, $ricFunc['rico:isOrWasRegulatedBy'] ?? []);
+        }
+
         return $ricFunc;
     }
 
@@ -592,6 +702,7 @@ class RicSerializationService
                 'rdfs' => self::RDFS_NS,
                 'xsd' => self::XSD_NS,
                 'owl' => 'http://www.w3.org/2002/07/owl#',
+                'openric' => 'https://openric.org/ns/v1#',
             ],
             '@id' => $this->baseUri . '/place/' . $place->id,
             '@type' => 'rico:Place',
@@ -619,7 +730,7 @@ class RicSerializationService
         }
 
         if (!empty($place->authority_uri)) {
-            $ricPlace['owl:sameAs'] = $place->authority_uri;
+            $ricPlace['owl:sameAs'] = ['@id' => $place->authority_uri];
         }
 
         if ($place->parent_place_id) {
@@ -628,6 +739,47 @@ class RicSerializationService
                 '@type' => 'rico:Place',
                 'rico:name' => $place->parent_name,
             ];
+        }
+
+        // heratio#1847: every name the place has had (rico:PlaceName, with
+        // type, language and dates) and the places it belonged to, with dates.
+        if (!empty($place->term_id) && class_exists(\AhgTermTaxonomy\Services\PlaceService::class)) {
+            $places = new \AhgTermTaxonomy\Services\PlaceService($culture);
+            $names = [];
+            if (!empty($place->name)) {
+                $names[] = ['@type' => 'rico:PlaceName', 'rico:textualValue' => $place->name, 'rico:type' => 'preferred'];
+            }
+            foreach ($places->names((int) $place->term_id) as $n) {
+                $node = ['@type' => 'rico:PlaceName', 'rico:textualValue' => $n->name];
+                if ($n->name_type) {
+                    $node['rico:type'] = $n->name_type;
+                }
+                if ($n->language) {
+                    $node['rico:hasOrHadLanguage'] = ['@type' => 'rico:Language', 'rico:name' => $n->language];
+                }
+                if ($n->start_date) {
+                    $node['rico:beginningDate'] = ['@value' => $n->start_date, '@type' => 'xsd:date'];
+                }
+                if ($n->end_date) {
+                    $node['rico:endDate'] = ['@value' => $n->end_date, '@type' => 'xsd:date'];
+                }
+                $names[] = $node;
+            }
+            if ($names) {
+                $ricPlace['rico:hasOrHadPlaceName'] = $names;
+            }
+            foreach ($places->hierarchy((int) $place->term_id) as $h) {
+                $parent = $places->ricPlace((int) $h->parent_term_id);
+                $link = ['@id' => $this->baseUri . '/place/' . ($parent->id ?? 'term-'.$h->parent_term_id), '@type' => 'rico:Place', 'rico:name' => $h->parent_name];
+                if ($h->start_date) {
+                    $link['rico:beginningDate'] = ['@value' => $h->start_date, '@type' => 'xsd:date'];
+                }
+                if ($h->end_date) {
+                    $link['rico:endDate'] = ['@value' => $h->end_date, '@type' => 'xsd:date'];
+                }
+                $existing = $ricPlace['rico:isOrWasPartOf'] ?? [];
+                $ricPlace['rico:isOrWasPartOf'] = array_merge(isset($existing['@id']) ? [$existing] : $existing, [$link]);
+            }
         }
 
         return $this->applyProvenance(
@@ -721,6 +873,27 @@ class RicSerializationService
                 ];
             }
             $ricRule['openricx:hasDateRangeSet'] = $dateRange;
+        }
+
+        if (!empty($rule->citation)) {
+            $ricRule['rico:identifier'] = $rule->citation;
+        }
+        if (!empty($rule->text_url)) {
+            $ricRule['rdfs:seeAlso'] = ['@id' => $rule->text_url];
+        }
+
+        // heratio#1848: a rule linked as a mandate is a rico:Mandate; it
+        // authorizes its agents and regulates the functions it governs.
+        $links = class_exists(\AhgRic\Services\MandateService::class) ? (new \AhgRic\Services\MandateService())->linksForRule((int) $rule->id) : [];
+        if ($links || $rule->type_id === 'mandate') {
+            $ricRule['@type'] = ['rico:Rule', 'rico:Mandate'];
+        }
+        foreach ($links as $l) {
+            if ($l->entity_type === 'actor') {
+                $ricRule['rico:authorizes'][] = ['@id' => $this->baseUri . '/actor/' . ($l->slug ?: $l->entity_id), 'rico:name' => $l->name];
+            } else {
+                $ricRule['rico:regulatesOrRegulated'][] = ['@id' => $this->baseUri . '/function/' . $l->entity_id, 'rico:name' => $l->name];
+            }
         }
 
         return $ricRule;
@@ -1211,32 +1384,61 @@ class RicSerializationService
      */
     private function getMandatesForActor(int $actorId): array
     {
-        // Mandates stored in actor_i18n.mandates text field; mandate table for structured data
+        // heratio#1848: mandates linked as entities (ric_rule via ahg_mandate_link).
+        $out = $this->linkedMandates('actor', $actorId);
+
+        // The ISAAR(CPF) 5.2.6 text stays, as a described mandate of its own.
         $mandateText = DB::table('actor_i18n')
             ->where('id', $actorId)
             ->where('culture', 'en')
             ->value('mandates');
-
-        if (empty($mandateText)) {
-            // Also check structured mandate table
-            $structured = DB::table('mandate')
-                ->where('actor_id', $actorId)
-                ->get();
-            if ($structured->isEmpty()) {
-                return [];
-            }
-            return $structured->map(fn($m) => [
-                '@type' => self::RICO_NS . 'Mandate',
-                'rico:generalDescription' => $m->description ?? null,
-            ])->toArray();
-        }
-
-        return [
-            [
+        if (!empty($mandateText)) {
+            $out[] = [
                 '@type' => self::RICO_NS . 'Mandate',
                 'rico:generalDescription' => strip_tags($mandateText),
-            ],
-        ];
+            ];
+        } elseif (empty($out) && \Illuminate\Support\Facades\Schema::hasTable('mandate')) {
+            foreach (DB::table('mandate')->where('actor_id', $actorId)->get() as $m) {
+                $out[] = ['@type' => self::RICO_NS . 'Mandate', 'rico:generalDescription' => $m->description ?? null];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * heratio#1848: mandates linked to an actor or a function, as rico:Mandate
+     * nodes with their citation and the dates the link applies.
+     */
+    protected function linkedMandates(string $entityType, int $entityId): array
+    {
+        if (!class_exists(\AhgRic\Services\MandateService::class)) {
+            return [];
+        }
+        $out = [];
+        foreach ((new \AhgRic\Services\MandateService())->linksFor($entityType, $entityId) as $l) {
+            $m = [
+                '@id' => $this->baseUri . '/rule/' . $l->rule_id,
+                '@type' => self::RICO_NS . 'Mandate',
+                'rico:name' => $l->title,
+            ];
+            if (!empty($l->citation)) {
+                $m['rico:identifier'] = $l->citation;
+            }
+            if ($l->start_date || $l->end_date) {
+                $range = ['@type' => 'openricx:DateRange'];
+                if ($l->start_date) {
+                    $range['rico:beginningDate'] = ['@value' => $l->start_date, '@type' => 'xsd:date'];
+                }
+                if ($l->end_date) {
+                    $range['rico:endDate'] = ['@value' => $l->end_date, '@type' => 'xsd:date'];
+                }
+                $m['openricx:hasDateRangeSet'] = $range;
+            }
+            $out[] = $m;
+        }
+
+        return $out;
     }
 
     /**
@@ -1244,6 +1446,16 @@ class RicSerializationService
      */
     private function getFunctionsForActor(int $actorId): array
     {
+        // heratio#1845: one read path - ISAAR relations (either direction)
+        // and dated authority-function links.
+        if (class_exists(\AhgFunctionManage\Services\FunctionHubService::class)) {
+            return array_map(fn ($f) => [
+                '@id' => $this->baseUri . '/function/' . $f->id,
+                '@type' => 'openricx:Function',
+                'rico:name' => $f->name,
+            ], (new \AhgFunctionManage\Services\FunctionHubService())->functionsForAgent($actorId));
+        }
+
         return DB::table('relation as r')
             ->join('function_object as f', 'r.object_id', '=', 'f.id')
             ->join('function_object_i18n as fi', 'f.id', '=', 'fi.id')
@@ -1355,6 +1567,21 @@ class RicSerializationService
      */
     private function getAgentsForFunction(int $functionId): array
     {
+        // heratio#1845: both stores, either direction.
+        if (class_exists(\AhgFunctionManage\Services\FunctionHubService::class)) {
+            $out = [];
+            foreach ((new \AhgFunctionManage\Services\FunctionHubService())->agents($functionId) as $a) {
+                $type = (int) DB::table('actor')->where('id', $a->id)->value('entity_type_id');
+                $out[] = [
+                    '@id' => $this->baseUri . '/actor/' . ($a->slug ?: $a->id),
+                    '@type' => self::RICO_NS . (self::ACTOR_TYPE_TO_RIC[$type] ?? 'Agent'),
+                    'rico:name' => $a->name,
+                ];
+            }
+
+            return $out;
+        }
+
         return DB::table('relation as r')
             ->join('actor as a', 'r.object_id', '=', 'a.id')
             ->join('actor_i18n as i18n', 'a.id', '=', 'i18n.id')

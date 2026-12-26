@@ -266,10 +266,14 @@ class TermBrowseService extends BrowseService
         // would target `term_i18n.name` which doesn't exist any more after
         // we switched to LEFT JOIN cur + LEFT JOIN fb.
         if ($subquery !== '') {
-            $query->whereRaw(
-                'COALESCE(term_cur.name, term_fb.name) LIKE ?',
-                ["%{$subquery}%"]
-            );
+            // heratio#1847: a place is also found by its other names.
+            $placeIds = (new PlaceService())->termIdsMatching($subquery);
+            $query->where(function ($w) use ($subquery, $placeIds) {
+                $w->whereRaw('COALESCE(term_cur.name, term_fb.name) LIKE ?', ["%{$subquery}%"]);
+                if ($placeIds) {
+                    $w->orWhereIn('term.id', $placeIds);
+                }
+            });
         }
 
         return $query;

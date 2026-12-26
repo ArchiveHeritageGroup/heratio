@@ -266,6 +266,8 @@ class RicEntityService
                 'start_date' => $data['start_date'] ?? null,
                 'end_date' => $data['end_date'] ?? null,
                 'authority_uri' => $data['authority_uri'] ?? null,
+                'citation' => $data['citation'] ?? null,
+                'text_url' => $data['text_url'] ?? null,
                 'source_culture' => $this->culture,
             ]);
 
@@ -289,7 +291,7 @@ class RicEntityService
     {
         DB::transaction(function () use ($id, $data) {
             $this->updateEntityFields('ric_rule', $id, $data, [
-                'type_id', 'jurisdiction', 'start_date', 'end_date', 'authority_uri',
+                'type_id', 'jurisdiction', 'start_date', 'end_date', 'authority_uri', 'citation', 'text_url', // citation + text_url: heratio#1848
             ]);
 
             $this->upsertI18n('ric_rule_i18n', $id, $data, [

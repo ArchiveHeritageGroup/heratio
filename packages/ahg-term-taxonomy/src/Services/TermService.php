@@ -309,7 +309,7 @@ class TermService
      */
     public function create(array $data, string $culture): string
     {
-        return DB::transaction(function () use ($data, $culture) {
+        $slug = DB::transaction(function () use ($data, $culture) {
             $taxonomyId = $data['taxonomy_id'];
             $name = $data['name'];
             $code = $data['code'] ?? null;
@@ -380,6 +380,13 @@ class TermService
 
             return $slug;
         });
+
+        // heratio#1847: a place term brings its RiC place with it (one model).
+        if ((int) ($data['taxonomy_id'] ?? 0) === PlaceService::PLACE_TAXONOMY) {
+            (new PlaceService($culture))->syncFromTerm((int) DB::table('slug')->where('slug', $slug)->value('object_id'), $culture);
+        }
+
+        return $slug;
     }
 
     /**
@@ -789,6 +796,8 @@ class TermService
         \AhgCore\Support\AuditLog::captureEdit(
             $termId, 'term', $auditBefore, $this->auditSnapshot($termId, $culture)
         );
+        // heratio#1847: the RiC place follows its term.
+        (new PlaceService($culture))->syncFromTerm($termId, $culture);
     }
 
     /**
@@ -798,6 +807,9 @@ class TermService
      */
     public function delete(int $termId): void
     {
+        // heratio#1847: the term's RiC place, names and hierarchy go with it.
+        (new PlaceService())->forgetTerm($termId);
+
         DB::transaction(function () use ($termId) {
             // Get the term's nested set values, under the shared nested-set
             // lock (audit H-12)

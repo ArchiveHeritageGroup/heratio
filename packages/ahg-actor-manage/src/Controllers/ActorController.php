@@ -307,6 +307,7 @@ class ActorController extends Controller
         // ISAAR-CPF is the only canonical standard; resolver falls back to the base 'show' view when
         // the operator picks an unimplemented value, so changing the setting can never break the page.
         return view(\AhgCore\Services\SettingHelper::resolveTemplateView('actor', 'ahg-actor-manage::show', 'isaar'), [
+            'mandateLinks' => class_exists(\AhgRic\Services\MandateService::class) ? (new \AhgRic\Services\MandateService())->linksFor('actor', (int) $actor->id) : [],
             'actor' => $actor,
             'publicationStatusId' => (int) (DB::table('status')
                 ->where('object_id', $actor->id)->where('type_id', 158)

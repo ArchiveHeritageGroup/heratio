@@ -28,6 +28,7 @@
 namespace AhgRecordsManage\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -174,6 +175,16 @@ class ClassificationRuleService
                 'fileplan_node_id' => $match['fileplan_node_id'],
                 'match_detail' => $match['match_detail'],
             ]);
+        }
+
+        // heratio#1845: the record is now filed under the class, so it sits
+        // under that class's function. A class chosen by hand is not replaced.
+        if ($match['fileplan_node_id'] && Schema::hasTable('rm_record_fileplan_node')
+            && ! DB::table('rm_record_fileplan_node')->where('information_object_id', $ioId)->where('source', 'manual')->exists()) {
+            DB::table('rm_record_fileplan_node')->updateOrInsert(
+                ['information_object_id' => $ioId],
+                ['fileplan_node_id' => $match['fileplan_node_id'], 'source' => 'rule', 'assigned_at' => now()]
+            );
         }
 
         // Apply the disposal class to the record if the rule supplies one and the

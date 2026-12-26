@@ -274,6 +274,13 @@
             <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Taxonomy') }}</h3>
             <div class="col-9 p-2"><a href="{{ route('term.browse', ['taxonomy' => $term->taxonomy_id]) }}">{{ $taxonomyName }}</a></div>
           </div>
+          {{-- heratio#1847: a place has names over time, a dated hierarchy, coordinates and an authority link. --}}
+          @if((int) $term->taxonomy_id === \AhgTermTaxonomy\Services\PlaceService::PLACE_TAXONOMY)
+            <div class="field row g-0">
+              <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Place') }}</h3>
+              <div class="col-9 p-2"><a href="{{ route('term.place', $term->slug) }}">{{ __('Names over time, hierarchy, coordinates and authority link') }}</a></div>
+            </div>
+          @endif
           @if($term->code ?? null)
             <div class="field row g-0">
               <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Code') }}</h3>

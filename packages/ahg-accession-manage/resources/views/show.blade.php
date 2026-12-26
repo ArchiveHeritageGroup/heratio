@@ -39,6 +39,21 @@
           ->limit(20)
           ->get();
     @endphp
+    {{-- heratio#1849: the offer this accession came from, and material appraised out of it. --}}
+    @if(!empty($offers))
+      <div class="card mb-3">
+        <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff;">
+          <i class="fas fa-hand-holding me-1"></i> {{ __('Offer and appraisal decisions') }}
+        </div>
+        <div class="list-group list-group-flush">
+          @foreach($offers as $o)
+            <a class="list-group-item list-group-item-action" href="{{ route('accession.offers.show', $o->id) }}">
+              {{ $o->reference }} - {{ $o->kind === 'appraisal_out' ? __('Material not kept') : __('Offer') }}
+            </a>
+          @endforeach
+        </div>
+      </div>
+    @endif
     @if($linkedIos->isNotEmpty())
       <div class="card mb-3">
         <div class="card-header fw-bold" style="background:var(--ahg-primary);color:#fff;">
@@ -575,6 +590,8 @@
       @if($isAdmin)
       <li><a href="{{ route('accession.confirmDelete', $accession->slug) }}" class="btn atom-btn-outline-danger">{{ __('Delete') }}</a></li>
       @endif
+
+      <li><a href="{{ route('accession.offers.create', ['accession' => $accession->slug]) }}" class="btn atom-btn-outline-light">{{ __('Record material not kept') }}</a></li>
 
       {{-- Deaccession: admin only --}}
       @if($isAdmin)

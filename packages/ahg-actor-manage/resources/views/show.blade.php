@@ -120,7 +120,9 @@
       <ul class="list-group list-group-flush">
         @foreach($relatedFunctions as $fn)
           <li class="list-group-item">
-            <a href="{{ route('function.show', $fn->slug) }}">{{ $fn->name ?: '[Untitled]' }}</a>
+            @if($fn->slug)<a href="{{ route('function.show', $fn->slug) }}">{{ $fn->name ?: '[Untitled]' }}</a>@else{{ $fn->name ?: '[Untitled]' }}@endif
+            @if(!empty($fn->role))<span class="badge bg-light text-dark">{{ $fn->role }}</span>@endif
+            @if(!empty($fn->date_from) || !empty($fn->date_to))<span class="small text-muted">{{ $fn->date_from ?: '...' }} - {{ $fn->date_to ?: '...' }}</span>@endif
           </li>
         @endforeach
       </ul>
@@ -250,6 +252,7 @@
     <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Legal status') }}</h3><div class="col-9 p-2">{{ $actor->legal_status ?? '' }}</div></div>
     <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Functions, occupations and activities') }}</h3><div class="col-9 p-2">{{ $actor->functions ?? '' }}</div></div>
     <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Mandates/sources of authority') }}</h3><div class="col-9 p-2">{{ $actor->mandates ?? '' }}</div></div>
+    @include('ahg-ric::mandates._linked', ['mandateEntityType' => 'actor', 'mandateSlug' => $actor->slug])
     <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Internal structures/genealogy') }}</h3><div class="col-9 p-2">{{ $actor->internal_structures ?? '' }}</div></div>
     <div class="field text-break row g-0"><h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('General context') }}</h3><div class="col-9 p-2">{{ $actor->general_context ?? '' }}</div></div>
   </section>
@@ -323,7 +326,8 @@
       <div class="field text-break row g-0">
         <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Related function') }}</h3>
         <div class="col-9 p-2">
-          <a href="{{ route('function.show', $fn->slug) }}">{{ $fn->name ?: '[Untitled]' }}</a>
+          @if($fn->slug)<a href="{{ route('function.show', $fn->slug) }}">{{ $fn->name ?: '[Untitled]' }}</a>@else{{ $fn->name ?: '[Untitled]' }}@endif
+          @if(!empty($fn->date_from) || !empty($fn->date_to))<span class="small text-muted">{{ $fn->date_from ?: '...' }} - {{ $fn->date_to ?: '...' }}</span>@endif
         </div>
       </div>
     @endforeach

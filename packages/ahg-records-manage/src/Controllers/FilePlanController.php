@@ -8,6 +8,7 @@ use AhgRecordsManage\Services\FilePlanService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class FilePlanController extends Controller
@@ -79,7 +80,7 @@ class FilePlanController extends Controller
         $parentNodes = $this->filePlanService->getNodesForDropdown();
         $parentId = $request->query('parent_id');
 
-        return view('ahg-records::fileplan.create', compact('parentNodes', 'parentId') + ['statusOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_status', []), 'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_disposal_action', [])]);
+        return view('ahg-records::fileplan.create', compact('parentNodes', 'parentId') + ['functionOptions' => $this->functionOptions()] + ['statusOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_status', []), 'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_disposal_action', [])]);
     }
 
     /**
@@ -94,6 +95,7 @@ class FilePlanController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'disposal_class_id' => 'nullable|integer',
+            'function_object_id' => 'nullable|integer|exists:function_object,id', // heratio#1845
             'retention_period' => 'nullable|string|max:100',
             'disposal_action' => 'nullable|string|max:30',
             'status' => 'nullable|string|in:active,closed,deprecated',
@@ -133,7 +135,17 @@ class FilePlanController extends Controller
         $page = (int) $request->query('page', 1);
         $records = $this->filePlanService->getRecordsInNode($id, $page);
 
-        return view('ahg-records::fileplan.show', compact('node', 'breadcrumb', 'children', 'records'));
+        // heratio#1845: the function this class is.
+        $function = null;
+        if (! empty($node->function_object_id)) {
+            $function = (object) [
+                'id' => (int) $node->function_object_id,
+                'name' => DB::table('function_object_i18n')->where('id', $node->function_object_id)->value('authorized_form_of_name'),
+                'slug' => DB::table('slug')->where('object_id', $node->function_object_id)->value('slug'),
+            ];
+        }
+
+        return view('ahg-records::fileplan.show', compact('node', 'breadcrumb', 'children', 'records', 'function'));
     }
 
     /**
@@ -148,7 +160,7 @@ class FilePlanController extends Controller
 
         $parentNodes = $this->filePlanService->getNodesForDropdown();
 
-        return view('ahg-records::fileplan.edit', compact('node', 'parentNodes') + ['statusOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_status', []), 'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_disposal_action', [])]);
+        return view('ahg-records::fileplan.edit', compact('node', 'parentNodes') + ['functionOptions' => $this->functionOptions()] + ['statusOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_status', []), 'disposalActionOptions' => \AhgCore\Support\DropdownOptions::resolve('rm_fileplan_disposal_action', [])]);
     }
 
     /**
@@ -168,6 +180,7 @@ class FilePlanController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'disposal_class_id' => 'nullable|integer',
+            'function_object_id' => 'nullable|integer|exists:function_object,id', // heratio#1845
             'retention_period' => 'nullable|string|max:100',
             'disposal_action' => 'nullable|string|max:30',
             'status' => 'nullable|string|in:active,closed,deprecated',
@@ -452,5 +465,34 @@ class FilePlanController extends Controller
 
         return redirect()->route('records.fileplan.import.status', $sessionId)
             ->with('success', __('Linked :count record(s) to file plan nodes.', ['count' => $linked]));
+    }
+
+    /** heratio#1845: functions for the class picker. */
+    private function functionOptions(): array
+    {
+        return class_exists(\AhgFunctionManage\Services\FunctionHubService::class) ? (new \AhgFunctionManage\Services\FunctionHubService())->options() : [];
+    }
+
+    /** heratio#1845: file a record under this class by its identifier or slug. */
+    public function assignRecord(Request $request, int $id)
+    {
+        abort_unless($this->filePlanService->getNode($id), 404);
+        $data = $request->validate(['record' => 'required|string|max:1024']);
+        $ioId = (int) (DB::table('slug')->join('information_object as io', 'io.id', '=', 'slug.object_id')->where('slug.slug', $data['record'])->value('io.id')
+            ?: DB::table('information_object')->where('identifier', $data['record'])->value('id'));
+        if (! $ioId) {
+            return redirect()->route('records.fileplan.show', $id)->withErrors(['record' => __('No record with that identifier or slug.')]);
+        }
+        $this->filePlanService->assignRecord($ioId, $id, Auth::id());
+
+        return redirect()->route('records.fileplan.show', $id)->with('success', __('Record filed under this class.'));
+    }
+
+    public function unassignRecord(int $id, int $ioId)
+    {
+        abort_unless($this->filePlanService->getNode($id), 404);
+        DB::table('rm_record_fileplan_node')->where('information_object_id', $ioId)->where('fileplan_node_id', $id)->delete();
+
+        return redirect()->route('records.fileplan.show', $id)->with('success', __('Record taken out of this class.'));
     }
 }

@@ -177,6 +177,7 @@ class AhgRicServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \AhgRic\Console\Commands\VerifySplit::class,
+                \AhgRic\Console\Commands\MandateStarterListCommand::class, // heratio#1848
                 \AhgRic\Console\Commands\IssueKey::class,
                 \AhgRic\Console\Commands\RebuildNestedSet::class,
                 \AhgRic\Console\Commands\SeedDemo::class,

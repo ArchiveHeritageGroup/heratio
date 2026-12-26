@@ -143,3 +143,40 @@ Enumerated values (acquisition types, resource types, processing statuses and pr
 ## Creating the archival description
 
 **Create archival description**, on the accession page and in its **More** menu, makes a description with the accession's title, number and scope and content, links it to the accession and opens it for editing.
+
+## Provenance from the accession
+
+When a description is made from an accession, or linked to one on the accession's edit form, Heratio proposes two fields for it:
+
+| Description field | Taken from the accession |
+| --- | --- |
+| Archival history (ISAD(G) 3.2.3) | Custodial history (CAAIS 2.2) |
+| Immediate source of acquisition (3.2.4) | Sources of material (CAAIS 2.1), the acquisition method (CAAIS 1.5) and the accession date |
+
+Nothing is written to the description until you decide. After **Create archival description**, Heratio opens **Provenance from accessions** (`/informationobject/{slug}/provenance-proposals`) whenever there is something to propose. For each proposal choose **Accept**, **Accept with edits** (your wording is used) or **Decline** (the field stays as it is). The decision, who made it and when are kept on the page.
+
+Where several accessions feed one description, each one is offered separately. Accepted text is added after any text already in the field, so nothing typed by hand is lost. Sources marked confidential on the accession are never proposed, because a description can be public.
+
+If an accession changes after a decision, the description is not touched. Its Accession area shows **An accession changed after its provenance was confirmed**, and the proposals page shows the new wording next to the old. Edit the description by hand if needed, then press **Mark as seen**. Staff see waiting proposals in the same place.
+
+The RiC-O export of a description now carries its archival history, its immediate source of acquisition, and each accession as an event with its non-confidential source agents.
+
+## Offers and material not kept
+
+Record every offer made to the archive, including the ones you turn down, under **Accessions > Offers** (`/accession/offers`). An offer exists before any accession: who offered it (a donor record, or a name typed in), what was offered, its extent, the dates of the material and the date of the offer. Each offer gets a reference such as `OFF-2026-0001`.
+
+Every offer ends with one outcome. The outcomes and reasons are lists in the Dropdown Manager (**Offer Outcome** and **Offer Decision Reason**):
+
+| Outcome | What happens |
+| --- | --- |
+| Accepted | An accession is made from the offer, with the donor linked, and the offer keeps a link to it |
+| Accepted in part | As accepted; a reason is required, to explain what was not taken |
+| Declined | A reason and the decision-maker are required; Heratio refuses to save the decision without them |
+| Referred to another repository | A reason, the decision-maker and the repository's name are required |
+| Withdrawn by the donor | Recorded as it stands |
+
+You can score the offer against an appraisal template (**Appraisal criteria used**), and the scores are kept with the decision. Choose a disposal class for the decision record itself. Heratio works out when it falls due under the disposal authority. Set a default class with the setting `accession_offer_disposal_class_id`.
+
+**Material not kept.** When part of an accepted accession is appraised out, open the accession and use **Record material not kept**. It records the same fields with a reference such as `APO-2026-0001`, linked to the accession. A reason is required. The accession page lists the offer it came from and any material appraised out of it.
+
+**Search and report.** The Offers page filters by donor or name, date range, outcome and kind. **Outcome report** counts offers by outcome and reason over a period, with a CSV download. Each offer page links to its RiC-O form, which records the appraisal as an activity with its outcome, reason and decision-maker, even when nothing was acquired.

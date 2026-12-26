@@ -107,6 +107,12 @@ class FunctionController extends Controller
 
         return view('ahg-function-manage::show', [
             'function' => $function,
+            'hub' => (function () use ($function) { // heratio#1845
+                $h = new \AhgFunctionManage\Services\FunctionHubService();
+
+                return ['nodes' => $h->fileplanNodes((int) $function->id), 'records' => $h->records((int) $function->id), 'agents' => $h->agents((int) $function->id)];
+            })(),
+            'mandateLinks' => class_exists(\AhgRic\Services\MandateService::class) ? (new \AhgRic\Services\MandateService())->linksFor('function', (int) $function->id) : [],
             'typeName' => $typeName,
             'descriptionStatus' => $descriptionStatus,
             'descriptionDetail' => $descriptionDetail,

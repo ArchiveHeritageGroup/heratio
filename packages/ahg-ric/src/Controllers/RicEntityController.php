@@ -198,6 +198,8 @@ class RicEntityController extends Controller
             'relations' => $relations,
             'relationTypes' => $relationTypes,
             'entityType' => rtrim($type, 's'), // places → place
+            // heratio#1848: the agents a mandate authorises and the functions it governs.
+            'mandateLinks' => $type === 'rules' ? (new \AhgRic\Services\MandateService())->linksForRule((int) $entity->id) : [],
         ]);
     }
 

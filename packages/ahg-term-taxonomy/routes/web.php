@@ -57,3 +57,14 @@ Route::get('/term/taxonomy/{taxonomyId}/tree', [TermController::class, 'treeView
     ->name('term.treeView');
 
 Route::get('/term/{slug}', [TermController::class, 'show'])->name('term.show');
+
+// heratio#1847: place details - dated names, dated hierarchy, coordinates, authority match.
+Route::get('/term/{slug}/place', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'show'])->name('term.place');
+Route::middleware(['auth', 'acl:update'])->group(function () {
+    Route::post('/term/{slug}/place/names', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'addName'])->name('term.place.names.add');
+    Route::delete('/term/{slug}/place/names/{name}', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'removeName'])->name('term.place.names.remove')->where('name', '[0-9]+');
+    Route::post('/term/{slug}/place/parents', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'addParent'])->name('term.place.parents.add');
+    Route::delete('/term/{slug}/place/parents/{parent}', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'removeParent'])->name('term.place.parents.remove')->where('parent', '[0-9]+');
+    Route::post('/term/{slug}/place/coordinates', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'coordinates'])->name('term.place.coordinates');
+    Route::post('/term/{slug}/place/match', [\AhgTermTaxonomy\Controllers\PlaceController::class, 'acceptMatch'])->name('term.place.match');
+});

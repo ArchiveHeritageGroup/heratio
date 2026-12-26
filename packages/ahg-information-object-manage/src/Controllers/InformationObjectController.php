@@ -637,8 +637,9 @@ class InformationObjectController extends Controller
             ->leftJoin('slug', 'object_term_relation.term_id', '=', 'slug.object_id')
             ->where('object_term_relation.object_id', $io->id)
             ->where('term.taxonomy_id', 42)
-            ->select(I18nFallback::col('term_i18n', 'name', 'name'), 'slug.slug')
+            ->select(I18nFallback::col('term_i18n', 'name', 'name'), 'slug.slug', 'object_term_relation.term_id')
             ->get();
+        $this->placeNamesAtRecordDate($io->id, $places);
 
         // Name access points (via relation table - actors linked as name access points)
         $nameAccessPoints = DB::table('relation')
@@ -780,6 +781,7 @@ class InformationObjectController extends Controller
         } catch (\Exception $e) {
             // accession table may not exist
         }
+        $provenanceProposals = $this->provenanceProposalCounts($io->id, $accessions);
 
         // Description status name
         $descriptionStatusName = null;
@@ -1177,6 +1179,9 @@ class InformationObjectController extends Controller
             'extendedRights' => $extendedRights,
             'extendedRightsTkLabels' => $extendedRightsTkLabels,
             'accessions' => $accessions,
+            'provenanceProposals' => $provenanceProposals,
+            // heratio#1845: the function this record sits under, through its file plan class.
+            'recordFunction' => class_exists(\AhgFunctionManage\Services\FunctionHubService::class) ? (new \AhgFunctionManage\Services\FunctionHubService($culture))->functionForRecord((int) $io->id) : null,
             'descriptionStatusName' => $descriptionStatusName,
             'descriptionDetailName' => $descriptionDetailName,
             'collectionTypeName' => $collectionTypeName,
@@ -2393,6 +2398,53 @@ class InformationObjectController extends Controller
         return redirect()
             ->route('informationobject.edit', $slug)
             ->with('success', __('Draft duplicate created - review and save to publish.'));
+    }
+
+    /**
+     * heratio#1847: give each place access point the name it bore at the
+     * record's date (its earliest dated event) when that differs from the
+     * current name, as ->name_then.
+     */
+    private function placeNamesAtRecordDate(int $ioId, $places): void
+    {
+        if (count($places) === 0 || ! class_exists(\AhgTermTaxonomy\Services\PlaceService::class)) {
+            return;
+        }
+        $svc = new \AhgTermTaxonomy\Services\PlaceService(app()->getLocale());
+        if (! $svc->installed()) {
+            return;
+        }
+        $date = DB::table('event')->where('object_id', $ioId)->whereNotNull('start_date')->min('start_date');
+        if (! $date) {
+            return;
+        }
+        foreach ($places as $p) {
+            $then = $svc->nameAt((int) $p->term_id, (string) $date);
+            if ($then !== '' && $then !== $p->name) {
+                $p->name_then = $then;
+            }
+        }
+    }
+
+    /**
+     * heratio#1846: pending and out-of-date provenance proposals for the
+     * accession area, staff only. Null when there is nothing to show.
+     */
+    private function provenanceProposalCounts(int $ioId, $accessions): ?array
+    {
+        if (! auth()->check() || count($accessions) === 0 || ! class_exists(\AhgAccessionManage\Services\ProvenanceProposalService::class)) {
+            return null;
+        }
+        $svc = new \AhgAccessionManage\Services\ProvenanceProposalService(app()->getLocale());
+        if (! $svc->installed()) {
+            return null;
+        }
+        $rows = $svc->forDescription($ioId);
+
+        return [
+            'pending' => count(array_filter($rows, fn ($r) => $r->status === 'pending')),
+            'stale' => count(array_filter($rows, fn ($r) => $r->stale)),
+        ];
     }
 
     public function create(Request $request)

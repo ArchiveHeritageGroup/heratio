@@ -71,7 +71,7 @@ class AuthorityCreator
             throw new \InvalidArgumentException('Latitude and longitude must be provided together (or both omitted).');
         }
 
-        return DB::transaction(function () use ($name, $culture) {
+        $termId = DB::transaction(function () use ($name, $culture) {
             $termId = DB::table('object')->insertGetId([
                 'class_name' => 'QubitTerm',
                 'created_at' => now(),
@@ -97,6 +97,18 @@ class AuthorityCreator
 
             return $termId;
         });
+
+        // heratio#1847: the place gets its RiC place, and the coordinates
+        // given on the form are kept there (they used to be dropped).
+        if (class_exists(\AhgTermTaxonomy\Services\PlaceService::class)) {
+            $places = new \AhgTermTaxonomy\Services\PlaceService($culture);
+            $places->syncFromTerm((int) $termId, $culture);
+            if ($lat !== null && $lat !== '' && is_numeric($lat) && is_numeric($lng)) {
+                $places->setCoordinates((int) $termId, (float) $lat, (float) $lng);
+            }
+        }
+
+        return (int) $termId;
     }
 
     /**

@@ -81,6 +81,18 @@ A controlled, auditable progression. The statuses (`rm_disposal_status`) run `pe
 3. Open a node to view it (`/admin/records/fileplan/{id}`), edit it, or use **Move** to reposition it in the tree.
 4. To load an existing plan in bulk, choose **Import** (`/admin/records/fileplan/import`): upload the file, map the columns, preview the result, then commit. After import you can link existing records to the new nodes.
 
+### File plan classes are functions
+
+A file plan class, the business function it stands for and the RiC activity type behind it are one thing in Heratio. Each class can name its **Function** (on the class's create and edit forms). From then on:
+
+- the class page shows its function, and the function page shows the class's code, its retention rule (disposal class, years, action and disposal authority), the agents that perform it and the records filed under it;
+- the description page of every record filed under the class shows a **Function** row under Access points;
+- the RiC-O export says the record results from an activity of that type, and exports the function as a `rico:ActivityType` with its retention rule.
+
+**Linking classes to functions you already have.** Open **File plan > Classes and functions** (`/admin/records/fileplan/functions`). For each class, choose an existing function, **Make a new function from this class** (it takes the class title as its name and the class code as its identifier), **Unlink**, or leave it as it is. Press **Preview** first: it lists what would change and changes nothing. **Apply** makes the changes and logs each one with who made it and when. Nothing is deleted, and unlinking keeps the function record.
+
+**Filing records under a class.** On a class page, enter a record's identifier or slug under **File a record under this class**. The record also gets the class's disposal class. A record sits under one class at a time; filing it elsewhere moves it. Records a classification rule files are recorded the same way, but a rule never moves a record you filed by hand.
+
 ### Create and approve a retention schedule
 1. Go to `/admin/records/schedules` and click **Create** (`/admin/records/schedules/create`).
 2. Enter the reference, title, authority, jurisdiction, and the effective / review / expiry dates. New schedules start in **draft**.

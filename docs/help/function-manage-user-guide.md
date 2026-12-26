@@ -78,6 +78,14 @@ Functions form a tree: a Function contains Activities; an Activity contains Proc
 2. **Context** area → **Function** field → autocomplete to the function record.
 3. Save. The IO's metadata now carries `creating_function_id`. The function's show page lists the record under "Records produced".
 
+### Link the mandates that govern a function
+
+ISDF 5.2.6 **Legislation** stays as free text. On the function page, under **Linked mandates**, choose **Manage mandates** (`/function/{slug}/mandates`) to link the laws, regulations, policies or delegations that govern it, with dates. They are the same mandate records used on authority records, and the RiC-O export gives the function `rico:isOrWasRegulatedBy` each one.
+
+### File plan, retention, records and agents
+
+A function's page has a **File plan, retention, records and agents** section. It lists the file plan classes linked to the function, the retention rule each class carries, the agents that perform the function and the records filed under it. Agents are read from both places they can be recorded: a related-function link on the authority record and a dated authority-function link, with role and dates where they were given. Link classes to functions under **Records management > File plan > Classes and functions**; see the records management guide.
+
 ### De-duplicate functions
 
 There is no one-click function merge route. Reconcile by hand: re-point any actor/record links from the duplicate to the survivor, then delete the now-unused function (`/function/<slug>/delete`, admin only - refused while anything still references it).

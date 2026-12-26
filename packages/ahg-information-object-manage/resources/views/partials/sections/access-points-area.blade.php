@@ -32,6 +32,17 @@
         </div>
       @endif
 
+      {{-- heratio#1845: the function the record sits under, through its file plan class. --}}
+      @if(!empty($recordFunction))
+        <div class="field text-break row g-0 functionAccessPoint">
+          <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Function') }}</h3>
+          <div class="col-9 p-2">
+            @if($recordFunction->function_slug)<a href="{{ route('function.show', $recordFunction->function_slug) }}">{{ $recordFunction->function_name }}</a>@else{{ $recordFunction->function_name ?: '-' }}@endif
+            <span class="text-muted small">({{ __('file plan :code :title', ['code' => $recordFunction->code, 'title' => $recordFunction->node_title]) }})</span>
+          </div>
+        </div>
+      @endif
+
       @if(isset($places) && $places->isNotEmpty())
         <div class="field text-break row g-0 placeAccessPoints">
           <h3 class="h6 lh-base m-0 text-muted col-3 border-end text-end p-2">{{ __('Place access points') }}</h3>
@@ -44,6 +55,8 @@
                   @else
                     {{ $place->name }}
                   @endif
+                  {{-- heratio#1847: the name the place bore at the time of the record. --}}
+                  @if(!empty($place->name_then))<span class="text-muted">({{ __('then: :name', ['name' => $place->name_then]) }})</span>@endif
                 </li>
               @endforeach
             </ul>

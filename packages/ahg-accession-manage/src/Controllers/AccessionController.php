@@ -309,6 +309,7 @@ class AccessionController extends Controller
 
         return view('ahg-accession-manage::show', [
             'accession' => $accession,
+            'offers' => \Illuminate\Support\Facades\Schema::hasTable('accession_offer') ? (new \AhgAccessionManage\Services\OfferService(app()->getLocale()))->forAccession((int) $accession->id) : [],
             'termNames' => $termNames,
             'donor' => $donor,
             'donors' => $donors,
@@ -426,6 +427,14 @@ class AccessionController extends Controller
         $msg = 'Archival description created from accession.';
         if ($rightsApplied > 0) {
             $msg .= " Inherited {$rightsApplied} rights record(s) from this accession.";
+        }
+
+        // heratio#1846: offer the accession's custodial history and source as
+        // the description's 3.2.3 and 3.2.4; nothing is written until confirmed.
+        if ((new \AhgAccessionManage\Services\ProvenanceProposalService(app()->getLocale()))->sync($newIoId) > 0) {
+            return redirect()
+                ->route('provenance-proposals.index', $newSlug)
+                ->with('success', $msg.' '.__('Review the provenance proposed from the accession.'));
         }
 
         return redirect()
