@@ -41,6 +41,8 @@ Translate archival descriptions between languages using offline machine translat
 | ve | Tshivenda | nr | isiNdebele |
 | en | English | nd | Northern Ndebele |
 
+South African official languages are only ever translated by the gateway's translation service, never by the general AI model, which invents text for them. When that service is unavailable (for example while its GPU worker is off at night), translation into these languages does not happen: the original text is kept, and nothing is invented or cached in its place. Try again when the service is back. Other languages may fall back to the general model; a reply far longer than the text sent is discarded as invented.
+
 ### International Languages
 | INTERNATIONAL LANGUAGES |  |  |  |
 |---|---|---|---|
