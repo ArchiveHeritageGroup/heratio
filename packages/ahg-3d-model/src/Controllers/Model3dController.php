@@ -364,11 +364,12 @@ class Model3dController extends Controller
 
         // Handle POST
         if ($request->isMethod('post')) {
+            $request->validate(['rotation_speed' => ['nullable', 'numeric', 'min:0', 'max:360']]);
             DB::table('object_3d_model')
                 ->where('id', $id)
                 ->update([
                     'auto_rotate' => $request->has('auto_rotate') ? 1 : 0,
-                    'rotation_speed' => (int) $request->input('rotation_speed', 30),
+                    'rotation_speed' => (int) ($request->input('rotation_speed') ?? 30),
                     'camera_orbit' => $request->input('camera_orbit', '0deg 75deg 105%'),
                     'field_of_view' => $request->input('field_of_view', '30deg'),
                     'exposure' => (float) $request->input('exposure', 1.0),
