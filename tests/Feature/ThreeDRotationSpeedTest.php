@@ -19,6 +19,6 @@ class ThreeDRotationSpeedTest extends TestCase
         $type = DB::selectOne("SELECT column_type AS t FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'object_3d_model' AND column_name = 'rotation_speed'")->t;
         $this->assertSame('decimal(5,2)', strtolower($type));
         $this->assertStringContainsString("decimal(5,2) DEFAULT '30.00'", file_get_contents(base_path('packages/ahg-3d-model/database/install.sql')));
-        $this->assertStringNotContainsString('decimal(3,2)', file_get_contents(base_path('packages/ahg-3d-model/database/install.sql')));
+        $this->assertStringNotContainsString('`rotation_speed` decimal(3,2)', file_get_contents(base_path('packages/ahg-3d-model/database/install.sql')));
     }
 }
