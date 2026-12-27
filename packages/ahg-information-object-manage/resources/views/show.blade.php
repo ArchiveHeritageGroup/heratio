@@ -431,6 +431,7 @@
   {{-- heratio#1743 live event: player while live, "Starts at" before, "Ended" after (media access rules apply). --}}
   @includeIf('ahg-media-streaming::live._record-player', ['ioId' => $io->id])
   @include('ahg-information-object-manage::partials._digital-object-viewer')
+  @includeIf('ahg-depth::_record-panel', ['ioId' => (int) $io->id]) {{-- heratio#1857 --}}
   {{-- #1447 - additional digital objects attached to this description (gallery + attach form) --}}
   @include('ahg-information-object-manage::partials._attached-objects')
 @endsection

@@ -22,6 +22,10 @@ return [
         'store' => 'own',
         'update' => 'own',
     ],
+    \Ahg3dModel\Controllers\HologramExportController::class => [
+        'destroy' => 'own',
+        'store' => 'ctrl',
+    ],
     \Ahg3dModel\Controllers\Model3dController::class => [
         'discard3d' => 'own',
     ],

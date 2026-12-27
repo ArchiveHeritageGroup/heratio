@@ -46,13 +46,22 @@
   // #1469: quick-look (iOS AR) is advertised only when a USDZ actually backs it,
   // otherwise the AR button appears on iPhone/iPad and does nothing. A USDZ may be
   // uploaded beside the GLB - there is no converter on this host.
-  $__usdz = \AhgCore\Support\ArModes::usdzBesideFile($model->file_path ?? null)
-            ?: \AhgCore\Support\ArModes::usdzUrl($model->object_id ?? null);
+  $__usdz = $usdzUrl ?? (\AhgCore\Support\ArModes::usdzBesideFile($model->file_path ?? null)
+            ?: \AhgCore\Support\ArModes::usdzUrl($model->object_id ?? null));
   $__arModes = \AhgCore\Support\ArModes::modes($__usdz);
+  // heratio#1856: floating / scroll-in presentation in the embed too. The public
+  // /3d/embed/{do} route passes $presentation; the admin embed works it out from
+  // the model's own mode or ?mode= (only a Dropdown Manager value is accepted).
+  if (! isset($presentation)) {
+      $__ps = app(\Ahg3dModel\Services\PresentationSettings::class);
+      $__qm = (string) request()->query('mode', '');
+      $presentation = $__ps->motion(array_key_exists($__qm, $__ps->options('model_3d_presentation_mode')) ? $__qm : $__ps->modeFor($model));
+  }
 @endphp
+  <div id="embed-stage" style="width:100%;height:100%;">
   <model-viewer
     id="embed-viewer"
-    src="/uploads/{{ $model->file_path }}"
+    src="{{ $srcUrl ?? '/uploads/'.$model->file_path }}"
     @if(!empty($model->poster_image)) poster="/uploads/{{ $model->poster_image }}" @endif
     alt="{{ $model->alt_text ?: ($model->model_title ?: __('3D Model')) }}"
     camera-controls
@@ -93,6 +102,16 @@
       <div class="update-bar"></div>
     </div>
   </model-viewer>
+  </div>
+  @if(($presentation['mode'] ?? 'standard') !== 'standard')
+    <link rel="stylesheet" href="{{ asset('vendor/ahg-3d-model/css/heratio-3d-presentation.css') }}">
+    <div data-ahg-3d-presentation data-stage="embed-stage" hidden data-config="{{ json_encode($presentation + ['alt' => $model->alt_text ?: ($model->model_title ?: __('3D Model'))]) }}"
+         style="position:absolute;top:8px;right:8px;z-index:10;">
+      <button type="button" class="ar-button" style="position:static" data-ahg-3d-pause aria-pressed="false" hidden
+              data-pause="{{ __('Pause motion') }}" data-play="{{ __('Play motion') }}"><span data-label>{{ __('Pause motion') }}</span></button>
+    </div>
+    <script src="{{ asset('vendor/ahg-3d-model/js/heratio-3d-presentation.js') }}" defer></script>
+  @endif
 
   <script>
     document.querySelectorAll('.hotspot[data-link]').forEach(function(hotspot) {

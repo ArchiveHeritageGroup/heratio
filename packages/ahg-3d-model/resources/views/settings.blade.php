@@ -466,6 +466,9 @@
             <a href="{{ route('admin.3d-models.index') }}" class="list-group-item list-group-item-action">
               <i class="fas fa-cubes me-2"></i>{{ __('View All 3D Models') }}
             </a>
+            <a href="{{ route('admin.3d-models.kiosks') }}" class="list-group-item list-group-item-action">
+              <i class="fas fa-desktop me-2"></i>{{ __('3D kiosks (window mode)') }}
+            </a>
             <a href="{{ route('admin.3d-models.triposr') }}" class="list-group-item list-group-item-action">
               <i class="fas fa-magic me-2"></i>{{ __('TripoSR Settings') }}
             </a>
@@ -488,6 +491,9 @@
       </button>
     </div>
   </form>
+
+  {{-- heratio#1856 / #1858 / #1860 - presentation, kiosk window and headset settings (own forms). --}}
+  @include('ahg-3d-model::presentation._settings-card')
 @endsection
 
 @push('scripts')

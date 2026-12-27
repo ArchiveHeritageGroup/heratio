@@ -163,6 +163,7 @@
             "AhgTransfer\\": "packages/ahg-transfer/src/",
             "AhgDecisionRecords\\": "packages/ahg-decision-records/src/",
             "AhgReparative\\": "packages/ahg-reparative/src/",
+            "AhgDepth\\": "packages/ahg-depth/src/",
             "AhgArticles\\": "packages/ahg-articles/src/",
             "AhgMarketing\\": "packages/ahg-marketing/src/",
             "Database\\Factories\\": "database/factories/",

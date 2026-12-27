@@ -57,6 +57,8 @@ return array_values(array_filter([
     class_exists(AhgDecisionRecords\Providers\AhgDecisionRecordsServiceProvider::class) ? AhgDecisionRecords\Providers\AhgDecisionRecordsServiceProvider::class : null,
     // heratio#1862 reparative description review (PSR-4 entry in the root composer.json).
     class_exists(AhgReparative\Providers\AhgReparativeServiceProvider::class) ? AhgReparative\Providers\AhgReparativeServiceProvider::class : null,
+    // heratio#1857 depth pop-out for photographs (PSR-4 entry in the root composer.json).
+    class_exists(AhgDepth\Providers\AhgDepthServiceProvider::class) ? AhgDepth\Providers\AhgDepthServiceProvider::class : null,
     App\Providers\EventServiceProvider::class,
     App\Providers\I18nFormattingServiceProvider::class,
 ]));

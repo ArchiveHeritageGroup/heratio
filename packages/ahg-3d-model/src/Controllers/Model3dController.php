@@ -364,9 +364,11 @@ class Model3dController extends Controller
 
         // Handle POST
         if ($request->isMethod('post')) {
+            // heratio#1856 - per-model presentation mode (validated; empty = site default).
+            $presentation = app(\Ahg3dModel\Services\PresentationSettings::class)->modelModeUpdate($request);
             DB::table('object_3d_model')
                 ->where('id', $id)
-                ->update([
+                ->update($presentation + [
                     'auto_rotate' => $request->has('auto_rotate') ? 1 : 0,
                     'rotation_speed' => (int) $request->input('rotation_speed', 30),
                     'camera_orbit' => $request->input('camera_orbit', '0deg 75deg 105%'),
@@ -430,7 +432,7 @@ class Model3dController extends Controller
 
         // #1178 - paradata dropdown taxonomies (Dropdown Manager driven).
         $dropdowns = [];
-        foreach (['model_3d_units', 'model_3d_coordinate_system', 'model_3d_capture_method', 'model_3d_compression', 'model_3d_licence'] as $tax) {
+        foreach (['model_3d_units', 'model_3d_coordinate_system', 'model_3d_capture_method', 'model_3d_compression', 'model_3d_licence', 'model_3d_presentation_mode'] as $tax) {
             $dropdowns[$tax] = DB::table('ahg_dropdown')
                 ->where('taxonomy', $tax)->where('is_active', 1)
                 ->orderBy('sort_order')->get(['code', 'label']);

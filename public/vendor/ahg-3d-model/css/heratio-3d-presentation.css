@@ -1,0 +1,44 @@
+/*
+ * heratio#1856 - floating presentation and scroll-in for the 3D viewer.
+ * The model element bobs; the contact shadow stays on the floor and shrinks,
+ * fades and softens as the object rises. Both animations share one duration so
+ * they stay in step. prefers-reduced-motion switches every animation off.
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+.ahg-3d-float { position: relative; background: transparent !important; overflow: visible; }
+.ahg-3d-float > model-viewer {
+  background: transparent !important;
+  /* leave room above for the rise, so the bob never clips at the top */
+  margin-top: var(--ahg3d-height, 24px);
+  height: calc(100% - var(--ahg3d-height, 24px)) !important;
+  animation: ahg3dBob var(--ahg3d-period, 6s) ease-in-out infinite;
+}
+.ahg-3d-floor-shadow {
+  position: absolute; left: 50%; bottom: 3%; width: 46%; height: 9%;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, var(--ahg3d-shadow, .45)) 0%, rgba(0, 0, 0, 0) 70%);
+  transform: translateX(-50%);
+  animation: ahg3dShadow var(--ahg3d-period, 6s) ease-in-out infinite;
+}
+@keyframes ahg3dBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(calc(-1 * var(--ahg3d-height, 24px))); }
+}
+@keyframes ahg3dShadow {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; filter: blur(2px); }
+  50% { transform: translateX(-50%) scale(.7); opacity: .5; filter: blur(8px); }
+}
+.ahg-3d-paused > model-viewer, .ahg-3d-paused .ahg-3d-floor-shadow { animation-play-state: paused; }
+
+.ahg-3d-scroll-in { perspective: 900px; }
+.ahg-3d-scroll-in > model-viewer { transition: transform .15s linear, opacity .15s linear; will-change: transform, opacity; }
+
+.ahg-3d-presentation-bar { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: .5rem; }
+.ahg-3d-qr-dialog { border: 0; border-radius: .5rem; padding: 1.25rem; max-width: 22rem; box-shadow: 0 .5rem 2rem rgba(0, 0, 0, .3); }
+.ahg-3d-qr-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.ahg-3d-qr-dialog img { display: block; width: 220px; height: 220px; margin: .75rem auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ahg-3d-float > model-viewer, .ahg-3d-floor-shadow { animation: none !important; }
+  .ahg-3d-scroll-in > model-viewer { transform: none !important; opacity: 1 !important; transition: none !important; }
+}

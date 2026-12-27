@@ -20,6 +20,7 @@ class Ahg3dModelServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Route::middleware('web')
             ->group(__DIR__.'/../../routes/web.php');
+        $this->loadRoutesFrom(__DIR__.'/../../routes/hologram.php'); // heratio#1859
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'ahg-3d-model');
 
         // #1178 - research-grade 3D metadata + paradata. Additive columns on
@@ -58,6 +59,7 @@ class Ahg3dModelServiceProvider extends ServiceProvider
             \Ahg3dModel\Commands\TriposrPreloadCommand::class,
             \Ahg3dModel\Commands\ExtractMetadataCommand::class,
             \Ahg3dModel\Commands\PreserveCommand::class,
+            \Ahg3dModel\Commands\XrLodCommand::class,
         ]);
     }
 

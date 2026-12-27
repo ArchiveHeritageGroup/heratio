@@ -161,3 +161,43 @@ Route::middleware(['auth', 'admin'])->group(function () {
         return response()->json(['success' => false, 'error' => 'Hotspot ID required. Use /ar3DModel/deleteHotspot/{hotspotId}'], 400);
     })->name('legacy.3d.deleteHotspot.base');
 });
+
+// ------------------------------------------------------------------
+// 3D presentation (heratio#1856 float / scroll-in / QR, #1858 kiosk window,
+// #1860 headset). Public routes are read-only and gated per file by
+// ViewerTargetResolver (DigitalObjectAccess). Writes are admin-only.
+// ------------------------------------------------------------------
+Route::middleware('admin')->group(function () {
+    Route::post('/admin/3d-models/presentation-settings', [\Ahg3dModel\Controllers\PresentationController::class, 'saveSettings'])
+        ->name('admin.3d-models.presentation-settings');
+
+    Route::get('/admin/3d-models/kiosks', [\Ahg3dModel\Controllers\KioskController::class, 'index'])
+        ->name('admin.3d-models.kiosks');
+    Route::post('/admin/3d-models/kiosks', [\Ahg3dModel\Controllers\KioskController::class, 'store'])
+        ->name('admin.3d-models.kiosks.store');
+    Route::get('/admin/3d-models/kiosks/{id}/edit', [\Ahg3dModel\Controllers\KioskController::class, 'edit'])
+        ->whereNumber('id')->name('admin.3d-models.kiosks.edit');
+    Route::post('/admin/3d-models/kiosks/{id}', [\Ahg3dModel\Controllers\KioskController::class, 'update'])
+        ->whereNumber('id')->name('admin.3d-models.kiosks.update');
+    Route::post('/admin/3d-models/kiosks/{id}/delete', [\Ahg3dModel\Controllers\KioskController::class, 'destroy'])
+        ->whereNumber('id')->name('admin.3d-models.kiosks.delete');
+    Route::post('/admin/3d-models/kiosks/{id}/items', [\Ahg3dModel\Controllers\KioskController::class, 'addItem'])
+        ->whereNumber('id')->name('admin.3d-models.kiosks.items.add');
+    Route::post('/admin/3d-models/kiosks/{id}/items/{item}/delete', [\Ahg3dModel\Controllers\KioskController::class, 'removeItem'])
+        ->whereNumber(['id', 'item'])->name('admin.3d-models.kiosks.items.delete');
+    Route::post('/admin/3d-models/kiosks/{id}/items/{item}/move', [\Ahg3dModel\Controllers\KioskController::class, 'moveItem'])
+        ->whereNumber(['id', 'item'])->name('admin.3d-models.kiosks.items.move');
+});
+
+Route::get('/3d/embed/{do}', [\Ahg3dModel\Controllers\PresentationController::class, 'embed'])
+    ->whereNumber('do')->name('ahg.3d.embed');
+Route::get('/3d/ar/{do}', [\Ahg3dModel\Controllers\PresentationController::class, 'arLanding'])
+    ->whereNumber('do')->name('ahg.3d.ar');
+Route::get('/3d/window/{do}', [\Ahg3dModel\Controllers\KioskController::class, 'window'])
+    ->whereNumber('do')->name('ahg.3d.window');
+Route::get('/3d/kiosk/{slug}', [\Ahg3dModel\Controllers\KioskController::class, 'show'])
+    ->where('slug', '[a-z0-9][a-z0-9-]*')->name('ahg.3d.kiosk.show');
+Route::get('/3d/xr/{do}', [\Ahg3dModel\Controllers\XrController::class, 'show'])
+    ->whereNumber('do')->name('ahg.3d.xr');
+Route::get('/3d/xr/{do}/lod.glb', [\Ahg3dModel\Controllers\XrController::class, 'lod'])
+    ->whereNumber('do')->name('ahg.3d.xr.lod');

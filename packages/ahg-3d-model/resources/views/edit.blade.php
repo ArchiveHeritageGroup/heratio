@@ -183,6 +183,24 @@
             </div>
           </div>
         </div>
+
+        {{-- heratio#1856 - presentation on the record page and in embeds --}}
+        <div class="card mb-4">
+          <div class="card-header fw-semibold" style="background:var(--ahg-primary);color:#fff;">
+            <i class="fas fa-magic me-2" aria-hidden="true"></i>{{ __('Presentation') }}
+          </div>
+          <div class="card-body">
+            <label for="presentation_mode" class="form-label">{{ __('How this model is presented') }}</label>
+            <select class="form-select" id="presentation_mode" name="presentation_mode">
+              <option value="">{{ __('Use the site default') }}</option>
+              @foreach(($dropdowns['model_3d_presentation_mode'] ?? []) as $__opt)
+                <option value="{{ $__opt->code }}" @selected(old('presentation_mode', $model->presentation_mode ?? '') === $__opt->code)>{{ $__opt->label }}</option>
+              @endforeach
+            </select>
+            @error('presentation_mode')<div class="text-danger small">{{ $message }}</div>@enderror
+            <div class="form-text">{{ __('Float height, speed and shadow are set on the 3D settings page.') }}</div>
+          </div>
+        </div>
       </div>
 
       <div class="col-md-4">

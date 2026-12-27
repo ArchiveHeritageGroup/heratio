@@ -1,0 +1,22 @@
+{
+    "name": "ahg/depth",
+    "description": "Depth pop-out for photographs in Heratio: depth maps through the AHG AI gateway or uploaded by staff, archivist review, and a 2.5D parallax Depth view on the record page (heratio#1857).",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Johan Pieterse",
+            "email": "johan@plainsailingisystems.co.za",
+            "homepage": "https://theahg.co.za"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "ahg/core": "@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "AhgDepth\\": "src/"
+        }
+    }
+}

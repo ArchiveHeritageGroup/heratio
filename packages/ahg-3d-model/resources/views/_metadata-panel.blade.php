@@ -5,6 +5,10 @@
   nothing when the record has no 3D model. Used by the shared sidebar partial
   (DAM/gallery/museum) and the main GLAM show - one panel, every surface.
 --}}
+{{-- heratio#1856/#1858/#1860 presentation controls (float, QR, window, headset). Once per page. --}}
+@once
+  @include('ahg-3d-model::presentation._record-hook', ['objectId' => $objectId ?? null])
+@endonce
 @if(!empty($threeDModel ?? null))
   @php $__m = $threeDModel; @endphp
   <div class="card mb-3">
@@ -27,6 +31,7 @@
       @endauth
     </div>
   </div>
+  @includeIf('ahg-3d-model::hologram._export-card', ['objectId' => $__m->object_id]){{-- heratio#1859 --}}
 
   {{-- #1180 Make the on-page <model-viewer> consume this model's IIIF 3D
        manifest: apply the camera field-of-view and render hotspots from the

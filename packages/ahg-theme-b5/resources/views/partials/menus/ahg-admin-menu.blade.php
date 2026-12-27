@@ -210,6 +210,9 @@
     <li><a class="dropdown-item" href="{{ route('pointclouds.index') }}"><i class="fas fa-cubes me-2"></i>{{ __('Point clouds') }}</a></li>
     @endif
     <li><a class="dropdown-item" href="{{ route('admin.media-checkout') }}"><i class="fas fa-file-signature me-2"></i>{{ __('Checked-out files') }}</a></li>
+    @if(Route::has('depth.admin.index'))
+    <li><a class="dropdown-item" href="{{ route('depth.admin.index') }}"><i class="fas fa-layer-group me-2"></i>{{ __('Depth pop-out') }}</a></li>
+    @endif
     @if(Route::has('iiif.workspaces.index'))
     <li><a class="dropdown-item" href="{{ route('iiif.workspaces.index') }}"><i class="fas fa-window-restore me-2"></i>{{ __('Viewer workspaces') }}</a></li>
     @endif
