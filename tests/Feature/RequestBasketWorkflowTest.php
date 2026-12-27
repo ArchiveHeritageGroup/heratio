@@ -122,7 +122,8 @@ class RequestBasketWorkflowTest extends TestCase
         $res->assertRedirect(route('accessRequest.view', $req->id));
         $this->assertSame('basket', $req->scope_type);
         $this->assertStringContainsString('Test Press', (string) $req->justification);
-        $this->assertSame($this->records, DB::table('access_request_scope')->where('request_id', $req->id)->orderBy('id')->pluck('object_id')->map('intval')->all());
+        // The basket has no order, so compare the set of records, not the sequence.
+        $this->assertEqualsCanonicalizing($this->records, DB::table('access_request_scope')->where('request_id', $req->id)->pluck('object_id')->map('intval')->all());
         $this->assertSame(0, DB::table('cart')->where('user_id', $u->id)->whereNull('completed_at')->count());
         $this->assertSame(1, app(AccessRequestService::class)->getMyRequests((int) $u->id)->total(), 'one row in My requests, not one per record');
     }
