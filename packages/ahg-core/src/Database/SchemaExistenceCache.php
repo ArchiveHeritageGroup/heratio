@@ -24,9 +24,11 @@ namespace AhgCore\Database;
  * starts clean; `php artisan ahg:schema-cache-clear` clears it by hand.
  *
  * ponytail: a table dropped with raw SQL (not Schema::drop) stays "existing"
- * until the next deploy or a clear. Restores recreate every table, so that
- * does not bite them; the upgrade path is an explicit install command, so
- * providers stop checking schema at boot at all.
+ * until the next deploy or a clear. A restore of an older dump DOES bite:
+ * columns added since are remembered as existing, and migrations skip their
+ * ADD COLUMN (demo reset, 27 Dec 2026), so anything that restores a database
+ * must run ahg:schema-cache-clear after it. The upgrade path is an explicit
+ * install command, so providers stop checking schema at boot at all.
  */
 class SchemaExistenceCache
 {

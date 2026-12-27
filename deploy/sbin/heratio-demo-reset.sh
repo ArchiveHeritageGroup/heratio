@@ -223,6 +223,13 @@ fi
 mysql --defaults-file=/etc/heratio-demo-reset.cnf "$DB" -e "TRUNCATE TABLE ahg_error_log;" 2>/dev/null \
   && echo "ahg_error_log truncated" || echo "ahg_error_log truncate skipped"
 
+# The schema existence cache remembers "column exists" answers from the database as
+# it was before the swap. A baseline older than the code lacks newer columns, so a
+# stale entry makes migrations skip their ADD COLUMN and then fail on it (27 Dec
+# 2026: compromised_at). Clear it after every swap, before migrate or app up.
+( cd "$APP_DIR" && sudo -u www-data /usr/bin/php8.3 artisan ahg:schema-cache-clear --no-interaction >/dev/null 2>&1 ) \
+  && echo "schema existence cache cleared" || echo "WARNING: schema cache clear failed - migrate may skip columns"
+
 # Older baseline: bring the schema up to the deployed code while still in
 # maintenance, so no request runs current code against the old schema.
 MIGRATED=0
