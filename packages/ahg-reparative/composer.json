@@ -1,0 +1,23 @@
+{
+    "name": "ahg/reparative",
+    "description": "Reparative description review for Heratio: guideline packs (MicroPasts format), deterministic scan, review queue, versioned revisions, recorded decisions, content notes, optional gateway AI suggestion, reports and linked-data exports (heratio#1862).",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Johan Pieterse",
+            "email": "johan@plainsailingisystems.co.za",
+            "homepage": "https://theahg.co.za"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "ahg/core": "@dev",
+        "ahg/version-control": "@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "AhgReparative\\": "src/"
+        }
+    }
+}

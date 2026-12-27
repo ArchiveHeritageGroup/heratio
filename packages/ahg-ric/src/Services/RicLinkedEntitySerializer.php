@@ -50,6 +50,8 @@ class RicLinkedEntitySerializer
         if ($accessions) {
             $out['rico:isOrWasAffectedBy'] = $accessions;
         }
+        // heratio#1862: content notes and reviewed revisions as PROV-O (prov:wasRevisionOf).
+        $out += rescue(fn () => app(\AhgReparative\Services\LinkedDataExporter::class)->ricFragment('information_object', $ioId, $this->baseUri.'/informationobject/'.(DB::table('slug')->where('object_id', $ioId)->value('slug') ?? $ioId)), [], false);
 
         return $out;
     }

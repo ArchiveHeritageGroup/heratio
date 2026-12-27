@@ -54,3 +54,5 @@
   @endif
 </div>
 @endif
+{{-- heratio#1862 historical-context and content notes (reparative description review) --}}
+@includeIf('reparative::partials.content-note', ['ioId' => (int) $ioId])

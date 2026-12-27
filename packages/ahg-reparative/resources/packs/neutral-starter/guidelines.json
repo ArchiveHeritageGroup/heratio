@@ -1,0 +1,555 @@
+{
+  "code": "neutral-starter",
+  "name": "MicroPasts Starter Cultural Sensitivity Guidelines",
+  "version": "1.0.0",
+  "description": "Starter terminology pack for museums, archives, libraries, and heritage collections. Intended to be customized by institutions in consultation with source communities.",
+  "license": "MIT",
+  "market": "neutral",
+  "language": "en",
+  "authors": "MicroPasts Contributors",
+  "source": "https://github.com/micropasts/cultural-sensitivity-auditor (src/guidelines/default-terminology.json)",
+  "attribution": "Copyright (c) 2026 MicroPasts Contributors. Used under the MIT licence; see NOTICE.md. Long dashes were changed to plain hyphens; nothing else was changed.",
+  "categories": {
+    "colonial-framing": "Colonial framing",
+    "outdated-ethnonym": "Outdated ethnonym",
+    "ableist-language": "Ableist language",
+    "missing-agency": "Missing agency",
+    "harmful-stereotype": "Harmful stereotype",
+    "gendered-language": "Gendered language"
+  },
+  "rules": [
+    {
+      "id": "col-primitive",
+      "term": "primitive",
+      "pattern": "\\bprimitive\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "medium",
+      "explanation": "Applies an evolutionary hierarchy that demeans Indigenous, non-Western, or self-taught artistic and technical traditions.",
+      "alternatives": [
+        "early",
+        "vernacular",
+        "self-taught",
+        "Indigenous",
+        "non-industrial"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "primitive\\s+type",
+        "primitive\\s+data",
+        "geometric\\s+primitive"
+      ]
+    },
+    {
+      "id": "col-savage",
+      "term": "savage / savages",
+      "pattern": "\\bsavages?\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "high",
+      "explanation": "Historically used to dehumanize Indigenous and colonized peoples and justify dispossession.",
+      "alternatives": [
+        "Indigenous people",
+        "local community",
+        "(name specific nation or community)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "col-uncivilized",
+      "term": "uncivilized / uncivilised",
+      "pattern": "\\bunciviliz(?:ed|ed)|uncivilised\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "high",
+      "explanation": "Reinforces colonial hierarchies of cultural superiority.",
+      "alternatives": [
+        "(remove value judgment and describe specific cultural context)"
+      ],
+      "citation": "Archives for Black Lives in Philadelphia (2019)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "col-discovered-by",
+      "term": "discovered by",
+      "pattern": "\\bdiscovered\\s+by\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "low",
+      "explanation": "When applied to lands, sites, or cultural objects already known to Indigenous or local communities, 'discovered' erases prior knowledge and stewardship.",
+      "alternatives": [
+        "first documented in European records by",
+        "encountered by",
+        "excavated by",
+        "recorded by"
+      ],
+      "citation": "Museums Association - Decolonising Museums Guidance",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "discovered\\s+by\\s+(?:x-ray|conservators|imaging|radiocarbon|spectroscopy)"
+      ]
+    },
+    {
+      "id": "col-exotic",
+      "term": "exotic",
+      "pattern": "\\bexotic\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "low",
+      "explanation": "Centers a Western gaze by framing non-Western people, cultures, or art forms as strange or other.",
+      "alternatives": [
+        "unfamiliar to European audiences",
+        "imported",
+        "from [specific region]"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "exotic\\s+(?:species|wood|timber|flora|plant|invasive)"
+      ]
+    },
+    {
+      "id": "col-natives-noun",
+      "term": "natives / the native",
+      "pattern": "\\b(?:the\\s+natives?|natives)\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "medium",
+      "explanation": "Used as a noun in colonial catalogues to flatten diverse local or Indigenous peoples into an undifferentiated group.",
+      "alternatives": [
+        "local residents",
+        "Indigenous people",
+        "(name the specific community or nation)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "native\\s+(?:species|flora|fauna|plants|trees|copper|gold)"
+      ]
+    },
+    {
+      "id": "col-tribesmen",
+      "term": "tribesman / tribesmen",
+      "pattern": "\\btribesm[ae]n\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "medium",
+      "explanation": "Often relies on colonial stereotypes and obscures specific political, linguistic, or community affiliations.",
+      "alternatives": [
+        "community members",
+        "people of the [Nation/Community]",
+        "citizens of [Nation]"
+      ],
+      "citation": "National Museum of the American Indian - Impact of Words",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "col-witch-doctor",
+      "term": "witch doctor",
+      "pattern": "\\bwitch\\s+doctors?\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "high",
+      "explanation": "Derogatory colonial phrase dismissing traditional healers, ritual specialists, and spiritual leaders.",
+      "alternatives": [
+        "healer",
+        "ritual specialist",
+        "spiritual leader",
+        "(use community-specific title)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "col-fetish-idol",
+      "term": "fetish / idol",
+      "pattern": "\\b(?:fetish(?:es)?|idols?)\\b",
+      "isRegex": true,
+      "category": "colonial-framing",
+      "severity": "medium",
+      "explanation": "Historically used by missionaries and colonial collectors to dismiss non-Christian sacred or power figures.",
+      "alternatives": [
+        "power figure",
+        "sacred figure",
+        "ritual object",
+        "deity figure",
+        "(use source-community term)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-eskimo",
+      "term": "Eskimo",
+      "pattern": "\\beskimos?\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "high",
+      "explanation": "Outdated exonym considered offensive in many regions, especially in Canada and Greenland.",
+      "alternatives": [
+        "Inuit",
+        "Yupik",
+        "Iñupiat",
+        "Inuvialuit",
+        "(confirm specific nation)"
+      ],
+      "citation": "Library and Archives Canada / Inuit Tapiriit Kanatami",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-oriental",
+      "term": "Oriental",
+      "pattern": "\\borientals?\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "medium",
+      "explanation": "Outdated Eurocentric term that homogenizes diverse Asian, Middle Eastern, and North African cultures; offensive when applied to people.",
+      "alternatives": [
+        "East Asian",
+        "South Asian",
+        "West Asian",
+        "(name specific country, region, or culture)"
+      ],
+      "citation": "Getty Art & Architecture Thesaurus (AAT) Revision Notes",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-gypsy",
+      "term": "Gypsy / Gypsies",
+      "pattern": "\\bgyps(?:y|ies)\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "high",
+      "explanation": "Exonym widely regarded as a slur against Romani people, though occasionally self-applied by specific groups (e.g., English Romany Gypsies); verify context.",
+      "alternatives": [
+        "Romani",
+        "Roma",
+        "Sinti",
+        "Traveller (where self-identified)"
+      ],
+      "citation": "Council of Europe - Descriptive Glossary of Terms Relating to Roma Issues",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-bushman",
+      "term": "Bushman / Bushmen",
+      "pattern": "\\bbushm[ae]n\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "high",
+      "explanation": "Colonial exonym historically carrying derogatory connotations.",
+      "alternatives": [
+        "San",
+        "Khoe-San",
+        "(name specific community, e.g., Ju/'hoansi, /Xam)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-hottentot",
+      "term": "Hottentot",
+      "pattern": "\\bhottentots?\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "high",
+      "explanation": "Derogatory colonial exonym for Khoekhoe peoples of southern Africa.",
+      "alternatives": [
+        "Khoekhoe",
+        "Khoikhoi",
+        "Nama",
+        "(name specific community)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-pygmy",
+      "term": "Pygmy / Pygmies",
+      "pattern": "\\bpygm(?:y|ies)\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "medium",
+      "explanation": "Exonym rooted in physical caricature; prefer the specific self-designation of the Central African forest peoples referenced.",
+      "alternatives": [
+        "Baka",
+        "Mbuti",
+        "Twa",
+        "Aka",
+        "Central African forest peoples"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "pygmy\\s+(?:hippo|owl|marmoset|shrew|whale|possum|goat)"
+      ]
+    },
+    {
+      "id": "eth-aborigines",
+      "term": "Aborigine / Aborigines",
+      "pattern": "\\baborigines?\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "medium",
+      "explanation": "Using 'Aborigine' as a noun is outdated and associated with colonial classification in Australia.",
+      "alternatives": [
+        "Aboriginal and Torres Strait Islander peoples",
+        "First Nations Australians",
+        "(name specific Nation or Mob)"
+      ],
+      "citation": "AIATSIS - Appropriate Terminology Guidelines",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-redskin",
+      "term": "Redskin",
+      "pattern": "\\bredskins?\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "high",
+      "explanation": "Severe racial slur against Indigenous peoples of North America.",
+      "alternatives": [
+        "Indigenous person",
+        "Native American",
+        "(name specific Nation)"
+      ],
+      "citation": "National Museum of the American Indian - Impact of Words",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "eth-half-breed",
+      "term": "half-breed / half-caste",
+      "pattern": "\\bhalf[-\\s](?:breed|caste)s?\\b",
+      "isRegex": true,
+      "category": "outdated-ethnonym",
+      "severity": "high",
+      "explanation": "Derogatory colonial race-classification term rooted in eugenics and blood-quantum ideologies.",
+      "alternatives": [
+        "person of mixed heritage",
+        "Métis (where historically accurate)",
+        "(describe specific ancestry)"
+      ],
+      "citation": "Library and Archives Canada / SAA Reparative Description",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "abl-crippled",
+      "term": "cripple / crippled",
+      "pattern": "\\bcrippl(?:e|ed|es)\\b",
+      "isRegex": true,
+      "category": "ableist-language",
+      "severity": "high",
+      "explanation": "Derogatory term for people with mobility or physical disabilities.",
+      "alternatives": [
+        "person with a physical disability",
+        "disabled person",
+        "person with a mobility impairment"
+      ],
+      "citation": "National Center on Disability and Journalism (NCDJ) Style Guide",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "crippled\\s+(?:economy|ship|vessel|fleet|infrastructure|industry)"
+      ]
+    },
+    {
+      "id": "abl-deaf-mute",
+      "term": "deaf-mute / deaf and dumb",
+      "pattern": "\\b(?:deaf[-\\s]mutes?|deaf\\s+and\\s+dumb)\\b",
+      "isRegex": true,
+      "category": "ableist-language",
+      "severity": "high",
+      "explanation": "Outdated and offensive; conflates hearing/speech differences with intelligence.",
+      "alternatives": [
+        "Deaf person",
+        "non-speaking Deaf person",
+        "person who is Deaf and uses sign language"
+      ],
+      "citation": "National Association of the Deaf / NCDJ Style Guide",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "abl-handicapped",
+      "term": "handicapped",
+      "pattern": "\\bhandicapped\\b",
+      "isRegex": true,
+      "category": "ableist-language",
+      "severity": "low",
+      "explanation": "Outdated term for disabled people; modern archival description prefers disability-affirming language.",
+      "alternatives": [
+        "disabled person",
+        "person with a disability",
+        "accessible (for facilities)"
+      ],
+      "citation": "NCDJ Disability Language Style Guide",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "abl-insane-lunatic",
+      "term": "lunatic / insane / madman",
+      "pattern": "\\b(?:lunatics?|insane|madm[ae]n)\\b",
+      "isRegex": true,
+      "category": "ableist-language",
+      "severity": "medium",
+      "explanation": "Stigmatizing historical psychiatric terminology. Retain only inside quoted historical institutional names (e.g., 'County Lunatic Asylum').",
+      "alternatives": [
+        "person with a psychiatric disability",
+        "patient at a psychiatric hospital",
+        "person experiencing mental illness"
+      ],
+      "citation": "NCDJ Disability Language Style Guide",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "lunatic\\s+asylum"
+      ]
+    },
+    {
+      "id": "abl-wheelchair-bound",
+      "term": "wheelchair-bound / confined to a wheelchair",
+      "pattern": "\\b(?:wheelchair[-\\s]bound|confined\\s+to\\s+a\\s+wheelchair)\\b",
+      "isRegex": true,
+      "category": "ableist-language",
+      "severity": "medium",
+      "explanation": "Frames mobility devices as a restriction rather than tools that provide independence.",
+      "alternatives": [
+        "wheelchair user",
+        "person who uses a wheelchair"
+      ],
+      "citation": "NCDJ Disability Language Style Guide",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "abl-retarded",
+      "term": "mentally retarded / retarded",
+      "pattern": "\\b(?:mentally\\s+)?retarded\\b",
+      "isRegex": true,
+      "category": "ableist-language",
+      "severity": "high",
+      "explanation": "Outdated clinical label now widely recognized as an ableist slur.",
+      "alternatives": [
+        "person with an intellectual disability",
+        "person with a developmental disability"
+      ],
+      "citation": "NCDJ Disability Language Style Guide",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "flame[-\\s]retarded",
+        "fire[-\\s]retarded",
+        "retarded\\s+(?:growth|ignition|timing)"
+      ]
+    },
+    {
+      "id": "ag-slave",
+      "term": "slave / slaves",
+      "pattern": "\\b(?:ex[-\\s])?slaves?\\b",
+      "isRegex": true,
+      "category": "missing-agency",
+      "severity": "medium",
+      "explanation": "Reduces a person's identity to the condition forced upon them. Reparative archival practice prefers 'enslaved person' or 'formerly enslaved person' to foreground humanity and agency.",
+      "alternatives": [
+        "enslaved person",
+        "enslaved people",
+        "formerly enslaved person"
+      ],
+      "citation": "Archives for Black Lives in Philadelphia - Anti-Racist Description Resources (2019)",
+      "exemptInQuotes": true,
+      "exemptContexts": [
+        "slave\\s+(?:trade|ship|market|auction|owner|holder|narrative|rebellion|uprising|code|labour|labor|state)"
+      ]
+    },
+    {
+      "id": "ag-master",
+      "term": "slave master / his master",
+      "pattern": "\\b(?:slave\\s+masters?|owned\\s+by\\s+(?:his|her|their)\\s+master)\\b",
+      "isRegex": true,
+      "category": "missing-agency",
+      "severity": "medium",
+      "explanation": "Unintentionally affirms the legal fiction of ownership over human beings.",
+      "alternatives": [
+        "enslaver",
+        "person who enslaved [Name]"
+      ],
+      "citation": "Archives for Black Lives in Philadelphia (2019)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "ag-leper",
+      "term": "leper / lepers",
+      "pattern": "\\blepers?\\b",
+      "isRegex": true,
+      "category": "missing-agency",
+      "severity": "medium",
+      "explanation": "Stigmatizing label defining people solely by a medical condition.",
+      "alternatives": [
+        "person with Hansen's disease",
+        "person affected by leprosy"
+      ],
+      "citation": "WHO / NCDJ Language Guidelines",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "ste-barbaric",
+      "term": "barbaric / barbarian",
+      "pattern": "\\bbarbar(?:ic|ians?)\\b",
+      "isRegex": true,
+      "category": "harmful-stereotype",
+      "severity": "medium",
+      "explanation": "Value-laden term historically used to denigrate non-Greco-Roman or non-European cultures.",
+      "alternatives": [
+        "(describe specific historical group or practice neutrally)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "ste-heathen-pagan",
+      "term": "heathen / heathens",
+      "pattern": "\\bheathens?\\b",
+      "isRegex": true,
+      "category": "harmful-stereotype",
+      "severity": "medium",
+      "explanation": "Missionary/colonial judgment framing non-Abrahamic religions as inferior.",
+      "alternatives": [
+        "Indigenous religious practice",
+        "traditional belief system",
+        "(name specific religion)"
+      ],
+      "citation": "Words Matter (National Museum of World Cultures, 2018)",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "ste-squaw",
+      "term": "squaw",
+      "pattern": "\\bsquaws?\\b",
+      "isRegex": true,
+      "category": "harmful-stereotype",
+      "severity": "high",
+      "explanation": "Severe ethnic and sexist slur against Indigenous women in North America.",
+      "alternatives": [
+        "Indigenous woman",
+        "(name specific Nation or individual)"
+      ],
+      "citation": "National Museum of the American Indian / U.S. Board on Geographic Names",
+      "exemptInQuotes": true
+    },
+    {
+      "id": "gen-mankind",
+      "term": "mankind / man-made",
+      "pattern": "\\b(?:mankind|man[-\\s]made)\\b",
+      "isRegex": true,
+      "category": "gendered-language",
+      "severity": "low",
+      "explanation": "Uses masculine defaults for universal human experience or creation.",
+      "alternatives": [
+        "humankind",
+        "humanity",
+        "human-made",
+        "synthetic",
+        "manufactured"
+      ],
+      "citation": "APA / Chicago Manual of Style - Bias-Free Language",
+      "exemptInQuotes": true
+    }
+  ]
+}

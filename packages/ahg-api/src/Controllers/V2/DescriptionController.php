@@ -148,6 +148,9 @@ class DescriptionController extends BaseApiController
             $data['rights'] = \AhgApi\Services\RightsBlockService::UNAVAILABLE;
         }
 
+        // heratio#1862: content notes and reviewed revisions (earlier and current text).
+        $data += rescue(fn () => \AhgReparative\Services\ContentNoteService::apiBlock((int) $io->id), [], false);
+
         // Issue #747 - opt-in embedded EXIF/IPTC/XMP block. Default OFF to
         // keep the description response lean for typical browse traffic.
         if ($this->wantsEmbeddedMetadata($request)) {

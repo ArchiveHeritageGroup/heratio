@@ -191,6 +191,9 @@
     <li><a class="dropdown-item" href="{{ route('data-migration.index') }}"><i class="fas fa-exchange-alt me-2"></i>{{ __('Data Migration') }}</a></li>
     @endif
     <li><a class="dropdown-item" href="{{ route('dedupe.index') }}"><i class="fas fa-clone me-2"></i>{{ __('Duplicate Detection') }}</a></li>
+    @if(Route::has('reparative.index'))
+    <li><a class="dropdown-item" href="{{ route('reparative.index') }}"><i class="fas fa-spell-check me-2"></i>{{ __('Reparative description review') }}</a></li>
+    @endif
 
     {{-- Data Entry --}}
     <li><hr class="dropdown-divider"></li>

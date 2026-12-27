@@ -386,7 +386,8 @@ class IiifPresentationController extends Controller
         $add('Level of description', (string) ($rec['level'] ?? ''));
         $add('Repository', (string) $rec['publisher']);
 
-        return $pairs;
+        // heratio#1862: content notes and the earlier text of reviewed revisions.
+        return array_merge($pairs, rescue(fn () => app(\AhgReparative\Services\LinkedDataExporter::class)->iiifMetadata((int) $rec['id']), [], false));
     }
 
     // -----------------------------------------------------------------

@@ -1,0 +1,14 @@
+{
+  "code": "example-market",
+  "name": "Example market pack (skeleton - author with source communities)",
+  "version": "0.0.0",
+  "description": "An empty skeleton. Replace with terms written and reviewed with the source communities and subject experts of the market or language concerned.",
+  "license": "",
+  "market": "",
+  "language": "",
+  "authors": "",
+  "source": "",
+  "attribution": "",
+  "categories": {},
+  "rules": []
+}

@@ -55,6 +55,8 @@ return array_values(array_filter([
     class_exists(AhgTransfer\Providers\AhgTransferServiceProvider::class) ? AhgTransfer\Providers\AhgTransferServiceProvider::class : null,
     // heratio#1851 decision records (PSR-4 entry in the root composer.json).
     class_exists(AhgDecisionRecords\Providers\AhgDecisionRecordsServiceProvider::class) ? AhgDecisionRecords\Providers\AhgDecisionRecordsServiceProvider::class : null,
+    // heratio#1862 reparative description review (PSR-4 entry in the root composer.json).
+    class_exists(AhgReparative\Providers\AhgReparativeServiceProvider::class) ? AhgReparative\Providers\AhgReparativeServiceProvider::class : null,
     App\Providers\EventServiceProvider::class,
     App\Providers\I18nFormattingServiceProvider::class,
 ]));
