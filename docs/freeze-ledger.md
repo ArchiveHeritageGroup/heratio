@@ -2,7 +2,7 @@
 
 The feature freeze began on 23 November 2026. Only defect, security, hardening and conformance work may be released, unless Dr Johan Pieterse agrees to an exception. Only Dr Pieterse can lift the freeze.
 
-This list covers every release from 1.167.0 to 1.182.3: 208 releases, of which 182 are repairs, 18 are features and 8 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
+This list covers every release from 1.167.0 to 1.182.34: 239 releases, of which 200 are repairs, 19 are features and 20 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
 
 The kind follows the label of each release. Releases labelled as a repair were not read again to see whether they also contain something new.
 
@@ -32,6 +32,7 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 | 1.180.0 | 2026-12-21 | the RiC graph on record pages has the same shapes, legend, relation names and movement as the RiC Explorer, with an icon for each entity type and an octagon for the holder | Yes - Dr Johan Pieterse, 21 December |
 | 1.181.0 | 2026-12-22 | exhibition builder: an object can be set On top, so in the walkthrough it stands on the furniture under it (heratio#1793) | Yes - Dr Johan Pieterse, 22 December |
 | 1.182.0 | 2026-12-22 | exhibition builder: an item can be put on top of another item, moved on it and taken off again; also fixes to 3D thumbnails and a RiC function page (heratio#1793) | Yes - Dr Johan Pieterse, 22 December |
+| 1.182.21 | 2026-12-24 | mixed: shelf scan (heratio#1783) by freeze exception, released together with accessibility fixes, the exhibition upload path and wall view, and two defects (heratio#1788 heratio#1793 heratio#1836 heratio#1837) | Recorded afterwards - the release message names no approver or date; heratio#1783 notes on 24 December that the exception was Dr Johan Pieterse's. Date of agreement to be confirmed |
 
 ## All releases
 
@@ -245,3 +246,34 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 | 1.182.1 | 2026-12-22 | Repair | an uploaded 3D model gets a rendered picture a few seconds after the upload instead of a grey FILE tile |
 | 1.182.2 | 2026-12-22 | Repair | exhibition builder Bring to front and Send to back buttons no longer run under the room plan |
 | 1.182.3 | 2026-12-22 | Repair | Docker installs render pictures of 3D models; the image includes Blender 4.2 LTS run in a virtual screen |
+| 1.182.4 | 2026-12-23 | Repair | the arm64 Docker image no longer carries an x86-64 Blender it cannot run, and image builds may take 90 minutes instead of 45, a limit that left the ... |
+| 1.182.5 | 2026-12-23 | Repair | the Docker image builds again; the redis PHP extension is pinned to 6.3.0 because 6.4.0 fails to build, which left v1.182.4 without an image; docs: the ... |
+| 1.182.6 | 2026-12-23 | Repair | a record that was moved with a collections procedure can be deleted again; the delete failed with a server error because its movements still pointed at the ... |
+| 1.182.7 | 2026-12-23 | Repair | the tracked facet-cache and discovery-prune cron files match the live ones again, where each database is handled by the code of the site that owns it with ... |
+| 1.182.8 | 2026-12-23 | Other | stable line and roadmap proposal for Heratio 2.0.0 |
+| 1.182.9 | 2026-12-23 | Repair | bin/release pushes next to next as 2.0.0 pre-releases and refuses major or 2.x releases on main; roadmap marked approved |
+| 1.182.10 | 2026-12-23 | Repair | next pre-release tags publish only the exact and next images and are never marked latest |
+| 1.182.11 | 2026-12-23 | Other | roadmap - no Preview marks on shipped modules, next ruleset in place, instance and freeze-check change approved |
+| 1.182.12 | 2026-12-23 | Other | wish list for feature requests (issue form, wishlist label, docs/wishlist.md); roadmap: no Preview marks on shipped modules, next ruleset in place |
+| 1.182.13 | 2026-12-23 | Repair | bin/release passes the branch to the freeze check; on next a named issue must be on the roadmap scope list |
+| 1.182.14 | 2026-12-23 | Repair | bin/release makes the final major release from next |
+| 1.182.15 | 2026-12-23 | Repair | major branches are named heratio-N.0 (now heratio-2.0); roadmap renamed with the major-version policy |
+| 1.182.16 | 2026-12-23 | Other | roadmap and wish list name the Heratio 2.0.0 milestone |
+| 1.182.17 | 2026-12-23 | Other | README badge and requirements table name Laravel 13 |
+| 1.182.18 | 2026-12-23 | Other | README roadmap lists the Heratio 2.0.0 items, each linked to its issue |
+| 1.182.19 | 2026-12-23 | Other | README roadmap ticks heratio#1802 and heratio#1829 |
+| 1.182.20 | 2026-12-23 | Other | README earlier goals link their issues (heratio#1831 heratio#1832 heratio#1833 heratio#1834) |
+| 1.182.21 | 2026-12-24 | Feature (mixed) | Accessibility fixes, exhibition upload path and wall view, two defects; shelf scan by freeze exception (heratio#1788 heratio#1793 heratio#1836 heratio#1837 ... |
+| 1.182.22 | 2026-12-24 | Other | README roadmap ticks the 2.0.0 items released in alpha.13 |
+| 1.182.23 | 2026-12-24 | Other | README roadmap ticks heratio#1799 and moves heratio#1832 after 2.0.0 |
+| 1.182.24 | 2026-12-24 | Other | README roadmap ticks heratio#1789 heratio#1584 heratio#1798 heratio#1792 |
+| 1.182.25 | 2026-12-24 | Repair | tests clear a controller's time limit after each test, so the full suite no longer dies part-way |
+| 1.182.26 | 2026-12-24 | Repair | discovery benchmark reads Heratio records, Blender download retries, delete actions for artwork requests and condition reports (heratio#1838 heratio#1839 ... |
+| 1.182.27 | 2026-12-24 | Other | README moves heratio#1830 after 2.0.0 |
+| 1.182.28 | 2026-12-24 | Repair | demo reset logs in with its own MySQL account, bare test runs no longer warn, collaborator removal test (heratio#1842) |
+| 1.182.29 | 2026-12-25 | Repair | audit Mask Sensitive Data now applies to record-change entries at any depth, and both settings pages show masking and IP anonymising on until saved ... |
+| 1.182.30 | 2026-12-26 | Repair | South African languages are never machine-translated by the general AI model when the translation service is down, so nothing invented is shown or cached |
+| 1.182.31 | 2026-12-27 | Repair | demo reset clears the schema existence cache after restoring the baseline, so migrations no longer skip columns the older baseline lacks (heratio#1842) |
+| 1.182.32 | 2026-12-27 | Repair | 3D model uploads and model settings no longer fail with an out-of-range rotation speed; the column now holds degrees per second |
+| 1.182.33 | 2026-12-27 | Repair | rotation speed test checks only the rotation_speed column definition |
+| 1.182.34 | 2026-12-27 | Repair | request basket test compares the set of records, not their order |

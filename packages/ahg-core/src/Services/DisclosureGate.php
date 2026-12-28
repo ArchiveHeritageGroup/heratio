@@ -308,7 +308,9 @@ class DisclosureGate
             return $query;
         }
 
-        return $query->whereExists(function ($q) use ($ioTable) {
+        // The synthetic root (id 1) is never disclosed, as in allows() and filterIds(),
+        // so lists cannot offer a record whose own page answers 404.
+        return $query->where($ioTable.'.id', '>', 1)->whereExists(function ($q) use ($ioTable) {
             $q->select(DB::raw(1))->from('status')
                 ->whereColumn('status.object_id', $ioTable.'.id')
                 ->where('status.type_id', self::STATUS_TYPE_PUBLICATION)
