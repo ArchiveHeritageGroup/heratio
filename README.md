@@ -178,7 +178,7 @@ The wishes Heratio does not fully meet yet. Each has an open issue, and this lis
 
 | Wish | From | Where it stands | Issue |
 | --- | --- | --- | --- |
-| Single sign-on across instances (OIDC, SAML, LDAP) | AGM 2026; 2020 #58-60 | Login stubs only; protocol choice pending | [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) |
+| Single sign-on across instances (OIDC, SAML, LDAP) | AGM 2026; 2020 #58-60 | LDAP sign-in in 2.0.0-beta.14 and OpenID Connect in beta.16 on the `heratio-2.0` line; SAML 2.0 to follow | [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) |
 | Accessibility and web accessibility testing (WCAG) | AGM 2026 | Automated WCAG 2.2 AA scans run in CI and fail on a regression; the shared header and footer issues they found are fixed. An external audit and a published VPAT are still to do | [#1532](https://github.com/ArchiveHeritageGroup/heratio/issues/1532) |
 | Physical storage: place objects, boxes inside boxes, capacity roll-up | AGM 2026 | Location tree and movement log shipped; these follow | [#1528](https://github.com/ArchiveHeritageGroup/heratio/issues/1528) |
 | GraphQL with create, update and delete | 2020 #27, #29 | REST v2 has full CRUD with API keys; GraphQL is read-only for signed-in staff, and the docs now say so (#1539). A full GraphQL server waits for a client that needs it | [#1539](https://github.com/ArchiveHeritageGroup/heratio/issues/1539) |
@@ -362,10 +362,12 @@ Each item links to its issue, where the requirements are. Full plan and progress
 Still being built:
 
 - [ ] [#1474](https://github.com/ArchiveHeritageGroup/heratio/issues/1474) Public-library HIGH band: fine payment, notice channels, federated sign-in, offline circulation, stocktake
-- [ ] [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) Single sign-on for existing accounts: LDAP (in beta.14), then OIDC and SAML 2.0; group mapping off by default, local administrator login kept
+- [ ] [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) Single sign-on for existing accounts: LDAP (in beta.14), OpenID Connect (in beta.16), then SAML 2.0; group mapping off by default, local administrator login kept
 - [ ] [#1475](https://github.com/ArchiveHeritageGroup/heratio/issues/1475) Public-library MEDIUM band: loan-rules editor, SIP2, authority depth, interlibrary loan routing, invoicing
 - [ ] [#1448](https://github.com/ArchiveHeritageGroup/heratio/issues/1448) Live Local Contexts Hub: labels and notices with the Hub's own wording (tested against public Hub projects; an API key route still to test)
 - [ ] [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) Multi-language NER: a model or the general AI model per language group, Nguni name prefixes handled (in beta.13; evaluation with isiZulu and Sesotho annotators still to do)
+- [ ] [#1864](https://github.com/ArchiveHeritageGroup/heratio/issues/1864) Heritage permit workflow: apply, endorse, submit and record the outcome, with South Africa (SAHRA) as the first market module
+- [ ] [#1865](https://github.com/ArchiveHeritageGroup/heratio/issues/1865) AI condition assessment itself, behind the existing clients and history screens, through the AI gateway with staff review of every result
 
 Collections procedures and museum work:
 
