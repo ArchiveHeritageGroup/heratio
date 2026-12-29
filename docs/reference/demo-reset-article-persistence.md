@@ -22,3 +22,14 @@ The first design ran two cron jobs around the old nightly reset: `ahg:articles-p
 ## Checking it after a reset
 
 Look for "articles snapshot OK" and "articles preserved (active/growing)" in the reset log for that Sunday.
+
+## Post-reset check (from 1.182.40)
+
+The reset log now ends with one line that says whether the reset left a working demo (heratio#1842):
+
+- "post-reset check OK (4 columns, 3 exercise locations, walkthrough <slug> answers 200)", or
+- "post-reset check FAILED:" followed by what is missing.
+
+It checks four columns that the 27 December 2026 reset left out (`ahg_exhibition_placement.on_surface` and `on_placement_id`, `actor.embargo_until`, `provenance_document.provenance_entry_id`), the three storage locations the learn.theahg.co.za exercises use (Vault 1, Main vault (Floor 1), Painting rack B, bay 2 (video demo)), and that one exhibition walkthrough answers 200. When the check fails, the reset does not re-take the baseline, so a broken state is never frozen into it.
+
+The script in git is `deploy/sbin/heratio-demo-reset.sh`. The copy that runs is `/usr/local/sbin/heratio-demo-reset.sh`, so a change only takes effect once that copy is replaced.
