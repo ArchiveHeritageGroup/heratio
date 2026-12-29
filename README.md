@@ -349,9 +349,25 @@ Institutions are responsible for configuring the system appropriately for their 
 
 ## Roadmap
 
+### Release lines
+
+Heratio has two lines. **`main` is the stable line (1.182.x)**: it is what the demonstration site and client installations run, and it takes defect, security, hardening and conformance releases only. **New work goes on the `heratio-2.0` branch**, released as beta pre-releases (`v2.0.0-beta.N`) until 2.0.0 at the end of March 2027. Every fix made on `main` is merged forward into `heratio-2.0`, so the two lines never drift.
+
+No shipped feature is taken out of the stable line. In 2.0.0 features are marked Stable (on), Preview (off by default for new installations) or Deprecated (removed in a later major, with notice); anything a site already uses stays on.
+
 ### Heratio 2.0.0 (due 31 March 2027)
 
-Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`). Each item links to its issue, where the requirements are. Full plan and progress: [docs/roadmap-heratio-2.0.md](https://github.com/ArchiveHeritageGroup/heratio/blob/heratio-2.0/docs/roadmap-heratio-2.0.md); milestone: [Heratio 2.0.0](https://github.com/ArchiveHeritageGroup/heratio/milestone/2).
+Each item links to its issue, where the requirements are. Full plan and progress: [docs/roadmap-heratio-2.0.md](https://github.com/ArchiveHeritageGroup/heratio/blob/heratio-2.0/docs/roadmap-heratio-2.0.md); milestone: [Heratio 2.0.0](https://github.com/ArchiveHeritageGroup/heratio/milestone/2). New features close on 15 March 2027; anything not finished by then moves to 2.1.
+
+Still being built:
+
+- [ ] [#1474](https://github.com/ArchiveHeritageGroup/heratio/issues/1474) Public-library HIGH band: fine payment, notice channels, federated sign-in, offline circulation, stocktake
+- [ ] [#1531](https://github.com/ArchiveHeritageGroup/heratio/issues/1531) Single sign-on for existing accounts: LDAP (in beta.14), then OIDC and SAML 2.0; group mapping off by default, local administrator login kept
+- [ ] [#1475](https://github.com/ArchiveHeritageGroup/heratio/issues/1475) Public-library MEDIUM band: loan-rules editor, SIP2, authority depth, interlibrary loan routing, invoicing
+- [ ] [#1448](https://github.com/ArchiveHeritageGroup/heratio/issues/1448) Live Local Contexts Hub: labels and notices with the Hub's own wording (tested against public Hub projects; an API key route still to test)
+- [ ] [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) Multi-language NER: a model or the general AI model per language group, Nguni name prefixes handled (in beta.13; evaluation with isiZulu and Sesotho annotators still to do)
+
+Collections procedures and museum work:
 
 - [x] [#1822](https://github.com/ArchiveHeritageGroup/heratio/issues/1822) Insurance and indemnity form
 - [x] [#1823](https://github.com/ArchiveHeritageGroup/heratio/issues/1823) Conservation treatment form
@@ -359,53 +375,82 @@ Built on the `heratio-2.0` branch and released as pre-releases (`v2.0.0-alpha.N`
 - [x] [#1825](https://github.com/ArchiveHeritageGroup/heratio/issues/1825) Loss and damage report
 - [x] [#1826](https://github.com/ArchiveHeritageGroup/heratio/issues/1826) Documentation planning backlog
 - [x] [#1827](https://github.com/ArchiveHeritageGroup/heratio/issues/1827) Collections review record
-- [x] [#1818](https://github.com/ArchiveHeritageGroup/heratio/issues/1818) Edit workflow steps
+- [x] [#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815) Link an authority record to museum objects
+- [x] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: Dublin Core and LIDO import, LIDO export
+- [x] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: a record inside a library display case, and objects on top of furniture
+- [x] [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800) Request to Exhibit form and a signed handover document
 - [x] [#1819](https://github.com/ArchiveHeritageGroup/heratio/issues/1819) Storage location CSV import and export
+
+Archival description and records:
+
+- [x] [#1845](https://github.com/ArchiveHeritageGroup/heratio/issues/1845) Functions as one entity: file plan class, ISDF function and RiC Activity type
+- [x] [#1846](https://github.com/ArchiveHeritageGroup/heratio/issues/1846) Accession provenance proposed into the description, archivist confirms
+- [x] [#1847](https://github.com/ArchiveHeritageGroup/heratio/issues/1847) Places with dated name history, GeoNames link and coordinates
+- [x] [#1848](https://github.com/ArchiveHeritageGroup/heratio/issues/1848) Mandates as linked entities
+- [x] [#1849](https://github.com/ArchiveHeritageGroup/heratio/issues/1849) Declined offers and appraisal-out decisions kept as records
+- [x] [#1855](https://github.com/ArchiveHeritageGroup/heratio/issues/1855) Transfer offer and selection from a department manifest
+- [x] [#1851](https://github.com/ArchiveHeritageGroup/heratio/issues/1851) Decision records: keep the records of automated decisions made by other systems
+- [x] [#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816) Split an authority record into two
+- [x] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
+- [x] [#1818](https://github.com/ArchiveHeritageGroup/heratio/issues/1818) Edit workflow steps
+- [x] [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) Document management: versions, check-in and check-out, redaction, watermarking
+- [x] [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) Bulk shared drive ingestion with automated classification
+- [x] [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789) Import external OCFL 1.1 objects with their history
+- [x] [#1790](https://github.com/ArchiveHeritageGroup/heratio/issues/1790) Import PROV-O provenance supplied with deposits
+- [x] [#1862](https://github.com/ArchiveHeritageGroup/heratio/issues/1862) Reparative description review: harmful language scan, review queue, original kept
+
+Discovery, RiC and research:
+
+- [x] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
+- [x] [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798) Contextual Lens for exploring relations
+- [x] [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791) Relation graph for a research collection, with GraphML export
+- [x] [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792) Questions answered from the collection, with citations
+- [x] [#1852](https://github.com/ArchiveHeritageGroup/heratio/issues/1852) Cross-language search and reviewed translations of descriptions in African languages
+- [x] [#1853](https://github.com/ArchiveHeritageGroup/heratio/issues/1853) Listen to descriptions and transcriptions (text-to-speech)
+- [x] [#1854](https://github.com/ArchiveHeritageGroup/heratio/issues/1854) Community and Indigenous vocabularies alongside standard subject headings
+- [x] [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) Indonesian interface language
+
+AI, with the institution in control:
+
+- [x] [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584) Per-page AI classification and privacy screening, rolled up to the record
+- [x] [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) AI opt-out per record and collection
+- [x] [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804) Energy estimate per AI call
+- [x] [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) AI-derived fields marked on public pages
+- [x] [#1850](https://github.com/ArchiveHeritageGroup/heratio/issues/1850) Record AI history panel, portable evidence bundle and stand-alone verifier
+- [x] [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) AI condition assessment clients
+- [x] [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) AI condition assessment history
+- [x] [#1783](https://github.com/ArchiveHeritageGroup/heratio/issues/1783) Catalogue a bookcase from shelf photos, with a review queue
+
+3D and presentation:
+
+- [x] [#1856](https://github.com/ArchiveHeritageGroup/heratio/issues/1856) Floating 3D presentation and View in your room (AR)
+- [x] [#1857](https://github.com/ArchiveHeritageGroup/heratio/issues/1857) Depth pop-out for photographs
+- [x] [#1858](https://github.com/ArchiveHeritageGroup/heratio/issues/1858) Head-tracked 3D kiosk window
+- [x] [#1859](https://github.com/ArchiveHeritageGroup/heratio/issues/1859) Hologram export: Pepper's ghost, pyramid and LED fan videos
+- [x] [#1860](https://github.com/ArchiveHeritageGroup/heratio/issues/1860) Immersive headset mode (WebXR) at true scale
+
+Administration:
+
 - [x] [#1810](https://github.com/ArchiveHeritageGroup/heratio/issues/1810) IIIF validation dashboard
 - [x] [#1811](https://github.com/ArchiveHeritageGroup/heratio/issues/1811) Media processing queue
 - [x] [#1812](https://github.com/ArchiveHeritageGroup/heratio/issues/1812) Job queue batches
 - [x] [#1813](https://github.com/ArchiveHeritageGroup/heratio/issues/1813) Job queue browse
 - [x] [#1814](https://github.com/ArchiveHeritageGroup/heratio/issues/1814) Jobs report
-- [x] [#1815](https://github.com/ArchiveHeritageGroup/heratio/issues/1815) Link an authority record to museum objects
-- [x] [#1816](https://github.com/ArchiveHeritageGroup/heratio/issues/1816) Split an authority record into two
+- [x] [#1843](https://github.com/ArchiveHeritageGroup/heratio/issues/1843) DAM tools settings form for the TIFF/PDF merge defaults
+- [x] [#1835](https://github.com/ArchiveHeritageGroup/heratio/issues/1835) Decision record on PostgreSQL for workflow, audit and enrichment (design only)
 - [x] Old switch rows removed from the plugins page
-- [x] [#1802](https://github.com/ArchiveHeritageGroup/heratio/issues/1802) Create access point terms from the repository form
-- [x] [#1829](https://github.com/ArchiveHeritageGroup/heratio/issues/1829) Museum import: Dublin Core and LIDO import, LIDO export
-- [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping (moved to after 2.0.0; needs a Mimsy sample and the schema decision)
-- [x] [#1789](https://github.com/ArchiveHeritageGroup/heratio/issues/1789) Import external OCFL 1.1 objects with their history
-- [x] [#1584](https://github.com/ArchiveHeritageGroup/heratio/issues/1584) Settings for per-page AI classification and privacy screening
-- [x] [#1798](https://github.com/ArchiveHeritageGroup/heratio/issues/1798) Contextual Lens for exploring relations
-- [x] [#1792](https://github.com/ArchiveHeritageGroup/heratio/issues/1792) Questions answered from the collection, with citations
-- [x] [#1806](https://github.com/ArchiveHeritageGroup/heratio/issues/1806) RiC Explorer graph from several entities
-- [x] [#1793](https://github.com/ArchiveHeritageGroup/heratio/issues/1793) Exhibition builder: record inside a library display case
-- [x] [#1803](https://github.com/ArchiveHeritageGroup/heratio/issues/1803) AI opt-out per record and collection (held)
-- [x] [#1804](https://github.com/ArchiveHeritageGroup/heratio/issues/1804) Energy estimate per AI call (held)
-- [x] [#1805](https://github.com/ArchiveHeritageGroup/heratio/issues/1805) AI-derived fields marked on public pages (held)
-- [x] [#1808](https://github.com/ArchiveHeritageGroup/heratio/issues/1808) AI condition assessment clients (held)
-- [x] [#1809](https://github.com/ArchiveHeritageGroup/heratio/issues/1809) AI condition assessment history (held)
 
-Stretch, only if time allows:
+### After 2.0.0
 
-- [x] [#1800](https://github.com/ArchiveHeritageGroup/heratio/issues/1800) Request to Exhibit form and handover document
-- [x] [#1791](https://github.com/ArchiveHeritageGroup/heratio/issues/1791) Research set relation graph
-- [x] [#1799](https://github.com/ArchiveHeritageGroup/heratio/issues/1799) Indonesian interface language
+- [ ] [#1830](https://github.com/ArchiveHeritageGroup/heratio/issues/1830) Museum import: Mimsy XG mapping, once a real export is available
+- [ ] [#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831) PostgreSQL for workflow, audit and enrichment (design in #1835)
+- [ ] [#1529](https://github.com/ArchiveHeritageGroup/heratio/issues/1529) Journal module, waiting on the requirements of the society that asked for it
+- [ ] [#1518](https://github.com/ArchiveHeritageGroup/heratio/issues/1518) QLever as a lighter triple store
+- [ ] [#1407](https://github.com/ArchiveHeritageGroup/heratio/issues/1407) Hosted (SaaS) offering
 
-### Earlier goals
+### Earlier goals, all delivered
 
-Now also on the Heratio 2.0.0 milestone, each with its own issue.
-
-- [x] Full NER pipeline integration with human-in-the-loop review
-- [x] RiC Explorer with 2D/3D graph visualization
-- [x] Fuseki triplestore sync and SPARQL endpoint
-- [x] IIIF manifest generation for digitised collections
-- [x] RiC dual-view on all major entity pages
-- [x] Relation-aware editing widgets
-- [x] SHACL and semantic validation in admin workflows
-- [ ] [#1831](https://github.com/ArchiveHeritageGroup/heratio/issues/1831) PostgreSQL Heratio-native domains (workflow, audit, enrichment)
-- [ ] [#1832](https://github.com/ArchiveHeritageGroup/heratio/issues/1832) Multi-language NER support (including isiZulu, Sesotho, Afrikaans) (moved to after 2.0.0; groundwork in alpha.13)
-- [x] [#1833](https://github.com/ArchiveHeritageGroup/heratio/issues/1833) Bulk shared drive ingestion agent with automated classification (classification is AI, held)
-- [x] [#1834](https://github.com/ArchiveHeritageGroup/heratio/issues/1834) Document Management (DM) - versioned digital-document workflows, check-in/check-out, redaction, watermarking, derivative chains
-- [x] Records Management (RM) - file plans, retention schedules, disposal workflows (recommend / approve / execute / reject / legal hold), audit event log (`ahg-records-manage`)
+Full NER pipeline with human review; RiC Explorer with 2D and 3D graphs; triple store sync and SPARQL endpoint; IIIF manifests; RiC dual view on every major entity page; relation-aware editing; SHACL validation in admin workflows; records management with file plans, retention schedules, disposal workflows and legal hold (`ahg-records-manage`).
 
 ---
 
