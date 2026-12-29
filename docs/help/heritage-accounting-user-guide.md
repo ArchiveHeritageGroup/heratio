@@ -35,6 +35,10 @@ Financial accounting and valuation management for heritage assets to meet govern
 
 ---
 
+### IPSAS: one register, not two
+
+Heratio 2.0 keeps one heritage asset register. Choose IPSAS 17 or IPSAS 45 as the accounting standard on an asset here; there is no separate IPSAS register any more. The old IPSAS screens (`/ipsas`) now open the matching screens here: the dashboard, browse, add asset, valuations, impairment, reports, the roll-forward and settings. A site that still holds assets in the old IPSAS register keeps those screens, with a notice, until the assets are recorded here; the old tables are not deleted.
+
 ## Part 2: Asset Classification
 
 ### Heritage Asset Classes

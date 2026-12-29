@@ -3,7 +3,7 @@
 use AhgIpsas\Controllers\IpsasController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'admin'])->prefix('ipsas')->group(function () {
+Route::middleware(['auth', 'admin', \AhgIpsas\Middleware\RetiredIpsasRegister::class])->prefix('ipsas')->group(function () {
     Route::get('/', [IpsasController::class, 'index'])->name('ipsas.index');
 
     Route::get('/assets', [IpsasController::class, 'assets'])->name('ipsas.assets');

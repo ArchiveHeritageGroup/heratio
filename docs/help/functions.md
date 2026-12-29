@@ -1308,7 +1308,9 @@ Complete listing of the user-facing functionality across the Heratio platform an
 
 ## IPSAS Heritage-Asset Accounting (ahg-ipsas)
 
-### Asset Register and Valuation
+**Retired in Heratio 2.0 (heratio#1475).** Heritage accounting keeps the one asset register, and IPSAS 17 and IPSAS 45 are accounting standards on it. While the old IPSAS register is empty, its screens go to their heritage accounting counterparts. A site that still holds IPSAS assets keeps these screens, with a notice. See [Heritage accounting](heritage-accounting-user-guide.md).
+
+### Asset Register and Valuation (sites that still hold IPSAS assets)
 - Maintain an IPSAS asset register: list, create, view, and edit heritage/financial assets
 - Record and list asset valuations
 - Track impairments and insurance
