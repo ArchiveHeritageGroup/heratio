@@ -125,6 +125,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Payment gateway webhooks — server-to-server, no CSRF token available
         $middleware->validateCsrfTokens(except: [
+            // heratio#1531: the SAML identity provider posts the signed response from its own site.
+            'saml/acs',
             'cart/payment/notify',
             'marketplace/payfast/notify',
             // IIIF Web Annotations REST API (#100). Called by the

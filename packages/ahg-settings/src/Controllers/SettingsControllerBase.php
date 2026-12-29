@@ -101,6 +101,7 @@ abstract class SettingsControllerBase extends Controller
         ['action' => 'web-analytics', 'label' => 'Web analytics', 'icon' => 'fa-chart-bar'],
         ['action' => 'ldap', 'label' => 'LDAP authentication', 'icon' => 'fa-network-wired'],
         ['action' => 'oidc', 'label' => 'Single sign-on (OIDC)', 'icon' => 'fa-building'],
+        ['action' => 'saml', 'label' => 'Single sign-on (SAML)', 'icon' => 'fa-university'],
         ['action' => 'levels', 'label' => 'Levels of description', 'icon' => 'fa-layer-group'],
         ['action' => 'paths', 'label' => 'Paths', 'icon' => 'fa-folder-open'],
         ['action' => 'preservation', 'label' => 'Preservation', 'icon' => 'fa-cloud-upload-alt'],

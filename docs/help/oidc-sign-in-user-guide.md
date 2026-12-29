@@ -48,6 +48,6 @@ Heratio uses the authorisation code flow with PKCE, a one-time state value again
 
 ## Coming next
 
-SAML 2.0 and optional mapping of provider groups to Heratio groups follow in later Heratio 2.0 pre-releases (heratio#1474, heratio#1531). Directory sign-in by username and password is described in [Signing in through an LDAP directory](ldap-sign-in-user-guide.md).
+Optional mapping of provider groups to Heratio groups follows in a later Heratio 2.0 pre-release (heratio#1474, heratio#1531). Sign-in through a SAML 2.0 identity provider is described in [Signing in through your institution (SAML 2.0)](saml-sign-in-user-guide.md), and directory sign-in by username and password in [Signing in through an LDAP directory](ldap-sign-in-user-guide.md).
 
 *Part of the Heratio platform | Added 29 December 2026*

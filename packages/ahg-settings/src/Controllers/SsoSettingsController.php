@@ -1,8 +1,8 @@
 <?php
 
 /**
- * SsoSettingsController - the single sign-on settings page
- * (/admin/settings/oidc, heratio#1474 item 3 / heratio#1531).
+ * SsoSettingsController - the single sign-on settings pages
+ * (/admin/settings/oidc and /admin/settings/saml, heratio#1474 item 3 / heratio#1531).
  *
  * Copyright (C) 2026 Johan Pieterse
  * Plain Sailing Information Systems
@@ -12,6 +12,7 @@
 namespace AhgSettings\Controllers;
 
 use AhgSettings\Services\OidcSettings;
+use AhgSettings\Services\SamlSettings;
 use Illuminate\Http\Request;
 
 class SsoSettingsController extends SettingsControllerBase
@@ -37,6 +38,34 @@ class SsoSettingsController extends SettingsControllerBase
             'settings' => $oidc->forForm(),
             'menu' => $this->buildMenu('oidc'),
             'redirectUri' => \App\Auth\Oidc\OidcProvider::redirectUri(),
+        ]);
+    }
+
+    public function saml(Request $request)
+    {
+        $saml = new SamlSettings($this->service);
+        if ($request->isMethod('post')) {
+            $request->validate([
+                'settings.samlIdpEntityId' => 'nullable|string|max:500',
+                'settings.samlIdpSsoUrl' => 'nullable|url:https|max:500',
+                'settings.samlIdpCert' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
+                    if (trim((string) $value) !== '' && ! SamlSettings::isCertificate((string) $value)) {
+                        $fail(__('The certificate could not be read. Paste the X.509 signing certificate of the identity provider.'));
+                    }
+                }],
+                'settings.samlEmailAttribute' => 'nullable|string|max:255',
+                'settings.samlButtonLabel' => 'nullable|string|max:100',
+            ]);
+            $saml->save((array) $request->input('settings', []), $request->boolean('settings.samlEnabled'));
+
+            return redirect()->route('settings.saml')->with('success', __('Single sign-on settings saved.'));
+        }
+
+        return view('ahg-settings::saml', [
+            'settings' => $saml->forForm(),
+            'menu' => $this->buildMenu('saml'),
+            'entityId' => \App\Auth\Saml\SamlProvider::entityId(),
+            'acsUrl' => \App\Auth\Saml\SamlProvider::acsUrl(),
         ]);
     }
 }

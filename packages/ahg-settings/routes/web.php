@@ -48,6 +48,7 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/settings/ai-condition', fn () => redirect('/admin/ahgSettings/aiCondition')); // legacy redirect
     Route::match(['get', 'post'], '/admin/settings/ldap', [SystemSettingsController::class, 'ldap'])->name('settings.ldap');
     Route::match(['get', 'post'], '/admin/settings/oidc', [\AhgSettings\Controllers\SsoSettingsController::class, 'oidc'])->name('settings.oidc');
+    Route::match(['get', 'post'], '/admin/settings/saml', [\AhgSettings\Controllers\SsoSettingsController::class, 'saml'])->name('settings.saml');
     Route::get('/admin/settings/levels', fn () => redirect('/admin/ahgSettings/levels')); // legacy redirect
     Route::match(['get', 'post'], '/admin/settings/paths', [SystemSettingsController::class, 'paths'])->name('settings.paths');
     Route::match(['get', 'post'], '/admin/settings/preservation', [GroupSettingsController::class, 'preservation'])->name('settings.preservation');

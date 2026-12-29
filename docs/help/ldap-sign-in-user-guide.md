@@ -44,6 +44,6 @@ Usernames are escaped before they reach the directory, so characters such as `*`
 
 ## Coming next
 
-Sign-in through your organisation's identity provider (OpenID Connect) is described in [Signing in through your organisation](oidc-sign-in-user-guide.md). SAML 2.0, and optional mapping of directory groups to Heratio groups, follow in later Heratio 2.0 pre-releases (heratio#1474, heratio#1531).
+Sign-in through your organisation's identity provider is described in [Signing in through your organisation](oidc-sign-in-user-guide.md) (OpenID Connect) and [Signing in through your institution](saml-sign-in-user-guide.md) (SAML 2.0). Optional mapping of directory groups to Heratio groups follows in a later Heratio 2.0 pre-release (heratio#1474, heratio#1531).
 
 *Part of the Heratio platform | Added 29 December 2026*

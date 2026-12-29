@@ -67,6 +67,10 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 // heratio#1531: single sign-on through OpenID Connect (404 unless switched on).
 Route::get('/oidc/redirect', [\App\Http\Controllers\Auth\OidcController::class, 'redirect'])->middleware('throttle:20,1')->name('oidc.redirect');
 Route::get('/oidc/callback', [\App\Http\Controllers\Auth\OidcController::class, 'callback'])->middleware('throttle:20,1')->name('oidc.callback');
+// heratio#1531: single sign-on through SAML 2.0 (404 unless switched on; /saml/acs is CSRF-exempt, the signed response is its proof).
+Route::get('/saml/login', [\App\Http\Controllers\Auth\SamlController::class, 'redirect'])->middleware('throttle:20,1')->name('saml.login');
+Route::post('/saml/acs', [\App\Http\Controllers\Auth\SamlController::class, 'acs'])->middleware('throttle:20,1')->name('saml.acs');
+Route::get('/saml/metadata', [\App\Http\Controllers\Auth\SamlController::class, 'metadata'])->middleware('throttle:60,1')->name('saml.metadata');
 
 // Registration
 // #47: POST /user/register also throttled via the same 'login' bucket

@@ -31,8 +31,8 @@
         "ahg/ai-services": "@dev",
         "ahg/annotations": "@dev",
         "ahg/api": "@dev",
-        "ahg/archivematica": "@dev",
         "ahg/api-plugin": "@dev",
+        "ahg/archivematica": "@dev",
         "ahg/audit-trail": "@dev",
         "ahg/authority-resolution": "@dev",
         "ahg/backup": "@dev",
@@ -103,15 +103,16 @@
         "ahg/privacy": "@dev",
         "ahg/provenance-ai": "@dev",
         "ahg/rad-manage": "@dev",
+        "ahg/rdm": "@dev",
         "ahg/records-manage": "@dev",
         "ahg/reports": "@dev",
-        "ahg/rdm": "@dev",
         "ahg/repository-manage": "@dev",
         "ahg/request-publish": "@dev",
         "ahg/research": "@dev",
         "ahg/researcher-manage": "@dev",
         "ahg/resourcesync": "@dev",
         "ahg/ric": "@dev",
+        "ahg/ric-manage": "@dev",
         "ahg/rights-holder-manage": "@dev",
         "ahg/scan": "@dev",
         "ahg/search": "@dev",
@@ -137,14 +138,14 @@
         "guzzlehttp/guzzle": "^7.8.2",
         "laravel/framework": "^13.0",
         "laravel/tinker": "^3.0",
+        "onelogin/php-saml": "^4.6",
         "open-telemetry/api": "^1.0",
         "open-telemetry/exporter-otlp": "^1.0",
         "open-telemetry/sdk": "^1.0",
         "phpoffice/phpspreadsheet": "^5.5",
         "pragmarx/google2fa": "^8.0",
         "spatie/laravel-csp": "^3.23",
-        "web-auth/webauthn-lib": "^5.3",
-        "ahg/ric-manage": "@dev"
+        "web-auth/webauthn-lib": "^5.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -226,6 +227,11 @@
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
+        "audit": {
+            "ignore": {
+                "GHSA-c6f7-963g-57x7": "onelogin/php-saml 4.6 pins robrichards/xmlseclibs ^4 (fixed in 5.0.3). App\\Auth\\Saml\\SamlProvider refuses any SAML message carrying RSAKeyValue (the provider certificate is pinned) and caps it at 256 KB. Remove when php-saml accepts xmlseclibs 5 (heratio#1531)."
+            }
+        },
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true

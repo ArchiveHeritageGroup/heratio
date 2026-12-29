@@ -74,6 +74,14 @@
       </a>
     </div>
   @endif
+  @php($saml = app(\App\Auth\Saml\SamlProvider::class))
+  @if ($saml->enabled())
+    <div class="mb-3">
+      <a href="{{ route('saml.login', array_filter(['next' => $next ?? ''])) }}" class="btn atom-btn-white w-100">
+        <i class="fas fa-university me-1"></i> {{ $saml->buttonLabel() }}
+      </a>
+    </div>
+  @endif
 
   <hr class="my-4">
 
