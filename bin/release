@@ -380,6 +380,14 @@ mkdir -p "${SESSION_LOG_DIR}"
         done
         echo
     fi
+    # A release made with --skip-audit says so in its own record, so the bypass
+    # is never silent (plan, 29 December 2026).
+    if [[ "$SKIP_AUDIT" == "1" ]]; then
+        echo "## Security gate overridden"
+        echo
+        echo "Released with --skip-audit: composer audit was not checked for this release."
+        echo
+    fi
     echo "## Files in this release"
     echo
     echo '```'

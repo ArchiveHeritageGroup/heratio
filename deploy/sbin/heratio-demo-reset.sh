@@ -268,10 +268,45 @@ fi
 sudo -u www-data /usr/bin/php8.3 /usr/share/nginx/heratio/artisan ahg:help-ingest-all >/dev/null 2>&1 \
   && echo "help re-ingest OK" || echo "help re-ingest failed"
 
+# Post-reset check (heratio#1842). On 27 Dec 2026 the migrate above recorded two
+# migrations as run while a stale schema cache made them skip their columns, and
+# every exhibition walkthrough then answered 500 until the columns were added by
+# hand. "Migrations ran" proves nothing, so check what the demo actually needs:
+# the columns added by hand on 28 Dec, the learn.theahg.co.za exercise storage
+# locations (heratio#1861), and one walkthrough page. The log's last lines then
+# say plainly whether the reset left a working demo. A failure blocks the
+# re-snapshot below, so a broken state is never frozen into the baseline.
+CHECK_FAIL=""
+_q() { mysql --defaults-file=/etc/heratio-demo-reset.cnf -N -B "$DB" -e "$1" 2>/dev/null; }
+for tc in ahg_exhibition_placement.on_surface ahg_exhibition_placement.on_placement_id \
+          actor.embargo_until provenance_document.provenance_entry_id; do
+  n="$(_q "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = '$DB' AND table_name = '${tc%%.*}' AND column_name = '${tc#*.}'")"
+  [ "$n" = "1" ] || CHECK_FAIL="$CHECK_FAIL column:$tc"
+done
+for loc in "Vault 1" "Main vault (Floor 1)" "Painting rack B, bay 2 (video demo)"; do
+  n="$(_q "SELECT COUNT(*) FROM physical_object_i18n WHERE name = '$loc'")"
+  [ "${n:-0}" -ge 1 ] 2>/dev/null || CHECK_FAIL="$CHECK_FAIL location:'$loc'"
+done
+WT_SLUG="$(_q "SELECT s.slug FROM ahg_exhibition_space s JOIN ahg_exhibition_placement p ON p.exhibition_space_id = s.id WHERE s.slug IS NOT NULL GROUP BY s.id, s.slug ORDER BY s.id LIMIT 1")"
+if [ -n "$WT_SLUG" ]; then
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "https://heratio.org/exhibition-space/$WT_SLUG/walkthrough" || true)"
+  [ "$code" = "200" ] || CHECK_FAIL="$CHECK_FAIL walkthrough:$WT_SLUG=$code"
+else
+  CHECK_FAIL="$CHECK_FAIL walkthrough:no-space-with-placements"
+fi
+if [ -z "$CHECK_FAIL" ]; then
+  echo "post-reset check OK (4 columns, 3 exercise locations, walkthrough $WT_SLUG answers 200)"
+else
+  echo "post-reset check FAILED:$CHECK_FAIL"
+fi
+
 # Adopt the migrated state as the baseline, so the next reset matches the code.
-# Only after a clean migrate AND a healthy site: a snapshot freezes whatever is
-# there, and a broken state frozen as the baseline would come back every week.
-if [ "$MIGRATED" = "1" ]; then
+# Only after a clean migrate, a healthy site AND a passed post-reset check: a
+# snapshot freezes whatever is there, and a broken state frozen as the baseline
+# would come back every week.
+if [ "$MIGRATED" = "1" ] && [ -n "$CHECK_FAIL" ]; then
+  echo "WARNING: post-reset check failed - NOT re-snapshotting"
+elif [ "$MIGRATED" = "1" ]; then
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 https://heratio.org/ || true)"
   if [ "$code" = "200" ] && sudo -u www-data /usr/bin/php8.3 "$APP_DIR/artisan" about --only=environment >/dev/null 2>&1; then
     /usr/local/sbin/heratio-demo-snapshot.sh && echo "baseline re-taken for $APP_VER" || echo "WARNING: re-snapshot failed - next reset migrates again"

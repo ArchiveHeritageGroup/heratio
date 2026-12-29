@@ -2,7 +2,7 @@
 
 The feature freeze began on 23 November 2026. Only defect, security, hardening and conformance work may be released, unless Dr Johan Pieterse agrees to an exception. Only Dr Pieterse can lift the freeze.
 
-This list covers every release from 1.167.0 to 1.182.34: 239 releases, of which 200 are repairs, 19 are features and 20 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
+This list covers every release from 1.167.0 to 1.182.39: 244 releases, of which 203 are repairs, 19 are features and 22 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
 
 The kind follows the label of each release. Releases labelled as a repair were not read again to see whether they also contain something new.
 
@@ -277,3 +277,8 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 | 1.182.32 | 2026-12-27 | Repair | 3D model uploads and model settings no longer fail with an out-of-range rotation speed; the column now holds degrees per second |
 | 1.182.33 | 2026-12-27 | Repair | rotation speed test checks only the rotation_speed column definition |
 | 1.182.34 | 2026-12-27 | Repair | request basket test compares the set of records, not their order |
+| 1.182.35 | 2026-12-28 | Other | freeze ledger covers every release to 1.182.34; 1.182.21 recorded as mixed |
+| 1.182.36 | 2026-12-28 | Repair | the RiC record list and OAI-PMH no longer offer the root description, whose own record page answers 404 |
+| 1.182.37 | 2026-12-28 | Other | freeze ledger records the 1.182.21 shelf scan exception as confirmed afterwards on 28 December |
+| 1.182.38 | 2026-12-29 | Repair | security: email-validator, commonmark, html5, carbon, nette/utils and pki-framework updated to their fixed releases (15 advisories from composer audit) |
+| 1.182.39 | 2026-12-29 | Repair | hardening: bin/release refuses while composer audit reports a security advisory (--skip-audit overrides); testing guide explains CI cancellations |
