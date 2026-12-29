@@ -361,7 +361,11 @@ Planned additions:
 
 **What starts the Heratio Test Suite.** A push to `main` or to a major branch (`heratio-*`), a pull request, the nightly schedule (02:00 UTC) and a manual run. A tag on its own does not start it. A release pushes its branch and its tag together, so each release starts one run, on the branch.
 
-**What cancels a run.** The workflow's concurrency group is `test-<branch>` with `cancel-in-progress`. A newer push to the same branch cancels the run still in progress, so two releases a few minutes apart leave the first run "cancelled". That is expected, and the newer run covers both. Runs on `main` and on `heratio-2.0` are in different groups and never cancel each other. A full run takes 31 to 36 minutes.
+**What cancels a run.** Since 29 December 2026 only pull requests cancel an older run (their concurrency group is `test-<branch>`). A push to `main` or `heratio-*` is a release and its concurrency group is its own commit, so two releases a few minutes apart run side by side and each keeps its own complete result, which `bin/release` checks before the next release. Before that date a newer push to the same branch cancelled the run still in progress, and runs from then show "cancelled".
+
+**Releasing after a red run.** `bin/release` reads the CI result of the commit it builds on from GitHub. If the Heratio Test Suite or RiC Conformance failed there, it refuses. Fix the failure first, or release with `--skip-ci` when the release is the fix or must go out regardless; the session log then says the gate was overridden. A run still going, a cancelled run, or no answer from GitHub is printed and does not block. A flaky Coverage Analysis failure counts as a failure: re-run the job on GitHub, or use `--skip-ci`.
+
+**How long a run takes.** Expected to be about 25 minutes, the length of the Coverage Analysis job (23 minutes on 29 December 2026), not yet measured on a full run. Coverage Analysis now runs beside Unit and Feature Tests instead of after them; until 29 December 2026 it waited for them, and a full run took 31 to 40 minutes.
 
 **Coverage Analysis runs the tests again.** It runs the whole suite a second time with coverage on, so a test that depends on timing or row order can fail there and pass in Feature Tests in the same run. Make such a test order-independent rather than rerunning until it passes.
 

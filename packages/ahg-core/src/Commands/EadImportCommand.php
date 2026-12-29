@@ -6,7 +6,10 @@
  * Walks a file or directory of EAD XML, parses each <ead> root, and
  * creates information_object records under the requested repository.
  * Mirrors the logic of AtoM's EAD import action - title, scope, dates,
- * arrangement, access conditions, and one level of <c> children.
+ * arrangement, access conditions, and every level of components below it
+ * (<c> and numbered <c01>..<c12>). Until v1.182.45 only the first level was
+ * read and deeper components were dropped without a word (found importing
+ * ArchivesSpace EAD, 29 December 2026). Each file is one transaction.
  *
  * Copyright (C) 2026 Johan Pieterse, Plain Sailing Information Systems
  * Licensed under the GNU AGPL v3.
@@ -99,26 +102,40 @@ class EadImportCommand extends Command
         $access = trim((string) ($archdesc->accessrestrict->p ?? ''));
         $unitId = (string) ($archdesc->did->unitid ?? '');
 
+        $dsc = $archdesc->dsc ?? null;
         if ($dry) {
-            return [1, count($archdesc->dsc->c ?? [])];
+            return [1, $dsc ? $this->importComponents($dsc, $repoId, null, true) : 0];
         }
 
-        $rootId = $this->createIo($repoId, null, $title, $unitId, [
-            'scope_and_content' => $scope,
-            'arrangement' => $arrangement,
-            'access_conditions' => $access,
-        ]);
-        $children = 0;
-        foreach (($archdesc->dsc->c ?? []) as $c) {
-            $cTitle = (string) ($c->did->unittitle ?? '');
-            $cId = (string) ($c->did->unitid ?? '');
-            $this->createIo($repoId, $rootId, $cTitle, $cId, [
+        return DB::transaction(function () use ($repoId, $title, $unitId, $scope, $arrangement, $access, $dsc) {
+            $rootId = $this->createIo($repoId, null, $title, $unitId, [
+                'scope_and_content' => $scope,
+                'arrangement' => $arrangement,
+                'access_conditions' => $access,
+            ]);
+
+            return [1, $dsc ? $this->importComponents($dsc, $repoId, $rootId, false) : 0];
+        });
+    }
+
+    /**
+     * Create every component under $node, depth first, and return how many.
+     * EAD nests components as <c> or as numbered <c01>..<c12>.
+     */
+    protected function importComponents(\SimpleXMLElement $node, ?int $repoId, ?int $parentId, bool $dry): int
+    {
+        $count = 0;
+        foreach ($node->children() as $c) {
+            if (! preg_match('/^c(0[1-9]|1[0-2])?$/', $c->getName())) {
+                continue;
+            }
+            $id = $dry ? null : $this->createIo($repoId, $parentId, (string) ($c->did->unittitle ?? ''), (string) ($c->did->unitid ?? ''), [
                 'scope_and_content' => trim((string) ($c->scopecontent->p ?? '')),
             ]);
-            $children++;
+            $count += 1 + $this->importComponents($c, $repoId, $id, $dry);
         }
 
-        return [1, $children];
+        return $count;
     }
 
     protected function createIo(?int $repoId, ?int $parentId, string $title, string $identifier, array $i18n): int
