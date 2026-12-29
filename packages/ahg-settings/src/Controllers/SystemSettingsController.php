@@ -513,14 +513,26 @@ class SystemSettingsController extends SettingsControllerBase
     // ─── LDAP ──────────────────────────────────────────────────────────
     public function ldap(Request $request)
     {
-        $culture = app()->getLocale();
+        // heratio#1474 / #1531: LDAP settings are not translatable text, so they
+        // are kept in one culture ('en'), which the sign-in reads.
+        $culture = 'en';
         $menu = $this->buildMenu('ldap');
 
-        $settingNames = ['ldapHost', 'ldapPort', 'ldapBaseDn', 'ldapBindAttribute'];
+        $settingNames = ['ldapEnabled', 'ldapHost', 'ldapPort', 'ldapEncryption', 'ldapBaseDn', 'ldapBindAttribute',
+            'ldapEmailAttribute', 'ldapServiceBindDn', 'ldapServiceBindPassword'];
 
         if ($request->isMethod('post')) {
+            $encryptions = \AhgCore\Support\DropdownOptions::codes('ldap_encryption', ['starttls', 'ldaps', 'none']);
             foreach ($settingNames as $name) {
-                $this->service->saveSetting($name, null, $request->input("settings.{$name}", ''), $culture);
+                $value = (string) $request->input("settings.{$name}", '');
+                if ($name === 'ldapEnabled') {
+                    $value = $request->boolean('settings.ldapEnabled') ? '1' : '0';
+                } elseif ($name === 'ldapEncryption' && ! in_array($value, $encryptions, true)) {
+                    $value = 'starttls';
+                } elseif ($name === 'ldapServiceBindPassword' && trim($value) === '') {
+                    continue; // write-only: blank keeps the stored password
+                }
+                $this->service->saveSetting($name, null, $value, $culture);
             }
 
             return redirect()->route('settings.ldap')->with('success', __('LDAP settings saved.'));
@@ -532,6 +544,11 @@ class SystemSettingsController extends SettingsControllerBase
         }
         $settings['ldapPort'] = $settings['ldapPort'] ?: '389';
         $settings['ldapBindAttribute'] = $settings['ldapBindAttribute'] ?: 'uid';
+        $settings['ldapEncryption'] = $settings['ldapEncryption'] ?: 'starttls';
+        $settings['ldapEmailAttribute'] = $settings['ldapEmailAttribute'] ?: 'mail';
+        // Never send the stored service password back to the browser.
+        $settings['ldapServiceBindPasswordSet'] = $settings['ldapServiceBindPassword'] !== '';
+        unset($settings['ldapServiceBindPassword']);
 
         return view('ahg-settings::ldap', compact('settings', 'menu'));
     }

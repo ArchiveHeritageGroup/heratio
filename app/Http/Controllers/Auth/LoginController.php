@@ -94,7 +94,10 @@ class LoginController extends Controller
             'password' => $request->input('password'),
         ];
 
-        if (Auth::attempt($credentials)) {
+        // heratio#1474 / #1531: a local password first, so the local administrator
+        // can always sign in; then the directory, when LDAP sign-in is on. The
+        // directory only vouches for an existing, active account (same email).
+        if (Auth::attempt($credentials) || $this->attemptDirectory($identifier, (string) $request->input('password'))) {
             // SECURITY: a researcher account opens only once staff approve it.
             $researcherStatus = \Illuminate\Support\Facades\Schema::hasTable('research_researcher')
                 ? DB::table('research_researcher')->where('user_id', Auth::id())->value('status') : null;
@@ -195,6 +198,19 @@ class LoginController extends Controller
         return back()->withErrors([
             'email' => $errorMsg,
         ])->onlyInput('email');
+    }
+
+    /** heratio#1474 / #1531: sign in through the LDAP directory, if it vouches for an account. */
+    private function attemptDirectory(string $identifier, string $password): bool
+    {
+        $ldap = app(\App\Auth\Ldap\LdapAuthenticator::class);
+        if (! $ldap->enabled() || ! ($user = $ldap->attempt($identifier, $password))) {
+            return false;
+        }
+        Auth::login($user);
+        \Illuminate\Support\Facades\Log::info('[ldap] signed in through the directory', ['user_id' => $user->id]);
+
+        return true;
     }
 
     /**

@@ -27,6 +27,8 @@
 
 namespace AhgAiServices\Services;
 
+use AhgAiServices\Support\NerResultShape;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Http;
@@ -169,14 +171,14 @@ class NerService
             $llm = $this->llmService->extractEntities($text, NerLanguageService::languageName($lang));
             $this->logContextEventIfAny('ner', $digitalObjectId, $contextHints);
 
-            return $this->stripPrefixes($this->mergeGazetteer($llm, $gazetteer['buckets']), $nguni);
+            return NerResultShape::stripPersons($this->mergeGazetteer($llm, $gazetteer['buckets']), $this->lastDetailedEntities, $nguni);
         }
 
         // Try the dedicated AI API first
         $apiResult = $this->extractViaApi($text, $lang);
 
         if ($apiResult !== null) {
-            $this->captureDetailedEntities($apiResult);
+            $this->lastDetailedEntities = NerResultShape::detailed($apiResult);
             // Splice gazetteer hits into the detailed list so downstream
             // overlays render them with the same shape as ML hits.
             foreach ($gazetteer['detailed'] as $rec) {
@@ -188,7 +190,7 @@ class NerService
                     'score'        => null,
                 ];
             }
-            $normalised = $this->normalizeApiResult($apiResult);
+            $normalised = NerResultShape::buckets($apiResult);
             $merged = $this->mergeGazetteer($normalised, $gazetteer['buckets']);
             $modelId = (string) ($apiResult['model'] ?? 'ner-gateway');
             // The model that actually answered, for extractAndRecord(): /health
@@ -212,7 +214,7 @@ class NerService
                 // never block inference
             }
             $this->logContextEventIfAny('ner', $digitalObjectId, $contextHints);
-            return $this->stripPrefixes($merged, $nguni);
+            return NerResultShape::stripPersons($merged, $this->lastDetailedEntities, $nguni);
         }
 
         // Fall back to LLM-based extraction (no per-entity offsets/scores).
@@ -222,12 +224,12 @@ class NerService
         $this->lastRoute = self::ROUTE_LLM; // the NER model did not answer
         $llm = $this->llmService->extractEntities($text, NerLanguageService::languageName($lang));
         $this->logContextEventIfAny('ner', $digitalObjectId, $contextHints);
-        return $this->stripPrefixes($this->mergeGazetteer($llm, $gazetteer['buckets']), $nguni);
+        return NerResultShape::stripPersons($this->mergeGazetteer($llm, $gazetteer['buckets']), $this->lastDetailedEntities, $nguni);
     }
 
-    public const ROUTE_MODEL = 'model';
+    public const ROUTE_MODEL = NerResultShape::ROUTE_MODEL;
 
-    public const ROUTE_LLM = 'llm';
+    public const ROUTE_LLM = NerResultShape::ROUTE_LLM;
 
     /** The route the last extract() took, for the evaluation record. */
     private string $lastRoute = self::ROUTE_MODEL;
@@ -237,32 +239,10 @@ class NerService
         return $this->lastRoute;
     }
 
-    /** ner_route_<group> for the language's group; the NER model when unset or unknown. */
+    /** ner_route_<group> for the language's group (heratio#1832); the NER model when unset or unknown. */
     public function routeFor(?string $language): string
     {
-        $route = $this->loadSetting('ner_route_' . NerLanguageService::group($language), self::ROUTE_MODEL);
-
-        return $route === self::ROUTE_LLM ? self::ROUTE_LLM : self::ROUTE_MODEL;
-    }
-
-    /** heratio#1832: persons in Nguni text without the noun-class prefix ("UNelson Mandela"). */
-    private function stripPrefixes(array $buckets, bool $nguni): array
-    {
-        if (! $nguni) {
-            return $buckets;
-        }
-        $buckets['persons'] = array_values(array_unique(array_map(
-            fn ($n) => is_string($n) ? NerLanguageService::stripNguniPrefix($n) : $n,
-            $buckets['persons'] ?? []
-        ), SORT_REGULAR));
-        foreach ($this->lastDetailedEntities as &$e) {
-            if (($e['type'] ?? '') === 'PERSON' && is_string($e['value'] ?? null)) {
-                $e['value'] = NerLanguageService::stripNguniPrefix($e['value']);
-            }
-        }
-        unset($e);
-
-        return $buckets;
+        return NerResultShape::route($this->loadSetting('ner_route_' . NerLanguageService::group($language), self::ROUTE_MODEL));
     }
 
     /**
@@ -366,44 +346,6 @@ class NerService
     }
 
     /**
-     * Parse the entities_v2 list out of a raw API response and stash it in
-     * $lastDetailedEntities. Defensive: a missing/malformed entities_v2 key
-     * leaves the buffer empty so callers fall back to the legacy path.
-     */
-    private function captureDetailedEntities(array $apiResult): void
-    {
-        $this->lastDetailedEntities = [];
-
-        $v2 = $apiResult['entities_v2'] ?? null;
-        if (!is_array($v2)) {
-            return;
-        }
-
-        foreach ($v2 as $rec) {
-            if (!is_array($rec)) {
-                continue;
-            }
-            $value = trim((string) ($rec['value'] ?? ''));
-            $type  = (string) ($rec['type'] ?? '');
-            if ($value === '' || $type === '') {
-                continue;
-            }
-            // score is a float OR null - spaCy's standard NER emits no
-            // per-entity confidence today. Never fabricate one.
-            $score = $rec['score'] ?? null;
-            $score = ($score === null) ? null : (float) $score;
-
-            $this->lastDetailedEntities[] = [
-                'value'        => $value,
-                'type'         => $type,
-                'offset_start' => (int) ($rec['offset_start'] ?? 0),
-                'offset_end'   => (int) ($rec['offset_end'] ?? 0),
-                'score'        => $score,
-            ];
-        }
-    }
-
-    /**
      * Extract entities from a PDF file via the AI API.
      */
     public function extractFromPdf(string $filePath): array
@@ -427,8 +369,8 @@ class NerService
             if ($response->successful()) {
                 $body = $response->json();
                 if (!empty($body['success'])) {
-                    $this->captureDetailedEntities($body);
-                    return $this->normalizeApiResult($body);
+                    $this->lastDetailedEntities = NerResultShape::detailed($body);
+                    return NerResultShape::buckets($body);
                 }
             }
         } catch (\Exception $e) {
@@ -638,7 +580,7 @@ class NerService
         $count = 0;
 
         foreach ($entities as $type => $values) {
-            $entityType = $this->mapEntityType($type);
+            $entityType = NerResultShape::entityType($type);
 
             foreach ($values as $value) {
                 $value = trim($value);
@@ -695,7 +637,7 @@ class NerService
             // entities_v2 type is already a spaCy label (PERSON/ORG/GPE/DATE);
             // run it through mapEntityType() anyway so the entity_type
             // vocabulary stays identical to the legacy path.
-            $entityType = $this->mapEntityType((string) ($rec['type'] ?? ''));
+            $entityType = NerResultShape::entityType((string) ($rec['type'] ?? ''));
 
             // score is a real float OR null. Never the hardcoded 1.0.
             $score = $rec['score'] ?? null;
@@ -909,40 +851,6 @@ class NerService
         }
 
         return null;
-    }
-
-    /**
-     * Normalize API result to standard format.
-     */
-    private function normalizeApiResult(array $apiResult): array
-    {
-        $entities = $apiResult['entities'] ?? [];
-
-        return [
-            'persons'       => $entities['PERSON'] ?? $entities['persons'] ?? [],
-            'organizations' => $entities['ORG'] ?? $entities['organizations'] ?? [],
-            'places'        => $entities['GPE'] ?? $entities['places'] ?? [],
-            'dates'         => $entities['DATE'] ?? $entities['dates'] ?? [],
-        ];
-    }
-
-    /**
-     * Map friendly entity type names to NER entity type codes.
-     */
-    private function mapEntityType(string $type): string
-    {
-        $map = [
-            'persons'       => 'PERSON',
-            'organizations' => 'ORG',
-            'places'        => 'GPE',
-            'dates'         => 'DATE',
-            'PERSON'        => 'PERSON',
-            'ORG'           => 'ORG',
-            'GPE'           => 'GPE',
-            'DATE'          => 'DATE',
-        ];
-
-        return $map[$type] ?? strtoupper($type);
     }
 
     /**

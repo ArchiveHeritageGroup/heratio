@@ -1,0 +1,49 @@
+# Signing in through an LDAP directory
+
+Heratio can let staff sign in with the username and password they already use for the organisation's directory (OpenLDAP, Active Directory or another LDAP server). The directory checks the password; Heratio still decides who may do what.
+
+Set it up under **Admin > Settings > LDAP** (`/admin/settings/ldap`). Only administrators can change it.
+
+## How it works
+
+- A person types their directory username (or email address, if that is what the directory uses) and directory password on the normal sign-in page.
+- Heratio first checks the password against the person's Heratio account, as it always has. If that fails and LDAP sign-in is on, it asks the directory.
+- The directory only proves the password. The person must **already have an active Heratio account with the same email address** as their directory entry. Heratio does not create accounts from the directory.
+- Permissions come from the person's Heratio groups, exactly as before. Directory groups are not used yet.
+- Heratio passwords keep working, so the local administrator can always sign in, even when the directory is down.
+- Failed attempts count towards the normal lockout (Security settings), whichever way the password was checked.
+- Two-factor sign-in, where a person has set it up, still applies after a directory sign-in.
+
+## Settings
+
+| Setting | What to enter |
+| --- | --- |
+| Sign in through LDAP | The switch. Off by default; nothing reaches the directory while it is off. |
+| Host | The directory server, for example `ldap.example.org`. |
+| Port | 389 for StartTLS or no encryption, 636 for LDAPS. |
+| Encryption | StartTLS (default) or LDAPS. "None" sends passwords in the clear and is for test directories only. The options come from the Dropdown Manager (`ldap_encryption`). |
+| Base DN | Where people's entries live, for example `ou=people,dc=example,dc=org`. |
+| Bind Lookup Attribute | The attribute holding the username people type: `uid` (OpenLDAP), `sAMAccountName` or `userPrincipalName` (Active Directory). |
+| Email attribute | The attribute holding the email address, usually `mail`. It is matched against the Heratio account's email, ignoring capitals. |
+| Service account DN and password | Optional. See below. The password is stored encrypted and is never shown again; leave it blank to keep the stored one. |
+
+: LDAP sign-in settings
+
+## Direct bind or look-up first
+
+- **Without a service account**, Heratio signs in to the directory as `<attribute>=<username>,<Base DN>`, for example `uid=tndlovu,ou=people,dc=example,dc=org`. This suits directories where every person's entry sits directly under one Base DN.
+- **With a service account**, Heratio first signs in as that account, searches under the Base DN for the entry whose lookup attribute equals the username, and then checks the person's password against that entry. Use this for Active Directory, or where entries sit in several branches. If the search finds no entry, or more than one, the sign-in fails.
+
+Usernames are escaped before they reach the directory, so characters such as `*`, `(` or `,` cannot change the search or the entry name. An empty password is never sent: many directories treat it as an anonymous sign-in and would let it through.
+
+## When it does not work
+
+- **"The provided credentials do not match our records"** for a person whose directory password is right: check that their Heratio account exists, is active, and has the same email address as the directory entry's email attribute.
+- **Nobody can sign in through the directory**: check host, port and encryption, and that the server can reach the directory. The Laravel log notes `[ldap] could not connect to the directory`, `StartTLS failed` or `the service account could not bind`.
+- The PHP `ldap` extension must be installed on the server.
+
+## Coming next
+
+Sign-in through OIDC (Microsoft Entra ID, Google, Keycloak) and SAML 2.0, and optional mapping of directory groups to Heratio groups, follow in later Heratio 2.0 pre-releases (heratio#1474, heratio#1531).
+
+*Part of the Heratio platform | Added 29 December 2026*

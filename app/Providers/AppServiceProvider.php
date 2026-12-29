@@ -17,6 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // heratio#1474 / #1531: LDAP sign-in talks to the directory through this seam.
+        $this->app->bind(\App\Auth\Ldap\LdapClient::class, \App\Auth\Ldap\NativeLdapClient::class);
+
         // The locked information-object slug catch-all `/{slug}` (in
         // ahg-information-object-manage) intercepts any top-level word not
         // in its exclusion regex. Routes whose package sorts alphabetically
