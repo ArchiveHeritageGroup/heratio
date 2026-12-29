@@ -10,7 +10,7 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 
 ## Features and their exceptions
 
-"Yes" means the exception was agreed before the release. "Confirmed afterwards" means that no agreement was recorded at the time, and that Dr Pieterse confirmed the release on 21 December 2026 when the list was put to them. That confirmation covers those seven releases only. Any further feature release needs its own agreement.
+"Yes" means the exception was agreed before the release. "Confirmed afterwards" means that no agreement was recorded at the time, and that Dr Pieterse confirmed the release later: on 21 December 2026 for seven releases, and on 28 December 2026 for 1.182.21. Those confirmations cover those releases only. Any further feature release needs its own agreement.
 
 | Version | Date | What | Exception agreed |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 | 1.180.0 | 2026-12-21 | the RiC graph on record pages has the same shapes, legend, relation names and movement as the RiC Explorer, with an icon for each entity type and an octagon for the holder | Yes - Dr Johan Pieterse, 21 December |
 | 1.181.0 | 2026-12-22 | exhibition builder: an object can be set On top, so in the walkthrough it stands on the furniture under it (heratio#1793) | Yes - Dr Johan Pieterse, 22 December |
 | 1.182.0 | 2026-12-22 | exhibition builder: an item can be put on top of another item, moved on it and taken off again; also fixes to 3D thumbnails and a RiC function page (heratio#1793) | Yes - Dr Johan Pieterse, 22 December |
-| 1.182.21 | 2026-12-24 | mixed: shelf scan (heratio#1783) by freeze exception, released together with accessibility fixes, the exhibition upload path and wall view, and two defects (heratio#1788 heratio#1793 heratio#1836 heratio#1837) | Recorded afterwards - the release message names no approver or date; heratio#1783 notes on 24 December that the exception was Dr Johan Pieterse's. Date of agreement to be confirmed |
+| 1.182.21 | 2026-12-24 | mixed: shelf scan (heratio#1783) by freeze exception, released together with accessibility fixes, the exhibition upload path and wall view, and two defects (heratio#1788 heratio#1793 heratio#1836 heratio#1837) | Confirmed afterwards - Dr Johan Pieterse, 28 December (the release message named no approver or date) |
 
 ## All releases
 
