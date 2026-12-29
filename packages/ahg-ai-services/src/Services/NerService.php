@@ -158,8 +158,22 @@ class NerService
             Log::warning('[ahg-ai] NER gazetteer pre-pass failed: ' . $e->getMessage());
         }
 
+        // heratio#1832: each language group takes the route staff chose for it
+        // (ner_route_<group>): the NER model or the general AI model, both
+        // through the gateway. Persons in Nguni text lose the noun-class prefix.
+        $lang = NerLanguageService::lastCode();
+        $this->lastRoute = $this->routeFor($lang);
+        $nguni = NerLanguageService::group($lang) === 'nguni';
+
+        if ($this->lastRoute === self::ROUTE_LLM) {
+            $llm = $this->llmService->extractEntities($text, NerLanguageService::languageName($lang));
+            $this->logContextEventIfAny('ner', $digitalObjectId, $contextHints);
+
+            return $this->stripPrefixes($this->mergeGazetteer($llm, $gazetteer['buckets']), $nguni);
+        }
+
         // Try the dedicated AI API first
-        $apiResult = $this->extractViaApi($text, NerLanguageService::lastCode());
+        $apiResult = $this->extractViaApi($text, $lang);
 
         if ($apiResult !== null) {
             $this->captureDetailedEntities($apiResult);
@@ -198,16 +212,57 @@ class NerService
                 // never block inference
             }
             $this->logContextEventIfAny('ner', $digitalObjectId, $contextHints);
-            return $merged;
+            return $this->stripPrefixes($merged, $nguni);
         }
 
         // Fall back to LLM-based extraction (no per-entity offsets/scores).
         // The LlmService::complete path already emits its own receipt, so we
         // don't double-log here. Tell the downstream LLM gate to skip
         // re-debiting the bucket - we've already debited 'ner' above.
-        $llm = $this->llmService->extractEntities($text);
+        $this->lastRoute = self::ROUTE_LLM; // the NER model did not answer
+        $llm = $this->llmService->extractEntities($text, NerLanguageService::languageName($lang));
         $this->logContextEventIfAny('ner', $digitalObjectId, $contextHints);
-        return $this->mergeGazetteer($llm, $gazetteer['buckets']);
+        return $this->stripPrefixes($this->mergeGazetteer($llm, $gazetteer['buckets']), $nguni);
+    }
+
+    public const ROUTE_MODEL = 'model';
+
+    public const ROUTE_LLM = 'llm';
+
+    /** The route the last extract() took, for the evaluation record. */
+    private string $lastRoute = self::ROUTE_MODEL;
+
+    public function lastRoute(): string
+    {
+        return $this->lastRoute;
+    }
+
+    /** ner_route_<group> for the language's group; the NER model when unset or unknown. */
+    public function routeFor(?string $language): string
+    {
+        $route = $this->loadSetting('ner_route_' . NerLanguageService::group($language), self::ROUTE_MODEL);
+
+        return $route === self::ROUTE_LLM ? self::ROUTE_LLM : self::ROUTE_MODEL;
+    }
+
+    /** heratio#1832: persons in Nguni text without the noun-class prefix ("UNelson Mandela"). */
+    private function stripPrefixes(array $buckets, bool $nguni): array
+    {
+        if (! $nguni) {
+            return $buckets;
+        }
+        $buckets['persons'] = array_values(array_unique(array_map(
+            fn ($n) => is_string($n) ? NerLanguageService::stripNguniPrefix($n) : $n,
+            $buckets['persons'] ?? []
+        ), SORT_REGULAR));
+        foreach ($this->lastDetailedEntities as &$e) {
+            if (($e['type'] ?? '') === 'PERSON' && is_string($e['value'] ?? null)) {
+                $e['value'] = NerLanguageService::stripNguniPrefix($e['value']);
+            }
+        }
+        unset($e);
+
+        return $buckets;
     }
 
     /**

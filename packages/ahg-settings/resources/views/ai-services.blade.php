@@ -148,6 +148,26 @@
           </div>
         </div>
       </div>
+
+      {{-- heratio#1832: which model reads each language group, both through the AI gateway --}}
+      @php($nerRoutes = \AhgCore\Support\DropdownOptions::known('ner_route', ['model' => __('NER model'), 'llm' => __('General AI model')]))
+      @foreach (['nguni' => __('isiZulu, isiXhosa, siSwati, isiNdebele'), 'sotho_tswana' => __('Sesotho, Setswana, Sepedi'), 'other' => __('Afrikaans, English and other languages')] as $group => $groupLabel)
+      <div class="row mb-2">
+        <label class="col-sm-3 col-form-label" for="ner_route_{{ $group }}">{{ __('Model for :languages', ['languages' => $groupLabel]) }}</label>
+        <div class="col-sm-4">
+          <select class="form-select" name="ner_route_{{ $group }}" id="ner_route_{{ $group }}">
+            @foreach ($nerRoutes as $code => $label)
+              <option value="{{ $code }}" {{ ($settings['ner_route_'.$group] ?? 'model') === $code ? 'selected' : '' }}>{{ $label }}</option>
+            @endforeach
+          </select>
+        </div>
+      </div>
+      @endforeach
+      <div class="row mb-3">
+        <div class="col-sm-9 offset-sm-3">
+          <small class="text-muted">{{ __('Choose by measured quality: run ahg:ner-evaluate for the language with each model and compare the results on NER quality per language.') }}</small>
+        </div>
+      </div>
     </div>
   </div>
 

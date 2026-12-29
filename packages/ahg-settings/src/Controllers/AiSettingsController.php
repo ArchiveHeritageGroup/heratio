@@ -501,6 +501,7 @@ class AiSettingsController extends SettingsControllerBase
                 'translation_source_lang', 'translation_target_lang', 'translation_mode',
                 'translation_overwrite', 'translation_sector', 'translation_save_culture',
                 'qdrant_url', 'qdrant_collection', 'qdrant_model', 'qdrant_min_score',
+                'ner_route_nguni', 'ner_route_sotho_tswana', 'ner_route_other', // heratio#1832
             ];
 
             $checkboxFields = [
@@ -516,6 +517,11 @@ class AiSettingsController extends SettingsControllerBase
                 }
                 if (in_array($field, $checkboxFields)) {
                     $value = $request->has($field) && $request->input($field) ? '1' : '0';
+                }
+                // heratio#1832: a route must be a ner_route dropdown code.
+                if (str_starts_with($field, 'ner_route_')
+                    && ! in_array($value, \AhgCore\Support\DropdownOptions::codes('ner_route', ['model', 'llm']), true)) {
+                    $value = 'model';
                 }
                 DB::table('ahg_ner_settings')->updateOrInsert(
                     ['setting_key' => $field],

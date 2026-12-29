@@ -54,6 +54,66 @@ final class NerLanguageService
     private static array $columns = [];
 
     /**
+     * Language groups that share a NER route (heratio#1832, ahg-ai#8). A
+     * linguistic fact, not a list staff edit: the route each group takes is the
+     * setting (ner_route_<group>, values from the ner_route dropdown).
+     */
+    public const GROUPS = [
+        'nguni' => ['zu', 'xh', 'ss', 'nr'],
+        'sotho_tswana' => ['st', 'tn', 'nso'],
+    ];
+
+    /** nguni, sotho_tswana, or other (Afrikaans, English and every other language). */
+    public static function group(?string $code): string
+    {
+        $c = self::normalise($code);
+        foreach (self::GROUPS as $group => $codes) {
+            if ($c !== null && in_array($c, $codes, true)) {
+                return $group;
+            }
+        }
+
+        return 'other';
+    }
+
+    /**
+     * A person's name without the Nguni noun-class prefix the sentence put on
+     * it: "UNelson Mandela" and "uMandela" become "Nelson Mandela" and
+     * "Mandela", "kuMandela" (to Mandela) becomes "Mandela". Only a prefix
+     * followed by a capital letter is taken off, so names that begin with
+     * those letters (Usha, Kumalo) are left alone. Persons only: in place
+     * names the prefix is part of the name (eThekwini, KwaZulu-Natal).
+     */
+    public static function stripNguniPrefix(string $name): string
+    {
+        $out = preg_replace('/^(?:[Uu]|[Kk]u)(?=\p{Lu}\p{Ll})/u', '', trim($name));
+
+        return is_string($out) && $out !== '' ? $out : trim($name);
+    }
+
+    /** Full English name of a language code for prompts, or the code itself. */
+    public static function languageName(?string $code): ?string
+    {
+        $c = self::normalise($code);
+        if ($c === null) {
+            return null;
+        }
+        $names = ['zu' => 'isiZulu', 'xh' => 'isiXhosa', 'ss' => 'siSwati', 'nr' => 'isiNdebele',
+            'st' => 'Sesotho', 'tn' => 'Setswana', 'nso' => 'Sepedi', 'af' => 'Afrikaans', 'en' => 'English'];
+        if (isset($names[$c])) {
+            return $names[$c];
+        }
+        if (class_exists(\Locale::class)) {
+            $n = \Locale::getDisplayLanguage($c, 'en');
+            if (is_string($n) && $n !== '' && $n !== $c) {
+                return $n;
+            }
+        }
+
+        return $c;
+    }
+
+    /**
      * @return array{code: ?string, source: string, confidence: ?float}
      */
     public static function resolve(string $text, ?string $given = null, ?int $digitalObjectId = null, ?int $objectId = null): array

@@ -453,7 +453,7 @@ In this order, the first answer wins:
 3. The record's language of material (the first one listed).
 4. A guess from the text itself. This is done on the server from common words and spellings, with no AI call. It tells English, Afrikaans, isiZulu, isiXhosa, Sesotho and Setswana apart, but only roughly: close pairs (isiZulu and isiXhosa, Sesotho and Setswana) differ in few words, and a short passage or one made mostly of names may come back as "could not tell".
 
-The gateway does not use the language yet: today it runs the same model whatever language it is sent. Recording the language now means every run from here on can be checked later, and the gateway can start routing by language without any change in Heratio.
+The gateway's NER model does not use the language yet: it runs the same model whatever language it is sent. Heratio can send a language group to a different model instead (see **Choosing the model for each language** below), and recording the language means every run can be checked later.
 
 ### Where it is recorded
 
@@ -468,6 +468,24 @@ On the **NER Review Dashboard** (`/ai/ner/review`) the **Language** column shows
 Custom entities (the gazetteer at **AI Services > NER entities**) now have an optional language. An entry with no language is used for every text, as before. An entry with a language is used only when the run's language matches. When no language is known, every entry is used.
 
 Six place names are included as a start: eThekwini, eGoli and iNingizimu Afrika (isiZulu), Afrika Borwa (Sesotho), and Kaapstad and Suid-Afrika (Afrikaans). Real lists need someone who reads each language. The language can be set on new entries in the database today; the entry screen does not offer it yet.
+
+### Choosing the model for each language
+
+**AI Services settings > Named Entity Recognition** has a model choice for three language groups:
+
+| Setting | Languages |
+| --- | --- |
+| Model for isiZulu, isiXhosa, siSwati, isiNdebele | Nguni languages (zu, xh, ss, nr) |
+| Model for Sesotho, Setswana, Sepedi | Sotho-Tswana languages (st, tn, nso) |
+| Model for Afrikaans, English and other languages | everything else, and text whose language could not be told |
+
+: NER model choice per language group
+
+Each can be **NER model** (the gateway's NER service, as before) or **General AI model** (the AI model set under LLM configuration, asked to list the names and told which language the text is in). Both go through the AI gateway. All three start on **NER model**, so nothing changes until someone chooses otherwise. The options come from the Dropdown Manager (`ner_route`).
+
+Choose on measured quality, not on impression: set the group to one model, run `ahg:ner-evaluate` on annotated sentences, switch, run it again, and compare the two results on **NER quality per language**. Each result names the model that answered: the NER model's name, or `llm:` followed by the general AI model's name. If some sentences fell back from one to the other (the NER service did not answer), the result says "mixed".
+
+**isiZulu and other Nguni person names.** In Nguni text a person's name often carries a grammatical prefix: "UNelson Mandela", "uMandela", "kuMandela" (to Mandela). For Nguni languages NER now takes the prefix off person names, whichever model answered, so the result is "Nelson Mandela". Only a prefix followed by a capital letter is taken off, so names such as Usha or Kumalo are left alone. Place names keep their prefix, because there it is part of the name (eThekwini, eMvezo, KwaZulu-Natal).
 
 ### Measuring quality: `ahg:ner-evaluate`
 
@@ -492,4 +510,4 @@ The command makes real calls through the AI gateway, one per sentence, so it run
 - Use sentences from your own collections only where you have permission, and have them annotated by someone who reads the language. Heratio ships no evaluation data.
 - A few hundred annotated sentences per language give a usable first figure; a handful does not.
 
-*Part of the Heratio platform | Updated December 2026*
+*Part of the Heratio platform | Updated 29 December 2026*

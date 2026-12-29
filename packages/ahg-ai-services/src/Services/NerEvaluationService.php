@@ -166,17 +166,27 @@ final class NerEvaluationService
         $items = self::readFile($path);
         $ner = app(NerService::class);
         $gold = $pred = [];
+        $routes = [];
         foreach ($items as $item) {
             $gold[] = $item['entities'];
             $pred[] = self::fromBuckets($ner->extract($item['text'], null, $language));
+            $routes[$ner->lastRoute()] = true;
         }
         $score = self::score($gold, $pred);
         $health = $ner->getApiHealth();
-        $model = (string) ($health['models']['ner'] ?? 'unknown');
+        // heratio#1832: name the route that answered, so a score is never
+        // credited to the NER model when the general AI model gave it.
+        $nerModel = (string) ($health['models']['ner'] ?? 'unknown');
+        $llmModel = 'llm:' . (string) (app(LlmService::class)->getDefaultConfig()->model ?? 'unknown');
+        $model = match (true) {
+            count($routes) > 1 => 'mixed: ' . $nerModel . ' and ' . $llmModel,
+            isset($routes[NerService::ROUTE_LLM]) => $llmModel,
+            default => $nerModel,
+        };
         $id = (int) DB::table('ahg_ner_evaluation')->insertGetId([
             'language' => $language,
             'model_name' => mb_substr($model, 0, 100),
-            'model_version' => isset($health['version']) ? mb_substr((string) $health['version'], 0, 50) : null,
+            'model_version' => ! isset($routes[NerService::ROUTE_LLM]) && isset($health['version']) ? mb_substr((string) $health['version'], 0, 50) : null,
             'file_name' => mb_substr(basename($path), 0, 255),
             'file_sha256' => hash_file('sha256', $path),
             'sample_size' => count($items),

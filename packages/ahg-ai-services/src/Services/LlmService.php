@@ -947,7 +947,7 @@ class LlmService
      *
      * @return array ['persons' => [], 'organizations' => [], 'places' => [], 'dates' => []]
      */
-    public function extractEntities(string $text): array
+    public function extractEntities(string $text, ?string $languageName = null): array
     {
         $default = ['persons' => [], 'organizations' => [], 'places' => [], 'dates' => []];
 
@@ -955,7 +955,15 @@ class LlmService
             return $default;
         }
 
+        // heratio#1832: name the language, and ask for persons without the
+        // Nguni noun-class prefix the sentence put on them.
+        $langLine = $languageName
+            ? "The text is in {$languageName}. Give each name as it is written in the text, "
+              . "except that a person's name loses a grammatical prefix such as u- or ku- "
+              . "(UNelson Mandela is Nelson Mandela). Do not translate names.\n"
+            : '';
         $prompt = "Extract all named entities from the following text. "
+            . $langLine
             . "Return ONLY a valid JSON object with these keys:\n"
             . "- \"persons\": array of person names\n"
             . "- \"organizations\": array of organization names\n"
