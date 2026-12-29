@@ -26,6 +26,7 @@
 namespace App\Auth\Saml;
 
 use AhgCore\Models\User;
+use App\Auth\GroupMapper;
 use AhgSettings\Services\SettingsService;
 use Illuminate\Support\Facades\Cache;
 use OneLogin\Saml2\Auth;
@@ -40,7 +41,7 @@ class SamlProvider
 
     private const PENDING_TTL = 600;
 
-    public function __construct(private SettingsService $settings) {}
+    public function __construct(private SettingsService $settings, private GroupMapper $groups) {}
 
     public function enabled(): bool
     {
@@ -119,6 +120,9 @@ class SamlProvider
         $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->where('active', 1)->first();
         if (! $user) {
             throw new SamlException('no active account has the email address the identity provider gave');
+        }
+        if (($attr = $this->groups->attribute('saml')) !== '') {
+            $this->groups->apply('saml', $user, (array) ($response->getAttributes()[$attr] ?? []));
         }
 
         return ['user' => $user, 'next' => (string) ($pending['next'] ?? '/')];

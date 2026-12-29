@@ -152,6 +152,68 @@ class ConditionAssessment1865Test extends TestCase
         $this->actingAs($this->admin)->get(route('settings.ai-condition'))->assertOk()->assertSee('name="ai_condition_model"', false);
     }
 
+    public function test_overlay_asks_for_boxes_stores_them_in_pixels_and_draws_them(): void
+    {
+        $this->setting('ai_condition_overlay_enabled', '1');
+        $this->setting('ai_condition_notify_grade', '');
+        $io = $this->record('Boxed chest');
+        $this->fakeGateway([
+            ['type' => 'crack', 'severity' => 'moderate', 'confidence' => 0.9, 'box' => [0.1, 0.2, 0.5, 0.25]],
+            ['type' => 'stain', 'severity' => 'minor', 'confidence' => 0.9, 'box' => [0.8, 0, 0.5, 0.5]], // runs off the image: box dropped, damage kept
+        ], '');
+
+        $res = $this->actingAs($this->admin)->postJson(route('admin.ai.condition.api.submit'), [
+            'information_object_id' => $io,
+            'image_file' => UploadedFile::fake()->image('chest.jpg', 40, 30),
+        ])->assertOk()->assertJson(['success' => true]);
+        $this->assertNotEmpty($res->json('overlay_base64'));
+
+        $id = $res->json('assessment_id');
+        $d = DB::table('ahg_ai_condition_damage')->where('assessment_id', $id)->orderBy('id')->get();
+        $this->assertSame([4, 6, 20, 8], [(int) $d[0]->bbox_x, (int) $d[0]->bbox_y, (int) $d[0]->bbox_w, (int) $d[0]->bbox_h]);
+        $this->assertEquals(12.5, (float) $d[0]->area_percent);
+        $this->assertNull($d[1]->bbox_w);
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r['messages'][0]['content'], '"box"'));
+
+        $this->get(route('admin.ai.condition.overlay', $id))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get(route('admin.ai.condition.view', $id))->assertOk()->assertSee(route('admin.ai.condition.overlay', $id), false);
+        @unlink(DB::table('ahg_ai_condition_assessment')->where('id', $id)->value('image_path'));
+        $this->get(route('admin.ai.condition.overlay', $id))->assertNotFound();
+    }
+
+    public function test_a_grade_at_or_below_the_alert_grade_notifies_the_other_administrators(): void
+    {
+        $other = $this->user();
+        $this->setting('ai_condition_overlay_enabled', '0');
+        $this->setting('ai_condition_notify_grade', 'poor');
+        $io = $this->record('Fragile scroll');
+        $severe = ['type' => 'crack', 'severity' => 'severe', 'confidence' => 0.9];
+        $submit = fn () => $this->actingAs($this->admin)->postJson(route('admin.ai.condition.api.submit'), [
+            'information_object_id' => $io, 'image_file' => UploadedFile::fake()->image('s.jpg', 20, 20)])->assertOk();
+        $notes = fn (int $user) => DB::table('ahg_notification')->where('user_id', $user)->where('type', 'ai_condition_grade');
+        $damages = [$severe, $severe]; // 40: poor
+        Http::fake(['*' => function () use (&$damages) {
+            return Http::response(['message' => ['content' => json_encode(['damages' => $damages, 'recommendations' => ''])]]);
+        }]);
+
+        $id = $submit()->assertJson(['condition_grade' => 'poor'])->json('assessment_id');
+        $this->assertSame(1, $notes($other->id)->count());
+        $this->assertSame(route('admin.ai.condition.view', $id), $notes($other->id)->value('link'));
+        $this->assertSame(0, $notes($this->admin->id)->count(), 'the person who ran it already sees the result');
+        $this->assertStringNotContainsString('"box"', Http::recorded()[0][0]['messages'][0]['content'], 'no boxes asked for with the overlay off');
+
+        $damages = [$severe]; // 70: fair, better than poor
+        $submit()->assertJson(['condition_grade' => 'fair']);
+        $this->setting('ai_condition_notify_grade', '');
+        $damages = [$severe, $severe, $severe]; // 10: critical, but alerts are off
+        $submit()->assertJson(['condition_grade' => 'critical']);
+        $this->assertSame(1, $notes($other->id)->count());
+
+        foreach (DB::table('ahg_ai_condition_assessment')->where('information_object_id', $io)->pluck('image_path') as $path) {
+            @unlink($path);
+        }
+    }
+
     public function test_score_and_grade(): void
     {
         $this->assertSame(100.0, ConditionAssessmentService::score([]));

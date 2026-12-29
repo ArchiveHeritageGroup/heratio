@@ -36,10 +36,8 @@ use AhgCore\Support\I18nFallback;
  */
 class ConditionAiController extends AiControllerBase
 {
-    // ai_condition_service_url, _api_key, _min_confidence and _model are read by
-    // ConditionAssessmentService (heratio#1865).
-    // TODO: wire ai_condition_overlay_enabled setting - use AhgSettingsService::getBool('ai_condition_overlay_enabled', true) when overlay generation is built
-    // TODO: wire ai_condition_notify_grade setting - use AhgSettingsService::get('ai_condition_notify_grade', 'poor') when grade notification is built
+    // Every ai_condition_* setting (address, key, model, minimum confidence,
+    // overlay, alert grade) is read by ConditionAssessmentService (heratio#1865).
 
     public function conditionAssess(Request $request)
     {
@@ -339,6 +337,17 @@ class ConditionAiController extends AiControllerBase
 
     public function conditionTraining(Request $request) { return view('ahg-ai-services::condition-training'); }
 
+    /** The assessed image with each located damage boxed, drawn on request (heratio#1865). */
+    public function conditionOverlay(int $id)
+    {
+        $objectId = (int) DB::table('ahg_ai_condition_assessment')->where('id', $id)->value('information_object_id');
+        abort_unless($objectId && \AhgCore\Services\AclService::hasPermission((int) auth()->id(), 'read', $objectId), 404);
+        $jpeg = app(\AhgAiServices\Services\ConditionAssessmentService::class)->overlay($id);
+        abort_if($jpeg === null, 404);
+
+        return response($jpeg, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=300']);
+    }
+
     /** One assessment with its damages, the record it is about and who sent it, for review (heratio#1558). */
     public function conditionView(int $id)
     {
@@ -356,7 +365,7 @@ class ConditionAiController extends AiControllerBase
         $labels = fn (string $group) => DB::table('ahg_dropdown')->where('taxonomy', $group)->pluck('label', 'code')->all();
 
         return view('ahg-ai-services::condition-view', [
-            'a' => $a, 'status' => $status, 'damages' => $damages,
+            'a' => $a, 'status' => $status, 'damages' => $damages, 'hasOverlay' => $damages->contains(fn ($d) => $d->bbox_w !== null),
             'gradeLabels' => $labels('condition_grade'), 'typeLabels' => $labels('damage_type'), 'severityLabels' => $labels('damage_severity'),
         ]);
     }

@@ -22,6 +22,7 @@
 namespace App\Auth\Oidc;
 
 use AhgCore\Models\User;
+use App\Auth\GroupMapper;
 use AhgSettings\Services\SettingsService;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\Http;
 
 class OidcProvider
 {
-    public function __construct(private SettingsService $settings) {}
+    public function __construct(private SettingsService $settings, private GroupMapper $groups) {}
 
     public function enabled(): bool
     {
@@ -96,6 +97,9 @@ class OidcProvider
         $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->where('active', 1)->first();
         if (! $user) {
             throw new OidcException('no active account has the email address the identity provider gave');
+        }
+        if (($claim = $this->groups->attribute('oidc')) !== '') {
+            $this->groups->apply('oidc', $user, (array) ($claims[$claim] ?? []));
         }
 
         return $user;

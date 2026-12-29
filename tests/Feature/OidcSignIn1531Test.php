@@ -183,6 +183,21 @@ class OidcSignIn1531Test extends TestCase
         \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($m) => str_contains($m, 'signature or time check'))->once();
     }
 
+    public function test_group_mapping_reads_the_groups_claim(): void
+    {
+        $u = $this->user('naledi@example.test');
+        $this->configure(['oidcGroupMapEnabled' => '1', 'oidcGroupAttribute' => '', 'oidcGroupMap' => "Archive-Staff = editor
+Library = contributor"]);
+        $this->tokenClaims = ['groups' => ['archive-staff']];
+        $state = $this->start();
+
+        $this->get('/oidc/callback?code=abc&state='.$state)->assertRedirect('/admin');
+
+        $groups = DB::table('acl_user_group')->where('user_id', $u->id)->pluck('group_id')->map(fn ($g) => (int) $g)->all();
+        $this->assertContains(101, $groups);
+        $this->assertNotContains(102, $groups);
+    }
+
     public function test_inactive_account_is_refused(): void
     {
         $this->user('naledi@example.test', active: 0);

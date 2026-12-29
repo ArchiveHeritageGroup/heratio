@@ -11,6 +11,7 @@
 
 namespace AhgSettings\Controllers;
 
+use AhgSettings\Services\GroupMapSettings;
 use AhgSettings\Services\OidcSettings;
 use AhgSettings\Services\SamlSettings;
 use Illuminate\Http\Request;
@@ -20,8 +21,9 @@ class SsoSettingsController extends SettingsControllerBase
     public function oidc(Request $request)
     {
         $oidc = new OidcSettings($this->service);
+        $groups = new GroupMapSettings($this->service, 'oidc');
         if ($request->isMethod('post')) {
-            $request->validate([
+            $request->validate($groups->rules() + [
                 'settings.oidcIssuer' => 'nullable|url:https|max:500',
                 'settings.oidcClientId' => 'nullable|string|max:255',
                 'settings.oidcClientSecret' => 'nullable|string|max:1000',
@@ -30,6 +32,7 @@ class SsoSettingsController extends SettingsControllerBase
                 'settings.oidcButtonLabel' => 'nullable|string|max:100',
             ]);
             $oidc->save((array) $request->input('settings', []), $request->boolean('settings.oidcEnabled'));
+            $groups->save((array) $request->input('settings', []));
 
             return redirect()->route('settings.oidc')->with('success', __('Single sign-on settings saved.'));
         }
@@ -38,14 +41,16 @@ class SsoSettingsController extends SettingsControllerBase
             'settings' => $oidc->forForm(),
             'menu' => $this->buildMenu('oidc'),
             'redirectUri' => \App\Auth\Oidc\OidcProvider::redirectUri(),
+            'groupMap' => $groups->forForm(),
         ]);
     }
 
     public function saml(Request $request)
     {
         $saml = new SamlSettings($this->service);
+        $groups = new GroupMapSettings($this->service, 'saml');
         if ($request->isMethod('post')) {
-            $request->validate([
+            $request->validate($groups->rules() + [
                 'settings.samlIdpEntityId' => 'nullable|string|max:500',
                 'settings.samlIdpSsoUrl' => 'nullable|url:https|max:500',
                 'settings.samlIdpCert' => ['nullable', 'string', 'max:20000', function ($attribute, $value, $fail) {
@@ -57,6 +62,7 @@ class SsoSettingsController extends SettingsControllerBase
                 'settings.samlButtonLabel' => 'nullable|string|max:100',
             ]);
             $saml->save((array) $request->input('settings', []), $request->boolean('settings.samlEnabled'));
+            $groups->save((array) $request->input('settings', []));
 
             return redirect()->route('settings.saml')->with('success', __('Single sign-on settings saved.'));
         }
@@ -66,6 +72,7 @@ class SsoSettingsController extends SettingsControllerBase
             'menu' => $this->buildMenu('saml'),
             'entityId' => \App\Auth\Saml\SamlProvider::entityId(),
             'acsUrl' => \App\Auth\Saml\SamlProvider::acsUrl(),
+            'groupMap' => $groups->forForm(),
         ]);
     }
 }

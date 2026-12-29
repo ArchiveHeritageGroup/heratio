@@ -44,8 +44,10 @@ Under Admin -> Settings -> AI Condition:
 | API Key | The gateway key for condition assessment. Write-only: leave it blank to keep the current key. | The AI services gateway key |
 | Vision model | The gateway model that looks at the images. | The default vision model (the one OCR uses) |
 | Min Confidence | Damage the model is less sure of than this (0 to 1) is dropped. | 0.5 |
+| Overlay Enabled | The model is also asked where each damage is, and the assessment shows the image with each damage boxed. | Off |
+| Alert Grade | Administrators get a notification when an assessment's grade is at or below this grade. The grades come from the condition_grade list in the Dropdown Manager; choose **Never notify** to switch alerts off. | Poor |
 
-**Test** checks that the gateway answers with your key and offers the vision model. The overlay and grade notification settings are not used yet.
+**Test** checks that the gateway answers with your key and offers the vision model.
 
 ## Common workflows
 
@@ -74,6 +76,10 @@ To run it on a schedule, switch on **AI Condition Scan** under Scheduled jobs. I
 
 Open the review list (`/admin/ai/condition/browse`), filter by **Pending**, open each assessment and choose **Confirm** or **Dismiss**.
 
+With **Overlay Enabled** on, the assessment page shows a **Damage overlay**: the assessed image with a box and label for each damage the model located, yellow for minor, orange for moderate and red for severe. The boxes are where the model says it saw the damage, so check them against the object before you confirm. A box that would run off the image is left out; the damage itself stays in the list. The overlay is drawn when the page is opened, from the stored boxes and the assessed image, and only for people who may read the record. Assessments made with the overlay off, or whose image has since been removed, have no overlay.
+
+When an assessment's grade is at or below the **Alert Grade**, every other active administrator gets a notification with a link to the assessment. The person who ran the assessment is not notified, as they already see the result. Bulk scans notify all administrators.
+
 ### Training data: consent and dataset packages
 
 Confirmed assessments can be packaged as training data for the damage detection model. Two screens are involved, both for administrators.
@@ -98,7 +104,7 @@ The rules a package follows:
 
 ### Looking back: assessment history and API clients
 
-**Assessment history** (`/admin/ai/condition/history`, also linked from the condition dashboard and the review list) lists every AI condition assessment, newest first. Each row shows the record, the date, the score, grade and number of damages found, the model version, the review status, who ran it, who confirmed it and when, and which API client asked for it ("In the app" when someone used Heratio directly). Buttons open the assessment, the record's condition page when the assessment belongs to a condition report, and the damage overlay where one was saved.
+**Assessment history** (`/admin/ai/condition/history`, also linked from the condition dashboard and the review list) lists every AI condition assessment, newest first. Each row shows the record, the date, the score, grade and number of damages found, the model version, the review status, who ran it, who confirmed it and when, and which API client asked for it ("In the app" when someone used Heratio directly). Buttons open the assessment, the record's condition page when the assessment belongs to a condition report, and the assessment page shows the damage overlay where the model located the damage.
 
 Narrow the list by date range, grade, review status, source, client or the person who ran it. **Export CSV** downloads the rows you are looking at, filters included. Cells that start like a spreadsheet formula are prefixed with a quote, so opening the file in a spreadsheet runs nothing.
 

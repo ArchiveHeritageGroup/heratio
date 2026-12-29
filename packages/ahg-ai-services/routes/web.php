@@ -152,6 +152,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin/ai')->group(function () {
     Route::get('/condition/history', [\AhgAiServices\Controllers\ConditionAiReportController::class, 'history'])->name('admin.ai.condition.history');
     Route::get('/condition/clients', [\AhgAiServices\Controllers\ConditionAiReportController::class, 'clients'])->name('admin.ai.condition.clients');
     Route::get('/condition/{id}', [ConditionAiController::class, 'conditionView'])->name('admin.ai.condition.view')->whereNumber('id');
+    Route::get('/condition/{id}/overlay', [ConditionAiController::class, 'conditionOverlay'])->name('admin.ai.condition.overlay')->whereNumber('id');
     Route::post('/condition/{id}/decision', [ConditionAiController::class, 'conditionDecision'])->name('admin.ai.condition.decision')->whereNumber('id');
 
     // ─── NER Entity Management ─────────────────────────────────────

@@ -118,7 +118,9 @@ class SamlSignIn1531Test extends TestCase
             .'<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData NotOnOrAfter="'.$notAfter.'" Recipient="'.$acs.'" InResponseTo="'.$inResponseTo.'"/></saml:SubjectConfirmation></saml:Subject>'
             .'<saml:Conditions NotBefore="'.$t($now - 60).'" NotOnOrAfter="'.$notAfter.'"><saml:AudienceRestriction><saml:Audience>'.$audience.'</saml:Audience></saml:AudienceRestriction></saml:Conditions>'
             .'<saml:AuthnStatement AuthnInstant="'.$t($now).'" SessionIndex="_s1"><saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext></saml:AuthnStatement>'
-            .'<saml:AttributeStatement><saml:Attribute Name="'.self::MAIL.'" NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:uri"><saml:AttributeValue>'.$mail.'</saml:AttributeValue></saml:Attribute></saml:AttributeStatement>'
+            .'<saml:AttributeStatement><saml:Attribute Name="'.self::MAIL.'" NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:uri"><saml:AttributeValue>'.$mail.'</saml:AttributeValue></saml:Attribute>'
+            .(isset($o['groups']) ? '<saml:Attribute Name="eduPersonEntitlement">'.implode('', array_map(fn ($g) => '<saml:AttributeValue>'.htmlspecialchars($g).'</saml:AttributeValue>', $o['groups'])).'</saml:Attribute>' : '')
+            .'</saml:AttributeStatement>'
             .'</saml:Assertion>';
         if (! ($o['unsigned'] ?? false)) {
             $signed = new \DOMDocument;
@@ -217,6 +219,17 @@ class SamlSignIn1531Test extends TestCase
             'carries its own RSA key' => ['carries its own key', 'carries its own RSA key'],
             'no account' => ['no account', 'no active account'],
         ];
+    }
+
+    public function test_group_mapping_reads_the_named_attribute(): void
+    {
+        $u = $this->user('thandi@example.test');
+        $this->configure(['samlGroupMapEnabled' => '1', 'samlGroupAttribute' => 'eduPersonEntitlement', 'samlGroupMap' => 'urn:mace:example.test:archive = editor']);
+        $id = $this->start();
+
+        $this->post('/saml/acs', ['SAMLResponse' => $this->response($id, ['groups' => ['urn:mace:example.test:archive']])])->assertRedirect('/admin');
+
+        $this->assertTrue(DB::table('acl_user_group')->where('user_id', $u->id)->where('group_id', 101)->exists());
     }
 
     public function test_inactive_account_is_refused(): void

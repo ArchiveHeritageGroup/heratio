@@ -9,7 +9,7 @@ Set it up under **Admin > Settings > Single sign-on (SAML)** (`/admin/settings/s
 - With SAML sign-in on, the sign-in page shows a button (by default "Sign in through your institution (SAML)") under the normal password form.
 - The button sends the person to the identity provider with a sign-in request. After they sign in there, the provider posts a signed answer back to Heratio at the assertion consumer service address.
 - The provider only confirms who the person is. They must **already have an active Heratio account with the same email address** as the one the provider gives. Heratio does not create accounts.
-- Permissions come from the person's Heratio groups, exactly as before. Groups at the identity provider are not used yet.
+- Permissions come from the person's Heratio groups, exactly as before. Groups at the identity provider can set some Heratio groups when group mapping is on (below).
 - The password form stays, so the local administrator can always sign in, even when the identity provider is down.
 - Two-factor sign-in, where a person has set it up in Heratio, still applies after a single sign-on. Heratio's password expiry rules do not, because the password belongs to the identity provider.
 - Only sign-ins started from Heratio's button are accepted. A sign-in started at the provider's own portal (IdP-initiated) is refused; give people the Heratio address instead.
@@ -39,6 +39,22 @@ Set it up under **Admin > Settings > Single sign-on (SAML)** (`/admin/settings/s
 
 Common email attributes: Shibboleth and most federations `urn:oid:0.9.2342.19200300.100.1.3` (mail); Microsoft Entra ID and ADFS `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`; Keycloak `email`, or the NameID with the email format.
 
+## Group mapping
+
+Group mapping is off by default. Switch it on in the **Group mapping** block of the settings page when you want the identity provider to decide some of a person's Heratio groups.
+
+- **Group attribute**: where the identity provider lists the person's groups. The name of the SAML attribute that carries the groups, for example `eduPersonEntitlement`, `urn:oid:1.3.6.1.4.1.5923.1.1.1.7` or `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`. There is no default; ask the provider to release the attribute.
+- **Map**: one line per mapping, `provider group = Heratio group`, where the Heratio group is its name or number. Capitals are ignored, and lines starting with `#` are notes. Several lines may name the same provider group or the same Heratio group.
+
+At each sign-in Heratio adds the mapped Heratio groups the person's provider groups give, and removes mapped Heratio groups they no longer qualify for. Heratio groups that do not appear in the map are never changed, so groups given by hand stay. The administrator, authenticated and anonymous groups cannot be mapped: administrator rights are always given in Heratio, and the provider cannot take away the local administrator's access. Changes reach the person's permissions at once and are written to the Laravel log.
+
+Example:
+
+```
+urn:mace:example.org:archive-staff = editor
+library = contributor
+```
+
 ## Security
 
 Heratio accepts only assertions signed with the certificate entered on the settings page. Each answer is also checked for issuer, audience, destination, time window and the schema. It must answer a sign-in request Heratio sent in the last 10 minutes. Each request can be answered once, so a replayed or forged answer is refused. Heratio refuses answers larger than 256 KB, and answers that carry their own RSA key in place of the pinned certificate. Heratio's requests are not signed and it does not ask for encrypted assertions.
@@ -53,8 +69,8 @@ Heratio accepts only assertions signed with the certificate entered on the setti
 - **The provider says Heratio is not a known service provider**: register exactly the entity ID shown on the settings page, including `https`.
 - When the provider renews its signing certificate, paste the new one into Heratio at the time of the change.
 
-## Coming next
+## See also
 
-Optional mapping of provider groups to Heratio groups follows in a later Heratio 2.0 pre-release (heratio#1474, heratio#1531). See also [Signing in through your organisation (OpenID Connect)](oidc-sign-in-user-guide.md) and [Signing in through an LDAP directory](ldap-sign-in-user-guide.md).
+See also [Signing in through your organisation (OpenID Connect)](oidc-sign-in-user-guide.md) and [Signing in through an LDAP directory](ldap-sign-in-user-guide.md).
 
 *Part of the Heratio platform | Added 29 December 2026*

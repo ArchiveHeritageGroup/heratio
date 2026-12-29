@@ -91,7 +91,7 @@ class AiSettingsController extends SettingsControllerBase
                 'ai_condition_service_url' => 'nullable|url:https,http|max:500',
                 'ai_condition_model' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:\/-]+$/'],
                 'ai_condition_min_confidence' => 'nullable|numeric|min:0|max:1',
-                'ai_condition_notify_grade' => 'nullable|string|max:50',
+                'ai_condition_notify_grade' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\AhgCore\Support\DropdownOptions::codes('condition_grade', []))],
             ]);
             $keys = [
                 'ai_condition_service_url', 'ai_condition_api_key', 'ai_condition_model',
@@ -124,8 +124,10 @@ class AiSettingsController extends SettingsControllerBase
                 ->with('notice', __('AI Condition settings saved.'));
         }
 
+        $grades = DB::table('ahg_dropdown')->where('taxonomy', 'condition_grade')->where('is_active', 1)->orderBy('sort_order')->pluck('label', 'code')->all();
+
         return view('ahg-settings::ai-condition', compact(
-            'menu', 'settings', 'stats', 'clients', 'trainingContributions'
+            'menu', 'settings', 'stats', 'clients', 'trainingContributions', 'grades'
         ));
     }
 

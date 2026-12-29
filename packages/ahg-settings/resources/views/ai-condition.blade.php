@@ -134,7 +134,7 @@
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" name="ai_condition_overlay_enabled" value="1"
                                {{ ($settings['ai_condition_overlay_enabled'] ?? '0') === '1' ? 'checked' : '' }}>
-                        <label class="form-check-label small">{{ __('Generate annotated overlay images with bounding boxes') }}</label>
+                        <label class="form-check-label small">{{ __('Ask the model where each damage is, and show the boxes on the assessed image') }}</label>
                     </div>
                 </div>
             </div>
@@ -152,11 +152,12 @@
                 <label class="col-sm-3 col-form-label col-form-label-sm">{{ __('Alert Grade') }}</label>
                 <div class="col-sm-9">
                     <select class="form-select form-select-sm" name="ai_condition_notify_grade">
-                        @foreach(['excellent','good','fair','poor','critical'] as $g)
-                        <option value="{{ $g }}" {{ ($settings['ai_condition_notify_grade'] ?? 'poor') === $g ? 'selected' : '' }}>{{ ucfirst($g) }}</option>
+                        <option value="" {{ ($settings['ai_condition_notify_grade'] ?? 'poor') === '' ? 'selected' : '' }}>{{ __('Never notify') }}</option>
+                        @foreach($grades as $code => $label)
+                        <option value="{{ $code }}" {{ ($settings['ai_condition_notify_grade'] ?? 'poor') === $code ? 'selected' : '' }}>{{ __($label) }}</option>
                         @endforeach
                     </select>
-                    <div class="form-text">{{ __('Notify when condition grade is at or below this level') }}</div>
+                    <div class="form-text">{{ __('Administrators get a notification when an assessment\'s grade is at or below this level. The grades come from the condition_grade list in the Dropdown Manager.') }}</div>
                 </div>
             </div>
         </div>

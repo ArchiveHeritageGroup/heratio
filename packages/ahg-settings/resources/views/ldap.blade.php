@@ -69,6 +69,8 @@
         </div>
       </div>
 
+      @include('ahg-settings::_group-mapping')
+
       <section class="actions mb-3">
         <input class="btn atom-btn-outline-success" type="submit" value="{{ __('Save') }}">
       </section>

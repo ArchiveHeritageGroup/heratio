@@ -9,7 +9,7 @@ Set it up under **Admin > Settings > LDAP** (`/admin/settings/ldap`). Only admin
 - A person types their directory username (or email address, if that is what the directory uses) and directory password on the normal sign-in page. While LDAP sign-in is on, the first field is labelled "Email or username" and accepts a plain username (from 2.0.0-beta.16; before that the browser asked for an email address).
 - Heratio first checks the password against the person's Heratio account, as it always has. If that fails and LDAP sign-in is on, it asks the directory.
 - The directory only proves the password. The person must **already have an active Heratio account with the same email address** as their directory entry. Heratio does not create accounts from the directory.
-- Permissions come from the person's Heratio groups, exactly as before. Directory groups are not used yet.
+- Permissions come from the person's Heratio groups, exactly as before. Directory groups can set some Heratio groups when group mapping is on (below).
 - Heratio passwords keep working, so the local administrator can always sign in, even when the directory is down.
 - Failed attempts count towards the normal lockout (Security settings), whichever way the password was checked.
 - Two-factor sign-in, where a person has set it up, still applies after a directory sign-in.
@@ -42,8 +42,25 @@ Usernames are escaped before they reach the directory, so characters such as `*`
 - **Nobody can sign in through the directory**: check host, port and encryption, and that the server can reach the directory. The Laravel log notes `[ldap] could not connect to the directory`, `StartTLS failed` or `the service account could not bind`.
 - The PHP `ldap` extension must be installed on the server.
 
-## Coming next
+## Group mapping
 
-Sign-in through your organisation's identity provider is described in [Signing in through your organisation](oidc-sign-in-user-guide.md) (OpenID Connect) and [Signing in through your institution](saml-sign-in-user-guide.md) (SAML 2.0). Optional mapping of directory groups to Heratio groups follows in a later Heratio 2.0 pre-release (heratio#1474, heratio#1531).
+Group mapping is off by default. Switch it on in the **Group mapping** block of the settings page when you want the directory to decide some of a person's Heratio groups.
+
+- **Group attribute**: where the directory lists the person's groups. Usually `memberOf`, which is used when the field is empty. Active Directory fills it in; OpenLDAP needs its memberof overlay. For a group, the full DN or its first value both work, so `cn=Archivists,ou=Groups,dc=example,dc=org` can be written as `Archivists`.
+- **Map**: one line per mapping, `provider group = Heratio group`, where the Heratio group is its name or number. Capitals are ignored, and lines starting with `#` are notes. Several lines may name the same provider group or the same Heratio group.
+
+At each sign-in Heratio adds the mapped Heratio groups the person's provider groups give, and removes mapped Heratio groups they no longer qualify for. Heratio groups that do not appear in the map are never changed, so groups given by hand stay. The administrator, authenticated and anonymous groups cannot be mapped: administrator rights are always given in Heratio, and the provider cannot take away the local administrator's access. Changes reach the person's permissions at once and are written to the Laravel log.
+
+Example:
+
+```
+# full DN or first value
+cn=Archivists,ou=Groups,dc=example,dc=org = editor
+Library Staff = contributor
+```
+
+## See also
+
+Sign-in through your organisation's identity provider is described in [Signing in through your organisation](oidc-sign-in-user-guide.md) (OpenID Connect) and [Signing in through your institution](saml-sign-in-user-guide.md) (SAML 2.0).
 
 *Part of the Heratio platform | Added 29 December 2026*

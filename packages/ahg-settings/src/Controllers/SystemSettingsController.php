@@ -515,13 +515,16 @@ class SystemSettingsController extends SettingsControllerBase
     {
         // heratio#1474 / #1531: the LDAP fields live in LdapSettings.
         $ldap = new \AhgSettings\Services\LdapSettings($this->service);
+        $groups = new \AhgSettings\Services\GroupMapSettings($this->service, 'ldap');
         if ($request->isMethod('post')) {
+            $request->validate($groups->rules());
             $ldap->save((array) $request->input('settings', []), $request->boolean('settings.ldapEnabled'));
+            $groups->save((array) $request->input('settings', []));
 
             return redirect()->route('settings.ldap')->with('success', __('LDAP settings saved.'));
         }
 
-        return view('ahg-settings::ldap', ['settings' => $ldap->forForm(), 'menu' => $this->buildMenu('ldap')]);
+        return view('ahg-settings::ldap', ['settings' => $ldap->forForm(), 'menu' => $this->buildMenu('ldap'), 'groupMap' => $groups->forForm()]);
     }
 
     // ─── Paths ─────────────────────────────────────────────────────────

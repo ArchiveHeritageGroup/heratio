@@ -57,6 +57,8 @@ class ConditionAssessmentService
 
     private const MAX_SIDE = 1600;
 
+    private const SEVERITY_COLOUR = ['minor' => '#ffc107', 'moderate' => '#fd7e14', 'severe' => '#dc3545'];
+
     /** @var callable|null fn(string $model, string $prompt, string $jpegBase64): ?string, for tests */
     private $asker;
 
@@ -121,7 +123,7 @@ class ConditionAssessmentService
             return ['success' => false, 'error' => $reason];
         }
         try {
-            $jpeg = $this->jpegBase64($imagePath);
+            [$jpeg, $width, $height] = $this->jpegBase64($imagePath);
         } catch (\Throwable) {
             return ['success' => false, 'error' => __('The image could not be read.')];
         }
@@ -130,13 +132,14 @@ class ConditionAssessmentService
         $codes = $this->codes();
         $model = $this->model();
         $started = hrtime(true);
-        $reply = $this->ask($model, $this->prompt($codes), $jpeg);
+        $boxes = $this->overlayEnabled();
+        $reply = $this->ask($model, $this->prompt($codes, $boxes), $jpeg);
         $ms = (int) ((hrtime(true) - $started) / 1e6);
         if ($reply === null) {
             return ['success' => false, 'error' => __('The AI gateway did not answer. Try again later.')];
         }
 
-        $parsed = $this->parse($reply, $codes, $min);
+        $parsed = $this->parse($reply, $codes, $min, $boxes ? [$width, $height] : null);
         if ($parsed === null) {
             Log::warning('[ahg-ai] condition reply was not usable JSON', ['model' => $model]);
 
@@ -172,16 +175,24 @@ class ConditionAssessmentService
                     'confidence' => $d['confidence'],
                     'description' => $d['description'],
                     'score_deduction' => self::DEDUCTION[$d['severity']],
+                    'bbox_x' => $d['box'][0] ?? null,
+                    'bbox_y' => $d['box'][1] ?? null,
+                    'bbox_w' => $d['box'][2] ?? null,
+                    'bbox_h' => $d['box'][3] ?? null,
+                    'area_percent' => $d['area_percent'] ?? null,
                     'created_at' => now(),
                 ]);
             }
 
             return $id;
         });
+        $this->notifyIfPoor($id, $objectId, $grade, $score);
+        $overlay = $boxes ? $this->overlay($id) : null;
 
         return [
             'success' => true,
             'assessment_id' => $id,
+            'overlay_base64' => $overlay !== null ? base64_encode($overlay) : null,
             'overall_score' => $score,
             'condition_grade' => $grade,
             'damages' => $damages,
@@ -193,10 +204,15 @@ class ConditionAssessmentService
      * Keep damages whose type and severity are known codes and whose confidence
      * reaches the threshold. Null when the reply is not a JSON object.
      *
+     * With $size (the original image's width and height), a "box" of
+     * fractions [x, y, w, h] becomes a box in pixels of that image; a box
+     * outside the image is dropped, the damage kept.
+     *
      * @param  array{damage_type: list<string>, damage_severity: list<string>}  $codes
-     * @return array{0: list<array{damage_type: string, severity: string, confidence: float, description: ?string}>, 1: string}|null
+     * @param  array{0: int, 1: int}|null  $size
+     * @return array{0: list<array{damage_type: string, severity: string, confidence: float, description: ?string, box?: list<int>, area_percent?: float}>, 1: string}|null
      */
-    public function parse(string $reply, array $codes, float $min): ?array
+    public function parse(string $reply, array $codes, float $min, ?array $size = null): ?array
     {
         $reply = trim((string) preg_replace('/^```(?:json)?|```$/m', '', trim($reply)));
         $data = json_decode($reply, true);
@@ -217,7 +233,13 @@ class ConditionAssessmentService
             $where = trim((string) ($d['location'] ?? ''));
             $what = trim((string) ($d['description'] ?? ''));
             $text = trim($where.($where !== '' && $what !== '' ? ': ' : '').$what);
-            $damages[] = ['damage_type' => $type, 'severity' => $sev, 'confidence' => round($conf, 3), 'description' => $text !== '' ? mb_substr($text, 0, 1000) : null];
+            $damage = ['damage_type' => $type, 'severity' => $sev, 'confidence' => round($conf, 3), 'description' => $text !== '' ? mb_substr($text, 0, 1000) : null];
+            $box = array_values(array_map('floatval', array_slice((array) ($d['box'] ?? []), 0, 4)));
+            if ($size && count($box) === 4 && min($box) >= 0 && $box[2] > 0 && $box[3] > 0 && $box[0] + $box[2] <= 1.001 && $box[1] + $box[3] <= 1.001) {
+                $damage['box'] = [(int) round($box[0] * $size[0]), (int) round($box[1] * $size[1]), max(1, (int) round($box[2] * $size[0])), max(1, (int) round($box[3] * $size[1]))];
+                $damage['area_percent'] = round(min(100, $box[2] * $box[3] * 100), 2);
+            }
+            $damages[] = $damage;
         }
 
         return [$damages, mb_substr(trim((string) ($data['recommendations'] ?? $data['summary'] ?? '')), 0, 2000)];
@@ -256,11 +278,14 @@ class ConditionAssessmentService
         return $out;
     }
 
-    private function prompt(array $codes): string
+    private function prompt(array $codes, bool $boxes = false): string
     {
+        $box = $boxes ? ',"box":[<left>,<top>,<width>,<height>]' : '';
+
         return "You are a collections conservator. Examine the object in this photograph for physical damage.\n"
             ."Reply with JSON only, in this form:\n"
-            .'{"damages":[{"type":"<damage type>","severity":"<severity>","confidence":<0 to 1>,"location":"<where on the object>","description":"<what you see>"}],"recommendations":"<one or two sentences of care advice>"}'."\n"
+            .'{"damages":[{"type":"<damage type>","severity":"<severity>","confidence":<0 to 1>,"location":"<where on the object>","description":"<what you see>"'.$box.'}],"recommendations":"<one or two sentences of care advice>"}'."\n"
+            .($boxes ? "Give each box as fractions of the image width and height, from 0 to 1, measured from the top left corner.\n" : '')
             .'Damage type must be one of: '.implode(', ', $codes['damage_type']).".\n"
             .'Severity must be one of: '.implode(', ', $codes['damage_severity']).".\n"
             ."List only damage you can actually see. If you see none, reply with an empty damages list. Do not guess at damage hidden from view.";
@@ -292,17 +317,103 @@ class ConditionAssessmentService
         return null;
     }
 
-    /** First frame as a JPEG no larger than MAX_SIDE on its long side, base64. */
-    private function jpegBase64(string $path): string
+    /** @return array{0: string, 1: int, 2: int} the first frame as a base64 JPEG no larger than MAX_SIDE, and the original width and height */
+    private function jpegBase64(string $path): array
+    {
+        $img = self::firstFrame($path);
+        $width = $img->getImageWidth();
+        $height = $img->getImageHeight();
+        self::fit($img);
+
+        return [base64_encode($img->getImageBlob()), $width, $height];
+    }
+
+    private static function firstFrame(string $path): \Imagick
     {
         $img = new \Imagick($path);
         $img->setIteratorIndex(0);
+
+        return $img;
+    }
+
+    private static function fit(\Imagick $img): void
+    {
         if (max($img->getImageWidth(), $img->getImageHeight()) > self::MAX_SIDE) {
             $img->thumbnailImage(self::MAX_SIDE, self::MAX_SIDE, true);
         }
         $img->setImageFormat('jpeg');
         $img->setImageCompressionQuality(85);
+    }
 
-        return base64_encode($img->getImageBlob());
+    /** Annotated overlays on (ai_condition_overlay_enabled): the model is then asked where each damage is. */
+    public function overlayEnabled(): bool
+    {
+        return (string) AhgSettingsService::get('ai_condition_overlay_enabled', '0') === '1';
+    }
+
+    /**
+     * The assessed image with a box and label for each located damage, as a
+     * JPEG, drawn when asked rather than stored. Null when no damage has a
+     * box or the image is gone.
+     */
+    public function overlay(int $assessmentId): ?string
+    {
+        $a = DB::table('ahg_ai_condition_assessment')->where('id', $assessmentId)->first(['image_path']);
+        $damages = DB::table('ahg_ai_condition_damage')->where('assessment_id', $assessmentId)->whereNotNull('bbox_w')->get();
+        if (! $a || $damages->isEmpty() || ! is_file((string) $a->image_path)) {
+            return null;
+        }
+        try {
+            $img = self::firstFrame((string) $a->image_path);
+            $original = $img->getImageWidth();
+            self::fit($img);
+            $scale = $original > 0 ? $img->getImageWidth() / $original : 1.0;
+            foreach ($damages as $d) {
+                $colour = self::SEVERITY_COLOUR[$d->severity] ?? '#dc3545';
+                $x = $d->bbox_x * $scale;
+                $y = $d->bbox_y * $scale;
+                $box = new \ImagickDraw;
+                $box->setStrokeColor(new \ImagickPixel($colour));
+                $box->setFillOpacity(0);
+                $box->setStrokeWidth(3);
+                $box->rectangle($x, $y, $x + $d->bbox_w * $scale, $y + $d->bbox_h * $scale);
+                $img->drawImage($box);
+                $label = new \ImagickDraw;
+                $label->setFillColor(new \ImagickPixel($colour));
+                $label->setFontSize(16);
+                $img->annotateImage($label, $x + 4, max(16, $y - 4), 0, $d->damage_type.' ('.$d->severity.')');
+            }
+
+            return $img->getImageBlob();
+        } catch (\Throwable $e) {
+            Log::warning('[ahg-ai] condition overlay could not be drawn: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * Tell the administrators when the grade is at or below the alert grade
+     * (ai_condition_notify_grade, a condition_grade code; empty = never).
+     */
+    private function notifyIfPoor(int $assessmentId, int $objectId, string $grade, float $score): void
+    {
+        $alert = (string) AhgSettingsService::get('ai_condition_notify_grade', 'poor');
+        $order = DB::table('ahg_dropdown')->where('taxonomy', 'condition_grade')->orderBy('sort_order')->pluck('code')->map(fn ($c) => (string) $c)->all();
+        $at = array_search($grade, $order, true);
+        $limit = array_search($alert, $order, true);
+        if ($alert === '' || $at === false || $limit === false || $at < $limit) {
+            return;
+        }
+        $title = DB::table('information_object_i18n')->where('id', $objectId)->orderByRaw('culture = ? desc', [app()->getLocale()])->value('title') ?? ('#'.$objectId);
+        app(\AhgCore\Services\NotificationService::class)->notifyAdmins(
+            'ai_condition_grade',
+            __('AI condition assessment: :grade', ['grade' => $grade]),
+            __(':title was assessed :grade (score :score). The assessment waits for review.', ['title' => $title, 'grade' => $grade, 'score' => $score]),
+            route('admin.ai.condition.view', $assessmentId),
+            'ahg_ai_condition_assessment',
+            $assessmentId,
+            auth()->id(),
+        );
     }
 }

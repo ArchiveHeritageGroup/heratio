@@ -64,6 +64,15 @@
         </div>
       </div>
 
+      @if($hasOverlay)
+      <div class="card mb-3">
+        <div class="card-header fw-bold">{{ __('Damage overlay') }}</div>
+        <div class="card-body text-center">
+          <img src="{{ route('admin.ai.condition.overlay', $a->id) }}" alt="{{ __('The assessed image with each damage the model located boxed and labelled') }}" class="img-fluid rounded border" style="max-height:600px" loading="lazy">
+          <div class="form-text">{{ __('Boxes are where the model says it saw the damage: yellow minor, orange moderate, red severe. Check them against the object.') }}</div>
+        </div>
+      </div>
+      @endif
       <div class="card mb-3">
         <div class="card-header fw-bold">{{ __('Damage') }} ({{ count($damages) }})</div>
         @if(count($damages))

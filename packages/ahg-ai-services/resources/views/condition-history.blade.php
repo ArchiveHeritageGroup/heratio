@@ -128,9 +128,6 @@
                     @if($a->condition_report_id && !empty($a->object_slug))
                     <a href="{{ route('io.condition', $a->object_slug) }}" class="btn btn-sm btn-outline-secondary" title="{{ __('Condition report') }}" aria-label="{{ __('Condition report') }}"><i class="fas fa-clipboard-check" aria-hidden="true"></i></a>
                     @endif
-                    @if(!empty($a->overlay_path) && str_starts_with((string) $a->overlay_path, '/uploads/'))
-                    <a href="{{ url($a->overlay_path) }}" class="btn btn-sm btn-outline-secondary" title="{{ __('Damage overlay') }}" aria-label="{{ __('Damage overlay') }}"><i class="fas fa-image" aria-hidden="true"></i></a>
-                    @endif
                 </td>
             </tr>
             @endforeach

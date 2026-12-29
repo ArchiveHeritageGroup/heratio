@@ -22,12 +22,13 @@
 namespace App\Auth\Ldap;
 
 use AhgCore\Models\User;
+use App\Auth\GroupMapper;
 use AhgSettings\Services\SettingsService;
 use Illuminate\Support\Facades\Log;
 
 class LdapAuthenticator
 {
-    public function __construct(private LdapClient $client, private SettingsService $settings) {}
+    public function __construct(private LdapClient $client, private SettingsService $settings, private GroupMapper $groups) {}
 
     public function enabled(): bool
     {
@@ -85,7 +86,8 @@ class LdapAuthenticator
         if (! $this->client->bind($dn, $password)) {
             return null;
         }
-        $entry = $this->client->read($dn, [$mailAttr]);
+        $groupAttr = strtolower($this->groups->attribute('ldap'));
+        $entry = $this->client->read($dn, array_values(array_filter([$mailAttr, $groupAttr])));
         $email = trim((string) ($entry[$mailAttr][0] ?? ''));
         if ($email === '') {
             Log::info('[ldap] directory entry has no '.$mailAttr.' value, so it cannot be matched to an account');
@@ -94,7 +96,12 @@ class LdapAuthenticator
         }
 
         // Existing, active accounts only (decision of 29 December 2026).
-        return User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->where('active', 1)->first();
+        $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->where('active', 1)->first();
+        if ($user && $groupAttr !== '') {
+            $this->groups->apply('ldap', $user, (array) ($entry[$groupAttr] ?? []));
+        }
+
+        return $user;
     }
 
     private function setting(string $name): string
