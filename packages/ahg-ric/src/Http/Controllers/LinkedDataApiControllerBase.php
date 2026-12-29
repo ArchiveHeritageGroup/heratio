@@ -43,6 +43,17 @@ abstract class LinkedDataApiControllerBase extends Controller
         'relations'       => 'relation',
     ];
 
+    /**
+     * The identifier a list item gets: the same {RIC_BASE_URI}/{type}/{key}
+     * the entity's own document and the graph use, which /ric/{type}/{key}
+     * resolves (303 to the API). url('/informationobject/...') pointed at
+     * pages that do not exist (OpenRiC probe, 29 December 2026).
+     */
+    protected static function ricIri(string $type, $key, $fallback = null): string
+    {
+        return rtrim((string) config('ric.base_uri'), '/') . '/' . $type . '/' . ($key ?: $fallback);
+    }
+
     public function __construct()
     {
         $this->serializer = new RicSerializationService();

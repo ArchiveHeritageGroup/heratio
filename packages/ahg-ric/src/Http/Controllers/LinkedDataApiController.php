@@ -79,7 +79,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $items = array_map(fn($a) => [
-            '@id' => url('/actor/' . $a->slug),
+            '@id' => self::ricIri('actor', $a->slug, $a->id),
             '@type' => 'rico:' . ($a->type ?? 'Agent'),
             'rico:name' => $a->name,
         ], $agents->toArray());
@@ -177,7 +177,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $items = array_map(fn($r) => [
-            '@id' => url('/informationobject/' . $r->slug),
+            '@id' => self::ricIri('informationobject', $r->slug, $r->id),
             '@type' => 'rico:' . ($r->level === 'item' ? 'Record' : 'RecordSet'),
             'rico:identifier' => $r->identifier,
             'rico:title' => $r->title,
@@ -344,7 +344,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $items = array_map(fn($f) => [
-            '@id' => url('/function/' . $f->id),
+            '@id' => self::ricIri('function', $f->id),
             '@type' => 'openricx:Function',
             'rico:name' => $f->name,
         ], $functions->toArray());
@@ -395,7 +395,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $items = array_map(fn($r) => [
-            '@id' => url('/repository/' . $r->slug),
+            '@id' => self::ricIri('repository', $r->slug, $r->id),
             '@type' => 'rico:CorporateBody',
             'rico:name' => $r->name,
         ], $repos->toArray());
@@ -461,7 +461,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $items = array_map(fn($p) => [
-            '@id' => url('/place/' . $p->id),
+            '@id' => self::ricIri('place', $p->id),
             '@type' => 'rico:Place',
             'rico:name' => $p->name,
             'openric:localType' => $p->type_id,
@@ -528,7 +528,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $rows = array_map(fn($r) => [
-            '@id' => url('/rule/' . $r->id),
+            '@id' => self::ricIri('rule', $r->id),
             '@type' => 'rico:Rule',
             'rico:title' => $r->title,
             'openric:localType' => $r->type_id,
@@ -603,7 +603,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $rows = array_map(fn($a) => [
-            '@id' => url('/activity/' . $a->id),
+            '@id' => self::ricIri('activity', $a->id),
             '@type' => 'rico:Activity',
             'rico:hasActivityType' => isset($eventTypeToRic[strtolower($a->type_id ?? '')])
                 ? ['@id' => 'https://openric.org/vocab/activity-type/'.$eventTypeToRic[strtolower($a->type_id)]]
@@ -677,7 +677,7 @@ class LinkedDataApiController extends LinkedDataApiControllerBase
             ->get();
 
         $rows = array_map(fn($i) => [
-            '@id' => url('/instantiation/' . $i->id),
+            '@id' => self::ricIri('instantiation', $i->id),
             '@type' => 'rico:Instantiation',
             'rico:identifier' => $i->title,
             'openricx:hasMimeType' => $i->mime_type,
