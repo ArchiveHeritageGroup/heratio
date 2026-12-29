@@ -100,6 +100,7 @@ abstract class SettingsControllerBase extends Controller
         ['action' => 'storage-service', 'label' => 'Storage service', 'icon' => 'fa-hdd'],
         ['action' => 'web-analytics', 'label' => 'Web analytics', 'icon' => 'fa-chart-bar'],
         ['action' => 'ldap', 'label' => 'LDAP authentication', 'icon' => 'fa-network-wired'],
+        ['action' => 'oidc', 'label' => 'Single sign-on (OIDC)', 'icon' => 'fa-building'],
         ['action' => 'levels', 'label' => 'Levels of description', 'icon' => 'fa-layer-group'],
         ['action' => 'paths', 'label' => 'Paths', 'icon' => 'fa-folder-open'],
         ['action' => 'preservation', 'label' => 'Preservation', 'icon' => 'fa-cloud-upload-alt'],

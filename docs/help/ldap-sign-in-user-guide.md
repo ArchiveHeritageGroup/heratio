@@ -6,7 +6,7 @@ Set it up under **Admin > Settings > LDAP** (`/admin/settings/ldap`). Only admin
 
 ## How it works
 
-- A person types their directory username (or email address, if that is what the directory uses) and directory password on the normal sign-in page.
+- A person types their directory username (or email address, if that is what the directory uses) and directory password on the normal sign-in page. While LDAP sign-in is on, the first field is labelled "Email or username" and accepts a plain username (from 2.0.0-beta.16; before that the browser asked for an email address).
 - Heratio first checks the password against the person's Heratio account, as it always has. If that fails and LDAP sign-in is on, it asks the directory.
 - The directory only proves the password. The person must **already have an active Heratio account with the same email address** as their directory entry. Heratio does not create accounts from the directory.
 - Permissions come from the person's Heratio groups, exactly as before. Directory groups are not used yet.
@@ -44,6 +44,6 @@ Usernames are escaped before they reach the directory, so characters such as `*`
 
 ## Coming next
 
-Sign-in through OIDC (Microsoft Entra ID, Google, Keycloak) and SAML 2.0, and optional mapping of directory groups to Heratio groups, follow in later Heratio 2.0 pre-releases (heratio#1474, heratio#1531).
+Sign-in through your organisation's identity provider (OpenID Connect) is described in [Signing in through your organisation](oidc-sign-in-user-guide.md). SAML 2.0, and optional mapping of directory groups to Heratio groups, follow in later Heratio 2.0 pre-releases (heratio#1474, heratio#1531).
 
 *Part of the Heratio platform | Added 29 December 2026*

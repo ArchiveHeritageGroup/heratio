@@ -39,9 +39,11 @@
         <div id="login-collapse" class="accordion-collapse collapse show" aria-labelledby="login-heading">
           <div class="accordion-body">
             <div class="mb-3">
-              <label for="email" class="form-label">{{ __('Email') }}</label>
-              <input type="email" class="form-control" id="email" name="email"
-                     value="{{ old('email') }}" required autofocus autocomplete="email">
+              {{-- heratio#1531: with LDAP sign-in on, people may type a directory username, not only an email. --}}
+              @php($directory = app(\App\Auth\Ldap\LdapAuthenticator::class)->enabled())
+              <label for="email" class="form-label">{{ $directory ? __('Email or username') : __('Email') }}</label>
+              <input type="{{ $directory ? 'text' : 'email' }}" class="form-control" id="email" name="email"
+                     value="{{ old('email') }}" required autofocus autocomplete="username">
             </div>
             <div class="mb-3">
               <label for="password" class="form-label">{{ __('Password') }}</label>
@@ -62,6 +64,16 @@
       </a>
     </div>
   </form>
+
+  {{-- heratio#1531: single sign-on, beside the password form (the local login stays). --}}
+  @php($oidc = app(\App\Auth\Oidc\OidcProvider::class))
+  @if ($oidc->enabled())
+    <div class="mb-3">
+      <a href="{{ route('oidc.redirect', array_filter(['next' => $next ?? ''])) }}" class="btn atom-btn-white w-100">
+        <i class="fas fa-building me-1"></i> {{ $oidc->buttonLabel() }}
+      </a>
+    </div>
+  @endif
 
   <hr class="my-4">
 

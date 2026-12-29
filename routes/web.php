@@ -64,6 +64,9 @@ Route::post('/session/keepalive', fn () => response()->noContent())
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:login');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+// heratio#1531: single sign-on through OpenID Connect (404 unless switched on).
+Route::get('/oidc/redirect', [\App\Http\Controllers\Auth\OidcController::class, 'redirect'])->middleware('throttle:20,1')->name('oidc.redirect');
+Route::get('/oidc/callback', [\App\Http\Controllers\Auth\OidcController::class, 'callback'])->middleware('throttle:20,1')->name('oidc.callback');
 
 // Registration
 // #47: POST /user/register also throttled via the same 'login' bucket

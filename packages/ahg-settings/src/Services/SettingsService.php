@@ -67,7 +67,7 @@ class SettingsService
         'fuseki_password', 'ftp_password', 'storage_service_api_key',
         'google_maps_api_key', 'ahg_central_api_key',
         'voice_anthropic_api_key', 'ai_condition_api_key', 'local_contexts_api_key',
-        'ldapServiceBindPassword', // heratio#1474 / #1531
+        'ldapServiceBindPassword', 'oidcClientSecret', // heratio#1474 / #1531
     ];
 
     /** #1395(D) - canonical secret-key list (for the encrypt-at-rest backfill command). */

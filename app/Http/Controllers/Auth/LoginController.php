@@ -98,91 +98,7 @@ class LoginController extends Controller
         // can always sign in; then the directory, when LDAP sign-in is on. The
         // directory only vouches for an existing, active account (same email).
         if (Auth::attempt($credentials) || $this->attemptDirectory($identifier, (string) $request->input('password'))) {
-            // SECURITY: a researcher account opens only once staff approve it.
-            $researcherStatus = \Illuminate\Support\Facades\Schema::hasTable('research_researcher')
-                ? DB::table('research_researcher')->where('user_id', Auth::id())->value('status') : null;
-            if (in_array($researcherStatus, ['pending', 'rejected', 'suspended'], true)
-                && ! \AhgCore\Services\AclService::canAdmin((int) Auth::id())) {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                return back()->withInput($request->only('email'))->withErrors(['email' => match ($researcherStatus) {
-                    'pending' => __('Your researcher registration is waiting for approval. You will receive an email when it is approved.'),
-                    'rejected' => __('Your researcher registration was not approved. Please contact the reading room.'),
-                    default => __('Your researcher account is suspended. Please contact the reading room.'),
-                }]);
-            }
-
-            $request->session()->regenerate();
-            $this->recordAttempt($identifier, $ip, true);
-
-            // Clear any sensitive POST data from session
-            $request->session()->forget(['_old_input']);
-
-            // Set atom_authenticated cookie (30-day expiry)
-            $next = $request->input('next', '/');
-            // Reject open-redirect targets before $next feeds any downstream
-            // redirect (MFA return url, OTP/two-factor verify, and the final
-            // redirect($next) below): never /login or /logout, and only honour
-            // same-host URLs. The same-host check mirrors the /set-locale
-            // handler in routes/web.php - any absolute off-host http(s) URL
-            // falls back to '/'.
-            if (empty($next) || str_contains($next, '/login') || str_contains($next, '/logout')
-                || (preg_match('#^https?://#i', $next) && ! str_starts_with($next, $request->getSchemeAndHttpHost()))) {
-                $next = '/';
-            }
-
-            // Issue #690 / #721 / #722 - MFA gate. If the user has opt-in
-            // TOTP, a WebAuthn passkey, or an enrolled email/SMS OTP
-            // destination (any combination), flag the session as pending_mfa
-            // and redirect to /security-clearance/two-factor, which routes
-            // to the chooser / TOTP verify / passkey verify / OTP verify
-            // based on what's enrolled. RequireMfaCompletion middleware
-            // blocks every other authenticated route until the second
-            // factor clears.
-            $totp = app(TotpService::class);
-            $webauthn = app(WebAuthnService::class);
-            $otp = app(OtpService::class);
-            $userId = Auth::id();
-
-            $hasTotp = $totp->userHasMfa($userId);
-            $hasPasskey = $webauthn->userHasCredential($userId);
-            $hasOtp = $otp->userHasOtp($userId);
-
-            if ($hasTotp || $hasPasskey || $hasOtp) {
-                $request->session()->put('pending_mfa', true);
-                $request->session()->put('mfa_return_url', $next);
-
-                // Skip the TOTP-default landing when the user only has an
-                // OTP factor enrolled - route them directly to the OTP
-                // verify page so they don't get the wrong code-entry form.
-                if ($hasOtp && ! $hasTotp && ! $hasPasskey) {
-                    return redirect()->route('security-clearance.otp.verify', ['return' => $next])
-                        ->withCookie(cookie('atom_authenticated', '1', 43200, '/', null, false, false));
-                }
-
-                return redirect()->route('security-clearance.two-factor', ['return' => $next])
-                    ->withCookie(cookie('atom_authenticated', '1', 43200, '/', null, false, false));
-            }
-
-            // Password-policy gates after successful auth (issue #90):
-            //   1. password_expiry_days - force change when last
-            //      password_history.changed_at exceeds the threshold.
-            //   2. security_force_password_change - global flag flipped on
-            //      by an admin; every user whose last change predates the
-            //      baseline timestamp must reset.
-            // Both routes lead to /user/password with a flash message; the
-            // form-save handler will let them through once a new password
-            // is in password_history.
-            if ($flashMsg = $this->passwordPolicyRedirectReason(Auth::user())) {
-                $request->session()->put('login_redirect_next', $next);
-
-                return redirect()->route('user.password.edit')->with('warning', $flashMsg);
-            }
-
-            return redirect($next)
-                ->withCookie(cookie('atom_authenticated', '1', 43200, '/', null, false, false));
+            return $this->finishSignIn($request, $identifier, $this->safeNext($request, $request->input('next', '/')));
         }
 
         // Failed attempt
@@ -198,6 +114,107 @@ class LoginController extends Controller
         return back()->withErrors([
             'email' => $errorMsg,
         ])->onlyInput('email');
+    }
+
+    /**
+     * The steps after a successful sign-in, for the password form and for
+     * single sign-on (heratio#1531): researcher approval, a new session, the
+     * second factor and, for the password form only, the password policy.
+     * $next must already have been through safeNext().
+     */
+    protected function finishSignIn(Request $request, string $identifier, string $next, bool $fromForm = true)
+    {
+        // SECURITY: a researcher account opens only once staff approve it.
+        $researcherStatus = \Illuminate\Support\Facades\Schema::hasTable('research_researcher')
+            ? DB::table('research_researcher')->where('user_id', Auth::id())->value('status') : null;
+        if (in_array($researcherStatus, ['pending', 'rejected', 'suspended'], true)
+            && ! \AhgCore\Services\AclService::canAdmin((int) Auth::id())) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $refused = $fromForm ? back()->withInput($request->only('email')) : redirect()->route('login');
+
+            return $refused->withErrors(['email' => match ($researcherStatus) {
+                'pending' => __('Your researcher registration is waiting for approval. You will receive an email when it is approved.'),
+                'rejected' => __('Your researcher registration was not approved. Please contact the reading room.'),
+                default => __('Your researcher account is suspended. Please contact the reading room.'),
+            }]);
+        }
+
+        $request->session()->regenerate();
+        $this->recordAttempt($identifier, (string) $request->ip(), true);
+
+        // Clear any sensitive POST data from session
+        $request->session()->forget(['_old_input']);
+
+        // Issue #690 / #721 / #722 - MFA gate. If the user has opt-in
+        // TOTP, a WebAuthn passkey, or an enrolled email/SMS OTP
+        // destination (any combination), flag the session as pending_mfa
+        // and redirect to /security-clearance/two-factor, which routes
+        // to the chooser / TOTP verify / passkey verify / OTP verify
+        // based on what's enrolled. RequireMfaCompletion middleware
+        // blocks every other authenticated route until the second
+        // factor clears.
+        $totp = app(TotpService::class);
+        $webauthn = app(WebAuthnService::class);
+        $otp = app(OtpService::class);
+        $userId = Auth::id();
+
+        $hasTotp = $totp->userHasMfa($userId);
+        $hasPasskey = $webauthn->userHasCredential($userId);
+        $hasOtp = $otp->userHasOtp($userId);
+
+        if ($hasTotp || $hasPasskey || $hasOtp) {
+            $request->session()->put('pending_mfa', true);
+            $request->session()->put('mfa_return_url', $next);
+
+            // Skip the TOTP-default landing when the user only has an
+            // OTP factor enrolled - route them directly to the OTP
+            // verify page so they don't get the wrong code-entry form.
+            if ($hasOtp && ! $hasTotp && ! $hasPasskey) {
+                return redirect()->route('security-clearance.otp.verify', ['return' => $next])
+                    ->withCookie(cookie('atom_authenticated', '1', 43200, '/', null, false, false));
+            }
+
+            return redirect()->route('security-clearance.two-factor', ['return' => $next])
+                ->withCookie(cookie('atom_authenticated', '1', 43200, '/', null, false, false));
+        }
+
+        // Password-policy gates after successful auth (issue #90):
+        //   1. password_expiry_days - force change when last
+        //      password_history.changed_at exceeds the threshold.
+        //   2. security_force_password_change - global flag flipped on
+        //      by an admin; every user whose last change predates the
+        //      baseline timestamp must reset.
+        // Both routes lead to /user/password with a flash message; the
+        // form-save handler will let them through once a new password
+        // is in password_history.
+        // A local password policy does not apply to a sign-in through the
+        // organisation's identity provider, which keeps its own password.
+        if ($fromForm && ($flashMsg = $this->passwordPolicyRedirectReason(Auth::user()))) {
+            $request->session()->put('login_redirect_next', $next);
+
+            return redirect()->route('user.password.edit')->with('warning', $flashMsg);
+        }
+
+        return redirect($next)
+            ->withCookie(cookie('atom_authenticated', '1', 43200, '/', null, false, false));
+    }
+
+    /**
+     * Never /login or /logout, and only same-host URLs, so $next can feed the
+     * MFA return url, the OTP and two-factor pages and the final redirect.
+     * The same-host check mirrors the /set-locale handler in routes/web.php.
+     */
+    protected function safeNext(Request $request, ?string $next): string
+    {
+        if (empty($next) || str_contains($next, '/login') || str_contains($next, '/logout')
+            || (preg_match('#^https?://#i', $next) && ! str_starts_with($next, $request->getSchemeAndHttpHost()))) {
+            return '/';
+        }
+
+        return $next;
     }
 
     /** heratio#1474 / #1531: sign in through the LDAP directory, if it vouches for an account. */

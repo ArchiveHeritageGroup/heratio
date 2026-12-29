@@ -47,6 +47,7 @@ Route::middleware('admin')->group(function () {
     Route::match(['get', 'post'], '/admin/settings/analytics', [SettingsController::class, 'webAnalytics'])->name('settings.analytics'); // AtoM alias
     Route::get('/admin/settings/ai-condition', fn () => redirect('/admin/ahgSettings/aiCondition')); // legacy redirect
     Route::match(['get', 'post'], '/admin/settings/ldap', [SystemSettingsController::class, 'ldap'])->name('settings.ldap');
+    Route::match(['get', 'post'], '/admin/settings/oidc', [\AhgSettings\Controllers\SsoSettingsController::class, 'oidc'])->name('settings.oidc');
     Route::get('/admin/settings/levels', fn () => redirect('/admin/ahgSettings/levels')); // legacy redirect
     Route::match(['get', 'post'], '/admin/settings/paths', [SystemSettingsController::class, 'paths'])->name('settings.paths');
     Route::match(['get', 'post'], '/admin/settings/preservation', [GroupSettingsController::class, 'preservation'])->name('settings.preservation');
