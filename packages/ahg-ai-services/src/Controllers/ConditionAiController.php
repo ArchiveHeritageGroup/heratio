@@ -36,23 +36,20 @@ use AhgCore\Support\I18nFallback;
  */
 class ConditionAiController extends AiControllerBase
 {
-    // TODO: wire ai_condition_service_url setting - use AhgSettingsService::get('ai_condition_service_url', config('heratio.ai_gateway_url')) when condition API call is built
-    // TODO: wire ai_condition_api_key setting - use AhgSettingsService::get('ai_condition_api_key', '') when condition API call is built
-    // TODO: wire ai_condition_min_confidence setting - use (float) AhgSettingsService::get('ai_condition_min_confidence', '0.5') when condition result filtering is built
+    // ai_condition_service_url, _api_key, _min_confidence and _model are read by
+    // ConditionAssessmentService (heratio#1865).
     // TODO: wire ai_condition_overlay_enabled setting - use AhgSettingsService::getBool('ai_condition_overlay_enabled', true) when overlay generation is built
     // TODO: wire ai_condition_notify_grade setting - use AhgSettingsService::get('ai_condition_notify_grade', 'poor') when grade notification is built
 
     public function conditionAssess(Request $request)
     {
-        // The image-analysis step routes through the AHG AI gateway, whose
-        // condition endpoint is not available yet (heratio#1268). Flag in-app so
-        // the form is usable but the user knows submissions cannot be processed.
-        $configured = (string) \AhgCore\Services\AhgSettingsService::get('ai_condition_service_url', '') !== '';
-        if (! $configured) {
-            session()->now('warning', __('AI condition assessment is not available on this instance yet: the condition service endpoint is not configured (pending the AI gateway condition route).'));
+        // heratio#1865: the assessment runs through the AHG AI gateway.
+        $svc = app(\AhgAiServices\Services\ConditionAssessmentService::class);
+        if ($reason = $svc->unavailableReason()) {
+            session()->now('warning', $reason);
         }
 
-        return view('ahg-ai-services::condition-assess', ['rows' => collect()]);
+        return view('ahg-ai-services::condition-assess', ['rows' => collect(), 'minConfidence' => $svc->minConfidence()]);
     }
 
     /**
@@ -91,12 +88,9 @@ class ConditionAiController extends AiControllerBase
     }
 
     /**
-     * Receive an uploaded image for AI condition assessment.
-     *
-     * The backing AI condition-assessment service / AHG gateway route does not
-     * exist yet (#1268), so this endpoint cannot run a real analysis. It
-     * validates the request and returns a graceful JSON error instead of a 500
-     * so the page degrades cleanly until the gateway route is built.
+     * Assess an uploaded image of a record through the AI gateway (heratio#1865).
+     * The result is stored as a pending proposal for review, never written into
+     * a condition report. The image is kept with the assessment as evidence.
      */
     public function conditionApiSubmit(Request $request)
     {
@@ -111,11 +105,21 @@ class ConditionAiController extends AiControllerBase
         if (\AhgCore\Services\AiOptOutService::isExcluded($objectId)) {
             return response()->json(['success' => false, 'error' => \AhgCore\Services\AiOptOutService::message($objectId), 'fence' => 'ai_optout'], 403);
         }
-
-        return response()->json([
-            'success' => false,
-            'error'   => 'AI condition assessment is not yet available: the condition-assessment gateway route is pending (#1268).',
+        $request->validate([
+            'image_file' => 'required|file|mimes:jpg,jpeg,png,tif,tiff,webp|max:51200',
+            'confidence' => 'nullable|numeric|min:0|max:1',
         ]);
+        abort_unless(DB::table('information_object')->where('id', $objectId)->exists(), 404);
+
+        $rel = $request->file('image_file')->store('condition-ai', 'local');
+        $min = $request->filled('confidence') ? (float) $request->input('confidence') : null;
+        $result = app(\AhgAiServices\Services\ConditionAssessmentService::class)
+            ->assess($objectId, \Illuminate\Support\Facades\Storage::disk('local')->path($rel), 'manual', null, $min);
+        if (! $result['success']) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($rel);
+        }
+
+        return response()->json($result);
     }
 
     /**
@@ -247,9 +251,10 @@ class ConditionAiController extends AiControllerBase
 
     public function conditionBulk(Request $request)
     {
-        // Audit H-22: bulk scanning is not available (no gateway route, #1268);
-        // the page says so instead of configuring a scan that cannot run.
-        return view('ahg-ai-services::condition-bulk');
+        // heratio#1865: the scan is the ahg:ai-condition-scan command or its scheduled job.
+        return view('ahg-ai-services::condition-bulk', [
+            'unavailable' => app(\AhgAiServices\Services\ConditionAssessmentService::class)->unavailableReason(),
+        ]);
     }
 
     public function conditionDashboard()

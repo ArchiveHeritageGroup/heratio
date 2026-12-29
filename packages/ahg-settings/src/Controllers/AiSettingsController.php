@@ -87,8 +87,14 @@ class AiSettingsController extends SettingsControllerBase
 
         // ── Handle settings POST ──
         if ($request->isMethod('post') && $request->input('form_action') === 'save_settings') {
+            $request->validate([
+                'ai_condition_service_url' => 'nullable|url:https,http|max:500',
+                'ai_condition_model' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:\/-]+$/'],
+                'ai_condition_min_confidence' => 'nullable|numeric|min:0|max:1',
+                'ai_condition_notify_grade' => 'nullable|string|max:50',
+            ]);
             $keys = [
-                'ai_condition_service_url', 'ai_condition_api_key',
+                'ai_condition_service_url', 'ai_condition_api_key', 'ai_condition_model',
                 'ai_condition_min_confidence', 'ai_condition_overlay_enabled',
                 'ai_condition_auto_scan', 'ai_condition_notify_grade',
             ];
@@ -263,26 +269,27 @@ class AiSettingsController extends SettingsControllerBase
      * GET /admin/ai/condition/api-test
      * Pings the configured AI condition service URL and returns its JSON response.
      */
+    /** heratio#1865: is the gateway reachable with this key, and does it offer the condition model? */
     public function aiConditionApiTest()
     {
-        $url = DB::table('ahg_settings')
-            ->where('setting_group', 'ai_condition')
-            ->where('setting_key', 'ai_condition_service_url')
-            ->value('setting_value');
-
-        if (empty($url)) {
-            return response()->json(['success' => false, 'error' => 'AI condition service URL not configured.']);
+        $svc = app(\AhgAiServices\Services\ConditionAssessmentService::class);
+        if ($reason = $svc->unavailableReason()) {
+            return response()->json(['success' => false, 'error' => $reason]);
         }
-
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(5)->get(rtrim($url, '/').'/health');
-            if ($response->successful()) {
-                return response()->json(['success' => true, 'data' => $response->json()]);
+            $tags = preg_replace('#/api/chat$#', '/api/tags', $svc->url());
+            $response = \Illuminate\Support\Facades\Http::withToken($svc->key())->timeout(10)->get($tags);
+            if (! $response->successful()) {
+                return response()->json(['success' => false, 'error' => __('The AI gateway answered HTTP :status.', ['status' => $response->status()])]);
             }
+            $models = collect($response->json('models', []))->pluck('name')->all();
+            $model = $svc->model();
 
-            return response()->json(['success' => false, 'error' => 'Service returned HTTP '.$response->status()]);
+            return in_array($model, $models, true)
+                ? response()->json(['success' => true, 'message' => __('Connected to the AI gateway; model :model is available.', ['model' => $model])])
+                : response()->json(['success' => false, 'error' => __('Connected to the AI gateway, but it does not offer model :model.', ['model' => $model])]);
         } catch (\Throwable $e) {
-            return response()->json(['success' => false, 'error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'error' => __('The AI gateway could not be reached.')]);
         }
     }
 

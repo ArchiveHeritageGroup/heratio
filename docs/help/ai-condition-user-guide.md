@@ -1,83 +1,78 @@
 > Heratio Help Center article. Category: User Guide.
 
-# ahgAiConditionPlugin - AI Condition Assessment
+# AI Condition Assessment
 
-The **ahgAiConditionPlugin** runs **automatic condition assessments** on digital images of archival material (photographs, manuscripts, books, art on paper) and writes the results back as a structured **museum procedures condition report**.
+AI condition assessment looks at a photograph of an object and proposes what damage it can see: the kind of damage, how severe it is, where it is and how sure the model is. Heratio turns that into a score out of 100 and a condition grade, and stores it as a **proposal waiting for review**. Nothing is written into a record or a condition report until a reviewer confirms it.
 
-It is the AI counterpart to the manual condition workflow in `ahgConditionPlugin`. Where the manual flow asks an archivist to fill a form, the AI flow looks at the image, generates a draft assessment (foxing, tears, fading, mould, damp, support deformation, ink loss, …), assigns severity grades, and pre-populates the form so the archivist only has to **review and accept**.
-
----
+The image goes to a vision model through the AHG AI gateway, never straight to a GPU server. Records whose AI processing is switched off, and records under a community protocol, are never sent.
 
 ## What it does
 
-| Capability | Detail |
+| Step | Detail |
 | --- | --- |
-| Visual triage | Scans every image attached to an information object and grades it on the **Stable / Fair / Poor / Unstable** scale |
-| Defect detection | Identifies common defects (foxing, tears, water damage, fading, support loss, biological attack, etc.) by region |
-| Heatmap overlay | Renders a per-defect mask over the image so the conservator can visually verify |
-| Severity score | Assigns a 0-100 severity based on defect coverage, defect type, and image area affected |
-| Recommended action | Suggests a treatment from the conservation_action taxonomy (digitise → freeze → consult conservator) |
-| Draft report | Writes a `condition_report` row in **draft** status; the archivist accepts/rejects before it goes live |
+| Look | The image (first page or frame, reduced to at most 1600 pixels on its long side) goes to the vision model with the list of damage types and severities from the Dropdown Manager (`damage_type`, `damage_severity`). |
+| Filter | Damage below the **Min Confidence** setting, or named with a type or severity that is not in those lists, is dropped. |
+| Score | The score starts at 100 and loses 5 points for each minor damage, 15 for each moderate one and 30 for each severe one, never going below 0. |
+| Grade | 90 and above is Excellent, 75 Good, 60 Fair, 40 Poor, 20 Unacceptable, below 20 Critical. |
+| Store | The assessment is saved with the status **Pending**, with each damage, the model's care advice, the model name and how long it took. The image you uploaded is kept with it as evidence. |
+| Review | A reviewer opens the assessment and chooses **Confirm** or **Dismiss**. A dismissed proposal stays on file. Every decision goes into the audit trail. |
 
-The plugin **does not auto-publish**. Every AI-generated report waits for human sign-off - by design. The audit log records who accepted/rejected each draft.
-
----
+The gateway records each call, so the AI energy estimate counts condition assessments like any other AI work.
 
 ## Where it lives
 
-| Surface | URL |
+| Page | Address |
 | --- | --- |
-| Per-IO trigger | "Run AI condition scan" button in the IO show-page **AI Tools** sidebar (`/<slug>` → AI Tools panel) |
-| Bulk run dashboard | `/admin/ai/condition` |
-| Per-report show | `/<slug>/condition/<report-id>` |
+| Assess one image | `/admin/ai/condition/assess` |
+| Review list | `/admin/ai/condition/browse` |
+| Dashboard | `/admin/ai/condition/dashboard` |
+| One assessment, with Confirm and Dismiss | `/admin/ai/condition/<id>` |
+| Bulk scan (how to run it) | `/admin/ai/condition/bulk` |
 | Assessment history | `/admin/ai/condition/history` |
 | API clients | `/admin/ai/condition/clients` |
-| Settings | `/admin/settings/ahg/ai-condition` |
+| Settings | `/admin/ahgSettings/aiCondition` |
 
-The plugin is gated behind `ahgAIPlugin` and `ahgConditionPlugin` - both must be enabled. AI Tools sidebar disappears when the parent AI plugin is off.
-
----
+All of these pages are for administrators.
 
 ## Settings
 
-| Key | Meaning | Default |
+Under Admin -> Settings -> AI Condition:
+
+| Setting | Meaning | Empty means |
 | --- | --- | --- |
-| `ai_condition_model` | Vision-LM model used for triage. Local: `llava:13b` recommended for archival images | `llava:13b` |
-| `ai_condition_endpoint` | Ollama URL - local AI server. See server 192.168.0.78 setup notes | `http://192.168.0.78:11434` |
-| `ai_condition_min_resolution_px` | Skip images smaller than this (a thumbnail can't be assessed) | `1024` |
-| `ai_condition_severity_threshold` | Below this score, no condition_report is written (image is healthy) | `15` |
-| `ai_condition_auto_run_on_ingest` | If true, every newly-ingested IO with an attached image gets queued automatically | `false` |
-| `ai_condition_concurrency` | Parallel jobs run by the queue worker | `2` |
-| `ai_condition_taxonomies` | Which museum condition taxonomies feed the picklists (defects, treatments, urgency) | `condition_defect, conservation_action, urgency` |
+| Service URL | The gateway address the image is sent to. An address on any other host is refused, so a GPU server cannot be used directly. | The AI gateway's own chat address |
+| API Key | The gateway key for condition assessment. Write-only: leave it blank to keep the current key. | The AI services gateway key |
+| Vision model | The gateway model that looks at the images. | The default vision model (the one OCR uses) |
+| Min Confidence | Damage the model is less sure of than this (0 to 1) is dropped. | 0.5 |
 
-Auto-run is disabled by default - running vision-LM inference on every new image is expensive. Turn it on once you've sized your queue + GPU.
-
----
+**Test** checks that the gateway answers with your key and offers the vision model. The overlay and grade notification settings are not used yet.
 
 ## Common workflows
 
-### Manual scan of a single record
+### Assess one image
 
-1. Open the IO show page.
-2. Right sidebar → **AI Tools** → **Run condition scan**.
-3. The job is queued; progress is shown inline (5-30 s for a typical photo on the local server). When done, the **Condition** sidebar gets a new draft report card.
-4. Click into the draft → review the heatmap overlay, edit defect descriptions, accept or reject.
-5. Accepting flips the report's status to **published** and writes the timeline event.
+1. Go to `/admin/ai/condition/assess`.
+2. Find the record by title and choose an image file (JPEG, PNG, TIFF or WebP, up to 50 MB).
+3. The confidence slider starts at the Min Confidence setting; move it for a different threshold for this image, then select **Analyze Image**.
+4. The score, grade, damages and care advice appear after the model answers, which usually takes a few seconds to a minute. **View Full Report** opens the assessment; **Confirm Assessment** confirms it straight away.
 
-### Batch scan a fonds
+If the record's AI processing is switched off, the page says so and nothing is sent.
 
-1. `/admin/ai/condition` → **New batch**.
-2. Pick the parent IO (fonds or series). The wizard counts descendants with attached images.
-3. Confirm. A background job queues one per descendant; the dashboard shows ETA + per-report progress.
-4. As each report drafts, it appears in the dashboard "Pending review" tab. Reviewer accepts/rejects with the keyboard.
+### Scan many records
 
-### Auto-run on ingest
+A bulk scan takes the newest image of each record that has no assessment yet, up to a limit, and assesses each one. Run it on the server:
 
-1. `/admin/settings/ahg/ai-condition` → enable **Auto-run on ingest**.
-2. Save. Every new IO with an attached image will trigger the scan as part of the post-ingest derivative-generation chain.
-3. Reviewers work through the **Pending review** queue at their own pace.
+```
+php artisan ahg:ai-condition-scan --limit=50 [--repository=ID] [--confidence=0.5] [--dry-run]
+```
 
----
+`--dry-run` lists what would be sent without sending anything. An image that has been assessed once is not assessed again by a later scan. The command reports how many it assessed, how many failed or were refused, and how many image files it could not find. It stops with exit code 2 when no gateway address or key is set.
+
+To run it on a schedule, switch on **AI Condition Scan** under Scheduled jobs. It is off by default and set to weekdays at 10:00, because AI work runs in the day (the GPU servers are off from 18:00 to 06:00).
+
+### Review
+
+Open the review list (`/admin/ai/condition/browse`), filter by **Pending**, open each assessment and choose **Confirm** or **Dismiss**.
 
 ### Training data: consent and dataset packages
 
@@ -111,57 +106,20 @@ Narrow the list by date range, grade, review status, source, client or the perso
 
 Both screens are for administrators and editors. An assessment of a record you may not read (a record rule, a repository rule or another tenant's collection) is left out of the list, the CSV and the client counts, so the counts you see are counts of what you may see. Assessments not tied to a record are shown as "Standalone".
 
-## Permissions
-
-| Action | Required role |
-| --- | --- |
-| View an AI-generated report (published) | Anonymous |
-| View drafts | Editor / Conservator |
-| Run a manual scan | Editor (`acl:create`) |
-| Configure batch / auto-run | Admin |
-| Accept / publish a draft | Conservator (`acl:condition.publish`) |
-| Reject a draft | Conservator |
-| Edit settings | Admin |
-
-The Conservator role is configured at `/aclGroup` - by default, Conservators can publish condition reports but can't edit IO descriptions outside the condition sidebar.
-
----
-
 ## How it works (operational notes)
 
-1. **Image fetch** - The job fetches the highest-resolution `digital_object` for the IO (avoiding thumbnails).
-2. **Tiling** - Large TIFFs are tiled to 1024×1024 windows to fit the model's input.
-3. **Inference** - Each tile is sent to the vision-LM endpoint with a structured prompt that asks for defects, regions, and severity. The response is JSON.
-4. **Aggregation** - Per-tile findings are merged; bounding boxes are mapped back to the original image coordinate space.
-5. **Persistence** - A `condition_report` row is created in `draft` status. The heatmap is written as a derivative under `{storage_path}/uploads/r/<repo>/condition/<report-id>/heatmap.png`.
-6. **Audit** - `ahg_audit_log` row recorded with the action `ai-condition.draft`, including model name and version.
+- **Gateway only.** The call goes to the gateway's Ollama chat route with the image, a prompt listing the allowed damage types and severities, and a request for a JSON reply. A reply that is not JSON stores nothing and the page says the model did not return a usable assessment.
+- **Images.** TIFFs and other large images are reduced before sending; only the first page of a multi-page file is looked at. Uploaded images are kept in the application's private storage under `condition-ai/`; a scan points at the record's own file.
+- **Fences.** The per-record AI switch (Do not process with AI) and community protocols are checked before anything is sent, for both the single upload and the scan.
 
-Failures (network, model timeout, malformed JSON) leave the report in `failed` status with the error captured in `condition_report.last_error`. Re-run from the dashboard.
+## Quality notes
 
----
-
-## Quality + bias notes
-
-- The vision-LM is **not a substitute for a trained conservator**. Treat its output as a triage signal, not a final assessment.
-- Severity grades are calibrated against a sample of South-African archival material - the model may under- or over-call defects on materials it hasn't seen (e.g. parchment, daguerreotypes). Spot-check + retrain if you switch material classes.
-- The model can produce confident-sounding wrong answers ("foxing" labelled on a stain that's actually printer ink). The mandatory human review catches these - never auto-publish.
-
----
-
-## Common gotchas
-
-- **No GPU = it crawls.** CPU-only inference takes ~2-5 minutes per image. Wire up a GPU box (RTX 3070+ recommended) and point `ai_condition_endpoint` at it. See the server 192.168.0.78 setup notes.
-- **Thumbnails are useless.** If the only digital object is a 500-px reference image, the model has nothing to work with. The plugin skips anything below `ai_condition_min_resolution_px`.
-- **Heatmap not appearing?** Check `{storage_path}/uploads/r/<repo>/condition/<id>/` - if the file is there but not visible, your nginx alias for `/uploads/` might be missing for that repo. The plugin doesn't write its own static-file route.
-- **Museum-procedure vs AI defect taxonomies.** The plugin ships its own `condition_defect_ai` taxonomy that is a *superset* of the manual `condition_defect` one. When publishing, it maps AI labels back to the manual taxonomy - if a label has no mapping, it lands as a free-text note.
-- **Auto-run + bulk ingest = job storm.** Turning auto-run on while a 50,000-row CSV ingest runs will queue 50,000 vision-LM jobs. Set `ai_condition_concurrency` low or run the ingest with auto-run off, then a separate batch afterwards.
-
----
+- The model is **not a conservator**. Treat a proposal as a triage signal; the review step is there to catch confident-sounding wrong answers.
+- The model only sees the photograph. Damage on the back, inside or out of frame cannot be found.
+- A general vision model has not been trained on conservation images. Check its proposals against your own judgement, especially on materials it is unlikely to have seen, such as parchment or early photographs.
 
 ## Related
 
-- **`ahgConditionPlugin`** - manual museum condition reports; the AI plugin writes into the same data model.
-- **`ahgAIPlugin`** - parent plugin; provides the model endpoint, OCR, NER, summary, translate.
-- **`ahgPreservationPlugin`** - OAIS preservation - a Poor/Unstable AI verdict can auto-create a preservation event.
-- **`ahgSpectrumPlugin`** - museum procedures; condition assessment is one of the 21 museum procedures.
+- **Condition reports** - the manual condition workflow; a confirmed AI proposal is evidence for it, not a replacement.
+- **AI opt-out** - switch AI processing off for a record and everything below it.
 - **Help articles**: *AI Tools - Overview*, *Condition Reports - Manual Workflow*

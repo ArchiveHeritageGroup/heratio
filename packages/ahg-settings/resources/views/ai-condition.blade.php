@@ -87,6 +87,7 @@
                 <div class="col-sm-7">
                     <input type="url" class="form-control form-control-sm" name="ai_condition_service_url"
                            value="{{ $settings['ai_condition_service_url'] ?? '' }}">
+                    <div class="form-text">{{ __('Leave empty to use the AI gateway. An address on any other host is refused: AI calls go through the gateway only.') }}</div>
                 </div>
                 <div class="col-sm-2">
                     <button type="button" class="btn btn-sm btn-outline-primary w-100" id="testBtn">
@@ -100,6 +101,15 @@
                     <input type="password" class="form-control form-control-sm" name="ai_condition_api_key"
                            value="" autocomplete="new-password"
                            placeholder="{{ __('Leave blank to keep current') }}"> {{-- #1395(D) write-only --}}
+                    <div class="form-text">{{ __('Empty uses the AI services gateway key.') }}</div>
+                </div>
+            </div>
+            <div class="row mb-3">
+                <label class="col-sm-3 col-form-label col-form-label-sm">{{ __('Vision model') }}</label>
+                <div class="col-sm-9">
+                    <input type="text" class="form-control form-control-sm" name="ai_condition_model" maxlength="100"
+                           value="{{ $settings['ai_condition_model'] ?? '' }}" placeholder="{{ \AhgAiServices\Services\VisionOcrService::DEFAULT_MODEL }}">
+                    <div class="form-text">{{ __('The gateway model that looks at the images. Leave empty for the default vision model.') }}</div>
                 </div>
             </div>
             <div id="testResult" style="display:none"></div>
@@ -441,10 +451,8 @@ document.getElementById('testBtn').addEventListener('click', function() {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success) {
-            var d = data.data || {};
-            var models = d.models || {};
-            var detector = models.detector || {};
-            el.innerHTML = '<div class="alert alert-success py-1 small"><i class="fas fa-check me-1"></i>Connected! Version: ' + (d.version || 'unknown') + ', Detector: ' + (detector.mode || 'unknown') + ', GPU: ' + (d.gpu && d.gpu.available ? 'Yes' : 'No') + '</div>';
+            el.innerHTML = '<div class="alert alert-success py-1 small"><i class="fas fa-check me-1"></i></div>';
+            el.firstChild.appendChild(document.createTextNode(data.message || 'Connected'));
         } else {
             el.innerHTML = '<div class="alert alert-danger py-1 small"><i class="fas fa-times me-1"></i>' + (data.error || 'Connection failed') + '</div>';
         }

@@ -255,13 +255,17 @@ class AuditRemainingTest extends TestCase
 
     public function test_h22_condition_scan_exits_disabled_and_is_not_scheduled(): void
     {
+        // heratio#1865: the scan works now; it still exits DISABLED when its address is off the gateway.
+        \Illuminate\Support\Facades\DB::table('ahg_settings')->updateOrInsert(['setting_key' => 'ai_condition_service_url'], ['setting_value' => 'http://192.168.0.76:11434/api/chat', 'setting_group' => 'ai_condition']);
+        \AhgCore\Services\AhgSettingsService::clearCache();
         $code = Artisan::call('ahg:ai-condition-scan');
+        \AhgCore\Services\AhgSettingsService::clearCache();
         $this->assertSame(\AhgAiServices\Commands\AiConditionScanCommand::DISABLED, $code);
         $this->assertNotSame(0, $code);
 
         $seed = collect(app(\AhgCore\Services\CronSchedulerService::class)->getDefaultSchedules())
             ->firstWhere('slug', 'ai-condition-scan');
         $this->assertFalse($seed['is_enabled']);
-        $this->assertStringStartsWith('Not available', $seed['description']);
+        $this->assertStringStartsWith('Off by default', $seed['description']);
     }
 }

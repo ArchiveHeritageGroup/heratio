@@ -60,8 +60,8 @@
 
                     {{-- Confidence slider --}}
                     <div class="mb-3">
-                        <label class="form-label">{{ __('Min Confidence') }}: <span id="confValue">25%</span></label>
-                        <input type="range" class="form-range" id="confidence" name="confidence" min="10" max="90" value="25" step="5">
+                        <label class="form-label">{{ __('Min Confidence') }}: <span id="confValue">{{ (int) round(($minConfidence ?? 0.25) * 100) }}%</span></label>
+                        <input type="range" class="form-range" id="confidence" name="confidence" min="10" max="90" value="{{ (int) round(($minConfidence ?? 0.25) * 100) }}" step="5">
                     </div>
 
                     <button type="submit" class="btn btn-success w-100" id="submitBtn">
