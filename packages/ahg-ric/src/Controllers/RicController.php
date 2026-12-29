@@ -912,13 +912,18 @@ class RicController extends RicControllerBase
             if (in_array($otherClassName, ['RicActivity', 'RicPlace', 'RicRule', 'RicInstantiation'])) continue;
 
             $otherName = $ricEntityService->resolveEntityName($otherId);
+            // Only RiC entities become nodes. Feedback, publication requests and
+            // rights rows are internal records, not RiC-O or OpenRiC classes, and
+            // used to appear under their class name (OpenRiC probe invariant 5,
+            // 29 December 2026).
             $otherType = match ($otherClassName) {
                 'QubitActor' => 'Person',
                 'QubitInformationObject' => 'RecordSet',
                 'QubitRepository' => 'CorporateBody',
                 'QubitFunctionObject' => 'Function',
-                default => $otherClassName ?? 'Entity',
+                default => null,
             };
+            if ($otherType === null) continue;
             $otherUri = $this->buildRecordUri(strtolower($otherType), $otherId, $baseUri, $instanceId);
 
             if (!isset($nodeIndex[$otherUri])) {

@@ -20,9 +20,12 @@
  *
  * Known limitations:
  *   - Language tags on literals are preserved only via @language objects.
- *   - Nested nodes without @id are emitted as inline [ ... ] blank nodes
- *     (not skolemized) - good enough for single-document export, not for
- *     triple-store ingest with deduplication.
+ *   - Nested nodes without @id are blank nodes (not skolemized): labelled
+ *     _:bN blocks in Turtle, node elements inside the property in RDF/XML.
+ *     Good enough for single-document export, not for triple-store ingest
+ *     with deduplication.
+ *   - Turtle and RDF/XML carry the same triples, with the same literal
+ *     datatypes (xsd:integer, xsd:decimal, xsd:boolean), as the JSON-LD.
  */
 
 namespace AhgRic\Support;
@@ -97,8 +100,16 @@ class JsonLdConverter
         }
         $xml .= ">\n";
 
-        foreach ($nodes as $node) {
-            $xml .= self::nodeToRdfXml($node, $nsMap);
+        // Embedded nodes that carry an @id and their own properties are written
+        // as top-level descriptions after the node that points at them, as the
+        // Turtle writer does, so all three export formats hold the same triples.
+        $queue = $nodes;
+        $written = [];
+        while ($node = array_shift($queue)) {
+            $key = isset($node['@id']) ? (string) $node['@id'] : null;
+            if ($key !== null && isset($written[$key])) continue;
+            if ($key !== null) $written[$key] = true;
+            $xml .= self::nodeToRdfXml($node, $nsMap, $queue);
         }
         $xml .= '</rdf:RDF>' . "\n";
         return $xml;
@@ -207,7 +218,7 @@ class JsonLdConverter
 
     // ---- RDF/XML -----------------------------------------------------
 
-    private static function nodeToRdfXml(array $node, array $nsMap): string
+    private static function nodeToRdfXml(array $node, array $nsMap, array &$queue = [], string $pad = '  '): string
     {
         $about = $node['@id'] ?? null;
         $typeTag = 'rdf:Description';
@@ -217,11 +228,12 @@ class JsonLdConverter
             if ($compact) $typeTag = $compact;
         }
         $attrs = $about ? ' rdf:about="' . htmlspecialchars($about, ENT_XML1 | ENT_QUOTES) . '"' : '';
-        $xml = "  <{$typeTag}{$attrs}>\n";
+        $xml = "{$pad}<{$typeTag}{$attrs}>\n";
+        $in = $pad . '  ';
 
         if (isset($node['@type']) && is_array($node['@type']) && count($node['@type']) > 1) {
             foreach (array_slice($node['@type'], 1) as $t) {
-                $xml .= '    <rdf:type rdf:resource="' . htmlspecialchars(self::expand($t, $nsMap), ENT_XML1 | ENT_QUOTES) . "\"/>\n";
+                $xml .= $in . '<rdf:type rdf:resource="' . htmlspecialchars(self::expand($t, $nsMap), ENT_XML1 | ENT_QUOTES) . "\"/>\n";
             }
         }
 
@@ -229,21 +241,37 @@ class JsonLdConverter
             if (str_starts_with($k, '@')) continue;
             $tag = self::xmlCompactName($k, $nsMap) ?: str_replace([':'], ['_'], $k);
             foreach (is_array($v) && array_is_list($v) ? $v : [$v] as $val) {
+                if ($val === null) continue;
                 if (is_array($val)) {
                     if (isset($val['@id'])) {
-                        $xml .= "    <{$tag} rdf:resource=\"" . htmlspecialchars($val['@id'], ENT_XML1 | ENT_QUOTES) . "\"/>\n";
+                        $xml .= "{$in}<{$tag} rdf:resource=\"" . htmlspecialchars($val['@id'], ENT_XML1 | ENT_QUOTES) . "\"/>\n";
+                        if (count(array_diff(array_keys($val), ['@id', '@context'])) > 0) {
+                            $queue[] = $val;
+                        }
                     } elseif (isset($val['@value'])) {
                         $lang = isset($val['@language']) ? ' xml:lang="' . htmlspecialchars($val['@language'], ENT_XML1 | ENT_QUOTES) . '"' : '';
                         $dt   = isset($val['@type']) ? ' rdf:datatype="' . htmlspecialchars(self::expand($val['@type'], $nsMap), ENT_XML1 | ENT_QUOTES) . '"' : '';
-                        $xml .= "    <{$tag}{$lang}{$dt}>" . htmlspecialchars((string) $val['@value'], ENT_XML1) . "</{$tag}>\n";
+                        $xml .= "{$in}<{$tag}{$lang}{$dt}>" . htmlspecialchars((string) $val['@value'], ENT_XML1) . "</{$tag}>\n";
+                    } else {
+                        // A nested node without @id (a rico:Extent, an instantiation):
+                        // a blank node written inside its property element.
+                        $xml .= "{$in}<{$tag}>\n" . self::nodeToRdfXml($val, $nsMap, $queue, $in . '  ') . "{$in}</{$tag}>\n";
                     }
-                    // Nested objects without @id/@value are skipped - see class docblock.
                     continue;
                 }
-                $xml .= "    <{$tag}>" . htmlspecialchars((string) $val, ENT_XML1) . "</{$tag}>\n";
+                // The same literal datatypes as the Turtle writer.
+                $xsd = 'http://www.w3.org/2001/XMLSchema#';
+                [$text, $dt] = match (true) {
+                    is_bool($val) => [$val ? 'true' : 'false', $xsd.'boolean'],
+                    is_int($val) => [(string) $val, $xsd.'integer'],
+                    is_float($val) && is_finite($val) => [sprintf('%F', $val), $xsd.'decimal'],
+                    default => [(string) $val, null],
+                };
+                $dtAttr = $dt ? ' rdf:datatype="' . $dt . '"' : '';
+                $xml .= "{$in}<{$tag}{$dtAttr}>" . htmlspecialchars($text, ENT_XML1) . "</{$tag}>\n";
             }
         }
-        $xml .= "  </{$typeTag}>\n";
+        $xml .= "{$pad}</{$typeTag}>\n";
         return $xml;
     }
 

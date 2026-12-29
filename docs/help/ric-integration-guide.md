@@ -160,9 +160,14 @@ Every RiC entity gets a permanent web address (its `@id`), built as `<base>/<typ
 
 The record graph and the RiC explorer use the same addresses as the API, so every node in a graph opens through the same redirects. Terms (subjects, places and other access points) open their term page in a browser and their graph for a Linked Data client. Dates open the record they belong to in a browser and their graph for a Linked Data client; finding aids open the record they describe. The command-line sync to the triple store (`ric_sync.sh`) mints the same addresses from v1.172.60; triples it loaded earlier carry an extra instance segment until the next full sync with `--clear`. Before v1.172.59 the record graph built its addresses from two older settings (`ric_base_uri` and `ric_instance_id`), which on some sites pointed at another system's host and did not open; those settings are no longer read.
 
+The API's list pages (`/api/ric/v1/records`, `/agents`, `/functions`, `/repositories`, `/places`, `/rules`, `/activities`, `/instantiations`) give each item that same address. Up to v1.182.40 they gave addresses such as `https://heratio.org/informationobject/<slug>`, which do not exist (404); a harvester that stored those should store the item's new `@id` instead. A record's graph shows only RiC entities: feedback, publication requests and rights records linked to a record no longer appear as nodes.
+
 Set `RIC_BASE_URI` only to publish under a different host, and set it before you publish: changing it later changes every address that others may already have stored. Installations on v1.172.7 or earlier used `https://ric.theahg.co.za/ric` as the default; to keep those addresses, set `RIC_BASE_URI=https://ric.theahg.co.za/ric` in `.env`.
 
 ### Checking an export against the shapes
+
+A record export holds the same statements in each of its formats (JSON-LD, Turtle and RDF/XML), including the extent and instantiation nodes and the number and true/false datatypes. Up to v1.182.40 the RDF/XML left out every nested node, so it carried only the record's own titles and identifiers.
+
 
 Add `validate=1` to a record export (`/api/ric/v1/records/{slug}/export?validate=1`) to have the exact output checked against Heratio's strict SHACL shapes. The answer comes back in the `X-SHACL-Validated` and `X-SHACL-Conformant` response headers (`unknown` when the server has no SHACL validator). The check needs Python with `pyshacl` and `rdflib`; set `RIC_SHACL_PYTHON` to that Python if it is not the system `python3`. `php artisan ahg:ric-conformance` runs the same check over a sample of your own records.
 
