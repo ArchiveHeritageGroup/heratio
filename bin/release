@@ -2,7 +2,7 @@
 #===============================================================================
 # Heratio - Release Script
 #===============================================================================
-# Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged] [--pre alpha|beta|rc]
+# Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged] [--pre alpha|beta|rc] [--include-drift] [--skip-audit]
 #
 # Branches (Dr Johan Pieterse, 23 December 2026, docs/roadmap-heratio-2.0.md):
 #   heratio-N.0 - the major branch for N.0.0 (today heratio-2.0); N must be the
@@ -40,6 +40,7 @@ MSG=${2:-"Bug fixes and improvements"}
 ISSUE_ARG=""
 INCLUDE_DRIFT=0
 STAGED_ONLY=0
+SKIP_AUDIT=0
 PRE=""
 
 # Parse --issue argument
@@ -56,6 +57,8 @@ for arg in "$@"; do
         INCLUDE_DRIFT=1
     elif [[ "$arg" == "--staged" ]]; then
         STAGED_ONLY=1
+    elif [[ "$arg" == "--skip-audit" ]]; then
+        SKIP_AUDIT=1
     fi
 done
 
@@ -92,6 +95,26 @@ fi
 G=/usr/share/nginx/workbench/bin/release-freeze-check
 _GLINE=$PUSH_TO; [[ "$LINE" == "next" ]] && _GLINE=next
 if [ -x "$G" ]; then "$G" heratio "$TYPE" "$MSG" "$_GLINE" || exit 1; fi
+
+# Security gate (Dr Johan Pieterse, 29 December 2026): refuse while composer audit
+# reports an advisory against composer.lock, so a known-vulnerable package cannot
+# ship unnoticed. --skip-audit overrides it on purpose (for example when the
+# advisory database is unreachable); the override is printed.
+if [[ "$SKIP_AUDIT" == "1" ]]; then
+    echo "WARNING: --skip-audit given; composer audit not checked for this release."
+elif command -v composer >/dev/null 2>&1; then
+    _AUDIT=$(composer audit --locked --no-interaction --format=json 2>/dev/null || true)
+    _ADV=$(printf '%s' "$_AUDIT" | php -r '$d = json_decode(stream_get_contents(STDIN), true); if (!is_array($d)) { echo "error"; exit; } $n = 0; foreach (($d["advisories"] ?? []) as $p => $l) { $n += count((array) $l); } echo $n;')
+    if [[ "$_ADV" == "error" ]]; then
+        echo "RELEASE REFUSED: composer audit gave no readable answer (is the advisory database reachable?). Re-run with --skip-audit to release anyway."
+        exit 1
+    elif [[ "$_ADV" != "0" ]]; then
+        echo "RELEASE REFUSED: composer audit reports ${_ADV} security advisories against composer.lock."
+        composer audit --locked --no-interaction --format=summary 2>/dev/null | tail -5 || true
+        echo "Update the affected packages first, or re-run with --skip-audit if the release must go out regardless."
+        exit 1
+    fi
+fi
 
 # Heratio's own check on a major branch: an issue number in the message must be on
 # the approved scope list (the "In scope" and "Stretch" lines of its roadmap).
@@ -164,7 +187,7 @@ case $TYPE in
     patch) PATCH=$((PATCH + 1)) ;;
     minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
     major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
-    *) echo "Usage: ./bin/release patch|minor|major \"message\" [--issue N] [--staged]"; exit 1 ;;
+    *) echo "Usage: ./bin/release patch|minor|major \"message\" [--issue N] [--staged] [--include-drift] [--skip-audit]"; exit 1 ;;
 esac
 
 NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
