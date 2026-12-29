@@ -18,7 +18,7 @@ Reads use the same single address. RiC search, the relationship and linked-data 
 
 The integrity check (`php artisan ahg:fuseki-integrity-check`) counts an authority record as missing only if it has an authorised name. The root record and user accounts are never published as RiC agents, so they no longer show as missing.
 
-RiC identifiers such as `https://ric.theahg.co.za/ric/place/912324` resolve: a browser is sent to the entity's page and a linked-data client (Accept: application/ld+json) to its JSON-LD. Place, activity, rule, function and instantiation identifiers now open the entity page by its slug; before 1.172.53 they led to a page that did not exist.
+RiC identifiers such as `https://heratio.org/ric/place/912324` resolve: a browser is sent to the entity's page and a linked-data client (Accept: application/ld+json) to its JSON-LD. Place, activity, rule, function and instantiation identifiers now open the entity page by its slug; before 1.172.53 they led to a page that did not exist.
 
 The **Fuseki Admin** button (on the RiC dashboard and the triple store settings page) appears only when the store's address can be opened from a browser. A store on the server itself (`localhost`, `127.0.0.1`) has no button, because in your browser that address would point at your own computer; open the store's admin page on the server instead.
 
