@@ -357,6 +357,16 @@ Planned additions:
 - [ ] Multi-tenant isolation tests
 - [ ] Performance tests
 
+## CI runs: cancellations and flaky failures
+
+**What starts the Heratio Test Suite.** A push to `main` or to a major branch (`heratio-*`), a pull request, the nightly schedule (02:00 UTC) and a manual run. A tag on its own does not start it. A release pushes its branch and its tag together, so each release starts one run, on the branch.
+
+**What cancels a run.** The workflow's concurrency group is `test-<branch>` with `cancel-in-progress`. A newer push to the same branch cancels the run still in progress, so two releases a few minutes apart leave the first run "cancelled". That is expected, and the newer run covers both. Runs on `main` and on `heratio-2.0` are in different groups and never cancel each other. A full run takes 31 to 36 minutes.
+
+**Coverage Analysis runs the tests again.** It runs the whole suite a second time with coverage on, so a test that depends on timing or row order can fail there and pass in Feature Tests in the same run. Make such a test order-independent rather than rerunning until it passes.
+
+**Example, 27 December 2026.** heratio-2.0 run 52125100937 (merge of main at 14:46 UTC) failed only in Coverage Analysis. `RequestBasketWorkflowTest` compared basket records in insert order, which the database does not guarantee. It was a flaky test, not a merge fault, and it was not cancelled. The next merge run (52130002397) passed, and v1.182.34 made the test compare the set of records.
+
 ---
 
 For questions or issues, please contact the development team.
