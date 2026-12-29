@@ -52,8 +52,9 @@ return [
     | <APP_URL>/ric/<type>/<id> are answered by the openric.id-resolver route
     | (packages/ahg-ric/routes/web.php), which 303-redirects to the JSON-LD
     | API or the public page, so the default resolves on the install itself.
-    | Set RIC_BASE_URI to pin a different public host (the AHG sites pin
-    | https://ric.theahg.co.za/ric). Never change it once addresses are
+    | Set RIC_BASE_URI to pin a different public host (the AHG sites pinned
+    | https://ric.theahg.co.za/ric until 29 Dec 2026, which now redirects to
+    | heratio.org/ric). Never change it once addresses are
     | published. The AHG extension predicate namespace (openric:) is the
     | public https://openric.org/ns/v1# and is fixed in code, not configured.
     | This is the ONLY entity-address setting; the ahg-ric package config

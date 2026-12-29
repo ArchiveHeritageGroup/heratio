@@ -162,7 +162,7 @@ The record graph and the RiC explorer use the same addresses as the API, so ever
 
 The API's list pages (`/api/ric/v1/records`, `/agents`, `/functions`, `/repositories`, `/places`, `/rules`, `/activities`, `/instantiations`) give each item that same address. Up to v1.182.40 they gave addresses such as `https://heratio.org/informationobject/<slug>`, which do not exist (404); a harvester that stored those should store the item's new `@id` instead. A record's graph shows only RiC entities: feedback, publication requests and rights records linked to a record no longer appear as nodes.
 
-Set `RIC_BASE_URI` only to publish under a different host, and set it before you publish: changing it later changes every address that others may already have stored. Installations on v1.172.7 or earlier used `https://ric.theahg.co.za/ric` as the default; to keep those addresses, set `RIC_BASE_URI=https://ric.theahg.co.za/ric` in `.env`.
+Set `RIC_BASE_URI` only to publish under a different host, and set it before you publish: changing it later changes every address that others may already have stored. Installations on v1.172.7 or earlier used `https://ric.theahg.co.za/ric` as the default; to keep those addresses, set `RIC_BASE_URI=https://ric.theahg.co.za/ric` in `.env`. heratio.org itself used that pin until 29 December 2026 and now publishes its own `https://heratio.org/ric/...` addresses; the old `ric.theahg.co.za/ric/...` addresses still open, because that host redirects to heratio.org/ric.
 
 ### Checking an export against the shapes
 
