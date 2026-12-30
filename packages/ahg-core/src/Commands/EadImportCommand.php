@@ -157,7 +157,7 @@ class EadImportCommand extends Command
             ['id' => $objectId, 'culture' => 'en', 'title' => $title ?: '(untitled)'],
             array_filter($i18n, fn ($v) => $v !== '' && $v !== null),
         ));
-        $slug = Str::slug($title) ?: ('ead-'.$objectId);
+        $slug = rtrim(substr(Str::slug($title), 0, 240), '-') ?: ('ead-'.$objectId); // slug is VARCHAR(255)
         if (DB::table('slug')->where('slug', $slug)->exists()) {
             $slug .= '-'.$objectId;
         }
