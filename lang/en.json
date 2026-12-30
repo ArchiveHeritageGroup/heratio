@@ -10254,6 +10254,7 @@
     "Error: You must have at least one %1%Level of description%2% selected or choose %1%Include all descendant levels of description%2% to proceed.": "Error: You must have at least one %1%Level of description%2% selected or choose %1%Include all descendant levels of description%2% to proceed.",
     "Errors": "Errors",
     "Errors (:count)": "Errors (:count)",
+    "Errors and warnings": "Errors and warnings",
     "Errors older than :count days cleared.": "Errors older than :count days cleared.",
     "Errors:": "Errors:",
     "Escalate: :count d": "Escalate: :count d",
