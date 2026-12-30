@@ -159,15 +159,17 @@ class ArchaeologyService
         }
 
         $culture = app()->getLocale();
+        // Group on the selected expression itself, or strict mode (only_full_group_by) refuses the query.
+        $material = "COALESCE(" . I18nFallback::sql('mat', 'name') . ", 'Undetermined')";
 
         return DB::table('archaeology_object as o')
             ->tap(fn ($q) => I18nFallback::join($q, 'term_i18n as mat', 'o.material_id', $culture))
             ->where('o.site_id', $siteId)
             ->where('o.status', 'active')
-            ->groupBy(I18nFallback::col('mat', 'name'))
+            ->groupBy(DB::raw($material))
             ->orderByDesc(DB::raw('SUM(o.item_count)'))
             ->get([
-                DB::raw("COALESCE(COALESCE(mat.name, mat_fb.name), 'Undetermined') as material"),
+                DB::raw("{$material} as material"),
                 DB::raw('COUNT(*) as records'),
                 DB::raw('SUM(o.item_count) as items'),
             ]);
