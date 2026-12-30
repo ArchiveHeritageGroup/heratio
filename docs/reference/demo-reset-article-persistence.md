@@ -33,3 +33,13 @@ The reset log now ends with one line that says whether the reset left a working 
 It checks four columns that the 27 December 2026 reset left out (`ahg_exhibition_placement.on_surface` and `on_placement_id`, `actor.embargo_until`, `provenance_document.provenance_entry_id`), the three storage locations the learn.theahg.co.za exercises use (Vault 1, Main vault (Floor 1), Painting rack B, bay 2 (video demo)), and that one exhibition walkthrough answers 200. When the check fails, the reset does not re-take the baseline, so a broken state is never frozen into it.
 
 The script in git is `deploy/sbin/heratio-demo-reset.sh`. The copy that runs is `/usr/local/sbin/heratio-demo-reset.sh`, so a change only takes effect once that copy is replaced.
+
+## What a healthy Sunday log shows
+
+A reset that worked shows these lines, in this order:
+
+1. "swap complete" (from the restore of the baseline);
+2. "post-reset check OK (4 columns, 3 exercise locations, walkthrough <slug> answers 200)";
+3. "baseline re-taken for <version>", but only when the reset had migrations to run. A reset that found nothing to migrate re-takes nothing, and that is correct.
+
+Any "post-reset check FAILED", "NOT re-snapshotting" or "re-snapshot failed" line means the reset needs looking at. heratio#1842 closes on the first Sunday log, from 3 January 2027, that shows lines 1 and 2 (and line 3 when it migrated).

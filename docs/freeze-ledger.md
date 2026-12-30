@@ -2,7 +2,7 @@
 
 The feature freeze began on 23 November 2026. Only defect, security, hardening and conformance work may be released, unless Dr Johan Pieterse agrees to an exception. Only Dr Pieterse can lift the freeze.
 
-This list covers every release from 1.167.0 to 1.182.39: 244 releases, of which 203 are repairs, 19 are features and 22 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
+This list covers every release from 1.167.0 to 1.182.48: 253 releases, of which 209 are repairs, 19 are features and 25 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
 
 The kind follows the label of each release. Releases labelled as a repair were not read again to see whether they also contain something new.
 
@@ -282,3 +282,12 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 | 1.182.37 | 2026-12-28 | Other | freeze ledger records the 1.182.21 shelf scan exception as confirmed afterwards on 28 December |
 | 1.182.38 | 2026-12-29 | Repair | security: email-validator, commonmark, html5, carbon, nette/utils and pki-framework updated to their fixed releases (15 advisories from composer audit) |
 | 1.182.39 | 2026-12-29 | Repair | hardening: bin/release refuses while composer audit reports a security advisory (--skip-audit overrides); testing guide explains CI cancellations |
+| 1.182.40 | 2026-12-29 | Repair | hardening: demo reset ends its log with a check of the columns, exercise storage locations and a walkthrough, and skips the re-snapshot when it fails (heratio#1842); bin/release marks a --skip-audit release in its session log; freeze ledger to 1.182.39 |
+| 1.182.41 | 2026-12-29 | Repair | conformance: RiC list items carry each entity's own RiC identifier, the record graph leaves out feedback, publication requests and rights records, and the RDF/XML export holds the same statements as JSON-LD and Turtle |
+| 1.182.42 | 2026-12-29 | Other | README roadmap lists every 2.0.0 item by area with its state and explains the stable and next release lines |
+| 1.182.43 | 2026-12-29 | Other | README roadmap adds the heritage permit workflow and the AI condition assessment to 2.0.0 and shows OpenID Connect sign-in in beta.16 |
+| 1.182.44 | 2026-12-29 | Other | heratio.org publishes its own RiC addresses under heratio.org/ric; the old addresses still redirect |
+| 1.182.45 | 2026-12-29 | Repair | ahg:ead-import imports every level of components, in one transaction per file; CI keeps each release's own result and runs coverage beside the unit and feature jobs; bin/release refuses after a failed Test Suite or RiC run unless --skip-ci |
+| 1.182.46 | 2026-12-30 | Repair | RiC entities and EAD-imported records with names longer than the slug column save with a shortened slug instead of failing |
+| 1.182.47 | 2026-12-30 | Repair | hardening: an API key's last-used time is written at most once a minute and a failed write no longer fails the request |
+| 1.182.48 | 2026-12-30 | Repair | hardening: the error log lists errors and warnings by default and hides info-level notes from the list, its counts and the unread-errors banner |

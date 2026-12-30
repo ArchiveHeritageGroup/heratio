@@ -192,7 +192,12 @@ class AuditRemainingTest extends TestCase
         // so an unpinned request reaches it. The guard validated a public
         // address for the same name; the pinned request must go there instead
         // (and fail to connect), never to the private server.
-        $port = random_int(20000, 40000);
+        // Ask the OS for a free port instead of guessing one: a random port
+        // already in use left the server unstarted on a CI runner
+        // (30 December 2026, run 52696028674).
+        $probe = stream_socket_server('tcp://127.0.0.1:0');
+        $port = (int) substr(strrchr(stream_socket_get_name($probe, false), ':'), 1);
+        fclose($probe);
         $root = sys_get_temp_dir().'/h16-'.uniqid();
         mkdir($root);
         file_put_contents($root.'/index.php', 'reached-private');
@@ -201,7 +206,7 @@ class AuditRemainingTest extends TestCase
         try {
             $url = 'http://localhost:'.$port.'/';
             $up = false;
-            for ($i = 0; $i < 50 && ! $up; $i++) {
+            for ($i = 0; $i < 150 && ! $up; $i++) { // up to 15 s on a slow runner
                 usleep(100000);
                 $up = @file_get_contents('http://127.0.0.1:'.$port.'/') === 'reached-private';
             }
