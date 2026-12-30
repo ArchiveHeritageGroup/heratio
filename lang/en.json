@@ -33044,5 +33044,20 @@
     "← Back to Notes": "← Back to Notes",
     "← Back to Report": "← Back to Report",
     "→ publication fields applied to that record": "→ publication fields applied to that record",
-    "🔗 Shared record": "🔗 Shared record"
+    "🔗 Shared record": "🔗 Shared record",
+    "[Test]": "[Test]",
+    "No SMS gateway is configured, so nothing was sent.": "No SMS gateway is configured, so nothing was sent.",
+    "The SMS gateway did not confirm the message (refused, or timed out and possibly delivered).": "The SMS gateway did not confirm the message (refused, or timed out and possibly delivered).",
+    "This channel is not supported.": "This channel is not supported.",
+    "Enter a phone number of 8 to 15 digits, optionally starting with +.": "Enter a phone number of 8 to 15 digits, optionally starting with +.",
+    "Test notice sent to :to. Check that it arrived.": "Test notice sent to :to. Check that it arrived.",
+    "Test notice not sent: :reason": "Test notice not sent: :reason",
+    "Send a test": "Send a test",
+    "Sends the saved template, filled with sample values, down this template's channel. Save your changes first. Tests are kept apart from the notices sent to patrons.": "Sends the saved template, filled with sample values, down this template's channel. Save your changes first. Tests are kept apart from the notices sent to patrons.",
+    "No SMS gateway is configured. A test will be recorded as failed and nothing will be sent.": "No SMS gateway is configured. A test will be recorded as failed and nothing will be sent.",
+    "Print: downloads a one-page PDF in the print-run layout.": "Print: downloads a one-page PDF in the print-run layout.",
+    "Phone number": "Phone number",
+    "Download test PDF": "Download test PDF",
+    "Send test": "Send test",
+    "by :user": "by :user"
 }

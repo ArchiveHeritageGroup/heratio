@@ -11,6 +11,13 @@
         </div>
     </div>
 
+    @if(session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
+    @endif
+
     @if($errors->any())
         <div class="alert alert-danger"><ul class="mb-0">
             @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
@@ -62,6 +69,42 @@
         </div>
 
         <div class="col-lg-4">
+            <div class="card mb-3" id="test-card">
+                <div class="card-header">{{ __('Send a test') }}</div>
+                <div class="card-body">
+                    <p class="small text-muted">{{ __('Sends the saved template, filled with sample values, down this template\'s channel. Save your changes first. Tests are kept apart from the notices sent to patrons.') }}</p>
+                    @if($template->channel === 'sms' && !$smsReady)
+                        <div class="alert alert-warning small py-2">{{ __('No SMS gateway is configured. A test will be recorded as failed and nothing will be sent.') }}</div>
+                    @endif
+                    <form method="POST" action="{{ route('library.notice-templates.test', $template->id) }}" autocomplete="off">
+                        @csrf
+                        @if($template->channel === 'print')
+                            <p class="small mb-2">{{ __('Print: downloads a one-page PDF in the print-run layout.') }}</p>
+                        @else
+                            <label for="recipient" class="form-label">{{ $template->channel === 'sms' ? __('Phone number') : __('Email address') }}</label>
+                            <input type="{{ $template->channel === 'sms' ? 'tel' : 'email' }}" name="recipient" id="recipient"
+                                   class="form-control form-control-sm mb-2" maxlength="255" required value="{{ $testTo }}">
+                        @endif
+                        <button type="submit" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-paper-plane me-1"></i>{{ $template->channel === 'print' ? __('Download test PDF') : __('Send test') }}
+                        </button>
+                    </form>
+                    @if($tests->isNotEmpty())
+                        <table class="table table-sm small mt-3 mb-0" id="notice-tests">
+                            <thead><tr><th>{{ __('When') }}</th><th>{{ __('To') }}</th><th>{{ __('Result') }}</th></tr></thead>
+                            <tbody>
+                            @foreach($tests as $t)
+                                <tr>
+                                    <td>{{ substr((string) $t->created_at, 0, 16) }}</td>
+                                    <td>{{ $t->recipient ?? __('PDF') }}@if($t->username)<br><span class="text-muted">{{ __('by :user', ['user' => $t->username]) }}</span>@endif</td>
+                                    <td>{{ $t->status === 'sent' ? __('Sent') : __('Failed') }}@if($t->error)<br><span class="text-muted">{{ $t->error }}</span>@endif</td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    @endif
+                </div>
+            </div>
             <div class="card mb-3">
                 <div class="card-header">{{ __('Placeholder Tokens') }}</div>
                 <div class="card-body small">

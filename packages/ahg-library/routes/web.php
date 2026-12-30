@@ -201,6 +201,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/library-manage/notice-templates/{id}/edit', [NoticeTemplateController::class, 'edit'])->name('library.notice-templates.edit')->where('id', '[0-9]+');
     Route::put('/library-manage/notice-templates/{id}', [NoticeTemplateController::class, 'update'])->name('library.notice-templates.update')->where('id', '[0-9]+')->middleware('acl:update');
     Route::post('/library-manage/notice-templates/{id}/preview', [NoticeTemplateController::class, 'preview'])->name('library.notice-templates.preview')->where('id', '[0-9]+')->middleware('acl:update');
+    Route::post('/library-manage/notice-templates/{id}/test', [NoticeTemplateController::class, 'test'])->name('library.notice-templates.test')->where('id', '[0-9]+')->middleware(['acl:update', 'throttle:10,1']);
 
     // ── Loan Rules & Overdue (read-only management views) ─────────────────
     Route::get('/library-manage/circulation/loan-rules', [LibraryController::class, 'loanRules'])->name('library.loan-rules');

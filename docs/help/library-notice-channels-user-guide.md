@@ -6,7 +6,7 @@ Heratio can send overdue notices by email or SMS, or queue them for printing. Ea
 
 ## Current status
 
-Delivery on these channels has not yet been proven. The logic has been exercised only with simulated email and SMS services, and no real SMS gateway, mail delivery or printed run has been tested. Treat your first live run as a pilot: start with a few loans, confirm that the messages actually arrive, and read the log before relying on it.
+Delivery on these channels has not yet been proven on a live installation. The logic has been exercised only with simulated email and SMS services. Before you switch a template on, use **Send a test** (below) to send it to yourself on its own channel and confirm that it arrives. Then treat your first live run as a pilot: start with a few loans, confirm that the messages actually arrive, and read the log before relying on it.
 
 Nothing changes for patrons when this feature is installed. The SMS and print templates start out inactive, and no SMS can be sent until a gateway is configured.
 
@@ -38,6 +38,16 @@ Templates live at `/library-manage/notice-templates`. The page has no menu link 
 3. Tick **Active** when you are happy with it, then save.
 
 An SMS is cut off at 459 characters, so keep the wording short. The placeholders you can use are listed on the templates page, including `{{patron_name}}`, `{{title}}`, `{{due_date}}`, `{{days_overdue}}`, `{{fine_amount}}` and `{{branch_name}}`.
+
+## Send a test
+
+Each template's **Edit** page has a **Send a test** box. It sends the saved template, filled with sample values (patron Jane Doe, "The Art of Cataloguing", 9 days overdue), down that template's own channel. The subject starts with "[Test]". Save your changes first, because the test uses the saved wording, not what is in the form.
+
+- **Email:** enter an address. It defaults to your own.
+- **SMS:** enter a phone number. If no SMS gateway is configured, the test is recorded as failed and nothing is sent.
+- **Print:** select **Download test PDF** to get one page in the same layout as a print run.
+
+The box lists the last ten tests with the time, the recipient, who sent it and the result. Sent means the mail server or SMS gateway accepted the message. Check the inbox or phone to confirm that it arrived. Tests are kept apart from the notice log, so a test never stops a real notice from going to a patron and never appears in the patron counts. You can send up to ten tests a minute.
 
 ## Set a patron's channel
 

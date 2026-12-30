@@ -50,7 +50,7 @@ class LibraryOverdueNoticeService
     public const TIER_ORDER = ['overdue_final', 'overdue_2', 'overdue_1'];
 
     /** Longest SMS sent: three concatenated GSM-7 segments. */
-    protected const SMS_MAX_CHARS = 459;
+    public const SMS_MAX_CHARS = 459;
 
     /** Log statuses meaning this tier has been dealt with for the checkout. */
     protected const HANDLED_STATUSES = ['sent', 'queued', 'batched'];
