@@ -2,7 +2,7 @@
 #===============================================================================
 # Heratio - Release Script
 #===============================================================================
-# Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged] [--pre alpha|beta|rc] [--include-drift] [--skip-audit]
+# Usage: ./bin/release patch|minor|major "commit message" [--issue N] [--staged] [--pre alpha|beta|rc] [--include-drift] [--skip-audit] [--skip-ci]
 #
 # Branches (Dr Johan Pieterse, 23 December 2026, docs/roadmap-heratio-2.0.md):
 #   heratio-N.0 - the major branch for N.0.0 (today heratio-2.0); N must be the
@@ -41,6 +41,7 @@ ISSUE_ARG=""
 INCLUDE_DRIFT=0
 STAGED_ONLY=0
 SKIP_AUDIT=0
+SKIP_CI=0
 PRE=""
 
 # Parse --issue argument
@@ -59,6 +60,8 @@ for arg in "$@"; do
         STAGED_ONLY=1
     elif [[ "$arg" == "--skip-audit" ]]; then
         SKIP_AUDIT=1
+    elif [[ "$arg" == "--skip-ci" ]]; then
+        SKIP_CI=1
     fi
 done
 
@@ -113,6 +116,29 @@ elif command -v composer >/dev/null 2>&1; then
         composer audit --locked --no-interaction --format=summary 2>/dev/null | tail -5 || true
         echo "Update the affected packages first, or re-run with --skip-audit if the release must go out regardless."
         exit 1
+    fi
+fi
+
+# CI gate (plan, 29 December 2026): refuse while the Test Suite or RiC Conformance
+# failed on the commit this release builds on, so a release cannot pile onto a red
+# run. Read from the public GitHub API without a token. A run still going, one
+# cancelled, or no answer at all is printed and does not block. --skip-ci
+# overrides a failure on purpose, and the session log says so.
+if [[ "$SKIP_CI" == "1" ]]; then
+    echo "WARNING: --skip-ci given; the CI result of the previous release was not checked."
+elif command -v curl >/dev/null 2>&1; then
+    _HEAD=$(git rev-parse HEAD)
+    _CI=$(curl -s --max-time 15 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${REPO}/actions/runs?head_sha=${_HEAD}&per_page=50" \
+        | php -r '$d = json_decode(stream_get_contents(STDIN), true); if (!is_array($d) || !isset($d["workflow_runs"])) { echo "unknown"; exit; } $out = []; foreach ($d["workflow_runs"] as $r) { if (in_array($r["name"], ["Heratio Test Suite", "RiC Conformance"], true) && !isset($out[$r["name"]])) { $out[$r["name"]] = $r["status"] === "completed" ? $r["conclusion"] : $r["status"]; } } foreach ($out as $n => $c) { echo $n, ": ", $c, "\n"; }')
+    if [[ "$_CI" == "unknown" ]]; then
+        echo "NOTE: could not read the CI result of ${_HEAD:0:9} from GitHub; not checked."
+    elif printf '%s' "$_CI" | grep -qE ': (failure|timed_out)$'; then
+        echo "RELEASE REFUSED: CI failed on the previous release (${_HEAD:0:9}):"
+        printf '%s\n' "$_CI" | sed 's/^/  /'
+        echo "Fix the failure first, or re-run with --skip-ci if this release is the fix or must go out regardless."
+        exit 1
+    elif [[ -n "$_CI" ]]; then
+        printf '%s\n' "$_CI" | sed "s/^/CI on ${_HEAD:0:9}: /"
     fi
 fi
 
@@ -187,7 +213,7 @@ case $TYPE in
     patch) PATCH=$((PATCH + 1)) ;;
     minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
     major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
-    *) echo "Usage: ./bin/release patch|minor|major \"message\" [--issue N] [--staged] [--include-drift] [--skip-audit]"; exit 1 ;;
+    *) echo "Usage: ./bin/release patch|minor|major \"message\" [--issue N] [--staged] [--include-drift] [--skip-audit] [--skip-ci]"; exit 1 ;;
 esac
 
 NEW_VERSION="${MAJOR}.${MINOR}.${PATCH}"
@@ -386,6 +412,12 @@ mkdir -p "${SESSION_LOG_DIR}"
         echo "## Security gate overridden"
         echo
         echo "Released with --skip-audit: composer audit was not checked for this release."
+        echo
+    fi
+    if [[ "$SKIP_CI" == "1" ]]; then
+        echo "## CI gate overridden"
+        echo
+        echo "Released with --skip-ci: the CI result of the previous release was not checked."
         echo
     fi
     echo "## Files in this release"

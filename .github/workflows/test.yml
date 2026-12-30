@@ -41,7 +41,12 @@ env:
   PSIS_URL: https://psis.theahg.co.za
 
 concurrency:
-  group: test-${{ github.ref }}
+  # Only pull requests cancel an older run. A push to main or heratio-* is a
+  # release and gets a group of its own commit, so each release keeps its own
+  # complete result: a newer push used to cancel the older run, so that
+  # release was never fully tested on its own (and GitHub keeps only one
+  # waiting run per group, so a shared group would still drop releases).
+  group: test-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -345,7 +350,9 @@ jobs:
   coverage-app:
     name: Coverage Analysis
     runs-on: ubuntu-latest
-    needs: [laravel-unit, laravel-feature]
+    # Runs beside the Unit and Feature jobs rather than after them: it runs the
+    # same tests again with coverage, so waiting for them only added their 17
+    # minutes to every run (40 minutes in all on 29 December 2026).
     services:
       mysql:
         image: mirror.gcr.io/library/mysql:8.0

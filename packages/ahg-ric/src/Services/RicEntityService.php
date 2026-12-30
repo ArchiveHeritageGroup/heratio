@@ -1524,7 +1524,10 @@ class RicEntityService
 
     protected function insertSlug(int $id, string $name): void
     {
-        $baseSlug = Str::slug($name) ?: 'untitled';
+        // slug.slug is VARCHAR(255): keep room for a "-N" suffix. A long name
+        // (noisy place terms on a migrated catalogue, 30 December 2026) made the
+        // insert fail and stopped the whole migration.
+        $baseSlug = rtrim(substr(Str::slug($name), 0, 240), '-') ?: 'untitled';
         $slug = $baseSlug;
         $counter = 1;
         while (DB::table('slug')->where('slug', $slug)->exists()) {
