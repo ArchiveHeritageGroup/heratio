@@ -72,10 +72,18 @@ class ApiAuthenticate
             ], 401);
         }
 
-        // Update last_used_at
-        DB::table('ahg_api_key')
-            ->where('id', $apiKey->id)
-            ->update(['last_used_at' => now()]);
+        // last_used_at is a "seen recently" mark, so it is written at most once
+        // a minute per key and a failed write never fails the request. Every
+        // call used to write the same row, and on 30 December 2026 a write
+        // stalled behind heavy load on the database server turned a
+        // GET /api/v2/descriptions into a 500 (lock wait timeout).
+        if (! $apiKey->last_used_at || strtotime((string) $apiKey->last_used_at) < time() - 60) {
+            try {
+                DB::table('ahg_api_key')->where('id', $apiKey->id)->update(['last_used_at' => now()]);
+            } catch (\Illuminate\Database\QueryException $e) {
+                \Illuminate\Support\Facades\Log::warning('API key last_used_at not written: '.$e->getMessage(), ['key_id' => $apiKey->id]);
+            }
+        }
 
         $scopes = json_decode($apiKey->scopes, true) ?: [];
 
