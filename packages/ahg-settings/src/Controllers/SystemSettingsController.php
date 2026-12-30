@@ -203,6 +203,12 @@ class SystemSettingsController extends SettingsControllerBase
         return view('ahg-settings::storage-service', compact('settings', 'menu'));
     }
 
+    /** Error log rows that are faults: everything except info-level notes. */
+    public static function notInfo(\Illuminate\Database\Query\Builder $q): void
+    {
+        $q->where('level', '!=', 'info')->orWhereNull('level');
+    }
+
     /**
      * Error Log management page.
      */
@@ -281,7 +287,12 @@ class SystemSettingsController extends SettingsControllerBase
         }
         // 'all' shows both open and resolved - no filter needed
 
-        if ($levelFilter) {
+        // Info rows are audit notes, not faults (for example the IPTC fallback
+        // in exports), so they are hidden unless asked for: '' shows errors and
+        // warnings, 'info' the notes only, 'all' everything (30 December 2026).
+        if ($levelFilter === '') {
+            $query->where(self::notInfo(...));
+        } elseif ($levelFilter !== 'all') {
             $query->where('level', $levelFilter);
         }
 
@@ -304,7 +315,7 @@ class SystemSettingsController extends SettingsControllerBase
             ->get();
 
         // Stats (scoped to this instance)
-        $hostFilter = fn ($q) => $q->where('url', 'LIKE', '%'.$request->getHost().'%');
+        $hostFilter = fn ($q) => $q->where('url', 'LIKE', '%'.$request->getHost().'%')->where(self::notInfo(...));
         $openCount = DB::table('ahg_error_log')->where($hostFilter)->whereNull('resolved_at')->count();
         $resolvedCount = DB::table('ahg_error_log')->where($hostFilter)->whereNotNull('resolved_at')->count();
         $unreadCount = DB::table('ahg_error_log')->where($hostFilter)->where('is_read', 0)->count();

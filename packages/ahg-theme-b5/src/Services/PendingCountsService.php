@@ -115,7 +115,8 @@ class PendingCountsService
         ];
 
         // Unread error log entries for this host only (Heratio's own errors).
-        $errors = fn () => DB::table('ahg_error_log')->where('is_read', 0)->where('url', 'LIKE', '%'.$host.'%');
+        $errors = fn () => DB::table('ahg_error_log')->where('is_read', 0)->where('url', 'LIKE', '%'.$host.'%')
+            ->where(\AhgSettings\Controllers\SystemSettingsController::notInfo(...)); // info notes are not errors
         $out['unreadErrors'] = self::safe(fn () => $errors()->count());
         if ($out['unreadErrors'] > 0) {
             try {

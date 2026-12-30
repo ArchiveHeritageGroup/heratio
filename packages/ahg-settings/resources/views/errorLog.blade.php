@@ -79,10 +79,12 @@
         </div>
         <div class="col-auto">
           <select name="level" class="form-select form-select-sm" aria-label="{{ __('Filter by level') }}">
-            <option value="">{{ __('All levels') }}</option>
+            <option value="">{{ __('Errors and warnings') }}</option>
+            <option value="all" @selected($filters['level'] === 'all')>{{ __('All levels') }}</option>
             <option value="fatal" @selected($filters['level'] === 'fatal')>{{ __('Fatal') }}</option>
             <option value="error" @selected($filters['level'] === 'error')>{{ __('Error') }}</option>
             <option value="warning" @selected($filters['level'] === 'warning')>{{ __('Warning') }}</option>
+            <option value="info" @selected($filters['level'] === 'info')>{{ __('Info') }}</option>
           </select>
         </div>
         <div class="col">

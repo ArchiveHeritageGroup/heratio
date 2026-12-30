@@ -141,3 +141,5 @@ Settings > Email > **Error Alert Configuration** holds the settings for system e
 | Enable Error Alerts, Throttle, Daily Cap, Production Only | Settings for emailing errors to the administrator. They are saved and kept, but Heratio does not send error alert emails yet: check Admin > Error log for errors. |
 
 To clear the banner, open Admin > Error log and mark the errors as read.
+
+The error log lists errors and warnings by default. Info-level rows are notes, not faults: for example, the record of an export borrowing a creator, rights or subject value from an image's IPTC header because the record's own field was empty. They are hidden from the list, the counts and the banner. Choose **Info** in the level filter to see only the notes, or **All levels** to see everything.
