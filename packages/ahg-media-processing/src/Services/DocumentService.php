@@ -102,6 +102,13 @@ class DocumentService
             return null;
         }
         $text = substr($text, 0, self::MAX_TEXT_BYTES);
+        // libmagic sometimes calls a short binary file text/plain; a NUL or a
+        // run of control bytes means it is not text, and diffing it shows
+        // garbage (CI run 52706039946, 30 December 2026).
+        $controls = preg_match_all('/[\x00-\x08\x0B\x0E-\x1F]/', $text);
+        if (str_contains($text, "\0") || $controls > max(2, strlen($text) / 100)) {
+            return null;
+        }
 
         return trim($text) === '' ? null : $text;
     }

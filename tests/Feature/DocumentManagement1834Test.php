@@ -129,7 +129,12 @@ class DocumentManagement1834Test extends TestCase
         // A file with no text cannot be compared, and says so.
         $this->assertNull(DocumentService::text($this->root.'/missing.bin'));
         $bin = $this->root.'/archive/r/dm/blob.bin';
-        file_put_contents($bin, random_bytes(64));
+        // Fixed binary bytes: random ones passed as text/plain now and then and
+        // failed CI run 52706039946 (30 December 2026).
+        file_put_contents($bin, str_repeat("\x00\x9F\x01\xFE", 16));
+        $this->assertNull(DocumentService::text($bin), 'binary bytes are not text');
+        file_put_contents($this->root.'/looks.txt', "\x01\x02\x03binary\x04\x05\x06 with a .txt name");
+        $this->assertNull(DocumentService::text($this->root.'/looks.txt'), 'control bytes are not text, whatever the name');
         $this->assertNull(DocumentService::compare((object) ['path' => $bin, 'name' => 'blob.bin', 'label' => 'x'], $versions->first()));
 
         // Restore 1.0: its text comes back as version 1.2.

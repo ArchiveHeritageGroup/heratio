@@ -28,7 +28,7 @@ If the person who checked a file out is away, an administrator can open the docu
 The **Versions** table lists every version, newest first, with who made it, when and the note. A master that has never been replaced shows a single version 1.0.
 
 - **Restore** makes an older version current again. It does this by adding a new version with the old file, so nothing is lost: restoring 1.0 when 1.1 is current gives version 1.2. A file that is checked out to someone else cannot be restored until it is checked in.
-- **Compare** shows what changed in the text between two versions. Pick two versions and click **Compare**. Added lines are shown in green and removed lines in red. This works for PDF files with a text layer and for plain text files (txt, csv, xml, json, html, md). For other files, or a scanned PDF without text, the page says there is no text to compare.
+- **Compare** shows what changed in the text between two versions. Pick two versions and click **Compare**. Added lines are shown in green and removed lines in red. This works for PDF files with a text layer and for plain text files (txt, csv, xml, json, html, md). For other files, a scanned PDF without text, or a file that holds binary data whatever its name, the page says there is no text to compare.
 
 ## Document state
 
