@@ -68,4 +68,4 @@ Three real ArchivesSpace files were tried with `ahg:ead-import`: one of Archives
 
 ## Leftovers
 
-The two containers (`heratio-migtest-mysql` on 127.0.0.1:3317 and `heratio-migtest-es` on 127.0.0.1:9227, with their volumes) stay in place for a look at the migrated data, then come down. The `heratio_migration_test` database on the shared server holds the stopped first attempt and should be dropped.
+The two containers (`heratio-migtest-mysql` and `heratio-migtest-es`) and their volumes were removed on 30 December 2026 once the results were written up. The `heratio_migration_test` database on the shared server, which held the stopped first attempt, was dropped the same day.
