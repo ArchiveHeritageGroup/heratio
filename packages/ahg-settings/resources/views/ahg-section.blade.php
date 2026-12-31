@@ -45,7 +45,7 @@
                   $isSelect = isset($selectFields[$key]);
                   $isColor = in_array($key, $colorFields);
                   $isPassword = in_array($key, $passwordFields);
-                  $isTextarea = in_array($key, $textareaFields);
+                  $isTextarea = in_array($key, $textareaFields) || ($setting->setting_type ?? '') === 'textarea';
                   $isNumeric = !$isCheckbox && !$isSelect && !$isColor && !$isPassword && !$isTextarea && is_numeric($val) && $val !== '';
 
                   // Build a human-readable label: strip common group prefixes, replace underscores, ucfirst

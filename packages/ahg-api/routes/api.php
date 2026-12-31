@@ -306,6 +306,12 @@ Route::middleware(['throttle:120,1', 'api.cors'])->group(function () {
         ->name('public.sitemap');
     Route::get('robots.txt', [PublicSitemapController::class, 'robots'])
         ->name('public.robots');
+    // heratio#1867 - the site's policy for AI agents. Both paths contain a dot,
+    // so the /{slug} record catch-all cannot capture them (see above).
+    Route::get('llms.txt', [\AhgApi\Controllers\AgentPolicyController::class, 'text'])
+        ->name('public.agent-policy');
+    Route::get('agent-policy.json', [\AhgApi\Controllers\AgentPolicyController::class, 'json'])
+        ->name('public.agent-policy.json');
 });
 
 /*

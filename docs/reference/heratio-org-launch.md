@@ -44,7 +44,7 @@ New Laravel package `packages/ahg-marketing` (namespace `AhgMarketing`), registe
 
 - `GET /compare/atom` - a fair, verified Heratio-vs-AtoM comparison page with a self-contained SEO layout, `SoftwareApplication` + `Organization` + `FAQPage` JSON-LD in the head, canonical tag, and a migration-assessment CTA.
 - `GET/POST /migration/assessment` - a "book a free AtoM migration assessment" lead form. On submit it validates, drops bots via a honeypot, and writes a lead JSON to the Workbench notification bell inbox (`/var/spool/workbench/notifications/`) so leads surface in Johan's bell.
-- `public/llms.txt` - a clean, factual brief for LLM crawlers at the domain root.
+- `public/llms.txt` - a clean, factual brief for LLM crawlers at the domain root. From 2.0.0 this file is gone: `/llms.txt` is each site's own AI agent policy (heratio#1867), and the brief is kept in `heratio-org-llms-about.md` for pasting into heratio.org's About field.
 - GitHub repo description + 20 topics updated (GitHub is the surface LLMs crawl hardest).
 
 ## Two deployment editions (key differentiator)

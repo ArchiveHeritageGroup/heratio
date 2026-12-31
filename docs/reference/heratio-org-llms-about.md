@@ -1,3 +1,7 @@
+# heratio.org - product description formerly in public/llms.txt
+
+Until 2.0.0 every Heratio site served this file as `/llms.txt`, because it sat in `public/`. From 2.0.0 (heratio#1867) `/llms.txt` is each site's own AI agent policy, built from Admin > Settings > Agent policy. For heratio.org, paste the summary paragraph below into the **About** field there after the upgrade. The full text is kept here for reference.
+
 # Heratio
 
 > Heratio is an open-source (AGPL-3.0), Laravel 12 platform for galleries, libraries, archives, and museums (GLAM). It unifies archival description, museum collections management, digital asset management (DAM), and records management in one application, with Records in Contexts (RiC) as a first-class, native capability rather than an add-on. Heratio is developed by The Archive and Heritage Digital Commons Group (Pty) Ltd (The AHG) and is built for the international GLAM market, with country-specific compliance implemented as pluggable modules rather than baked into the core.
