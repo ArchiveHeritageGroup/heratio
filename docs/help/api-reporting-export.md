@@ -830,7 +830,7 @@ The granular per-entity AtoM CSV importers are consolidated into the CLI import 
 |---------|-------------|
 | `heratio:import:csv` | Import CSV data (same as `ahg:csv-import`) |
 | `ahg:csv-import` | CSV import (ISAD(G) archives sector) |
-| `ahg:ead-import` | Bulk EAD/XML import (EAD2002, EAD3): the top description and every level of components below it (`<c>` or `<c01>`..`<c12>`), each file in one transaction; `--dry-run` counts the same tree without writing. Before 1.182.45 only the first level of components was imported. Dates, extents, creators, subjects and digital object links are not imported by this command. |
+| `ahg:ead-import` | Bulk EAD/XML import (EAD2002, EAD3): the top description and every level of components below it (`<c>` or `<c01>`..`<c12>`), each file in one transaction; `--dry-run` counts the same tree without writing. Each component is mapped by the same code as the web import screen, so it brings dates (`unitdate`, with `normal=` ranges), extents (`physdesc/extent`), creators (`origination`, as authority records on a creation event), subjects, places, genres and names (`controlaccess`, matched to existing terms by the usual import rules) and digital object links (`dao`, `daogrp/daoloc`). The report and the dry run give a count of descriptions carrying each element. Before 1.182.45 only the first level of components was imported; before 1.182.54 only titles and three notes were. |
 | `ahg:load-digital-objects` | Batch load digital objects under a parent IO |
 | `sector:archives-csv-import` | Import archives CSV data with ISAD(G) validation |
 | `sector:library-csv-import` | Import library CSV data with MARC/RDA validation |
