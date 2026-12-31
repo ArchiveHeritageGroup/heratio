@@ -5,8 +5,9 @@
  *
  * Walks a file or directory of EAD XML, parses each <ead> root, and
  * creates information_object records under the requested repository.
- * Mirrors the logic of AtoM's EAD import action - title, scope, dates,
- * arrangement, access conditions, and every level of components below it
+ * Each component is mapped and written by the same code as the web import
+ * screen: title, notes, dates, extents, creators, access points, digital
+ * object links, and every level of components below it
  * (<c> and numbered <c01>..<c12>). Until v1.182.45 only the first level was
  * read and deeper components were dropped without a word (found importing
  * ArchivesSpace EAD, 29 December 2026). Each file is one transaction.
@@ -19,7 +20,6 @@ namespace AhgCore\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class EadImportCommand extends Command
 {
@@ -80,6 +80,12 @@ class EadImportCommand extends Command
 
         $this->info(sprintf('files=%d created=%d children=%d errors=%d%s',
             $stats['files'], $stats['created'], $stats['children'], $stats['errors'], $dry ? ' (dry-run)' : ''));
+        $elements = [];
+        foreach (array_keys(self::ELEMENTS) as $name) {
+            $elements[$name] = $this->elementCounts[$name] ?? 0;
+        }
+        $this->line('descriptions with: '.implode(' ', array_map(fn ($k, $v) => "{$k}={$v}", array_keys($elements), $elements)));
+        $stats['elements'] = $elements;
 
         if ($out = $this->option('output')) {
             file_put_contents($out, json_encode($stats, JSON_PRETTY_PRINT));
@@ -89,32 +95,44 @@ class EadImportCommand extends Command
         return $stats['errors'] === 0 ? self::SUCCESS : self::FAILURE;
     }
 
+    /** Rows that carry each element, for the report (and the dry run). */
+    private const ELEMENTS = [
+        'dates' => 'eventDates', 'extents' => 'extentAndMedium', 'creators' => 'eventActors',
+        'subjects' => 'subjectAccessPoints', 'places' => 'placeAccessPoints', 'genres' => 'genreAccessPoints',
+        'names' => 'nameAccessPoints', 'digital_objects' => ['digitalObjectURI', 'digitalObjectPath'],
+    ];
+
+    /** @var array<string,int> */
+    private array $elementCounts = [];
+
+    private ?\App\Services\Import\DescriptionImporter $importer = null;
+
+    /**
+     * Each component goes through the same mapping and importer as the web
+     * import screen (XmlDescriptions::eadComponent + DescriptionImporter), so
+     * dates, extents, creators, access points and digital object links come
+     * across with the rest. Until 1.182.54 this command had its own parser
+     * that kept only titles and three notes (heratio#1868).
+     */
     protected function importDoc(\SimpleXMLElement $xml, string $schema, ?int $repoId, bool $dry): array
     {
         $archdesc = $xml->archdesc ?? null;
-        if (! $archdesc) {
+        if (! $archdesc || $archdesc->getName() === '') {
             return [0, 0];
         }
-
-        $title = (string) ($archdesc->did->unittitle ?? '');
-        $scope = trim((string) ($archdesc->scopecontent->p ?? ''));
-        $arrangement = trim((string) ($archdesc->arrangement->p ?? ''));
-        $access = trim((string) ($archdesc->accessrestrict->p ?? ''));
-        $unitId = (string) ($archdesc->did->unitid ?? '');
-
-        $dsc = $archdesc->dsc ?? null;
         if ($dry) {
-            return [1, $dsc ? $this->importComponents($dsc, $repoId, null, true) : 0];
+            $this->countElements(\App\Services\Import\XmlDescriptions::eadComponent($archdesc));
+
+            return [1, $this->importComponents($archdesc->dsc, $repoId, null, true)];
         }
 
-        return DB::transaction(function () use ($repoId, $title, $unitId, $scope, $arrangement, $access, $dsc) {
-            $rootId = $this->createIo($repoId, null, $title, $unitId, [
-                'scope_and_content' => $scope,
-                'arrangement' => $arrangement,
-                'access_conditions' => $access,
-            ]);
+        return DB::transaction(function () use ($archdesc, $repoId) {
+            $rootId = $this->importOne($archdesc, $repoId, 1);
+            if (! $rootId) {
+                throw new \RuntimeException('the top description was not imported');
+            }
 
-            return [1, $dsc ? $this->importComponents($dsc, $repoId, $rootId, false) : 0];
+            return [1, $this->importComponents($archdesc->dsc, $repoId, $rootId, false)];
         });
     }
 
@@ -122,55 +140,57 @@ class EadImportCommand extends Command
      * Create every component under $node, depth first, and return how many.
      * EAD nests components as <c> or as numbered <c01>..<c12>.
      */
-    protected function importComponents(\SimpleXMLElement $node, ?int $repoId, ?int $parentId, bool $dry): int
+    protected function importComponents(?\SimpleXMLElement $node, ?int $repoId, ?int $parentId, bool $dry): int
     {
+        if ($node === null || $node->getName() === '') {
+            return 0;
+        }
         $count = 0;
         foreach ($node->children() as $c) {
             if (! preg_match('/^c(0[1-9]|1[0-2])?$/', $c->getName())) {
                 continue;
             }
-            $id = $dry ? null : $this->createIo($repoId, $parentId, (string) ($c->did->unittitle ?? ''), (string) ($c->did->unitid ?? ''), [
-                'scope_and_content' => trim((string) ($c->scopecontent->p ?? '')),
-            ]);
+            if ($dry) {
+                $this->countElements(\App\Services\Import\XmlDescriptions::eadComponent($c));
+                $id = null;
+            } else {
+                $id = $this->importOne($c, $repoId, $parentId);
+                if (! $id) {
+                    continue; // its errors are already reported; its children have no parent to go under
+                }
+            }
             $count += 1 + $this->importComponents($c, $repoId, $id, $dry);
         }
 
         return $count;
     }
 
-    protected function createIo(?int $repoId, ?int $parentId, string $title, string $identifier, array $i18n): int
+    private function importOne(\SimpleXMLElement $node, ?int $repoId, int $parentId): ?int
     {
-        $now = now()->format('Y-m-d H:i:s');
-        $objectId = DB::table('object')->insertGetId([
-            'class_name' => 'QubitInformationObject',
-            'created_at' => $now, 'updated_at' => $now, 'serial_number' => 0,
-        ]);
-        DB::table('information_object')->insert([
-            'id' => $objectId,
-            'parent_id' => $parentId,
-            'repository_id' => $repoId,
-            'identifier' => $identifier ?: null,
-            'lft' => 0, 'rgt' => 0,
-            'source_culture' => 'en',
-        ]);
-        DB::table('information_object_i18n')->insert(array_merge(
-            ['id' => $objectId, 'culture' => 'en', 'title' => $title ?: '(untitled)'],
-            array_filter($i18n, fn ($v) => $v !== '' && $v !== null),
-        ));
-        $slug = rtrim(substr(Str::slug($title), 0, 240), '-') ?: ('ead-'.$objectId); // slug is VARCHAR(255)
-        if (DB::table('slug')->where('slug', $slug)->exists()) {
-            $slug .= '-'.$objectId;
+        $row = \App\Services\Import\XmlDescriptions::eadComponent($node);
+        $this->countElements($row);
+        $this->importer ??= new \App\Services\Import\DescriptionImporter('en', 'import-as-new');
+        $before = count($this->importer->errors());
+        $id = $this->importer->setParent($parentId)->importRow($row + ['title' => 'Untitled']);
+        foreach (array_slice($this->importer->errors(), $before) as $e) {
+            $this->warn('    '.(($row['identifier'] ?? '') ?: ($row['title'] ?? 'record')).": {$e}");
         }
-        DB::table('slug')->insert(['object_id' => $objectId, 'slug' => $slug]);
+        if ($id && $repoId) {
+            DB::table('information_object')->where('id', $id)->update(['repository_id' => $repoId]);
+        }
 
-        // #1461/#1462 - publication status + closure node. Draft is the right
-        // posture for a fresh EAD import pending review; without the closure
-        // node a walk of the imported finding aid skips the record.
-        \AhgCore\Services\RecordCreationService::finalizeInformationObject(
-            (int) $objectId,
-            $parentId !== null ? (int) $parentId : null
-        );
+        return $id;
+    }
 
-        return $objectId;
+    private function countElements(array $row): void
+    {
+        foreach (self::ELEMENTS as $name => $cols) {
+            foreach ((array) $cols as $col) {
+                if (trim(str_replace('|', '', (string) ($row[$col] ?? ''))) !== '') {
+                    $this->elementCounts[$name] = ($this->elementCounts[$name] ?? 0) + 1;
+                    break;
+                }
+            }
+        }
     }
 }

@@ -58,7 +58,7 @@ Table: Faults found by the migration test
 
 ## ArchivesSpace EAD
 
-Three real ArchivesSpace files were tried with `ahg:ead-import`: one of ArchivesSpace's own exports and two files from its test suite. Before 1.182.45 the command imported 1 of 12 and 1 of 18 components; it now imports all of them, each under its right parent, and a dry run counts the whole tree. What the command still does not carry over is dates, extents, creators, subjects and digital object links. A move from ArchivesSpace through this command would lose those today.
+Three real ArchivesSpace files were tried with `ahg:ead-import`: one of ArchivesSpace's own exports and two files from its test suite. Before 1.182.45 the command imported 1 of 12 and 1 of 18 components; it now imports all of them, each under its right parent, and a dry run counts the whole tree. At the time of the proof the command did not carry over dates, extents, creators, subjects or digital object links. Since 1.182.54 it does, through the same mapping as the web import screen (heratio#1868).
 
 ## What this test did not check
 
