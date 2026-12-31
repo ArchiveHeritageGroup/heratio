@@ -1,19 +1,7 @@
 <?php
 
 /**
- * AiConditionScanCommand - bulk AI condition assessment.
- *
- * NEEDS-DECISION (#1268): there is NO condition-assessment service in Heratio
- * (AiController's condition methods are themselves unbuilt stubs) and NO AHG
- * gateway route for condition scanning. The only configuration that ever
- * existed pointed at a GPU node port (:5000 / :8100), and the standing AHG
- * gateway rule forbids an application from calling a node port directly.
- *
- * Rather than fake a successful scan (the original stub printed "Done." and
- * returned 0 without doing anything), this command now fails loudly with a
- * clear TODO and a NON-ZERO exit. It must not be implemented until:
- *   1. a condition-assessment route is added to the AHG gateway, AND
- *   2. a backing ConditionService is built in this package that calls it.
+ * AiConditionScanCommand - bulk AI condition assessment through the AI gateway (heratio#1865).
  *
  * @copyright  Johan Pieterse / Plain Sailing Information Systems
  * @license    AGPL-3.0-or-later
@@ -66,7 +54,7 @@ class AiConditionScanCommand extends Command
             ->orderByDesc('d.id')
             ->select('d.id', 'd.object_id', 'd.path', 'd.name');
 
-        $done = $failed = $skipped = $seen = 0;
+        $done = $failed = $skipped = $locked = $seen = 0;
         foreach ($q->lazyById(200, 'd.id', 'id') as $row) {
             if ($seen >= $limit) {
                 break;
@@ -77,6 +65,10 @@ class AiConditionScanCommand extends Command
             $file = $this->resolve((string) $row->path, (string) $row->name);
             if ($file === null) {
                 $skipped++;
+                continue;
+            }
+            if (! ConditionAssessmentService::readable($file)) {
+                $locked++;
                 continue;
             }
             $seen++;
@@ -95,8 +87,8 @@ class AiConditionScanCommand extends Command
         }
 
         $this->info($dry
-            ? "{$seen} image(s) would be assessed; {$skipped} file(s) not found."
-            : "Assessed {$done}, failed or refused {$failed}, file not found {$skipped}. Results wait for review under AI condition assessment.");
+            ? "{$seen} image(s) would be assessed; {$skipped} file(s) not found; {$locked} encrypted by external tooling."
+            : "Assessed {$done}, failed or refused {$failed}, file not found {$skipped}, encrypted by external tooling {$locked}. Results wait for review under AI condition assessment.");
 
         return $failed > 0 && $done === 0 && ! $dry ? self::FAILURE : self::SUCCESS;
     }

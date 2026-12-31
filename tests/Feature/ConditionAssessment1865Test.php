@@ -145,6 +145,44 @@ class ConditionAssessment1865Test extends TestCase
         exec('rm -rf '.escapeshellarg($root));
     }
 
+    public function test_a_refused_key_is_reported_as_a_key_problem_not_an_outage(): void
+    {
+        $io = $this->record('Refused key');
+        Http::fake(['*' => Http::response(['detail' => 'Invalid API key'], 401)]);
+        $file = tempnam(sys_get_temp_dir(), 'cai').'.jpg';
+        imagejpeg(imagecreatetruecolor(20, 20), $file);
+
+        $r = app(ConditionAssessmentService::class)->assess($io, $file);
+
+        $this->assertFalse($r['success']);
+        $this->assertStringContainsString('refused the condition key', $r['error']);
+        @unlink($file);
+    }
+
+    public function test_the_scan_decrypts_heratio_encrypted_images_and_skips_foreign_envelopes(): void
+    {
+        $root = sys_get_temp_dir().'/cai1865e-'.getmypid();
+        @mkdir($root.'/uploads/r/t', 0777, true);
+        config(['heratio.storage_path' => $root, 'heratio.uploads_path' => $root]);
+        $own = $this->record('Encrypted here');
+        $foreign = $this->record('Encrypted elsewhere');
+        $this->image($own, $root, 'own.jpg');
+        $this->image($foreign, $root, 'foreign.jpg');
+        $f = $root.'/uploads/r/t/own.jpg';
+        file_put_contents($f, \AhgCore\Services\EncryptionService::FILE_SENTINEL.\Illuminate\Support\Facades\Crypt::encryptString(file_get_contents($f)));
+        file_put_contents($root.'/uploads/r/t/foreign.jpg', \AhgCore\Services\EncryptionService::FILE_SENTINEL_FOREIGN_V2.random_bytes(64));
+        $this->fakeGateway([], '');
+
+        Artisan::call('ahg:ai-condition-scan', ['--limit' => 1000]);
+
+        $this->assertStringContainsString('encrypted by external tooling 1', Artisan::output());
+        $this->assertSame(1, DB::table('ahg_ai_condition_assessment')->where('information_object_id', $own)->count());
+        $this->assertSame(0, DB::table('ahg_ai_condition_assessment')->where('information_object_id', $foreign)->count());
+        $this->assertSame(['success' => false, 'error' => 'The image is encrypted by external tooling and cannot be opened here, so it was not sent.'],
+            app(ConditionAssessmentService::class)->assess($foreign, $root.'/uploads/r/t/foreign.jpg'));
+        exec('rm -rf '.escapeshellarg($root));
+    }
+
     public function test_the_changed_pages_open_for_an_administrator(): void
     {
         $this->actingAs($this->admin)->get(route('admin.ai.condition.assess'))->assertOk()->assertSee('confValue">50%', false);
@@ -160,6 +198,9 @@ class ConditionAssessment1865Test extends TestCase
         $this->fakeGateway([
             ['type' => 'crack', 'severity' => 'moderate', 'confidence' => 0.9, 'box' => [0.1, 0.2, 0.5, 0.25]],
             ['type' => 'stain', 'severity' => 'minor', 'confidence' => 0.9, 'box' => [0.8, 0, 0.5, 0.5]], // runs off the image: box dropped, damage kept
+            // The model's own form: pixel corners in the image as sent (40x30 enlarged to 1280x960); 1287 is the rounding overshoot, pulled back to the edge.
+            ['type' => 'tear', 'severity' => 'minor', 'confidence' => 0.9, 'bbox_2d' => [640, 0, 1287, 480]],
+            ['type' => 'chip', 'severity' => 'minor', 'confidence' => 0.9, 'bbox_2d' => [100, 100, 1500, 400]], // well past the edge: box dropped
         ], '');
 
         $res = $this->actingAs($this->admin)->postJson(route('admin.ai.condition.api.submit'), [
@@ -173,7 +214,9 @@ class ConditionAssessment1865Test extends TestCase
         $this->assertSame([4, 6, 20, 8], [(int) $d[0]->bbox_x, (int) $d[0]->bbox_y, (int) $d[0]->bbox_w, (int) $d[0]->bbox_h]);
         $this->assertEquals(12.5, (float) $d[0]->area_percent);
         $this->assertNull($d[1]->bbox_w);
-        Http::assertSent(fn (HttpRequest $r) => str_contains($r['messages'][0]['content'], '"box"'));
+        $this->assertSame([20, 0, 20, 15], [(int) $d[2]->bbox_x, (int) $d[2]->bbox_y, (int) $d[2]->bbox_w, (int) $d[2]->bbox_h]);
+        $this->assertNull($d[3]->bbox_w);
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r['messages'][0]['content'], '"bbox_2d"') && str_contains($r['messages'][0]['content'], '1280 pixels wide and 960 pixels high'));
 
         $this->get(route('admin.ai.condition.overlay', $id))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->get(route('admin.ai.condition.view', $id))->assertOk()->assertSee(route('admin.ai.condition.overlay', $id), false);

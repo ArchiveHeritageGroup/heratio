@@ -57,6 +57,13 @@ class ConditionAssessmentService
 
     private const MAX_SIDE = 1600;
 
+    /**
+     * Smaller images are enlarged to this long side before sending: the vision
+     * model otherwise rescales them itself and answers boxes in a frame we do
+     * not know (seen live on 31 December 2026 with a 377x278 image).
+     */
+    private const MIN_SIDE = 1280;
+
     private const SEVERITY_COLOUR = ['minor' => '#ffc107', 'moderate' => '#fd7e14', 'severe' => '#dc3545'];
 
     /** @var callable|null fn(string $model, string $prompt, string $jpegBase64): ?string, for tests */
@@ -122,8 +129,11 @@ class ConditionAssessmentService
         if ($reason = $this->unavailableReason()) {
             return ['success' => false, 'error' => $reason];
         }
+        if (! self::readable($imagePath)) {
+            return ['success' => false, 'error' => __('The image is encrypted by external tooling and cannot be opened here, so it was not sent.')];
+        }
         try {
-            [$jpeg, $width, $height] = $this->jpegBase64($imagePath);
+            [$jpeg, $width, $height, $sentW, $sentH] = $this->jpegBase64($imagePath);
         } catch (\Throwable) {
             return ['success' => false, 'error' => __('The image could not be read.')];
         }
@@ -133,13 +143,15 @@ class ConditionAssessmentService
         $model = $this->model();
         $started = hrtime(true);
         $boxes = $this->overlayEnabled();
-        $reply = $this->ask($model, $this->prompt($codes, $boxes), $jpeg);
+        $reply = $this->ask($model, $this->prompt($codes, $boxes ? [$sentW, $sentH] : null), $jpeg);
         $ms = (int) ((hrtime(true) - $started) / 1e6);
         if ($reply === null) {
-            return ['success' => false, 'error' => __('The AI gateway did not answer. Try again later.')];
+            return ['success' => false, 'error' => in_array($this->lastStatus, [401, 403], true)
+                ? __('The AI gateway refused the condition key. Check the API key under AI condition settings, or clear it to use the AI services key.')
+                : __('The AI gateway did not answer. Try again later.')];
         }
 
-        $parsed = $this->parse($reply, $codes, $min, $boxes ? [$width, $height] : null);
+        $parsed = $this->parse($reply, $codes, $min, $boxes ? [$width, $height, $sentW, $sentH] : null);
         if ($parsed === null) {
             Log::warning('[ahg-ai] condition reply was not usable JSON', ['model' => $model]);
 
@@ -204,12 +216,16 @@ class ConditionAssessmentService
      * Keep damages whose type and severity are known codes and whose confidence
      * reaches the threshold. Null when the reply is not a JSON object.
      *
-     * With $size (the original image's width and height), a "box" of
-     * fractions [x, y, w, h] becomes a box in pixels of that image; a box
-     * outside the image is dropped, the damage kept.
+     * With $size (the original image's width and height, then the width and
+     * height of the image as sent), a "bbox_2d" of pixel corners in the sent
+     * image [x1, y1, x2, y2] - the vision model's own form - or a "box" of
+     * fractions [x, y, w, h] becomes a box in pixels of the original image.
+     * The model rounds the image to multiples of 28 pixels, so corners up to
+     * 3% past the edge are pulled back in; a box further outside is dropped,
+     * the damage kept.
      *
      * @param  array{damage_type: list<string>, damage_severity: list<string>}  $codes
-     * @param  array{0: int, 1: int}|null  $size
+     * @param  array{0: int, 1: int, 2?: int, 3?: int}|null  $size
      * @return array{0: list<array{damage_type: string, severity: string, confidence: float, description: ?string, box?: list<int>, area_percent?: float}>, 1: string}|null
      */
     public function parse(string $reply, array $codes, float $min, ?array $size = null): ?array
@@ -234,7 +250,8 @@ class ConditionAssessmentService
             $what = trim((string) ($d['description'] ?? ''));
             $text = trim($where.($where !== '' && $what !== '' ? ': ' : '').$what);
             $damage = ['damage_type' => $type, 'severity' => $sev, 'confidence' => round($conf, 3), 'description' => $text !== '' ? mb_substr($text, 0, 1000) : null];
-            $box = array_values(array_map('floatval', array_slice((array) ($d['box'] ?? []), 0, 4)));
+            $box = $size ? self::cornersToFractions($d['bbox_2d'] ?? null, (int) ($size[2] ?? $size[0]), (int) ($size[3] ?? $size[1])) : null;
+            $box ??= array_values(array_map('floatval', array_slice((array) ($d['box'] ?? []), 0, 4)));
             if ($size && count($box) === 4 && min($box) >= 0 && $box[2] > 0 && $box[3] > 0 && $box[0] + $box[2] <= 1.001 && $box[1] + $box[3] <= 1.001) {
                 $damage['box'] = [(int) round($box[0] * $size[0]), (int) round($box[1] * $size[1]), max(1, (int) round($box[2] * $size[0])), max(1, (int) round($box[3] * $size[1]))];
                 $damage['area_percent'] = round(min(100, $box[2] * $box[3] * 100), 2);
@@ -243,6 +260,22 @@ class ConditionAssessmentService
         }
 
         return [$damages, mb_substr(trim((string) ($data['recommendations'] ?? $data['summary'] ?? '')), 0, 2000)];
+    }
+
+    /** Pixel corners [x1, y1, x2, y2] in a w x h image as fractions [x, y, w, h], or null when not a usable box. */
+    private static function cornersToFractions(mixed $c, int $w, int $h): ?array
+    {
+        if (! is_array($c) || count($c) !== 4 || $w < 1 || $h < 1) {
+            return null;
+        }
+        [$x1, $y1, $x2, $y2] = array_map('floatval', array_values($c));
+        if (min($x1, $y1) < 0 || $x2 <= $x1 || $y2 <= $y1 || $x2 > $w * 1.03 || $y2 > $h * 1.03) {
+            return null;
+        }
+        $x2 = min($x2, $w);
+        $y2 = min($y2, $h);
+
+        return [$x1 / $w, $y1 / $h, ($x2 - $x1) / $w, ($y2 - $y1) / $h];
     }
 
     /** 100 less the deduction for each damage, never below 0. */
@@ -278,14 +311,15 @@ class ConditionAssessmentService
         return $out;
     }
 
-    private function prompt(array $codes, bool $boxes = false): string
+    /** @param  array{0: int, 1: int}|null  $sent  the size of the image as sent, when boxes are wanted */
+    private function prompt(array $codes, ?array $sent = null): string
     {
-        $box = $boxes ? ',"box":[<left>,<top>,<width>,<height>]' : '';
+        $box = $sent ? ',"bbox_2d":[<x1>,<y1>,<x2>,<y2>]' : '';
 
         return "You are a collections conservator. Examine the object in this photograph for physical damage.\n"
             ."Reply with JSON only, in this form:\n"
             .'{"damages":[{"type":"<damage type>","severity":"<severity>","confidence":<0 to 1>,"location":"<where on the object>","description":"<what you see>"'.$box.'}],"recommendations":"<one or two sentences of care advice>"}'."\n"
-            .($boxes ? "Give each box as fractions of the image width and height, from 0 to 1, measured from the top left corner.\n" : '')
+            .($sent ? "The image is {$sent[0]} pixels wide and {$sent[1]} pixels high. Give bbox_2d as the pixel corners of the damage in this image: top left (x1, y1) and bottom right (x2, y2).\n" : '')
             .'Damage type must be one of: '.implode(', ', $codes['damage_type']).".\n"
             .'Severity must be one of: '.implode(', ', $codes['damage_severity']).".\n"
             ."List only damage you can actually see. If you see none, reply with an empty damages list. Do not guess at damage hidden from view.";
@@ -297,8 +331,12 @@ class ConditionAssessmentService
         return \AhgCore\Services\SecretCrypto::reveal((string) AhgSettingsService::get('ai_condition_api_key', '')) ?: (string) AiServicesSettings::gatewayKey();
     }
 
+    /** HTTP status of the last failed gateway call, so a refused key is not reported as an outage. */
+    private ?int $lastStatus = null;
+
     private function ask(string $model, string $prompt, string $jpeg): ?string
     {
+        $this->lastStatus = null;
         if ($this->asker !== null) {
             return ($this->asker)($model, $prompt, $jpeg);
         }
@@ -309,6 +347,7 @@ class ConditionAssessmentService
             if ($resp->successful()) {
                 return (string) $resp->json('message.content', '');
             }
+            $this->lastStatus = $resp->status();
             Log::warning('[ahg-ai] condition gateway call failed', ['status' => $resp->status(), 'model' => $model]);
         } catch (\Throwable $e) {
             Log::warning('[ahg-ai] condition gateway call threw: '.$e->getMessage());
@@ -317,20 +356,37 @@ class ConditionAssessmentService
         return null;
     }
 
-    /** @return array{0: string, 1: int, 2: int} the first frame as a base64 JPEG no larger than MAX_SIDE, and the original width and height */
+    /** @return array{0: string, 1: int, 2: int, 3: int, 4: int} the first frame as a base64 JPEG with its long side between MIN_SIDE and MAX_SIDE, the original width and height, and the width and height sent */
     private function jpegBase64(string $path): array
     {
         $img = self::firstFrame($path);
         $width = $img->getImageWidth();
         $height = $img->getImageHeight();
         self::fit($img);
+        if (max($width, $height) < self::MIN_SIDE) {
+            $img->resizeImage(self::MIN_SIDE, self::MIN_SIDE, \Imagick::FILTER_LANCZOS, 1, true);
+        }
 
-        return [base64_encode($img->getImageBlob()), $width, $height];
+        return [base64_encode($img->getImageBlob()), $width, $height, $img->getImageWidth(), $img->getImageHeight()];
     }
 
+    /**
+     * False for a master in the foreign AHG-ENC-V2 envelope: Heratio detects it
+     * but cannot decrypt it (see EncryptionService), so its bytes are not an image.
+     */
+    public static function readable(string $path): bool
+    {
+        $enc = app(\AhgCore\Services\EncryptionService::class);
+
+        return $enc->isFileEncrypted($path) || ! $enc->isFileEncryptedAtRest($path);
+    }
+
+    /** First frame of the image; a file in Heratio's own envelope is decrypted in memory. */
     private static function firstFrame(string $path): \Imagick
     {
-        $img = new \Imagick($path);
+        $plain = app(\AhgCore\Services\EncryptionService::class)->streamFileDecrypted($path);
+        $img = new \Imagick;
+        $plain === null ? $img->readImage($path) : $img->readImageBlob($plain);
         $img->setIteratorIndex(0);
 
         return $img;

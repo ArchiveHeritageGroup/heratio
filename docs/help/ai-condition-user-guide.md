@@ -47,7 +47,7 @@ Under Admin -> Settings -> AI Condition:
 | Overlay Enabled | The model is also asked where each damage is, and the assessment shows the image with each damage boxed. | Off |
 | Alert Grade | Administrators get a notification when an assessment's grade is at or below this grade. The grades come from the condition_grade list in the Dropdown Manager; choose **Never notify** to switch alerts off. | Poor |
 
-**Test** checks that the gateway answers with your key and offers the vision model.
+**Test** checks that the gateway answers with your key and offers the vision model. If the gateway refuses the key, an assessment says so ("The AI gateway refused the condition key") rather than reporting the gateway as down; correct the key, or clear it to use the AI services key.
 
 ## Common workflows
 
@@ -68,7 +68,7 @@ A bulk scan takes the newest image of each record that has no assessment yet, up
 php artisan ahg:ai-condition-scan --limit=50 [--repository=ID] [--confidence=0.5] [--dry-run]
 ```
 
-`--dry-run` lists what would be sent without sending anything. An image that has been assessed once is not assessed again by a later scan. The command reports how many it assessed, how many failed or were refused, and how many image files it could not find. It stops with exit code 2 when no gateway address or key is set.
+`--dry-run` lists what would be sent without sending anything. An image that has been assessed once is not assessed again by a later scan. The command reports how many it assessed, how many failed or were refused, how many image files it could not find, and how many it skipped because they are encrypted by external tooling. Heratio cannot open those files, so they are never sent and do not use up the limit; files encrypted by Heratio itself are opened and assessed as usual. It stops with exit code 2 when no gateway address or key is set.
 
 To run it on a schedule, switch on **AI Condition Scan** under Scheduled jobs. It is off by default and set to weekdays at 10:00, because AI work runs in the day (the GPU servers are off from 18:00 to 06:00).
 
@@ -115,7 +115,7 @@ Both screens are for administrators and editors. An assessment of a record you m
 ## How it works (operational notes)
 
 - **Gateway only.** The call goes to the gateway's Ollama chat route with the image, a prompt listing the allowed damage types and severities, and a request for a JSON reply. A reply that is not JSON stores nothing and the page says the model did not return a usable assessment.
-- **Images.** TIFFs and other large images are reduced before sending; only the first page of a multi-page file is looked at. Uploaded images are kept in the application's private storage under `condition-ai/`; a scan points at the record's own file.
+- **Images.** TIFFs and other large images are reduced before sending, and small images are enlarged to 1280 pixels on the long side, so that the damage boxes the model returns line up with the image; only the first page of a multi-page file is looked at. Uploaded images are kept in the application's private storage under `condition-ai/`; a scan points at the record's own file.
 - **Fences.** The per-record AI switch (Do not process with AI) and community protocols are checked before anything is sent, for both the single upload and the scan.
 
 ## Quality notes
