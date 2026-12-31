@@ -53,14 +53,20 @@ class PassageAnswerService
         $result = app(\AhgAiServices\Services\LlmService::class)->completeFull($prompts['system'], $prompts['user'], null, [
             'purpose' => 'research_assistance', 'data_scope' => 'internal', 'skip_quota_gate' => false,
         ]);
-        $reply = is_string($result['text'] ?? null) ? trim($result['text']) : '';
+        $reply = is_string($result['text'] ?? null) ? $this->cleanMarkers(trim($result['text']), count($passages)) : '';
         $success = ! empty($result['success']) && $reply !== '';
 
         $flags = (array) ($guard['flags'] ?? []);
         $grounding = null;
         $cited = $success ? $this->citedPassages($reply, $passages) : [];
         if ($success && $cited !== []) {
-            $grounding = (new \AhgAiServices\Services\GuardrailService())->checkGrounding($reply, array_column($cited, 'text'));
+            // The question counts as context: an answer that repeats its words
+            // ("presented at the Summit in September") is not inventing them
+            // (heratio#1869). Curly quotes are folded so "Who’s" matches "Who's".
+            $fold = fn (string $t) => strtr($t, ["\u{2019}" => "'", "\u{2018}" => "'", "\u{201C}" => '"', "\u{201D}" => '"']);
+            $grounding = (new \AhgAiServices\Services\GuardrailService())->checkGrounding(
+                $fold($reply), array_map($fold, [...array_column($cited, 'text'), $question])
+            );
         }
         if ($success && ($cited === [] || ! ($grounding['grounded'] ?? true))) {
             [$reply, $sources] = $this->closestRecords($passages);
@@ -102,7 +108,7 @@ class PassageAnswerService
         $system = "You are the Heratio research assistant. Answer the question ONLY from the PASSAGES below, "
             . "which are extracts from documents in the collection.\n"
             . "RULES:\n"
-            . "1. Every sentence that states a fact must end with the number of the passage it comes from, as [N].\n"
+            . "1. Every sentence that states a fact must end with the number of the passage it comes from in square brackets, for example [1] or [3].\n"
             . "2. Use nothing outside the PASSAGES: no general knowledge, no guesses about names, dates or places.\n"
             . "3. Quote names, dates and places as the passages spell them.\n"
             . '4. If the PASSAGES do not answer the question, reply exactly: ' . self::NOT_SUPPORTED . "\n"
@@ -118,7 +124,23 @@ class PassageAnswerService
         return ['system' => $system, 'user' => $turn];
     }
 
-    /** The passages the reply cites; empty when it cites none, cites a number out of range, or declines. */
+    /**
+     * Tidy the model's citation markers before anything reads or shows them
+     * (heratio#1869): a small model copies the prompt's pattern literally, so
+     * "[N1]" or "[ 2 ]" become "[1]" and "[2]", a bare "[N]" goes, and a number
+     * that names no passage is dropped rather than shown.
+     */
+    public function cleanMarkers(string $reply, int $passageCount): string
+    {
+        $reply = preg_replace('/\[\s*N\s*(\d+)\s*\]/i', '[$1]', $reply);
+        $reply = preg_replace('/\[\s*(\d+)\s*\]/', '[$1]', $reply);
+        $reply = preg_replace('/\s*\[\s*N\s*\]/i', '', $reply);
+        $reply = preg_replace_callback('/\s*\[(\d+)\]/', fn ($m) => ((int) $m[1] >= 1 && (int) $m[1] <= $passageCount) ? $m[0] : '', $reply);
+
+        return trim($reply);
+    }
+
+    /** The passages the reply cites; empty when it cites none or declines. */
     private function citedPassages(string $reply, array $passages): array
     {
         if (str_contains(mb_strtoupper($reply), self::NOT_SUPPORTED)) {

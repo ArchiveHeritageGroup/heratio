@@ -682,7 +682,8 @@ class LlmService
                 ($systemPrompt === '' ? '' : "system:{$systemPrompt}\n") . "user:{$userPrompt}",
                 $result['text'],
                 [
-                    'tokens_in'  => $result['tokens_used'] ?? null,
+                    'tokens_in'  => $result['tokens_in'] ?? $result['tokens_used'] ?? null,
+                    'tokens_out' => $result['tokens_out'] ?? null,
                     'latency_ms' => isset($result['generation_time_ms']) ? (int) $result['generation_time_ms'] : null,
                 ],
             );
@@ -1453,6 +1454,9 @@ class LlmService
             'success'           => true,
             'text'              => trim($text),
             'tokens_used'       => $tokensUsed,
+            // heratio#1869 - callers meter input and output apart; the total alone left output at 0.
+            'tokens_in'         => (int) ($body['usage']['prompt_tokens'] ?? 0),
+            'tokens_out'        => (int) ($body['usage']['completion_tokens'] ?? 0),
             'model'             => $body['model'] ?? $model,
             'generation_time_ms' => $generationTime,
             'error'             => null,
@@ -1538,6 +1542,8 @@ class LlmService
             'success'           => true,
             'text'              => trim($text),
             'tokens_used'       => $tokensUsed,
+            'tokens_in'         => (int) ($body['usage']['input_tokens'] ?? 0),
+            'tokens_out'        => (int) ($body['usage']['output_tokens'] ?? 0),
             'model'             => $body['model'] ?? $model,
             'generation_time_ms' => $generationTime,
             'error'             => null,
@@ -1705,6 +1711,8 @@ class LlmService
             'success'           => true,
             'text'              => trim($text),
             'tokens_used'       => $tokensUsed,
+            'tokens_in'         => (int) ($body['prompt_eval_count'] ?? 0),
+            'tokens_out'        => (int) ($body['eval_count'] ?? 0),
             'model'             => $body['model'] ?? $model,
             'generation_time_ms' => $generationTime,
             'error'             => null,

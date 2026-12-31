@@ -246,6 +246,48 @@ class CitedAnswers1792Test extends TestCase
         $this->assertStringNotContainsString('[7]', $res['reply']);
     }
 
+    /** heratio#1869: "[N1]" copied from the prompt is read as [1], and no stray marker is shown. */
+    public function test_a_copied_n_marker_is_read_as_its_number_and_not_shown(): void
+    {
+        $this->build();
+        $this->vectorHits = [$this->passageId(2)];
+        $this->replies = ['The Board met in Bloemfontein on 4 March 1952 [N1]. [N]'];
+
+        $res = $this->ask('Where did the Board meet in Bloemfontein?');
+
+        $this->assertNotContains('no_supported_answer', $res['flags']);
+        $this->assertStringContainsString('[1]', $res['reply']);
+        $this->assertStringNotContainsString('[N', $res['reply']);
+        $this->assertCount(1, $res['sources']);
+        $this->assertStringContainsString('for example [1]', $this->prompts[0], 'the prompt shows a concrete marker');
+    }
+
+    /** heratio#1869: output tokens are counted apart from input tokens. */
+    public function test_input_and_output_tokens_are_both_recorded(): void
+    {
+        $this->build();
+        $this->vectorHits = [$this->passageId(2)];
+        $this->replies = ['The Board met in Bloemfontein on 4 March 1952 [1].'];
+
+        $res = $this->ask('Where did the Board meet in Bloemfontein?');
+
+        $this->assertSame(3, $res['tokens_in']);
+        $this->assertSame(5, $res['tokens_out']);
+    }
+
+    /** heratio#1869: an answer that repeats the question's own words is not refused as ungrounded. */
+    public function test_words_echoed_from_the_question_do_not_count_against_grounding(): void
+    {
+        $this->build();
+        $this->vectorHits = [$this->passageId(1)];
+        $this->replies = ['Presented at the Bloemfontein Gardens Festival Exhibition, according to the organisers: roses and hedges [1].'];
+
+        $res = $this->ask('What was presented at the Bloemfontein Gardens Festival Exhibition, according to the organisers?');
+
+        $this->assertNotContains('no_supported_answer', $res['flags']);
+        $this->assertStringContainsString('roses and hedges', $res['reply']);
+    }
+
     public function test_record_level_path_still_works_when_passages_are_off(): void
     {
         DB::table('ahg_settings')->where('setting_key', 'chatbot_passages_enabled')->update(['setting_value' => '0']);
