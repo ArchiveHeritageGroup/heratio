@@ -2,7 +2,7 @@
 
 The feature freeze began on 23 November 2026. Only defect, security, hardening and conformance work may be released, unless Dr Johan Pieterse agrees to an exception. Only Dr Pieterse can lift the freeze.
 
-This list covers every release from 1.167.0 to 1.182.48: 253 releases, of which 209 are repairs, 19 are features and 25 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
+This list covers every release from 1.167.0 to 1.182.52: 257 releases, of which 211 are repairs, 19 are features and 27 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
 
 The kind follows the label of each release. Releases labelled as a repair were not read again to see whether they also contain something new.
 
@@ -291,3 +291,7 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 | 1.182.46 | 2026-12-30 | Repair | RiC entities and EAD-imported records with names longer than the slug column save with a shortened slug instead of failing |
 | 1.182.47 | 2026-12-30 | Repair | hardening: an API key's last-used time is written at most once a minute and a failed write no longer fails the request |
 | 1.182.48 | 2026-12-30 | Repair | hardening: the error log lists errors and warnings by default and hides info-level notes from the list, its counts and the unread-errors banner |
+| 1.182.49 | 2026-12-30 | Repair | hardening: the DNS-pinning test asks the OS for a free port and waits longer for its local server; freeze ledger to 1.182.48 and the healthy Sunday demo reset log described (heratio#1842) |
+| 1.182.50 | 2026-12-30 | Other | migration proof of an ANC-sized catalogue onto Heratio 2.0: 1 h 33 min, every core count kept |
+| 1.182.51 | 2026-12-30 | Other | migration proof notes the test containers and database were removed |
+| 1.182.52 | 2026-12-30 | Repair | archaeology site pages no longer fail under strict MySQL; the assemblage summary groups by the material it shows |
