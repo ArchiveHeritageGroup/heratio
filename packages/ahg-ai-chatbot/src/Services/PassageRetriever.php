@@ -58,12 +58,22 @@ class PassageRetriever
             return [];
         }
 
+        // The same text often sits on several records (one transcript on five
+        // video formats, a title slide twice): only the best-ranked copy is
+        // kept, so repeats do not fill the slots the model sees (heratio#1869).
         $out = [];
+        $seen = [];
         foreach (array_keys($fused) as $id) {
             $row = $rows[$id] ?? null;
-            if ($row !== null && isset($allowed[(int) $row->object_id])) {
-                $out[] = $row;
+            if ($row === null || ! isset($allowed[(int) $row->object_id])) {
+                continue;
             }
+            $key = md5(mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $row->text))));
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $out[] = $row;
         }
 
         return $this->withRecords(array_slice($out, 0, $limit));

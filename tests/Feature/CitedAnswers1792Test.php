@@ -47,6 +47,9 @@ class CitedAnswers1792Test extends TestCase
     /** System prompts the fake model received. */
     private array $prompts = [];
 
+    /** @var array<int,mixed> temperature sent with each model call */
+    private array $temperatures = [];
+
     /** Passage ids the fake passage collection returns. */
     private array $vectorHits = [];
 
@@ -109,6 +112,7 @@ class CitedAnswers1792Test extends TestCase
             }
             if (str_ends_with($url, '/ollama/api/generate')) {
                 $this->prompts[] = (string) ($request->data()['system'] ?? '');
+                $this->temperatures[] = $request->data()['options']['temperature'] ?? null;
 
                 return Http::response(['model' => 'fake-llm:1b', 'response' => array_shift($this->replies) ?? '', 'prompt_eval_count' => 3, 'eval_count' => 5]);
             }
@@ -286,6 +290,23 @@ class CitedAnswers1792Test extends TestCase
 
         $this->assertNotContains('no_supported_answer', $res['flags']);
         $this->assertStringContainsString('roses and hedges', $res['reply']);
+    }
+
+    /** heratio#1869: the same text on several records takes one slot, and answers are asked for at a low temperature. */
+    public function test_repeated_passage_text_takes_one_slot_and_temperature_is_low(): void
+    {
+        $this->build();
+        $copy = $this->stalePassage('published', self::PAGE2);
+        $this->vectorHits = [$this->passageId(2), $copy, $this->passageId(1)];
+
+        $found = (new PassageRetriever())->search('Board meeting in Bloemfontein', 8);
+        $texts = array_column($found, 'text');
+        $this->assertSame(count($texts), count(array_unique($texts)), 'a repeated text took two slots');
+        $this->assertContains(self::PAGE1, $texts, 'the next distinct passage moves up');
+
+        $this->replies = ['The Board met in Bloemfontein on 4 March 1952 [1].'];
+        $this->ask('Where did the Board meet in Bloemfontein?');
+        $this->assertEqualsWithDelta(0.1, (float) end($this->temperatures), 0.0001);
     }
 
     public function test_record_level_path_still_works_when_passages_are_off(): void

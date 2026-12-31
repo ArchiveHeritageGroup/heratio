@@ -66,7 +66,7 @@ If the grounding score is low (<0.30) the assistant prefaces its answer with a "
 
 For a question about the collection as a whole, the assistant now reads the text inside the files - OCR text, audio and video transcripts, reviewed transcripts and the text taken from office documents - rather than only the short description of each record.
 
-That text is cut into passages of about 300 words, and each passage remembers its record, its file and its page. When you ask a question, Heratio looks for passages two ways at once: by meaning (a vector search) and by the names and places you typed (a keyword match). The two lists are merged and the best passages, 8 by default, go to the model. Nothing else does.
+That text is cut into passages of about 300 words, and each passage remembers its record, its file and its page. When you ask a question, Heratio looks for passages two ways at once: by meaning (a vector search) and by the names and places you typed (a keyword match). The two lists are merged and the best passages, 8 by default, go to the model. When the same text sits on several records (one transcript attached to several video formats, say), only the best-ranked copy is sent. Nothing else goes to the model.
 
 Each sentence in the answer ends with a number such as [2]. Under the answer, the matching source shows the record title, its reference code and the page, for example "[2] Minutes of the Board, 1952 (ZA-001-4) - page 3". The link opens the record.
 
@@ -143,6 +143,7 @@ The review queue (**/admin/chatbot/review**) shows recent low-grounding response
 | `chatbot_passage_words` | 300 | Passage length in words |
 | `chatbot_passage_overlap` | 50 | Words shared by neighbouring passages |
 | `chatbot_passage_collection` | `heratio_passages` | Qdrant collection for passage vectors |
+| `chatbot_passage_temperature` | 0.1 | How freely the model words a passage answer; kept low so it reads answers off the passages |
 
 Build or refresh the passages after OCR or transcription work (an operator task, run as the web server user):
 

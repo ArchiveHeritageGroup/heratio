@@ -52,6 +52,9 @@ class PassageAnswerService
         $receiptBefore = $logger?->last();
         $result = app(\AhgAiServices\Services\LlmService::class)->completeFull($prompts['system'], $prompts['user'], null, [
             'purpose' => 'research_assistance', 'data_scope' => 'internal', 'skip_quota_gate' => false,
+            // Answers are read off the passages, not composed: a low temperature
+            // keeps a small model from talking itself out of a passage that answers.
+            'temperature' => (float) AhgSettingsService::get('chatbot_passage_temperature', 0.1),
         ]);
         $reply = is_string($result['text'] ?? null) ? $this->cleanMarkers(trim($result['text']), count($passages)) : '';
         $success = ! empty($result['success']) && $reply !== '';
