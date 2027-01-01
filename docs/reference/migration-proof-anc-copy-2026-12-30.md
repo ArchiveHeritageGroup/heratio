@@ -69,3 +69,16 @@ Three real ArchivesSpace files were tried with `ahg:ead-import`: one of Archives
 ## Leftovers
 
 The two containers (`heratio-migtest-mysql` and `heratio-migtest-es`) and their volumes were removed on 30 December 2026 once the results were written up. The `heratio_migration_test` database on the shared server, which held the stopped first attempt, was dropped the same day.
+
+## Follow-up list (1 January 2027)
+
+Every fault the test found is fixed (table above), and the EAD command's missing fields were fixed in 1.182.54. What remains is hardening, not a loss of data:
+
+| Item | Kind | State |
+| --- | --- | --- |
+| A source loaded with key checks off can hold slug pairs its own unique key forbids (here a term and a static page both `copyright-notice`). The copy renamed the term's slug by hand; a real move has no check that finds such pairs first. | Hardening | Open: a read-only pre-flight count of duplicate slugs before a move |
+| The places name-history migration (heratio#1847) runs at about 3,100 places a minute, 59 minutes of the 1 h 33 min. | Performance | Open: batch the inserts if moves of this size become routine |
+| Pages were never opened against a migrated database. | Check not done | Open: point a test site at a migrated copy and open the main record pages |
+| Digital object files, triple store sync, AI processing and notices were out of scope. | Check not done | Open, as listed under "What this test did not check" |
+
+Table: Follow-up items from the migration proof
