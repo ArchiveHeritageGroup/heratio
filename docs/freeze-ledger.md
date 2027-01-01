@@ -2,7 +2,7 @@
 
 The feature freeze began on 23 November 2026. Only defect, security, hardening and conformance work may be released, unless Dr Johan Pieterse agrees to an exception. Only Dr Pieterse can lift the freeze.
 
-This list covers every release from 1.167.0 to 1.182.52: 257 releases, of which 211 are repairs, 19 are features and 27 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
+This list covers every release from 1.167.0 to 1.182.54: 259 releases, of which 212 are repairs, 19 are features and 28 are other work (documentation, translations and housekeeping). "Repair" includes security, hardening and audit work.
 
 The kind follows the label of each release. Releases labelled as a repair were not read again to see whether they also contain something new.
 
@@ -295,3 +295,5 @@ From 1.179.0 on, every feature release message names who agreed the exception an
 | 1.182.50 | 2026-12-30 | Other | migration proof of an ANC-sized catalogue onto Heratio 2.0: 1 h 33 min, every core count kept |
 | 1.182.51 | 2026-12-30 | Other | migration proof notes the test containers and database were removed |
 | 1.182.52 | 2026-12-30 | Repair | archaeology site pages no longer fail under strict MySQL; the assemblage summary groups by the material it shows |
+| 1.182.53 | 2026-12-31 | Other | freeze ledger covers every release to 1.182.52 - 257 releases, matching git |
+| 1.182.54 | 2026-12-31 | Repair | ahg:ead-import brings dates, extents, creators, access points and digital object links, through the same mapping as the web import (heratio#1868) |
