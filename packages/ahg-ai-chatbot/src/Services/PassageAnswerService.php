@@ -56,7 +56,7 @@ class PassageAnswerService
             // keeps a small model from talking itself out of a passage that answers.
             'temperature' => (float) AhgSettingsService::get('chatbot_passage_temperature', 0.1),
         ]);
-        $reply = is_string($result['text'] ?? null) ? $this->cleanMarkers(trim($result['text']), count($passages)) : '';
+        $reply = is_string($result['text'] ?? null) ? $this->dropStrayRefusal($this->cleanMarkers(trim($result['text']), count($passages))) : '';
         $success = ! empty($result['success']) && $reply !== '';
 
         $flags = (array) ($guard['flags'] ?? []);
@@ -141,6 +141,25 @@ class PassageAnswerService
         $reply = preg_replace_callback('/\s*\[(\d+)\]/', fn ($m) => ((int) $m[1] >= 1 && (int) $m[1] <= $passageCount) ? $m[0] : '', $reply);
 
         return trim($reply);
+    }
+
+    /**
+     * A small model often answers with citations and then adds the refusal
+     * phrase from its instructions as a closing disclaimer ("However, there is
+     * no supported answer regarding ..."). Read as a refusal, that threw the
+     * good answer away (heratio#1869). A sentence holding the phrase and no
+     * citation is dropped, but only when the rest of the reply still cites a
+     * passage; a reply that is only the refusal stays a refusal. What is left
+     * still goes through the grounding check.
+     */
+    public function dropStrayRefusal(string $reply): string
+    {
+        $phrase = preg_quote(self::NOT_SUPPORTED, '/');
+        $kept = preg_replace_callback('/[^.!?\n]*' . $phrase . '[^.!?\n]*[.!?\x{2026}]*/iu',
+            fn ($m) => preg_match('/\[\d+\]/', $m[0]) ? $m[0] : '', $reply);
+        $kept = trim(preg_replace('/[ \t]+\n|\n{3,}/', "\n", (string) $kept));
+
+        return preg_match('/\[\d+\]/', $kept) ? $kept : $reply;
     }
 
     /** The passages the reply cites; empty when it cites none or declines. */

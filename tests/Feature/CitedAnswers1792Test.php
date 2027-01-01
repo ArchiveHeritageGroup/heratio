@@ -266,6 +266,25 @@ class CitedAnswers1792Test extends TestCase
         $this->assertStringContainsString('for example [1]', $this->prompts[0], 'the prompt shows a concrete marker');
     }
 
+    /** heratio#1869: a cited answer followed by the refusal phrase as a disclaimer is kept, without the disclaimer. */
+    public function test_a_trailing_refusal_sentence_does_not_discard_a_cited_answer(): void
+    {
+        $this->build();
+        $this->vectorHits = [$this->passageId(2)];
+        $this->replies = ['The Board met in Bloemfontein on 4 March 1952 [1]. However, there is no supported answer regarding who chaired the meeting...'];
+
+        $res = $this->ask('Where did the Board meet in Bloemfontein?');
+
+        $this->assertNotContains('no_supported_answer', $res['flags']);
+        $this->assertSame('The Board met in Bloemfontein on 4 March 1952 [1].', $res['reply']);
+        $this->assertCount(1, $res['sources']);
+        $this->assertSame('passage', $res['sources'][0]['kind']);
+
+        $svc = new \AhgAiChatbot\Services\PassageAnswerService();
+        $this->assertSame('NO SUPPORTED ANSWER', $svc->dropStrayRefusal('NO SUPPORTED ANSWER'), 'a bare refusal stays a refusal');
+        $this->assertSame('There is no supported answer here.', $svc->dropStrayRefusal('There is no supported answer here.'));
+    }
+
     /** heratio#1869: output tokens are counted apart from input tokens. */
     public function test_input_and_output_tokens_are_both_recorded(): void
     {
