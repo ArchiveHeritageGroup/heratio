@@ -17227,7 +17227,6 @@
     "Per-fetch history for every registered KBART feed. Status, diff counts, and sample of added/removed titles are recorded each time the scheduler runs.": "Imbali yokuthola yazo zonke izinhlelo ze-KBART ezibhalisiwe. Isimo, izinombolo zokuhluka, kanye nesampula yezihloko ezengeziwe/nokususiwe zirekhodwa ngesikhathi isheduli isebenza.",
     "Per-sector CSV using a sector-specific column resolver.": "I-CSV ngomgomo usebenzisa i-resolver yezicucu ezikhethekile.",
     "Per-tenant JSON object keyed by Purview compliance tag.": "I-JSON object ye-tenant ekhethiwe nge-tag yokulandela i-Purview.",
-    "Per-user CAPABILITY layer. This grants or denies plugin access for this user. The user themselves can additionally HIDE plugins from their own nav at": "Isigaba se-CAPABILITY somsebenzisi. Lokhu kuvumela noma kugweme ukufinyelela kwephラグin lomsebenzisi. Umsebenzisi angasebenzisa futhi ukubiza i-plugins ezikwi-nav yakhe.",
     "Percentage (e.g. 30 = 30%) or fixed amount in your listing currency.": "Iphesenti (isib. 30 = 30%) noma inani eliqondile ngokwe-currency yakho.",
     "Period:": "Isikhathi:",
     "Permissions by :module": "Imvume ngo :module",

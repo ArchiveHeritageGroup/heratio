@@ -211,7 +211,7 @@ class ExtendedRightsEditorTest extends TestCase
     {
         [$io, $slug] = $this->record();
         $this->actingAs($this->user)->post("/$slug/ext-rights/embargo", [
-            'embargo_type' => 'full', 'reason' => 'privacy', 'start_date' => '2026-01-01', 'end_date' => '2027-01-01',
+            'embargo_type' => 'full', 'reason' => 'privacy', 'start_date' => '2026-01-01', 'end_date' => now()->addYear()->toDateString(),
             'reason_note' => 'public reason note', 'internal_note' => 'internal note',
         ])->assertRedirect();
         $e = DB::table('embargo')->where('object_id', $io)->first();
