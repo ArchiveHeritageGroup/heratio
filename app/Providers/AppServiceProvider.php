@@ -20,6 +20,13 @@ class AppServiceProvider extends ServiceProvider
         // heratio#1474 / #1531: LDAP sign-in talks to the directory through this seam.
         $this->app->bind(\App\Auth\Ldap\LdapClient::class, \App\Auth\Ldap\NativeLdapClient::class);
 
+        // Two-form plural strings in languages with more plural forms (App\Support\PluralSelector).
+        $this->app->extend('translator', function ($translator) {
+            $translator->setSelector(new \App\Support\PluralSelector());
+
+            return $translator;
+        });
+
         // The locked information-object slug catch-all `/{slug}` (in
         // ahg-information-object-manage) intercepts any top-level word not
         // in its exclusion regex. Routes whose package sorts alphabetically

@@ -387,6 +387,9 @@ class TranslationLlmFillCommand extends Command
         if (self::placeholders($en) !== self::placeholders($out)) {
             return false;
         }
+        if (self::foreignLetters($en, $out, $locale) !== '') {
+            return false;
+        }
         $script = self::SCRIPTS[explode('_', explode('@', $locale)[0])[0]] ?? null;
         $plain = (string) preg_replace('/%\d+%|%[sd]|%\{\w+\}|:[a-z_]+|\{\{.*?\}\}|<[^>]+>|&\w+;/u', ' ', $out);
         if ($script !== null) {
@@ -410,6 +413,26 @@ class TranslationLlmFillCommand extends Command
         }
 
         return true;
+    }
+
+    /**
+     * Letters from a script that is neither the locale's own nor Latin, and
+     * not in the English source: the model slipping into Chinese, Arabic or
+     * Cyrillic partway through a string ("الإشراف وال出处", "pri优оритет").
+     * Korean may keep hanja in brackets after a word, as in "보고(報告)".
+     * Empty when the string is clean.
+     */
+    public static function foreignLetters(string $en, string $out, string $locale): string
+    {
+        $script = self::SCRIPTS[explode('_', explode('@', $locale)[0])[0]] ?? null;
+        if (str_starts_with($locale, 'ko')) {
+            $out = (string) preg_replace('/\(\p{Han}+\)/u', '', $out);
+        }
+        preg_match_all('/\p{L}/u', $out, $m);
+        $bad = array_filter(array_unique($m[0]), fn ($c) => ! preg_match('/\p{Latin}/u', $c)
+            && ! ($script !== null && preg_match('/'.$script.'/u', $c)) && mb_strpos($en, $c) === false);
+
+        return implode('', $bad);
     }
 
     /** House style: plain hyphens, never em or en dashes. */

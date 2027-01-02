@@ -61,3 +61,4 @@ Follow any `target` to retrieve that entity's own graph from the same endpoint.
 - **Stable identifiers:** use the returned identifiers when storing or linking, as they are the durable way to reference an entity across requests.
 - **Read-only:** this is a `GET` endpoint for reading the graph; it does not create or modify records.
 - For broader API capabilities beyond the graph view, see the platform's main API technical reference.
+- **RiC graph (`GET /api/ric/v1/graph?uri=...`):** the RiC subgraph follows OpenRiC Graph Primitives. Each node for a record, agent or repository has as its `id` the same `@id` the RiC API gives that entity (for example `.../ric/informationobject/{slug}`), so a node can be followed straight to its description. Node types carry their prefix, such as `rico:RecordSet`, `rico:Person` or `openricx:Function`; a repository appears as `rico:CorporateBody` with `openric:role` set to `repository`.

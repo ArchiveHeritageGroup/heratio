@@ -25391,7 +25391,6 @@
     ":count available": ":count verfügbare",
     ":errors error(s), :warnings warning(s) across :records record(s).": ":errors Fehler(s), :warnings Warnung(en) über :records Datensatz(e).",
     ":field is required per row": ":field ist pro Zeile erforderlich",
-    ":field must use :format pairs to match metadata on the document.": ":field muss :format Paare verwenden, um Metadaten auf dem Dokument zu匹配.",
     ":fields must match exactly (case-insensitive).": ":fields müssen exakt übereinstimmen (unempfindlich gegenüber Gross-/Kleinschreibung).",
     ":fields use regular expressions (for example, :path or :mime).": ":fields verwenden reguläre Ausdrücke (zum Beispiel, :path oder :mime).",
     ":group settings saved.": ":group Einstellungen gespeichert.",
