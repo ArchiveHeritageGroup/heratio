@@ -11,7 +11,7 @@
 namespace Tests\Feature;
 
 use AhgCore\Support\StatusRow;
-use AhgRic\Http\Controllers\LinkedDataGraphController;
+use AhgRic\Support\GraphNodeIdentity;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -63,8 +63,7 @@ class RicGraphNodeIdentityTest extends TestCase
             'edges' => [['source' => "$base/person/$actor", 'target' => "$base/corporatebody/$repo", 'label' => 'related']],
         ];
 
-        $m = new \ReflectionMethod(LinkedDataGraphController::class, 'canonicalise');
-        $out = $m->invoke(new LinkedDataGraphController(), $graph, $base);
+        $out = GraphNodeIdentity::canonicalise($graph, $base);
 
         $this->assertSame("$base/actor/ricnode-actor-$u", $out['nodes'][0]['id']);
         $this->assertSame('rico:Person', $out['nodes'][0]['type']);
